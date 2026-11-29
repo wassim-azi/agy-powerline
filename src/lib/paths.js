@@ -35,6 +35,7 @@ const RUNTIME_FILES = [
   "fit.js",
   "log.js",
   "payload-dump.js",
+  "pricing.js",
   "usage.js",
   "i18n.js",
   path.join("layouts", "lines.js"),

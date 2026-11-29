@@ -159,6 +159,51 @@ function buildConfigSchema() {
         additionalProperties: false,
         properties: Object.fromEntries(COLOR_KEYS.map((key) => [key, color])),
       },
+      pricing: {
+        type: "object",
+        description:
+          "Optional local USD per-1M-token pricing overrides for costToday, costWeek, costMonth, and agy-powerline usage.",
+        additionalProperties: {
+          type: "object",
+          required: ["input", "output"],
+          additionalProperties: false,
+          properties: {
+            input: {
+              type: "number",
+              minimum: 0,
+              description: "Input price in USD per 1M tokens.",
+            },
+            output: {
+              type: "number",
+              minimum: 0,
+              description: "Output (including thinking) price in USD per 1M tokens.",
+            },
+            cached: {
+              type: "number",
+              minimum: 0,
+              description: "Cached input read price in USD per 1M tokens (default 0).",
+            },
+            inputGt: {
+              type: "number",
+              minimum: 0,
+              description:
+                "Input price in USD per 1M tokens for a request whose own prompt (input + cached + cache creation) exceeds 200K tokens.",
+            },
+            outputGt: {
+              type: "number",
+              minimum: 0,
+              description:
+                "Output price in USD per 1M tokens for a request over the 200K prompt tier.",
+            },
+            cachedGt: {
+              type: "number",
+              minimum: 0,
+              description:
+                "Cached input read price in USD per 1M tokens for a request over the 200K prompt tier (default: cached scaled by inputGt / input).",
+            },
+          },
+        },
+      },
       widgets: {
         type: "array",
         description: `The widgets, in order. ${DOCS}#widgets`,
@@ -204,7 +249,7 @@ function buildConfigSchema() {
               "thirdPartyFiveHour: keep showing the 3P 5h bar when Antigravity marks quota.3p-5h disabled.",
           },
           showAbove: percent(
-            "Context and budget widgets (cost, tokensToday, tokensWeek, tokensMonth with budget): hide while less than this % is used."
+            "Context and budget widgets (cost, costToday, costWeek, costMonth, tokensToday, tokensWeek, tokensMonth with budget): hide while less than this % is used."
           ),
           compactionLimit: {
             type: "number",
@@ -238,18 +283,19 @@ function buildConfigSchema() {
           budget: {
             type: "number",
             minimum: 0.01,
-            description: "tokensToday, tokensWeek, tokensMonth, or cost.",
+            description:
+              "tokensToday, tokensWeek, tokensMonth (tokens), or cost, costToday, costWeek, costMonth (USD).",
           },
           overage: {
             type: "number",
             minimum: 0,
             description:
-              "cost, tokensToday, tokensWeek, tokensMonth (with budget): soft-target grace buffer above budget (warns past budget, danger at budget + overage).",
+              "cost, costToday, costWeek, costMonth, tokensToday, tokensWeek, tokensMonth (with budget): soft-target grace buffer above budget (warns past budget, danger at budget + overage).",
           },
           budgetMode: {
             enum: ["used", "remaining"],
             description:
-              "cost, tokensToday, tokensWeek, tokensMonth (with budget): show spent/used (default) or remaining balance (+overage when exceeded).",
+              "cost, costToday, costWeek, costMonth, tokensToday, tokensWeek, tokensMonth (with budget): show spent/used (default) or remaining balance (+overage when exceeded).",
           },
           text: { type: "string", description: "customText: the text to show." },
           var: {

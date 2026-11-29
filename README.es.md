@@ -196,6 +196,7 @@ o `"language": "es"` en `statusline.config.json` (`Settings` con `i` en el edito
 | `sessionTime`                                                    | Tiempo desde que comenzó la conversación activa                                                                                       |
 | `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Tokens de sesión, coste estimado (USD) y uso de caché de prompts                                                                      |
 | `tokensToday`, `tokensWeek`, `tokensMonth`                       | Tokens utilizados hoy, en los últimos 7 días y en los últimos 30 días, todas las conversaciones (Node 22.13+)                         |
+| `costToday`, `costWeek`, `costMonth`                             | Gasto estimado en USD hoy, en los últimos 7 y 30 días con tarifas locales (Node 22.13+)                                               |
 | `ram`                                                            | Memoria utilizada en tu equipo                                                                                                        |
 | `os`                                                             | Sistema en el que se ejecuta agy: Windows, macOS, Linux o WSL                                                                         |
 | `host`                                                           | Usuario actual y nombre de host corto del sistema operativo (`alex@devbox`)                                                           |

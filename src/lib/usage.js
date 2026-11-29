@@ -16,17 +16,44 @@ const path = require("path");
 const crypto = require("crypto");
 const { logWarning } = require("./log");
 const { writeFileAtomic, PRIVATE_FILE_MODE } = require("./paths");
+const {
+  MAX_MODEL_KEY_LEN,
+  isLongContextRequest,
+  isResolvedModel,
+  resolveEntryModel,
+  normalizePricingOverrides,
+  estimateModelsCost,
+} = require("./pricing");
 
 const USAGE_CACHE_NAME = ".usage-cache.json";
+const CACHE_VERSION = 2;
 // Reading databases stops for this refresh past this budget; the cache keeps
 // the totals and the rest is read on the next refresh.
 const READ_BUDGET_MS = 100;
 const DAY_MS = 86400000;
 // How many days back each widget looks, today included.
-const USAGE_PERIODS = { tokensToday: 1, tokensWeek: 7, tokensMonth: 30 };
+const USAGE_PERIODS = {
+  tokensToday: 1,
+  tokensWeek: 7,
+  tokensMonth: 30,
+  costToday: 1,
+  costWeek: 7,
+  costMonth: 30,
+};
 // Usage metadata is a few hundred bytes; anything this big isn't.
 const MAX_BLOB_BYTES = 4 * 1024 * 1024;
 const MAX_DEPTH = 8;
+const MAX_MODELS_PER_DAY = 32;
+const MODEL_BUCKET_KEYS = [
+  "input",
+  "output",
+  "cached",
+  "cacheCreate",
+  "inputGt",
+  "outputGt",
+  "cachedGt",
+  "cacheCreateGt",
+];
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 // Database opens, so tests can check that unchanged files aren't read again.
@@ -153,41 +180,82 @@ function timestamp(msg) {
   return seconds > 0 ? seconds * 1000 + Math.floor(number(msg, 2) / 1e6) : null;
 }
 
-// ModelUsage: 2 = input, 3 = total output; 11, 12 and 7 = response, provider
-// message and message IDs, the first one present names the response.
-function usageEntry(msg, ts) {
+// ModelUsage: 1 = model ID, 2 = input, 3 = total output, 4 = cache creation,
+// 5 = cache read, 9 = reasoning (thoughts), 10 = visible output; 11, 12 and 7 =
+// response, provider message and message IDs, the first one present names the response.
+function usageEntry(msg, ts, rowModelId = 0, rowModelName = "") {
   if (!msg) {
     return null;
   }
+  const input = number(msg, 2);
+  const rawOutput = number(msg, 3);
+  const cacheCreate = number(msg, 4);
+  const cached = number(msg, 5);
+  const reasoning = number(msg, 9);
+  const visibleOutput = number(msg, 10);
+  const output = Math.max(rawOutput, visibleOutput + reasoning);
   return {
-    input: number(msg, 2),
-    output: number(msg, 3),
+    input,
+    output,
+    cached,
+    cacheCreate,
+    model: resolveEntryModel(number(msg, 1), rowModelId, rowModelName),
     id: text(msg, 11) || text(msg, 12) || text(msg, 7),
     ts,
   };
 }
 
-// gen_metadata.data: GeneratorMetadata. 1 = chat-model message, whose 4 is
-// the usage, 17 the retries (each with its usage in 2) and 9 the generation
-// info (timestamp in 4).
+// Antigravity's retry_infos can mirror the primary attempt without a distinct ID.
+// Dropping a single exact mirror avoids double-counting while keeping real retries.
+function dropPrimaryMirror(primary, retries) {
+  if (!primary) {
+    return retries;
+  }
+  const idx = retries.findIndex(
+    (retry) =>
+      retry &&
+      retry.input === primary.input &&
+      retry.output === primary.output &&
+      retry.cached === primary.cached &&
+      retry.cacheCreate === primary.cacheCreate &&
+      (!retry.id || retry.id === primary.id)
+  );
+  if (idx >= 0) {
+    return [...retries.slice(0, idx), ...retries.slice(idx + 1)];
+  }
+  return retries;
+}
+
+// gen_metadata.data: GeneratorMetadata. 1 = chat-model message, whose 3 is
+// model_id, 4 is usage, 17 are retries (each with its usage in 2), 9 is
+// generation info (timestamp in 4), and 19 or 21 is the model name.
 function generatorEntries(data) {
   const chat = child(decodeMessage(data), 1);
   const ts = timestamp(child(child(chat, 9), 4));
-  return [
-    usageEntry(child(chat, 4), ts),
-    ...nested(chat, 17).map((r) => usageEntry(child(r, 2), ts)),
-  ];
+  const rowModelId = number(chat, 3);
+  const rowModelName = text(chat, 19) || text(chat, 21);
+  const primary = usageEntry(child(chat, 4), ts, rowModelId, rowModelName);
+  const retries = dropPrimaryMirror(
+    primary,
+    nested(chat, 17).map((r) => usageEntry(child(r, 2), ts, rowModelId, rowModelName))
+  );
+  return [primary, ...retries];
 }
 
 // steps.metadata: CortexStepMetadata. 9 = usage, 28 = retries (usage in 2),
-// 8 or else 1 = timestamp.
+// 24 = model info (1 = model_id, 12 or 8 = model name), 8 or else 1 = timestamp.
 function stepEntries(data) {
   const step = decodeMessage(data);
   const ts = timestamp(child(step, 8)) ?? timestamp(child(step, 1));
-  return [
-    usageEntry(child(step, 9), ts),
-    ...nested(step, 28).map((r) => usageEntry(child(r, 2), ts)),
-  ];
+  const modelInfo = child(step, 24);
+  const rowModelId = number(modelInfo, 1);
+  const rowModelName = text(modelInfo, 12) || text(modelInfo, 8);
+  const primary = usageEntry(child(step, 9), ts, rowModelId, rowModelName);
+  const retries = dropPrimaryMirror(
+    primary,
+    nested(step, 28).map((r) => usageEntry(child(r, 2), ts, rowModelId, rowModelName))
+  );
+  return [primary, ...retries];
 }
 
 function blob(value) {
@@ -232,7 +300,24 @@ function recentDays(now, count, timeZone) {
   return [...keys];
 }
 
-// Input and output tokens per day in one conversation database.
+function addBucket(target, key, amount) {
+  if (amount > 0) {
+    target[key] = (target[key] ?? 0) + amount;
+  }
+}
+
+// Adds one deduplicated model request to its day/model bucket. The >200K tier is
+// decided here, once per request, from that request's own prompt; buckets only
+// keep totals, so the choice can't be made again after merging.
+function addRequestToBucket(bucket, request) {
+  const suffix = isLongContextRequest(request) ? "Gt" : "";
+  addBucket(bucket, `input${suffix}`, request.input);
+  addBucket(bucket, `output${suffix}`, request.output);
+  addBucket(bucket, `cached${suffix}`, request.cached);
+  addBucket(bucket, `cacheCreate${suffix}`, request.cacheCreate);
+}
+
+// Input, output, and per-model token buckets per day in one conversation database.
 function readDatabase(file, timeZone, fallbackMs) {
   const db = new sqlite.DatabaseSync(file, { readOnly: true });
   stats.opens += 1;
@@ -272,23 +357,51 @@ function readDatabase(file, timeZone, fallbackMs) {
       }
     }
 
-    // The same response can be in both tables and among the retries.
-    const seen = new Set();
-    const days = {};
+    // The same response can appear in both tables and among retries. Merge
+    // matching IDs so complementary model/token metadata from either table is kept.
+    const byId = new Map();
+    const records = [];
     for (const entry of entries) {
-      if (!entry || entry.input + entry.output <= 0) {
+      if (!entry || entry.input + entry.output + entry.cached + entry.cacheCreate <= 0) {
         continue;
       }
-      if (entry.id) {
-        if (seen.has(entry.id)) {
-          continue;
+      if (entry.id && byId.has(entry.id)) {
+        const prev = byId.get(entry.id);
+        prev.input = Math.max(prev.input, entry.input);
+        prev.output = Math.max(prev.output, entry.output);
+        prev.cached = Math.max(prev.cached, entry.cached);
+        prev.cacheCreate = Math.max(prev.cacheCreate, entry.cacheCreate);
+        if (!isResolvedModel(prev.model) && isResolvedModel(entry.model)) {
+          prev.model = entry.model;
         }
-        seen.add(entry.id);
+        if (entry.ts !== null && (prev.ts === null || entry.ts < prev.ts)) {
+          prev.ts = entry.ts;
+        }
+        continue;
       }
-      const day = dayKey(entry.ts ?? conversationTs ?? fallbackMs, timeZone);
-      days[day] = days[day] || { input: 0, output: 0 };
-      days[day].input += entry.input;
-      days[day].output += entry.output;
+      const record = { ...entry };
+      records.push(record);
+      if (entry.id) {
+        byId.set(entry.id, record);
+      }
+    }
+
+    const days = {};
+    for (const rec of records) {
+      const day = dayKey(rec.ts ?? conversationTs ?? fallbackMs, timeZone);
+      days[day] = days[day] || { input: 0, output: 0, models: Object.create(null) };
+      days[day].input += rec.input;
+      days[day].output += rec.output;
+
+      const models = days[day].models;
+      const modelKey =
+        Object.hasOwn(models, rec.model) || Object.keys(models).length < MAX_MODELS_PER_DAY - 1
+          ? rec.model
+          : "unknown";
+      if (!Object.hasOwn(models, modelKey)) {
+        models[modelKey] = Object.create(null);
+      }
+      addRequestToBucket(models[modelKey], rec);
     }
     return days;
   } finally {
@@ -342,6 +455,38 @@ function cachePath() {
   }
 }
 
+function validCount(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1e15;
+}
+
+const MODEL_BUCKET_KEY_SET = new Set(MODEL_BUCKET_KEYS);
+
+function validModels(models) {
+  if (!models || typeof models !== "object" || Array.isArray(models)) {
+    return false;
+  }
+  const entries = Object.entries(models);
+  if (entries.length > MAX_MODELS_PER_DAY) {
+    return false;
+  }
+  return entries.every(([model, bucket]) => {
+    if (
+      typeof model !== "string" ||
+      !model ||
+      model.length > MAX_MODEL_KEY_LEN ||
+      /[\x00-\x1f\x7f-\x9f]/.test(model) ||
+      !bucket ||
+      typeof bucket !== "object" ||
+      Array.isArray(bucket)
+    ) {
+      return false;
+    }
+    return Object.entries(bucket).every(
+      ([key, value]) => MODEL_BUCKET_KEY_SET.has(key) && validCount(value)
+    );
+  });
+}
+
 function validDays(days) {
   return (
     days !== null &&
@@ -350,15 +495,18 @@ function validDays(days) {
     Object.entries(days).every(
       ([day, tokens]) =>
         DAY_KEY.test(day) &&
-        ["input", "output"].every(
-          (key) => Number.isFinite(tokens?.[key]) && tokens[key] >= 0 && tokens[key] <= 1e15
-        )
+        ["input", "output"].every((key) => validCount(tokens?.[key])) &&
+        (tokens.models === undefined || validModels(tokens.models))
     )
   );
 }
 
 function validEntry(entry) {
   return Number.isFinite(entry?.mtimeMs) && Number.isFinite(entry?.size) && validDays(entry.days);
+}
+
+function hasModelBreakdown(entry) {
+  return Object.values(entry.days).every((day) => day.models !== undefined);
 }
 
 // The cache file can be edited or torn like any file: bad entries are dropped.
@@ -379,7 +527,11 @@ function readCache(file) {
       }
     }
   }
-  return { tz: typeof data?.tz === "string" ? data.tz : "", files };
+  return {
+    v: data?.v === CACHE_VERSION ? CACHE_VERSION : 1,
+    tz: typeof data?.tz === "string" ? data.tz : "",
+    files,
+  };
 }
 
 function saveCache(file, cache) {
@@ -437,7 +589,14 @@ function refresh(cache, periodDays, timeZone, options = {}) {
       continue;
     }
     seen += 1;
-    if (!force && old && old.mtimeMs === sig.mtimeMs && old.size === sig.size) {
+    // Legacy v1 entries without per-model breakdowns re-read gracefully within budgetMs.
+    if (
+      !force &&
+      old &&
+      old.mtimeMs === sig.mtimeMs &&
+      old.size === sig.size &&
+      hasModelBreakdown(old)
+    ) {
       files[key] = old;
       if (scanStats) {
         scanStats.cached += 1;
@@ -473,7 +632,11 @@ function refresh(cache, periodDays, timeZone, options = {}) {
     }
   }
 
-  changed = changed || Object.keys(files).length !== Object.keys(cache.files).length;
+  changed =
+    changed ||
+    Object.keys(files).length !== Object.keys(cache.files).length ||
+    cache.v !== CACHE_VERSION;
+  cache.v = CACHE_VERSION;
   cache.files = files;
   if (scanStats) {
     scanStats.conversations = Object.keys(files).length;
@@ -492,6 +655,54 @@ function sum(cache, days) {
   return total;
 }
 
+function sumModels(cache, days) {
+  const models = Object.create(null);
+  let hasUsage = false;
+  for (const entry of Object.values(cache.files)) {
+    for (const day of days) {
+      const dayData = entry.days[day];
+      if (!dayData) {
+        continue;
+      }
+      if (dayData.models) {
+        for (const [model, bucket] of Object.entries(dayData.models)) {
+          if (!Object.hasOwn(models, model)) {
+            models[model] = Object.create(null);
+          }
+          const target = models[model];
+          for (const key of MODEL_BUCKET_KEYS) {
+            const amount = bucket[key] ?? 0;
+            if (amount > 0) {
+              target[key] = (target[key] ?? 0) + amount;
+              hasUsage = true;
+            }
+          }
+        }
+      } else if ((dayData.input ?? 0) + (dayData.output ?? 0) > 0) {
+        // Legacy v1 cache entry before per-model tracking: price with fallback rates.
+        if (!Object.hasOwn(models, "unknown")) {
+          models.unknown = Object.create(null);
+        }
+        addBucket(models.unknown, "input", dayData.input ?? 0);
+        addBucket(models.unknown, "output", dayData.output ?? 0);
+        hasUsage = true;
+      }
+    }
+  }
+  return { models, hasUsage };
+}
+
+function sumCost(cache, days, pricingOverrides) {
+  const { models, hasUsage } = sumModels(cache, days);
+  if (!hasUsage) {
+    return null;
+  }
+  return {
+    totalUsd: estimateModelsCost(models, pricingOverrides),
+    estimated: true,
+  };
+}
+
 function machineZone() {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
@@ -500,7 +711,7 @@ function machineZone() {
   }
 }
 
-// { today, week } tokens ({ input, output } each), or null when no usage
+// { today, week, month, costToday, costWeek, costMonth }, or null when no usage
 // widget is on the bar or node:sqlite is missing. Only the statusline itself
 // reads databases (read: true); previews use what the cache holds.
 function resolveUsage(config, { read = false } = {}) {
@@ -519,7 +730,7 @@ function resolveUsage(config, { read = false } = {}) {
     const file = cachePath();
     let cache = readCache(file);
     if (cache.tz !== zone) {
-      cache = { tz: zone, files: {} };
+      cache = { v: CACHE_VERSION, tz: zone, files: {} };
     }
 
     if (read) {
@@ -532,10 +743,17 @@ function resolveUsage(config, { read = false } = {}) {
     }
 
     const now = Date.now();
+    const todayDays = recentDays(now, 1, timeZone);
+    const weekDays = recentDays(now, 7, timeZone);
+    const monthDays = recentDays(now, 30, timeZone);
+    const pricing = normalizePricingOverrides(config?.pricing);
     return {
-      today: sum(cache, recentDays(now, 1, timeZone)),
-      week: sum(cache, recentDays(now, 7, timeZone)),
-      month: sum(cache, recentDays(now, 30, timeZone)),
+      today: sum(cache, todayDays),
+      week: sum(cache, weekDays),
+      month: sum(cache, monthDays),
+      costToday: sumCost(cache, todayDays, pricing),
+      costWeek: sumCost(cache, weekDays, pricing),
+      costMonth: sumCost(cache, monthDays, pricing),
     };
   } catch {
     return null;
@@ -548,6 +766,7 @@ function clearUsageCache() {
 
 module.exports = {
   USAGE_CACHE_NAME,
+  CACHE_VERSION,
   USAGE_PERIODS,
   READ_BUDGET_MS,
   stats,
@@ -562,6 +781,9 @@ module.exports = {
   saveCache,
   refresh,
   sum,
+  sumModels,
+  addRequestToBucket,
+  sumCost,
   machineZone,
   resolveUsage,
   clearUsageCache,

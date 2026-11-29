@@ -18,7 +18,7 @@ const {
   BOLD,
   RESET,
 } = require("../lib/colors");
-const { formatTokens, stripControl } = require("../lib/formatters");
+const { formatTokens, formatCost, stripControl } = require("../lib/formatters");
 const {
   usageAvailable,
   recentDays,
@@ -27,6 +27,7 @@ const {
   saveCache,
   refresh,
   sum,
+  sumCost,
   machineZone,
 } = require("../lib/usage");
 const { makeUi } = require("./tui-style");
@@ -60,10 +61,15 @@ function validTimeZone(tz) {
   }
 }
 
-function withTotal(entry) {
+function roundUsd(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 10000) / 10000 : 0;
+}
+
+function withTotal(entry, cost) {
   const input = Number(entry?.input) || 0;
   const output = Number(entry?.output) || 0;
-  return { input, output, total: input + output };
+  return { input, output, total: input + output, estimatedUsd: roundUsd(cost?.totalUsd) };
 }
 
 function collectUsageSummary(config, options = {}) {
@@ -113,16 +119,20 @@ function collectUsageSummary(config, options = {}) {
     saveCache(file, cache);
   }
 
+  const pricing = config?.pricing;
+  const todayDays = recentDays(now, 1, timeZone);
+  const weekDays = recentDays(now, 7, timeZone);
+  const monthDays = recentDays(now, 30, timeZone);
   const totals = {
-    today: withTotal(sum(cache, recentDays(now, 1, timeZone))),
-    week: withTotal(sum(cache, recentDays(now, 7, timeZone))),
-    month: withTotal(sum(cache, recentDays(now, 30, timeZone))),
+    today: withTotal(sum(cache, todayDays), sumCost(cache, todayDays, pricing)),
+    week: withTotal(sum(cache, weekDays), sumCost(cache, weekDays, pricing)),
+    month: withTotal(sum(cache, monthDays), sumCost(cache, monthDays, pricing)),
   };
 
   const dayKeys = recentDays(now, days, timeZone).reverse();
   const daily = dayKeys.map((date) => ({
     date,
-    ...withTotal(sum(cache, [date])),
+    ...withTotal(sum(cache, [date]), sumCost(cache, [date], pricing)),
   }));
 
   return {
@@ -186,8 +196,13 @@ function formatUsageSummary(summary, options = {}) {
   lines.push(heading("Summary"));
   for (const [label, bucket] of summaryRows) {
     const totalStr = formatTokens(bucket.total).padStart(7);
+    const estCost =
+      bucket.total > 0 && Number.isFinite(bucket.estimatedUsd)
+        ? formatCost({ totalUsd: bucket.estimatedUsd, estimated: true })
+        : "";
+    const costPart = estCost ? `  ${estCost.padStart(8)}` : "";
     const detail = `(${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out)`;
-    lines.push(`  ${label.padEnd(10)} ${valueText(totalStr)}   ${muted(detail)}`);
+    lines.push(`  ${label.padEnd(10)} ${valueText(totalStr)}${costPart}   ${muted(detail)}`);
   }
 
   const activeDaily = summary.daily.filter((row) => row.total > 0);

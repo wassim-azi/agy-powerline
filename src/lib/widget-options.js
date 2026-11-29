@@ -128,7 +128,10 @@ const OPTION_BUILDERS = {
         typeof value === "number" && Number.isFinite(value) && value > 0
           ? `$${value.toFixed(2)}`
           : "off",
-      help: "Session spend budget in USD: adds the % used and turns to caution and danger colors as spend approaches it.",
+      help:
+        widget.id === "cost"
+          ? "Session spend budget in USD: adds the % used and turns to caution and danger colors as spend approaches it."
+          : "Spend budget in USD: adds the % used and turns to caution and danger colors as estimated spend approaches it.",
     },
     ...(typeof widget?.budget === "number" && Number.isFinite(widget.budget) && widget.budget > 0
       ? [

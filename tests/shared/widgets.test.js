@@ -2139,7 +2139,15 @@ function testAntigravityLatestPayloadFields() {
       initialOut
     );
   }
-  for (const id of ["cost", "tokensToday", "tokensWeek", "tokensMonth"]) {
+  for (const id of [
+    "cost",
+    "costToday",
+    "costWeek",
+    "costMonth",
+    "tokensToday",
+    "tokensWeek",
+    "tokensMonth",
+  ]) {
     const field = widgetEditFields({ id }).find(({ key }) => key === "budgetMode");
     const noBudgetOverage = widgetEditFields({ id }).find(({ key }) => key === "overage");
     const withBudgetOverage = widgetEditFields({ id, budget: 5 }).find(
@@ -2168,13 +2176,14 @@ function testAntigravityLatestPayloadFields() {
       budgetLevel(9.5, { budget: 10, overage: 0 }, defaultConfig()) === "crit"
   );
   record(
-    "config-check and schema validate overage (accept valid, warn on missing budget, negative, non-number, or non-budget widget)",
+    "config-check and schema validate overage and pricing (accept valid, warn on invalid)",
     overageIssues({ widgets: [{ id: "cost", budget: 10, overage: 2 }] }).length === 0 &&
+      overageIssues({ widgets: [{ id: "costToday", budget: 10, overage: 2 }] }).length === 0 &&
       overageIssues({ widgets: [{ id: "cost", budget: 10, overage: 0 }] }).length === 0 &&
       droppedSettings({ widgets: [{ id: "cost", overage: 2 }] }).some((m) =>
         /without a positive budget/.test(m)
       ) &&
-      droppedSettings({ widgets: [{ id: "cost", budget: 10, overage: -1 }] }).some((m) =>
+      droppedSettings({ widgets: [{ id: "costToday", budget: 10, overage: -1 }] }).some((m) =>
         /invalid overage/.test(m)
       ) &&
       droppedSettings({ widgets: [{ id: "tokensToday", budget: 1000, overage: "500" }] }).some(
@@ -2183,6 +2192,14 @@ function testAntigravityLatestPayloadFields() {
       droppedSettings({ widgets: [{ id: "model", overage: 2 }] }).some((m) =>
         /only budget widgets/.test(m)
       ) &&
+      droppedSettings({ pricing: { "gemini-3-pro": { input: 2, output: 12, cached: 0.2 } } })
+        .length === 0 &&
+      droppedSettings({ pricing: "bad" }).some((m) => /pricing/.test(m)) &&
+      droppedSettings({ pricing: { bad: { input: -1, output: 5 } } }).some((m) =>
+        /pricing\["bad"\]/.test(m)
+      ) &&
+      RUNTIME_FILES.includes("pricing.js") &&
+      buildConfigSchema().properties.pricing?.type === "object" &&
       buildConfigSchema().definitions.widget.properties.overage?.type === "number" &&
       JSON.stringify(buildConfigSchema().definitions.widget.properties.budgetMode?.enum) ===
         JSON.stringify(["used", "remaining"]) &&

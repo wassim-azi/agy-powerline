@@ -13,6 +13,7 @@ const { writeFileAtomic, PRIVATE_FILE_MODE } = require("./paths");
 const { isMeterStyle } = require("./widget-style");
 const { VALID_WIDGET_IDS } = require("./widgets");
 const { resolveLanguage, matchLanguage } = require("./i18n");
+const { normalizePricingOverrides } = require("./pricing");
 
 // Display text in widget configs is printed as-is, so strip terminal control
 // from it. cmd/command are left alone: they are executed, not printed.
@@ -217,6 +218,11 @@ function mergeConfig(raw) {
   const maxWidth = resolveBarMaxWidth(raw?.maxWidth);
   if (maxWidth !== null) {
     result.maxWidth = maxWidth;
+  }
+
+  const pricing = normalizePricingOverrides(raw?.pricing);
+  if (pricing) {
+    result.pricing = pricing;
   }
 
   return result;

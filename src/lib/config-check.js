@@ -16,6 +16,7 @@ const {
 const { COLOR_MODES } = require("./colors");
 const { isMeterStyle } = require("./widget-style");
 const { BUDGET_WIDGETS } = require("./widgets");
+const { pricingIssues } = require("./pricing");
 
 const KNOWN_KEYS = new Set([
   ...Object.keys(defaultConfig()),
@@ -24,6 +25,7 @@ const KNOWN_KEYS = new Set([
   "gradient",
   "meterStyle",
   "maxWidth",
+  "pricing",
 ]);
 
 // Control characters shown as \uXXXX: the text is printed, never interpreted
@@ -129,6 +131,11 @@ function droppedSettings(raw) {
   ) {
     dropped.push(`invalid maxWidth ${visible(JSON.stringify(raw.maxWidth))}`);
   }
+  if (raw.pricing !== undefined) {
+    for (const issue of pricingIssues(raw)) {
+      dropped.push(visible(issue));
+    }
+  }
   return dropped;
 }
 
@@ -136,5 +143,6 @@ module.exports = {
   KNOWN_KEYS,
   visible,
   overageIssues,
+  pricingIssues,
   droppedSettings,
 };
