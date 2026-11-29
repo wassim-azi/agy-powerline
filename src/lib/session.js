@@ -307,11 +307,7 @@ function cycleResetMs(data, key, nowMs) {
   }
   const resetMs = Date.parse(quota.reset_time);
   const untilMs = resetMs - nowMs;
-  if (
-    !Number.isFinite(resetMs) ||
-    untilMs <= 0 ||
-    untilMs > MAX_RESET_SECONDS * 1000
-  ) {
+  if (!Number.isFinite(resetMs) || untilMs <= 0 || untilMs > MAX_RESET_SECONDS * 1000) {
     return null;
   }
   const declaredSeconds = finiteNumber(quota.reset_in_seconds);
