@@ -17,8 +17,8 @@ const crypto = require("crypto");
 const { logWarning } = require("./log");
 const { writeFileAtomic, PRIVATE_FILE_MODE } = require("./paths");
 const {
-  CONTEXT_TIER_THRESHOLD,
   MAX_MODEL_KEY_LEN,
+  isLongContextRequest,
   isResolvedModel,
   resolveEntryModel,
   normalizePricingOverrides,
@@ -306,6 +306,17 @@ function addBucket(target, key, amount) {
   }
 }
 
+// Adds one deduplicated model request to its day/model bucket. The >200K tier is
+// decided here, once per request, from that request's own prompt; buckets only
+// keep totals, so the choice can't be made again after merging.
+function addRequestToBucket(bucket, request) {
+  const suffix = isLongContextRequest(request) ? "Gt" : "";
+  addBucket(bucket, `input${suffix}`, request.input);
+  addBucket(bucket, `output${suffix}`, request.output);
+  addBucket(bucket, `cached${suffix}`, request.cached);
+  addBucket(bucket, `cacheCreate${suffix}`, request.cacheCreate);
+}
+
 // Input, output, and per-model token buckets per day in one conversation database.
 function readDatabase(file, timeZone, fallbackMs) {
   const db = new sqlite.DatabaseSync(file, { readOnly: true });
@@ -388,19 +399,7 @@ function readDatabase(file, timeZone, fallbackMs) {
           ? rec.model
           : "unknown";
       models[modelKey] = models[modelKey] || {};
-      const bucket = models[modelKey];
-      const gt = rec.input + rec.cached + rec.cacheCreate > CONTEXT_TIER_THRESHOLD;
-      if (gt) {
-        addBucket(bucket, "inputGt", rec.input);
-        addBucket(bucket, "outputGt", rec.output);
-        addBucket(bucket, "cachedGt", rec.cached);
-        addBucket(bucket, "cacheCreateGt", rec.cacheCreate);
-      } else {
-        addBucket(bucket, "input", rec.input);
-        addBucket(bucket, "output", rec.output);
-        addBucket(bucket, "cached", rec.cached);
-        addBucket(bucket, "cacheCreate", rec.cacheCreate);
-      }
+      addRequestToBucket(models[modelKey], rec);
     }
     return days;
   } finally {
@@ -777,6 +776,7 @@ module.exports = {
   refresh,
   sum,
   sumModels,
+  addRequestToBucket,
   sumCost,
   machineZone,
   resolveUsage,

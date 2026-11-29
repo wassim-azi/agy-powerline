@@ -19,6 +19,7 @@ const {
   decodeMessage,
   readCache,
   clearUsageCache,
+  addRequestToBucket,
 } = require("../../src/lib/usage");
 const {
   DEFAULT_PRICING,
@@ -27,6 +28,8 @@ const {
   normalizePricingOverrides,
   pricingIssues,
   matchModelPricing,
+  promptTokens,
+  isLongContextRequest,
   estimateBucketCost,
   estimateModelsCost,
 } = require("../../src/lib/pricing");
@@ -916,6 +919,112 @@ async function run() {
         opensAfterSteady,
         cleanedKeys: Object.keys(cleanedCache.files),
       })
+    );
+
+    // >200K tier regression: decided per request from that request's own prompt
+    // (input + cached + cache creation), strictly above 200,000, never from
+    // conversation or daily totals. Output tokens never count toward the prompt.
+    const tierBelow = { input: 150_000, cached: 49_999, output: 10_000 };
+    const tierAt = { input: 150_000, cached: 40_000, cacheCreate: 10_000, output: 10_000 };
+    const tierAbove = { input: 150_000, cached: 40_000, cacheCreate: 10_001, output: 10_000 };
+    const unitBucket = {};
+    for (const req of [tierBelow, tierAt, tierAbove, { input: 150_000 }, { input: 150_000 }]) {
+      addRequestToBucket(unitBucket, { cached: 0, cacheCreate: 0, output: 0, ...req });
+    }
+    const expectedTierBucket = {
+      input: 600_000,
+      cached: 89_999,
+      cacheCreate: 10_000,
+      output: 20_000,
+      inputGt: 150_000,
+      cachedGt: 40_000,
+      cacheCreateGt: 10_001,
+      outputGt: 10_000,
+    };
+    const sameBucket = (a, b) =>
+      Object.keys(a).length === Object.keys(b).length &&
+      Object.entries(b).every(([k, v]) => a[k] === v);
+    // gemini-3-pro: base 2 / 12 / 0.2, tier 4 / 18 / 0.4 (USD per 1M tokens).
+    const proRates = DEFAULT_PRICING["gemini-3-pro"];
+    const costBelow = estimateBucketCost(
+      { input: 150_000, cached: 49_999, output: 10_000 },
+      proRates
+    );
+    const costAt = estimateBucketCost(
+      { input: 150_000, cached: 40_000, cacheCreate: 10_000, output: 10_000 },
+      proRates
+    );
+    const costAbove = estimateBucketCost(
+      { inputGt: 150_000, cachedGt: 40_000, cacheCreateGt: 10_001, outputGt: 10_000 },
+      proRates
+    );
+    const scaledOverride = normalizePricingOverrides({
+      "tier-model": { input: 2, output: 12, cached: 0.2, inputGt: 4, outputGt: 18 },
+    });
+    const thresholdIssues = pricingIssues({
+      pricing: { "tier-model": { input: 2, output: 12, threshold: 100_000 } },
+    });
+    record(
+      ">200K tier is chosen per request from input + cached + cache creation (below/at/above 200K)",
+      promptTokens(tierBelow) === 199_999 &&
+        !isLongContextRequest(tierBelow) &&
+        promptTokens(tierAt) === 200_000 &&
+        !isLongContextRequest(tierAt) &&
+        promptTokens(tierAbove) === 200_001 &&
+        isLongContextRequest(tierAbove) &&
+        // Cache reads alone can cross the tier; output never does.
+        isLongContextRequest({ input: 1_000, cached: 199_001 }) &&
+        isLongContextRequest({ input: 1_000, cacheCreate: 199_001 }) &&
+        !isLongContextRequest({ input: 199_999, output: 5_000_000 }) &&
+        // 600K of base-tier prompts summed in one bucket stay at base rates.
+        sameBucket(unitBucket, expectedTierBucket) &&
+        approx(costBelow, (150_000 * 2 + 49_999 * 0.2 + 10_000 * 12) / 1e6) &&
+        approx(costAt, (160_000 * 2 + 40_000 * 0.2 + 10_000 * 12) / 1e6) &&
+        approx(costAbove, (160_001 * 4 + 40_000 * 0.4 + 10_000 * 18) / 1e6) &&
+        approx(scaledOverride["tier-model"].cachedGt, 0.4) &&
+        !("threshold" in scaledOverride["tier-model"]) &&
+        thresholdIssues.length === 1 &&
+        /threshold \(not configurable/.test(thresholdIssues[0]),
+      JSON.stringify({ unitBucket, costBelow, costAt, costAbove, thresholdIssues })
+    );
+
+    // Same boundaries end to end through the SQLite reader: the at-200K request is
+    // also in `steps` under the same ID (merged, not summed into 400K), and two
+    // 150K requests in one conversation (300K together) stay at base rates.
+    const tierHome = path.join(root, "tier-home");
+    const tierDir = conversations(tierHome);
+    const tierInstall = path.join(root, "tier-install");
+    fs.mkdirSync(tierInstall, { recursive: true });
+    fs.writeFileSync(path.join(tierInstall, "statusline.config.json"), "{}");
+    setConfigDir(tierInstall);
+    clearUsageCache();
+    const pro = { modelId: 1036 }; // model_placeholder_m36 -> gemini-3.1-pro -> gemini-3-pro rates
+    makeConversationDb(path.join(tierDir, "tier-boundary.db"), {
+      gens: [
+        generator({ ...tierBelow, id: "t-below", ...pro }, at(3)),
+        generator({ ...tierAt, id: "t-at", ...pro }, at(2)),
+        generator({ ...tierAbove, id: "t-above", ...pro }, at(2)),
+        generator({ input: 150_000, id: "t-small-1", ...pro }, at(1)),
+        generator({ input: 150_000, id: "t-small-2", ...pro }, at(1)),
+      ],
+      steps: [step({ ...tierAt, id: "t-at" }, at(2), pro)],
+      mtime: at(1),
+    });
+    const tierOut = inHome(tierHome, () => render(config({}, [{ id: "costToday" }])));
+    const tierCache = JSON.parse(fs.readFileSync(path.join(tierInstall, USAGE_CACHE_NAME), "utf8"));
+    const tierBuckets = Object.values(tierCache.files).flatMap((entry) =>
+      Object.values(entry.days).map((day) => day.models?.["gemini-3.1-pro"])
+    );
+    const expectedTierUsd =
+      (600_000 * 2 + 10_000 * 2 + 89_999 * 0.2 + 20_000 * 12) / 1e6 +
+      (160_001 * 4 + 40_000 * 0.4 + 10_000 * 18) / 1e6;
+    record(
+      "conversation reader buckets >200K tier per request: below/at stay base, above is tiered, totals never tier",
+      tierBuckets.length === 1 &&
+        sameBucket(tierBuckets[0], expectedTierBucket) &&
+        approx(estimateModelsCost({ "gemini-3.1-pro": tierBuckets[0] }), expectedTierUsd) &&
+        tierOut.includes(`Today: ~$${expectedTierUsd.toFixed(2)}`),
+      JSON.stringify({ tierOut, tierBuckets, expectedTierUsd })
     );
   } catch (err) {
     record("usage suite ran without errors", false, String(err.stack || err));

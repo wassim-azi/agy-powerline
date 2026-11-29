@@ -183,25 +183,23 @@ function buildConfigSchema() {
               minimum: 0,
               description: "Cached input read price in USD per 1M tokens (default 0).",
             },
-            threshold: {
-              type: "number",
-              minimum: 1,
-              description: "Prompt token threshold for >200K tier rates (default 200000).",
-            },
             inputGt: {
               type: "number",
               minimum: 0,
-              description: "Input price in USD per 1M tokens above threshold.",
+              description:
+                "Input price in USD per 1M tokens for a request whose own prompt (input + cached + cache creation) exceeds 200K tokens.",
             },
             outputGt: {
               type: "number",
               minimum: 0,
-              description: "Output price in USD per 1M tokens above threshold.",
+              description:
+                "Output price in USD per 1M tokens for a request over the 200K prompt tier.",
             },
             cachedGt: {
               type: "number",
               minimum: 0,
-              description: "Cached input read price in USD per 1M tokens above threshold.",
+              description:
+                "Cached input read price in USD per 1M tokens for a request over the 200K prompt tier (default: cached scaled by inputGt / input).",
             },
           },
         },

@@ -19,8 +19,9 @@ const MAX_PRICING_OVERRIDES = 100;
 const MAX_RATE_PER_MILLION = 1e6;
 const DEFAULT_RATIOS = [0.8, 0.15, 0.05];
 
-// USD per 1M tokens. `threshold` marks models whose rates increase above
-// 200K prompt tokens (`inputGt`, `outputGt`, `cachedGt`). `ratios` holds the
+// USD per 1M tokens. Models with `inputGt` / `outputGt` / `cachedGt` charge
+// those rates for a whole request once its prompt exceeds 200K tokens (see
+// isLongContextRequest). `ratios` holds the
 // blended [input, output, cached] weights used only when combined fallback
 // counts without a split are priced.
 const DEFAULT_PRICING = {
@@ -34,7 +35,6 @@ const DEFAULT_PRICING = {
     input: 2.0,
     output: 12.0,
     cached: 0.2,
-    threshold: CONTEXT_TIER_THRESHOLD,
     inputGt: 4.0,
     outputGt: 18.0,
     cachedGt: 0.4,
@@ -86,7 +86,6 @@ const DEFAULT_PRICING = {
     input: 1.25,
     output: 10.0,
     cached: 0.125,
-    threshold: CONTEXT_TIER_THRESHOLD,
     inputGt: 2.5,
     outputGt: 15.0,
     cachedGt: 0.25,
@@ -302,8 +301,31 @@ function validRate(value) {
   );
 }
 
-function validThreshold(value) {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1e9;
+function hasTierRates(pricing) {
+  return (
+    validRate(pricing?.inputGt) || validRate(pricing?.outputGt) || validRate(pricing?.cachedGt)
+  );
+}
+
+// Prompt size of one model request. Antigravity's ModelUsage reports input (2),
+// cache creation (4) and cache read (5) as separate, additive counts, so the
+// prompt is their sum. ccusage's Antigravity adapter adds them the same way.
+function promptTokens(request) {
+  return nonNeg(request?.input) + nonNeg(request?.cached) + nonNeg(request?.cacheCreate);
+}
+
+// Gemini picks the long-context tier per request, from that request's own prompt
+// (strictly more than 200K tokens), and then bills the whole request, output
+// included, at the tier rates. Usage summed over a conversation or a day never
+// selects the tier. ccusage-core does the same (cost.rs, LongContextMode::WholeRequest).
+function isLongContextRequest(request) {
+  return promptTokens(request) > CONTEXT_TIER_THRESHOLD;
+}
+
+// Gemini's cached-input rate follows the selected input tier, so an omitted
+// `cachedGt` scales the base cached rate by inputGt / input.
+function scaledCachedGt(cached, input, inputGt) {
+  return input > 0 ? (cached * inputGt) / input : cached;
 }
 
 // Validates and normalizes user `pricing` overrides from statusline.config.json.
@@ -335,22 +357,19 @@ function normalizePricingOverrides(raw) {
     if (hasGt) {
       const inputGt = spec.inputGt === undefined ? entry.input : spec.inputGt;
       const outputGt = spec.outputGt === undefined ? entry.output : spec.outputGt;
-      const cachedGt = spec.cachedGt === undefined ? entry.cached : spec.cachedGt;
-      const threshold = spec.threshold === undefined ? CONTEXT_TIER_THRESHOLD : spec.threshold;
-      if (
-        !validRate(inputGt) ||
-        !validRate(outputGt) ||
-        !validRate(cachedGt) ||
-        !validThreshold(threshold)
-      ) {
+      if (!validRate(inputGt) || !validRate(outputGt)) {
         continue;
       }
-      entry.threshold = threshold;
+      const cachedGt =
+        spec.cachedGt === undefined
+          ? scaledCachedGt(entry.cached, entry.input, inputGt)
+          : spec.cachedGt;
+      if (!validRate(cachedGt)) {
+        continue;
+      }
       entry.inputGt = inputGt;
       entry.outputGt = outputGt;
       entry.cachedGt = cachedGt;
-    } else if (spec.threshold !== undefined && validThreshold(spec.threshold)) {
-      entry.threshold = spec.threshold;
     }
     out[key] = entry;
     count += 1;
@@ -385,8 +404,12 @@ function pricingIssues(raw) {
         issues.push(`pricing["${key}"].${field} (must be a finite number >= 0)`);
       }
     }
-    if (spec.threshold !== undefined && !validThreshold(spec.threshold)) {
-      issues.push(`pricing["${key}"].threshold (must be a finite number > 0)`);
+    // The tier is split per request when conversations are read and then
+    // cached, so a per-model threshold can't apply: report it rather than ignore it silently.
+    if (spec.threshold !== undefined) {
+      issues.push(
+        `pricing["${key}"].threshold (not configurable: the >200K tier is fixed at ${CONTEXT_TIER_THRESHOLD} prompt tokens per request)`
+      );
     }
   }
   return issues;
@@ -449,10 +472,13 @@ function estimateBucketCost(bucket, pricing = DEFAULT_PRICING.default_fallback) 
   const pIn = nonNeg(pricing.input);
   const pOut = nonNeg(pricing.output);
   const pCache = nonNeg(pricing.cached);
-  const hasTier = validThreshold(pricing.threshold);
+  // `*Gt` buckets hold whole requests whose own prompt exceeded 200K tokens;
+  // models without tier rates bill them at base rates.
+  const hasTier = hasTierRates(pricing);
   const pInGt = hasTier && validRate(pricing.inputGt) ? pricing.inputGt : pIn;
   const pOutGt = hasTier && validRate(pricing.outputGt) ? pricing.outputGt : pOut;
-  const pCacheGt = hasTier && validRate(pricing.cachedGt) ? pricing.cachedGt : pCache;
+  const pCacheGt =
+    hasTier && validRate(pricing.cachedGt) ? pricing.cachedGt : scaledCachedGt(pCache, pIn, pInGt);
 
   const input = nonNeg(bucket.input);
   const output = nonNeg(bucket.output);
@@ -509,6 +535,8 @@ module.exports = {
   normalizePricingOverrides,
   pricingIssues,
   matchModelPricing,
+  promptTokens,
+  isLongContextRequest,
   estimateBucketCost,
   estimateModelsCost,
 };
