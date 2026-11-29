@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `minimal` preset (one row with short model and git; `contextPct` appears at ≥70% used and `quota` at ≤30% left) and `showAbove` visibility thresholds on budget-backed `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth` widgets (#291)
 - `"names": true` on `tasks` names subagents running in parallel, `👥 research: List the files · review: Check the tests` instead of `2 subagents`; a narrower terminal keeps their names, then the count (#292)
 
 ## [2.0.1] - 2026-11-24

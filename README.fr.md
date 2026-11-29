@@ -99,6 +99,7 @@ Choisissez un préréglage comme point de départ, puis personnalisez-le :
 | ---------- | --------------------------------------------------------------------------------------------------------------------- |
 | `default`  | Modèle, contexte et Git ; quotas sur 5h et 7j avec leurs réinitialisations sur une deuxième ligne                     |
 | `compact`  | Une seule ligne : nom abrégé du modèle, quota le plus proche de sa limite, pourcentage du contexte et Git             |
+| `minimal`  | Une seule ligne : nom abrégé du modèle et Git ; contexte et quota n'apparaissent qu'au franchissement de leur seuil   |
 | `agent`    | État de l’agent, sous-agents, titre, mode, sandbox ; modèle, contexte %, artefacts, quota le plus proche de sa limite |
 | `git`      | Projet, branche, worktree, stash ; nombre de fichiers, lignes modifiées, commit                                       |
 | `tokens`   | Tokens du contexte, tokens de la session en entrée et en sortie, cache hit ; tokens du jour et des 7 derniers jours   |

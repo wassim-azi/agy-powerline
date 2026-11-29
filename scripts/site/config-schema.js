@@ -203,7 +203,9 @@ function buildConfigSchema() {
             description:
               "thirdPartyFiveHour: keep showing the 3P 5h bar when Antigravity marks quota.3p-5h disabled.",
           },
-          showAbove: percent("Context widgets: hide while less than this % is used."),
+          showAbove: percent(
+            "Context and budget widgets (cost, tokensToday, tokensWeek, tokensMonth with budget): hide while less than this % is used."
+          ),
           compactionLimit: {
             type: "number",
             minimum: 1,

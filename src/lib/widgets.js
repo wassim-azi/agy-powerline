@@ -704,6 +704,7 @@ const WIDGET_DEFINITIONS = [
     summary: "estimated session spend",
     tag: { icon: "💵", name: "Cost", key: "tag_cost" },
     dropPriority: 12,
+    budgetSource: "cost",
     options: ["splitCost", "budgetCost"],
     render: (ctx) => {
       const text = formatCost(ctx.session.cost, ctx.widget, ctx.ascii, ctx.session.lang);
@@ -737,6 +738,7 @@ const WIDGET_DEFINITIONS = [
     tag: { icon: "📈", name: "Today", key: "tag_today" },
     dropPriority: 17,
     usageTotal: true,
+    budgetSource: "today",
     options: ["splitUsage", "budgetTokens"],
     render: renderUsageTotal("today"),
   },
@@ -750,6 +752,7 @@ const WIDGET_DEFINITIONS = [
     tag: { icon: "📊", name: "7d", key: "tag_7d" },
     dropPriority: 16,
     usageTotal: true,
+    budgetSource: "week",
     options: ["splitUsage", "budgetTokens"],
     render: renderUsageTotal("week"),
   },
@@ -763,6 +766,7 @@ const WIDGET_DEFINITIONS = [
     tag: { icon: "🗓️", name: "30d", key: "tag_30d" },
     dropPriority: 15,
     usageTotal: true,
+    budgetSource: "month",
     options: ["splitUsage", "budgetTokens"],
     render: renderUsageTotal("month"),
   },
@@ -870,12 +874,16 @@ const CONTEXT_WIDGETS = idsWhere((def) => def.context);
 const RESET_WIDGETS = idsWhere((def) => def.reset);
 const USAGE_WIDGETS = idsWhere((def) => def.usage);
 const USAGE_TOTAL_WIDGETS = idsWhere((def) => def.usageTotal);
+const BUDGET_WIDGETS = idsWhere((def) => Boolean(def.budgetSource));
 const PACED_WIDGETS = idsWhere((def) => def.paced);
 const METER_WIDGETS = idsWhere((def) => def.meter);
 const MAX_WIDTH_WIDGETS = idsWhere((def) => def.maxWidth);
 
 const SHOW_BELOW_SESSION_KEYS = Object.fromEntries(
   WIDGET_DEFINITIONS.filter((def) => def.quotaKey).map((def) => [def.id, def.quotaKey])
+);
+const BUDGET_SOURCES = Object.fromEntries(
+  WIDGET_DEFINITIONS.filter((def) => def.budgetSource).map((def) => [def.id, def.budgetSource])
 );
 
 function renderWidget(id, ctx) {
@@ -896,9 +904,11 @@ module.exports = {
   RESET_WIDGETS,
   USAGE_WIDGETS,
   USAGE_TOTAL_WIDGETS,
+  BUDGET_WIDGETS,
   PACED_WIDGETS,
   METER_WIDGETS,
   MAX_WIDTH_WIDGETS,
   SHOW_BELOW_SESSION_KEYS,
+  BUDGET_SOURCES,
   renderWidget,
 };

@@ -99,6 +99,7 @@ Starte mit einer Vorlage und passe sie nach Bedarf an:
 | --------- | --------------------------------------------------------------------------------------------------- |
 | `default` | Modell, Kontext, Git; 5h- und 7T-Kontingente mit Reset-Zeiten in einer zweiten Zeile                |
 | `compact` | Eine Zeile: kurzer Modellname, knappstes Kontingent, Kontext-%, Git                                 |
+| `minimal` | Eine Zeile: kurzer Modellname und Git; Kontext-% und Kontingent erscheinen erst bei Schwellenwert   |
 | `agent`   | Agent-Status, Subagenten, Titel, Modus, Sandbox; Modell, Kontext-%, Artefakte, knappstes Kontingent |
 | `git`     | Projekt, Branch, Worktree, Stash; Dateianzahl, Zeilenänderungen, Commit                             |
 | `tokens`  | Kontext-Tokens, Sitzungs-Tokens (ein/aus), Cache-Hit; Tokens heute und über 7 Tage                  |

@@ -307,6 +307,17 @@ const PRESETS = {
     description: "One row: short model, tightest quota, context % and git",
     widgets: [{ id: "model", short: true }, { id: "quota" }, { id: "contextPct" }, { id: "git" }],
   },
+  minimal: {
+    id: "minimal",
+    name: "Minimal",
+    description: "One row: short model and git; context and quota appear only when low",
+    widgets: [
+      { id: "model", short: true },
+      { id: "git" },
+      { id: "contextPct", showAbove: 70 },
+      { id: "quota", showBelow: 30 },
+    ],
+  },
   agent: {
     id: "agent",
     name: "Agent activity",
@@ -411,7 +422,7 @@ const PRESETS = {
   },
 };
 
-const PRESET_ORDER = ["default", "compact", "agent", "git", "tokens", "quotas", "full"];
+const PRESET_ORDER = ["default", "compact", "minimal", "agent", "git", "tokens", "quotas", "full"];
 
 function applyPreset(baseConfig, presetName) {
   const preset = PRESETS[presetName] || PRESETS.default;

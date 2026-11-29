@@ -28,6 +28,7 @@ const {
   PACED_WIDGETS,
   METER_WIDGETS,
   USAGE_TOTAL_WIDGETS,
+  BUDGET_WIDGETS,
   MAX_WIDTH_WIDGETS,
 } = require("./widgets");
 
@@ -213,6 +214,7 @@ function editFields(widget, config = {}, options = {}) {
   const quota = QUOTA_WIDGETS.has(widget.id);
   const context = CONTEXT_WIDGETS.has(widget.id);
   const usageTotal = USAGE_TOTAL_WIDGETS.has(widget.id);
+  const budget = BUDGET_WIDGETS.has(widget.id);
   const thresholds = quota
     ? resolveQuotaThresholds({}, config)
     : context || usageTotal
@@ -347,24 +349,25 @@ function editFields(widget, config = {}, options = {}) {
       help: "Shows the widget only when this share or less is left.",
     });
   }
+  if (context || budget) {
+    fields.push({
+      key: "showAbove",
+      label: "Show above",
+      number: 50,
+      show: (value) => (isVisibilityThreshold(value) ? `${value}%` : "always"),
+      help: budget
+        ? "Shows the widget only when this share or more of the budget is used (requires Budget)."
+        : "Shows the widget only when this share or more is used.",
+    });
+  }
   if (context) {
-    fields.push(
-      {
-        key: "showAbove",
-        label: "Show above",
-        number: 50,
-        show: (value) => (isVisibilityThreshold(value) ? `${value}%` : "always"),
-        help: "Shows the widget only when this share or more is used.",
-      },
-      {
-        key: "compactionLimit",
-        label: "Compaction limit",
-        values: [undefined, 200000, 256000, 512000],
-        show: (value) =>
-          isValidCompactionLimit(value) ? formatTokens(value) : "off (full window)",
-        help: "Scales context %, meter and thresholds to a soft token ceiling (e.g. 256K or 512K) instead of the full 1M window.",
-      }
-    );
+    fields.push({
+      key: "compactionLimit",
+      label: "Compaction limit",
+      values: [undefined, 200000, 256000, 512000],
+      show: (value) => (isValidCompactionLimit(value) ? formatTokens(value) : "off (full window)"),
+      help: "Scales context %, meter and thresholds to a soft token ceiling (e.g. 256K or 512K) instead of the full 1M window.",
+    });
   }
   if (METER_WIDGETS.has(widget.id)) {
     fields.push({
