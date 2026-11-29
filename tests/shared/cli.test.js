@@ -226,6 +226,7 @@ async function run() {
 
   testExportImport();
   testRenderOverrides();
+  testUsageCommand();
 }
 
 function testRenderOverrides() {
@@ -568,6 +569,114 @@ function testExportImport() {
         fs.readFileSync(configPath, "utf8") === "{ broken",
       `${brokenImport.code} ${brokenExport.code}`
     );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function testUsageCommand() {
+  const { loadSqlite, USAGE_CACHE_NAME } = require("../../src/lib/usage");
+  const { makeConversationDb, generator } = require("./usage.test");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "agy-verify-usage-cli-"));
+  const home = path.join(root, "home");
+  const installDir = path.join(home, ".agy-powerline");
+  fs.mkdirSync(installDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(installDir, "statusline.config.json"),
+    JSON.stringify({ clock: { timeZone: "UTC" } })
+  );
+  const env = {
+    HOME: home,
+    USERPROFILE: home,
+    AGY_POWERLINE_HOME: installDir,
+    NO_COLOR: "1",
+  };
+
+  try {
+    const help = runCli(["usage", "--help"], { env });
+    record(
+      "usage --help documents --days, --refresh and --json",
+      help.code === 0 &&
+        ["--days <n>", "--refresh", "--json"].every((flag) => help.stdout.includes(flag)),
+      help.stdout
+    );
+
+    const badDays = [
+      runCli(["usage", "--days", "0"], { env }),
+      runCli(["usage", "--days", "91"], { env }),
+      runCli(["usage", "--days", "abc"], { env }),
+    ];
+    record(
+      "usage rejects invalid --days values with exit 1",
+      badDays.every((res) => res.code === 1 && /--days/.test(res.stderr)),
+      badDays.map((r) => r.code).join(",")
+    );
+
+    const emptyHuman = runCli(["usage"], { env });
+    const emptyJsonRes = runCli(["usage", "--json"], { env });
+    const emptyJson = JSON.parse(emptyJsonRes.stdout);
+    record(
+      "usage handles missing conversations directory cleanly in human and JSON modes without leaking paths",
+      emptyHuman.code === 0 &&
+        emptyJsonRes.code === 0 &&
+        !/\x1b\[/.test(emptyHuman.stdout) &&
+        !emptyHuman.stdout.includes(root) &&
+        !emptyJsonRes.stdout.includes(root) &&
+        typeof emptyJson.available === "boolean" &&
+        emptyJson.days === 7,
+      `exit ${emptyHuman.code}/${emptyJsonRes.code}`
+    );
+
+    if (loadSqlite()?.DatabaseSync) {
+      const convDir = path.join(home, ".gemini", "antigravity-cli", "conversations");
+      fs.mkdirSync(convDir, { recursive: true });
+      const secretDb = "private-session-987654.db";
+      const now = Date.now();
+      makeConversationDb(path.join(convDir, secretDb), {
+        gens: [generator({ input: 4200, output: 800, id: "cli-e2e" }, now - 60_000)],
+        mtime: now - 30_000,
+      });
+
+      const jsonRes = runCli(["usage", "--days", "3", "--refresh", "--json"], { env });
+      const parsed = JSON.parse(jsonRes.stdout);
+      const humanRes = runCli(["usage", "--days", "3"], { env });
+      const asciiRes = runCli(["usage", "--days", "3"], {
+        env: { ...env, AGY_POWERLINE_ASCII: "1" },
+      });
+      const cacheFile = path.join(installDir, USAGE_CACHE_NAME);
+
+      record(
+        "usage --days 3 --refresh --json reads local DBs read-only, caches in trusted install, and hides filenames/paths",
+        jsonRes.code === 0 &&
+          parsed.available === true &&
+          parsed.days === 3 &&
+          parsed.daily.length === 3 &&
+          parsed.totals.today.total === 5000 &&
+          parsed.totals.week.total === 5000 &&
+          parsed.totals.month.total === 5000 &&
+          parsed.meta.scanned === 1 &&
+          fs.existsSync(cacheFile) &&
+          humanRes.code === 0 &&
+          humanRes.stdout.includes("5.0K") &&
+          asciiRes.code === 0 &&
+          !/[^\x00-\x7f]/.test(asciiRes.stdout) &&
+          ![jsonRes.stdout, humanRes.stdout, asciiRes.stdout].some(
+            (out) => out.includes(secretDb) || out.includes(root)
+          ),
+        `${jsonRes.code} | ${humanRes.stdout.slice(0, 120)}`
+      );
+
+      // An unconfigured install dir (no statusline.config.json) must not receive a cache file.
+      const uninstalled = path.join(root, "uninstalled");
+      fs.mkdirSync(uninstalled, { recursive: true });
+      const uninstalledRes = runCli(["usage", "--json"], {
+        env: { ...env, AGY_POWERLINE_HOME: uninstalled },
+      });
+      record(
+        "usage does not write .usage-cache.json when no statusline.config.json exists",
+        uninstalledRes.code === 0 && !fs.existsSync(path.join(uninstalled, USAGE_CACHE_NAME))
+      );
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

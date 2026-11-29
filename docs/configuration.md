@@ -81,6 +81,7 @@ Most values come from the JSON Antigravity pipes on stdin; `host`, `os` and `ram
   - Input plus output tokens, the same meaning as `totalTokens`; `"split": true` shows `1.0M↑ 245.3K↓`.
   - `"budget": 2000000` adds the share used (`Today: 1.2M (60%)`) and turns to the caution and danger colors at `warn` / `crit` percent used (70 and 90 by default, from `thresholds.contextWarn` / `contextCrit`), with `blink` like the context widgets.
   - Read from agy's own conversation databases (`~/.gemini/antigravity-cli/conversations/*.db`), read-only: only the token counts, response IDs (so a response counted twice is counted once) and timestamps, never a message or a name. The totals are kept per database in `.usage-cache.json` in the install folder, so a database is read again only when it changes, at most about 100 ms of reading per refresh. Previews (the interactive editor, `render --demo`) only use that cache, so the widgets show there once the bar has run in agy.
+  - Run `npx agy-powerline usage` for an on-demand terminal summary (today, 7-day, 30-day totals and a daily breakdown table), with `--days <n>` (1–90, default 7), `--refresh` to force rescanning local databases, and `--json` for machine-readable output.
 - Prompt cache hit rate (`cacheHit` e.g. `⚡ 85%`: share of the latest prompt read from cache)
 - Custom shell command (`exec`, see [below](#shell-command-widget-exec))
 - Environment variable (`env`, e.g. `{"id": "env", "var": "AWS_PROFILE", "label": "AWS"}` shows `🔧 AWS: dev`; zero subprocesses, hidden when unset or secret-named)

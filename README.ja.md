@@ -217,6 +217,7 @@ npx agy-powerline init --language ja
 | `npx agy-powerline caps <style>`                   | カプセルの形を切り替え：`round`、`angled`、`slanted`、`flat`               |
 | `npx agy-powerline export [file]`                  | 設定をファイルに保存（バックアップや共有用）                               |
 | `npx agy-powerline import <file>`                  | 変更内容を表示したうえで設定を読み込む（`--merge`）                        |
+| `npx agy-powerline usage [--days N]`               | ローカルのトークン使用量（今日・7日・30日）と日別内訳を表示                |
 | `npx agy-powerline doctor`                         | インストールを確認し、問題を説明                                           |
 | `npx agy-powerline report`                         | プライバシーに配慮したバグレポートを作成                                   |
 | `npx agy-powerline uninstall [--delete]`           | agy から削除（`--delete` でファイルも削除）                                |

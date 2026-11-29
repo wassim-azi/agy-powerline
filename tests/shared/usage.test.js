@@ -18,6 +18,9 @@ const {
   decodeMessage,
   clearUsageCache,
 } = require("../../src/lib/usage");
+const { RUNTIME_FILES } = require("../../src/lib/paths");
+const { setActiveDepth, getActiveDepth } = require("../../src/lib/colors");
+const { parseDaysOption, collectUsageSummary, formatUsageSummary } = require("../../src/cli/usage");
 
 const DAY = 86400000;
 const NOW = Date.parse("2026-10-18T12:00:00.000Z");
@@ -400,6 +403,126 @@ async function run() {
       }
     }
     record("truncated, malformed or too deeply nested protobuf is rejected", rejected === 4);
+
+    // On-demand `agy-powerline usage` CLI helpers (#297).
+    record(
+      "src/cli/usage.js stays outside RUNTIME_FILES (zero runtime bundle overhead)",
+      !RUNTIME_FILES.some((file) => /cli[\\/]usage\.js/.test(file))
+    );
+    record(
+      "parseDaysOption accepts 1-90 and defaults undefined to 7 while rejecting invalid values",
+      parseDaysOption(undefined) === 7 &&
+        parseDaysOption("1") === 1 &&
+        parseDaysOption("30") === 30 &&
+        parseDaysOption("90") === 90 &&
+        ["0", "-1", "91", "abc", "7.5", ""].every((v) => parseDaysOption(v) === null)
+    );
+
+    // Build a clean sandbox with a known filename to check both accuracy and privacy.
+    const cliHome = path.join(root, "cli-usage-home");
+    const cliDir = conversations(cliHome);
+    const cliInstall = path.join(root, "cli-usage-install");
+    fs.mkdirSync(cliInstall, { recursive: true });
+    fs.writeFileSync(path.join(cliInstall, "statusline.config.json"), "{}");
+    const secretFile = "secret-conv-deadbeef.db";
+    makeConversationDb(path.join(cliDir, secretFile), {
+      gens: [
+        generator({ input: 10000, output: 5000, id: "cli-today" }, NOW - 2 * 3600 * 1000),
+        generator({ input: 40000, output: 10000, id: "cli-3d" }, NOW - 3 * DAY),
+      ],
+      mtime: NOW - 3600 * 1000,
+    });
+    makeConversationDb(path.join(cliDir, "older-conv-cafebabe.db"), {
+      gens: [generator({ input: 200000, output: 50000, id: "cli-20d" }, NOW - 20 * DAY)],
+      mtime: NOW - 20 * DAY,
+    });
+
+    setConfigDir(cliInstall);
+    clearUsageCache();
+    const cfgUtc = { ...defaultConfig(), clock: { ...defaultConfig().clock, timeZone: "UTC" } };
+    const opensBeforeSummary = stats.opens;
+    const first = inHome(cliHome, () => collectUsageSummary(cfgUtc, { days: 7, now: NOW }));
+    const second = inHome(cliHome, () => collectUsageSummary(cfgUtc, { days: 3, now: NOW }));
+    const refreshed = inHome(cliHome, () =>
+      collectUsageSummary(cfgUtc, { days: 7, now: NOW, forceRefresh: true })
+    );
+    const cacheFile = path.join(cliInstall, USAGE_CACHE_NAME);
+    record(
+      "collectUsageSummary aggregates today/7d/30d and chronological daily rows, caches, and rescans with forceRefresh",
+      first.available === true &&
+        first.timeZone === "UTC" &&
+        first.totals.today.total === 15000 &&
+        first.totals.week.total === 65000 &&
+        first.totals.month.total === 315000 &&
+        first.daily.length === 7 &&
+        first.daily[0].date === "2026-10-12" &&
+        first.daily[6].date === "2026-10-18" &&
+        first.daily[6].total === 15000 &&
+        first.daily[3].total === 50000 &&
+        first.meta.scanned === 2 &&
+        first.meta.cached === 0 &&
+        second.meta.scanned === 0 &&
+        second.meta.cached === 2 &&
+        second.totals.month.total === 315000 &&
+        second.daily.length === 3 &&
+        refreshed.meta.scanned === 2 &&
+        refreshed.meta.cached === 0 &&
+        stats.opens - opensBeforeSummary === 4 &&
+        fs.existsSync(cacheFile),
+      JSON.stringify({ first: first.meta, second: second.meta, refreshed: refreshed.meta })
+    );
+
+    const prevDepth = getActiveDepth();
+    let plainText;
+    let asciiText;
+    let narrowText;
+    let longWindowText;
+    try {
+      setActiveDepth("none");
+      plainText = formatUsageSummary(first, { width: 80 });
+      asciiText = formatUsageSummary(first, { ascii: true, width: 80 });
+      narrowText = formatUsageSummary(first, { width: 50 });
+      const thirty = inHome(cliHome, () => collectUsageSummary(cfgUtc, { days: 30, now: NOW }));
+      longWindowText = formatUsageSummary(thirty, { width: 80 });
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    const jsonText = JSON.stringify(first);
+    record(
+      "formatUsageSummary supports plain/NO_COLOR, pure ASCII, narrow widths, >14d condensation, and leaks no filenames or paths",
+      !/\x1b\[/.test(plainText) &&
+        plainText.includes("Today") &&
+        plainText.includes("15.0K") &&
+        plainText.includes("2026-10-18") &&
+        !/[^\x00-\x7f]/.test(asciiText) &&
+        asciiText.includes("#") &&
+        !narrowText.includes("Activity") &&
+        longWindowText.includes("Showing 3 active days of 30.") &&
+        ![plainText, asciiText, jsonText].some(
+          (out) =>
+            out.includes(secretFile) ||
+            out.includes("cafebabe") ||
+            out.includes(cliHome) ||
+            out.includes("cli-usage-home")
+        ),
+      `${plainText.slice(0, 120)} | ${longWindowText.slice(-80)}`
+    );
+
+    // Node < 22.13 (node:sqlite unavailable) fallback and maxFiles truncation guard.
+    const unavailable = collectUsageSummary(cfgUtc, { isAvailable: () => false, days: 7 });
+    const unavailableText = formatUsageSummary(unavailable);
+    const truncated = inHome(cliHome, () =>
+      collectUsageSummary(cfgUtc, { days: 7, now: NOW, maxFiles: 1, save: false })
+    );
+    const truncatedText = formatUsageSummary(truncated);
+    record(
+      "usage summary handles missing node:sqlite and maxFiles truncation cleanly",
+      unavailable.available === false &&
+        unavailable.reason === "sqlite_unavailable" &&
+        /Node\.js 22\.13\+/.test(unavailableText) &&
+        truncated.meta.truncated === true &&
+        /partial results/i.test(truncatedText)
+    );
   } catch (err) {
     record("usage suite ran without errors", false, String(err.stack || err));
   } finally {

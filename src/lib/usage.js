@@ -396,7 +396,12 @@ function saveCache(file, cache) {
 
 // Reads the databases changed since the cache was written, within the time
 // budget. Returns whether the cache changed.
-function refresh(cache, periodDays, timeZone) {
+function refresh(cache, periodDays, timeZone, options = {}) {
+  const budgetMs = Number.isFinite(options.budgetMs) ? options.budgetMs : READ_BUDGET_MS;
+  const force = options.force === true;
+  const maxFiles = Number.isFinite(options.maxFiles) ? options.maxFiles : Infinity;
+  const scanStats = options.scanStats || null;
+
   let names;
   try {
     names = fs.readdirSync(conversationsDir());
@@ -409,6 +414,7 @@ function refresh(cache, periodDays, timeZone) {
   const cutoff = now - (periodDays + 1) * DAY_MS;
   const files = {};
   let changed = false;
+  let seen = 0;
 
   for (const name of names) {
     if (!name.endsWith(".db")) {
@@ -421,11 +427,27 @@ function refresh(cache, periodDays, timeZone) {
     }
     const key = fileKey(file);
     const old = cache.files[key];
-    if (old && old.mtimeMs === sig.mtimeMs && old.size === sig.size) {
-      files[key] = old;
+    if (seen >= maxFiles) {
+      if (scanStats) {
+        scanStats.truncated = true;
+      }
+      if (old) {
+        files[key] = old;
+      }
       continue;
     }
-    if (Date.now() - now > READ_BUDGET_MS) {
+    seen += 1;
+    if (!force && old && old.mtimeMs === sig.mtimeMs && old.size === sig.size) {
+      files[key] = old;
+      if (scanStats) {
+        scanStats.cached += 1;
+      }
+      continue;
+    }
+    if (Date.now() - now > budgetMs) {
+      if (scanStats) {
+        scanStats.truncated = true;
+      }
       if (old) {
         files[key] = old;
       }
@@ -434,11 +456,17 @@ function refresh(cache, periodDays, timeZone) {
     try {
       files[key] = { ...sig, days: readDatabase(file, timeZone, sig.mtimeMs) };
       changed = true;
+      if (scanStats) {
+        scanStats.scanned += 1;
+      }
     } catch (err) {
       // Busy, locked, not agy's format: skipped until it changes again. No
       // path or ID in the log.
       const code = typeof err?.code === "string" && /^[A-Z_]{1,40}$/.test(err.code) ? err.code : "";
       logWarning("USAGE_DB_UNREADABLE", code ? { code } : {});
+      if (scanStats) {
+        scanStats.skipped += 1;
+      }
       if (old) {
         files[key] = old;
       }
@@ -447,6 +475,9 @@ function refresh(cache, periodDays, timeZone) {
 
   changed = changed || Object.keys(files).length !== Object.keys(cache.files).length;
   cache.files = files;
+  if (scanStats) {
+    scanStats.conversations = Object.keys(files).length;
+  }
   return changed;
 }
 
@@ -526,6 +557,12 @@ module.exports = {
   dayKey,
   recentDays,
   conversationsDir,
+  cachePath,
+  readCache,
+  saveCache,
+  refresh,
+  sum,
+  machineZone,
   resolveUsage,
   clearUsageCache,
 };

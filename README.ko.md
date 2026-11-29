@@ -217,6 +217,7 @@ npx agy-powerline init --language ko
 | `npx agy-powerline caps <style>`                   | 캡슐 모양 전환: `round`, `angled`, `slanted`, `flat`                      |
 | `npx agy-powerline export [file]`                  | 구성을 파일로 저장, 백업하거나 공유할 때 사용                             |
 | `npx agy-powerline import <file>`                  | 변경 내용을 보여준 뒤 구성 불러오기(`--merge`)                            |
+| `npx agy-powerline usage [--days N]`               | 로컬 토큰 사용량(오늘, 7일, 30일)과 일별 내역 표시                        |
 | `npx agy-powerline doctor`                         | 설치 상태 확인과 문제 설명                                                |
 | `npx agy-powerline report`                         | 개인정보를 포함하지 않는 버그 리포트 작성                                 |
 | `npx agy-powerline uninstall [--delete]`           | agy에서 제거(`--delete`는 파일도 삭제)                                    |
