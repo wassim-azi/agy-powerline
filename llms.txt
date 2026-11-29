@@ -131,6 +131,7 @@
 - `fish` (`true`) on `cwd`, `git` — Abbreviates parent directories (`~/D/r/app`) and slash-separated branch prefixes (`f/a/oauth-login`).
 - `depth` (`1`–`10`) on `cwd` — Keeps the root and last N folders, collapsing the middle with `…`.
 - `budget` (number) on `cost` (USD) and `tokensToday`, `tokensWeek`, `tokensMonth` (tokens) — Adds `%` of budget used and shifts to caution/danger colors (`warn`/`crit`, `blink`) as usage approaches the budget.
+- `budgetMode` (`"used"` | `"remaining"`) on `cost`, `tokensToday`, `tokensWeek`, `tokensMonth` (requires `budget`) — Shows spent/used (default) or remaining budget (`$1.50 left (30%)` / `800.0K left (40%)`, clamped at `0` when exceeded), localized in all bar languages.
 - `split` (`true`) on `totalTokens`, `tokensToday`, `tokensWeek`, `tokensMonth` (input `↑` / output `↓` apart) and `cost` (includes subagent spend when subagents were used).
 - `compactionLimit` (positive integer tokens, e.g. `256000`) on `context`, `contextPct`, `contextTokens` — Scales context %, meter, denominator, and thresholds to a soft compaction ceiling instead of the full window.
 - `showBelow` (`0`–`100`) on quota and reset widgets (`quota`, `fiveHourBar`, `fiveHourPct`, `fiveHourReset`, `weeklyBar`, `weeklyPct`, `weeklyReset`, `thirdPartyFiveHour`, `thirdPartyWeekly`) — Shows only at or below that remaining percentage.

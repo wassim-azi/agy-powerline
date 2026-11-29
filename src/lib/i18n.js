@@ -41,6 +41,7 @@ const MESSAGES = {
 
     rem: "rem",
     used: "used",
+    left: "left",
     over_200k: ">200k",
     now: "now",
     confirm: "confirm",
@@ -93,6 +94,7 @@ const MESSAGES = {
 
     rem: "rest.",
     used: "util.",
+    left: "restant",
     over_200k: ">200k",
     now: "maintenant",
     confirm: "confirmer",
@@ -145,6 +147,7 @@ const MESSAGES = {
 
     rem: "rest.",
     used: "usado",
+    left: "restante",
     over_200k: ">200k",
     now: "ahora",
     confirm: "confirmar",
@@ -197,6 +200,7 @@ const MESSAGES = {
 
     rem: "残",
     used: "使用",
+    left: "残り",
     over_200k: ">200k",
     now: "今",
     confirm: "確認",
@@ -250,6 +254,7 @@ const MESSAGES = {
 
     rem: "剩余",
     used: "已用",
+    left: "剩余",
     over_200k: ">200k",
     now: "现在",
     confirm: "确认",
@@ -302,6 +307,7 @@ const MESSAGES = {
 
     rem: "남음",
     used: "사용",
+    left: "남음",
     over_200k: ">200k",
     now: "지금",
     confirm: "확인",
@@ -354,6 +360,7 @@ const MESSAGES = {
 
     rem: "übr.",
     used: "gen.",
+    left: "übrig",
     over_200k: ">200k",
     now: "jetzt",
     confirm: "bestätigen",

@@ -1942,6 +1942,78 @@ function testAntigravityLatestPayloadFields() {
       })
     );
 
+    const remOut = render(
+      { ...real, cost: { total_usd: 3.5, subagent_usd: 1.2, estimated: false } },
+      [{ id: "cost", budget: 5, budgetMode: "remaining" }],
+      { layout }
+    );
+    const remEst = render(
+      { ...real, cost: { total_usd: 3.5, estimated: true } },
+      [{ id: "cost", budget: 5, budgetMode: "remaining" }],
+      { layout }
+    );
+    const remSplit = render(
+      { ...real, cost: { total_usd: 3.5, subagent_usd: 1.2, estimated: false } },
+      [{ id: "cost", budget: 5, budgetMode: "remaining", split: true }],
+      { layout }
+    );
+    const remSplitAscii = render(
+      { ...real, cost: { total_usd: 3.5, subagent_usd: 1.2, estimated: false } },
+      [{ id: "cost", budget: 5, budgetMode: "remaining", split: true }],
+      { layout, ascii: true }
+    );
+    const remClamped = render(
+      { ...real, cost: { total_usd: 6.5, estimated: false } },
+      [{ id: "cost", budget: 5, budgetMode: "remaining" }],
+      { layout }
+    );
+    const remNoBudget = render(
+      { ...real, cost: { total_usd: 0.42, estimated: false } },
+      [{ id: "cost", budgetMode: "remaining" }],
+      { layout }
+    );
+    const remUsed = render(
+      { ...real, cost: { total_usd: 3.5, estimated: false } },
+      [{ id: "cost", budget: 5, budgetMode: "used" }],
+      { layout }
+    );
+    const remBlink = renderStatusline(
+      { ...real, terminal_width: 0, cost: { total_usd: 4.6, estimated: false } },
+      {
+        ...defaultConfig(),
+        layout,
+        widgets: [{ id: "cost", budget: 5, budgetMode: "remaining", blink: true }],
+      },
+      { color: "truecolor" }
+    );
+    const remFrench = strip(
+      renderStatusline(
+        { ...real, terminal_width: 0, cost: { total_usd: 3.5, estimated: false } },
+        {
+          ...defaultConfig(),
+          layout,
+          language: "fr",
+          widgets: [{ id: "cost", budget: 5, budgetMode: "remaining" }],
+        },
+        { color: "none" }
+      )
+    );
+    record(
+      `${layout} cost budgetMode remaining renders balance left, ~estimated, split, ASCII, $0.00 clamp, alerts, and localization`,
+      remOut.includes("$1.50 left (30%)") &&
+        remEst.includes("~$1.50 left (30%)") &&
+        remSplit.includes("$1.50 left (30%) · subagents $1.20") &&
+        remSplitAscii.includes("$1.50 left (30%), subagents $1.20") &&
+        !/[^\x00-\x7f]/.test(remSplitAscii) &&
+        remClamped.includes("$0.00 left (0%)") &&
+        remNoBudget.includes("$0.42") &&
+        !remNoBudget.includes("left") &&
+        remUsed.includes("$3.50 (70%)") &&
+        remBlink.includes(BLINK) &&
+        remFrench.includes("$1.50 restant (30%)"),
+      JSON.stringify({ remOut, remEst, remSplit, remClamped, remUsed, remFrench })
+    );
+
     const agentOut = render({ ...real, agent: { name: "security-reviewer" } }, [{ id: "agent" }], {
       layout,
     });
@@ -2007,6 +2079,21 @@ function testAntigravityLatestPayloadFields() {
       initialOut
     );
   }
+  for (const id of ["cost", "tokensToday", "tokensWeek", "tokensMonth"]) {
+    const field = widgetEditFields({ id }).find(({ key }) => key === "budgetMode");
+    record(
+      `configure exposes budgetMode for ${id}`,
+      Boolean(field) &&
+        field.show(undefined) === "used (default)" &&
+        field.show("remaining") === "remaining"
+    );
+  }
+  record(
+    "config schema exposes budgetMode enum and unrelated widgets omit budgetMode",
+    JSON.stringify(buildConfigSchema().definitions.widget.properties.budgetMode?.enum) ===
+      JSON.stringify(["used", "remaining"]) &&
+      !widgetEditFields({ id: "model" }).some(({ key }) => key === "budgetMode")
+  );
 }
 
 function testEnvWidget() {

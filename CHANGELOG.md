@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `"budgetMode": "remaining"` on `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth` shows remaining budget (`$1.50 left (30%)` / `800.0K left (40%)`, clamped at `0` when exceeded, localized in all bar languages) alongside existing `warn`/`crit`/`blink` alerts (#293)
 - `npx agy-powerline usage` command for on-demand local token usage totals (today, 7d, 30d) and a daily breakdown table, with `--days <n>`, `--refresh`, and `--json` (read-only local SQLite scan on Node 22.13+, zero runtime bundle impact) (#297)
 - `minimal` preset (one row with short model and git; `contextPct` appears at ≥70% used and `quota` at ≤30% left) and `showAbove` visibility thresholds on budget-backed `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth` widgets (#291)
 - `"names": true` on `tasks` names subagents running in parallel, `👥 research: List the files · review: Check the tests` instead of `2 subagents`; a narrower terminal keeps their names, then the count (#292)

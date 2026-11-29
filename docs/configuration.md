@@ -76,10 +76,10 @@ Most values come from the JSON Antigravity pipes on stdin; `host`, `os` and `ram
   - `gitSha` (`📌 Commit: a1b2c3d`), `gitStash` (`💼 Stash: 2`), `gitWorktree` (`🌳 Worktree: feature-x`, only in a linked worktree): read from `.git`, no process.
   - `git status` and `git diff` run only for the widgets that need them, with a 300 ms timeout, at most once every 5 seconds per repository and commit (`.git-status-cache.json` in the install folder). They never take the index lock or look into submodules. A repository whose own `.git/config` sets `fsmonitor`, a `filter`, a `diff` driver or an `include` gets neither, since git would run the programs those name: `gitFiles` and `gitChanges` stay hidden there.
 - Session tokens (`totalTokens` e.g. `🪙 149.3K`: input + output tokens of the session; `"split": true` shows `123.1K↑ 355.0K↓`)
-- Estimated session spend (`cost` e.g. `💵 $0.42`: `cost.total_usd`, prefixed with `~` when `cost.estimated` is `true`, showing `<$0.0001` for sub-0.01¢ spend; `"split": true` adds subagent spend when `cost.subagent_usd > 0`, e.g. `$0.42 · subagents $0.13`, and `"budget": 5` adds the percentage used and alerts at `warn` / `crit` like the token usage widgets; hidden until reported)
+- Estimated session spend (`cost` e.g. `💵 $0.42`: `cost.total_usd`, prefixed with `~` when `cost.estimated` is `true`, showing `<$0.0001` for sub-0.01¢ spend; `"split": true` adds subagent spend when `cost.subagent_usd > 0`, e.g. `$0.42 · subagents $0.13`; `"budget": 5` adds the percentage used and alerts at `warn` / `crit` like the token usage widgets; `"budgetMode": "remaining"` shows the remaining balance instead, e.g. `$1.50 left (30%)`, clamped at `$0.00 left (0%)` when exceeded; hidden until reported)
 - Tokens over all your conversations, each opt-in: `tokensToday` (`📈 Today: 1.2M`, the current calendar day, in `clock.timeZone` when set), `tokensWeek` (`📊 7d: 8.4M`, the last 7 days, today included), and `tokensMonth` (`🗓️ 30d: 24.5M`, the last 30 days, today included). They need Node 22.13 or newer (`node:sqlite`); on older Node they stay hidden and `doctor` says so.
   - Input plus output tokens, the same meaning as `totalTokens`; `"split": true` shows `1.0M↑ 245.3K↓`.
-  - `"budget": 2000000` adds the share used (`Today: 1.2M (60%)`) and turns to the caution and danger colors at `warn` / `crit` percent used (70 and 90 by default, from `thresholds.contextWarn` / `contextCrit`), with `blink` like the context widgets.
+  - `"budget": 2000000` adds the share used (`Today: 1.2M (60%)`) and turns to the caution and danger colors at `warn` / `crit` percent used (70 and 90 by default, from `thresholds.contextWarn` / `contextCrit`), with `blink` like the context widgets. Add `"budgetMode": "remaining"` (**Budget display** in the editor) to show remaining tokens instead (`800.0K left (40%)`, clamped at `0 left (0%)` when exceeded) while keeping the same alert thresholds.
   - Read from agy's own conversation databases (`~/.gemini/antigravity-cli/conversations/*.db`), read-only: only the token counts, response IDs (so a response counted twice is counted once) and timestamps, never a message or a name. The totals are kept per database in `.usage-cache.json` in the install folder, so a database is read again only when it changes, at most about 100 ms of reading per refresh. Previews (the interactive editor, `render --demo`) only use that cache, so the widgets show there once the bar has run in agy.
   - Run `npx agy-powerline usage` for an on-demand terminal summary (today, 7-day, 30-day totals and a daily breakdown table), with `--days <n>` (1–90, default 7), `--refresh` to force rescanning local databases, and `--json` for machine-readable output.
 - Prompt cache hit rate (`cacheHit` e.g. `⚡ 85%`: share of the latest prompt read from cache)
@@ -395,6 +395,25 @@ Each one is a widget to add to `widgets`. `node -e` commands work the same in Wi
 - This runs ccusage, a separate tool, every 5 minutes. Install it once with `npm i -g ccusage`: through `npx` it would check the npm registry on each run, which is slower and needs the network. `--offline` keeps ccusage from downloading model prices. agy-powerline itself still makes no network calls.
 - ccusage's total counts cached tokens too, so it can be higher than the bar's own [`tokensToday`](#widgets) widget, which counts input and output tokens without ccusage.
 - The refresh that runs ccusage waits for it, up to `timeout` (5000 ms at most). If ccusage takes longer, the widget keeps its last value (hidden before the first one) and the problem log notes `EXEC_TIMEOUT`.
+
+**Budget watch with subagents, quota forecast, and an optional external balance.** Combine remaining-budget `cost` (with subagent split), parallel `tasks`, and `quota` (`forecast`) for local spend and quota awareness; because agy's payload does not include external billing or credit balances and agy-powerline makes no network calls, an opt-in `exec` widget can read a locally cached balance file or your own CLI script:
+
+```json
+{
+  "widgets": [
+    { "id": "cost", "budget": 5, "budgetMode": "remaining", "split": true },
+    { "id": "tasks", "names": true },
+    { "id": "quota", "forecast": "countdown" },
+    {
+      "id": "exec",
+      "cmd": "node -e \"const fs=require('fs'),p=require('path').join(require('os').homedir(),'.credits.json');try{const b=JSON.parse(fs.readFileSync(p,'utf8')).remaining;if(typeof b==='number')console.log('$'+b.toFixed(2)+' credits')}catch{}\"",
+      "icon": "💳",
+      "label": "Balance",
+      "interval": 300
+    }
+  ]
+}
+```
 
 **Another statusline script.** Any script that reads the session JSON on stdin and prints one line, colors included:
 

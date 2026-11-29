@@ -240,6 +240,11 @@ function buildConfigSchema() {
             minimum: 0.01,
             description: "tokensToday, tokensWeek, tokensMonth, or cost.",
           },
+          budgetMode: {
+            enum: ["used", "remaining"],
+            description:
+              "cost, tokensToday, tokensWeek, tokensMonth (with budget): show spent/used (default) or remaining budget.",
+          },
           text: { type: "string", description: "customText: the text to show." },
           var: {
             type: "string",

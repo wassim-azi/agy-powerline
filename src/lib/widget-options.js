@@ -349,6 +349,15 @@ function editFields(widget, config = {}, options = {}) {
       help: "Shows the widget only when this share or less is left.",
     });
   }
+  if (budget) {
+    fields.push({
+      key: "budgetMode",
+      label: "Budget display",
+      values: [undefined, "remaining"],
+      show: (value) => (value === "remaining" ? "remaining" : "used (default)"),
+      help: "Shows spent/used ($3.50 (70%)) or remaining budget ($1.50 left (30%)), clamped at 0 when exceeded. Requires Budget.",
+    });
+  }
   if (context || budget) {
     fields.push({
       key: "showAbove",
