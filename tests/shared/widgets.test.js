@@ -9,6 +9,7 @@ const os = require("os");
 const path = require("path");
 const { record } = require("../helpers");
 const { renderStatusline, defaultConfig, sampleData, BLINK } = require("../../src/lib/shared");
+const { extractSession } = require("../../src/lib/session");
 const {
   shortModelName,
   shouldBlink,
@@ -962,6 +963,168 @@ function testTasks() {
   record(
     "tasks shows background tasks alone",
     /👥 2 tasks /.test(render({ ...idle, task_count: 2 }, tasks))
+  );
+
+  testTaskNames(real, withAgents);
+}
+
+// "names": true lists subagents running in parallel; without it, the bar is
+// exactly what it was.
+function testTaskNames(real, withAgents) {
+  const names = [{ id: "tasks", names: true }];
+  const research = { name: "research", role: "List the files.", status: "running" };
+  const review = { name: "review", role: "Check the errors.", status: "running" };
+  const docs = { name: "docs", role: "Update the guide.", status: "running" };
+  const lint = { name: "lint", role: "Fix lint.", status: "running" };
+  const parallel = withAgents(research, review, { ...docs, status: "completed" });
+
+  for (const layout of LAYOUT_ORDER) {
+    const listed = render(parallel, names, { layout });
+    record(
+      `${layout} tasks names each parallel subagent with names`,
+      listed.includes("👥 research: List the files. · review: Check the errors.") &&
+        !/docs|subagent/.test(listed),
+      listed
+    );
+    record(
+      `${layout} tasks still counts parallel subagents without names`,
+      /👥 2 subagents/.test(render(parallel, [{ id: "tasks" }], { layout })) &&
+        /👥 2 subagents/.test(render(parallel, [{ id: "tasks", names: false }], { layout }))
+    );
+    record(
+      `${layout} tasks names a lone subagent the same way with or without names`,
+      render(real, names, { layout }) === render(real, [{ id: "tasks" }], { layout })
+    );
+  }
+
+  const many = render(withAgents(research, review, docs, lint), names);
+  record(
+    "tasks names three parallel subagents, then +N",
+    many.includes(
+      "research: List the files. · review: Check the errors. · docs: Update the guide. · +1"
+    ) && !many.includes("lint"),
+    many
+  );
+
+  const withTasks = render({ ...parallel, task_count: 2 }, names);
+  record(
+    "tasks lists subagents before background tasks",
+    withTasks.includes("review: Check the errors., 2 tasks"),
+    withTasks
+  );
+
+  const unnamed = render(withAgents({ status: "running" }, review), names);
+  record(
+    "tasks counts a parallel subagent with no name or role in +N",
+    unnamed.includes("👥 review: Check the errors. · +1"),
+    unnamed
+  );
+  const none = render(
+    withAgents({ status: "running" }, { name: { a: 1 }, role: ["x"], status: "running" }),
+    names
+  );
+  record("tasks counts parallel subagents with nothing to name", /👥 2 subagents/.test(none), none);
+
+  const long = { name: "n".repeat(60), role: "word ".repeat(80), status: "running" };
+  const cut = render(withAgents(long, long), names);
+  record(
+    "tasks cuts each parallel subagent's name and role",
+    visibleWidth(cut.trim()) <= 3 + 2 * (16 + 2 + 20) + 3 && (cut.match(/…/g) || []).length === 4,
+    cut
+  );
+
+  const hostile = render(
+    withAgents(
+      {
+        name: "re\x1b]52;c;AAAA\x07search",
+        role: "List\nthe \x1b[31mfiles\x1b[0m.",
+        status: "running",
+      },
+      { name: "rev\u202eiew", role: "Check\x07 the errors.", status: "running" }
+    ),
+    names
+  );
+  record(
+    "tasks cleans control characters from each parallel subagent",
+    hostile.includes("research: List the files. · review: Check the errors.") &&
+      !/[\x00-\x1f\x7f\u202e]/.test(hostile),
+    JSON.stringify(hostile)
+  );
+
+  const ascii = render({ ...withAgents(research, review, docs, lint), task_count: 1 }, names, {
+    ascii: true,
+  });
+  record(
+    "tasks lists parallel subagents in plain ASCII in ASCII mode",
+    ascii.includes(
+      "research: List the files.; review: Check the errors.; docs: Update the guide.; +1, 1 task"
+    ) && !/[^\x00-\x7f]/.test(ascii),
+    ascii
+  );
+
+  // A huge payload: only the first few are kept, and +N still covers them all.
+  const crowd = withAgents(...Array.from({ length: 5000 }, (_, i) => ({ ...lint, name: `a${i}` })));
+  const crowded = render(crowd, names);
+  record(
+    "tasks names the first parallel subagents of a huge list and counts the rest",
+    crowded.includes("a0: Fix lint. · a1: Fix lint. · a2: Fix lint. · +4997"),
+    crowded
+  );
+
+  // Fitting: names without roles first, then the count, before any widget goes.
+  const fitted = { ...withAgents(research, review), task_count: 1 };
+  const row = [{ id: "model" }, ...names];
+  for (const layout of LAYOUT_ORDER) {
+    const full = render(fitted, row, { layout, width: 200 });
+    const medium = render(fitted, row, { layout, width: 60 });
+    const narrow = render(fitted, row, { layout, width: 45 });
+    record(
+      `${layout} tasks keeps parallel subagent names, then the count, on a narrower terminal`,
+      full.includes("research: List the files. · review: Check the errors., 1 task") &&
+        medium.includes("research · review, 1 task") &&
+        !medium.includes("List") &&
+        visibleWidth(medium) <= 60 &&
+        narrow.includes("2 subagents, 1 task") &&
+        !narrow.includes("research") &&
+        visibleWidth(narrow) <= 45 &&
+        /Flash/.test(narrow),
+      `${full} | ${medium} | ${narrow}`
+    );
+  }
+  const briefAscii = render(fitted, row, { ascii: true, width: 60 });
+  record(
+    "tasks keeps parallel subagent names in ASCII on a narrower terminal",
+    briefAscii.includes("research; review, 1 task") && !/[^\x00-\x7f]/.test(briefAscii),
+    briefAscii
+  );
+
+  const field = widgetEditFields({ id: "tasks" }).find(({ key }) => key === "names");
+  record(
+    "configure exposes the names option on tasks, off by default",
+    Boolean(field) &&
+      field.show(undefined) === "off" &&
+      field.show(true) === "on" &&
+      JSON.stringify(field.values) === JSON.stringify([undefined, true]) &&
+      buildConfigSchema().definitions.widget.properties.names?.type === "boolean"
+  );
+
+  const extracted = extractSession(
+    withAgents(
+      { name: "research", role: "List\nfiles", model: "Gemini 3.8 Flash", status: "running" },
+      { name: "done", role: "Old work", model: "Gemini 4", status: "completed" },
+      { name: "review", role: "Check tests", model: "Claude Sonnet", status: "running" }
+    ),
+    defaultConfig()
+  );
+  record(
+    "extractSession preserves running subagents' name, role and model",
+    extracted.subagents === 2 &&
+      JSON.stringify(extracted.subagentList) ===
+        JSON.stringify([
+          { name: "research", role: "List files", model: "Gemini 3.8 Flash" },
+          { name: "review", role: "Check tests", model: "Claude Sonnet" },
+        ]),
+    JSON.stringify(extracted.subagentList)
   );
 }
 

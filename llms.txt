@@ -135,6 +135,7 @@
 - `showAbove` (`0`–`100`) on `context`, `contextPct`, `contextTokens` — Shows only at or above that used percentage (or when `exceeds_200k_tokens` triggers).
 - `format` (`"countdown"` | `"time"` | `"both"`) on `fiveHourReset`, `weeklyReset` — Overrides `resetFormat`.
 - `short` (`true`) on `model` — Shortens the model name (e.g. `4 Hydrogen·High`).
+- `names` (`true`) on `tasks` — Names subagents running in parallel by name and role (`research: List the files · review: Check the tests`, up to three then `+N`), not just a lone one; a narrower terminal keeps only their names, then the count.
 - `maxWidth` (`4`–`200`) on `model`, `cwd`, `project`, `git`, `gitWorktree`, `agent`, `title`, `exec`, `env`, `customText` — Clips the displayed value to that column width.
 - `operation` (`false`) on `git` — Hides rebase/merge/cherry-pick/revert/bisect operation labels.
 - `var` on `env` — Environment variable name (hidden when unset or secret-named).

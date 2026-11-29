@@ -68,6 +68,10 @@ const PREVIEW_SCENARIOS = [
       agent_state: "thinking",
       tool_confirmation_pending: true,
       pending_input_count: 3,
+      subagents: [
+        { name: "research", role: "Find where the config is loaded", status: "running" },
+        { name: "review", role: "Check the error messages", status: "running" },
+      ],
       task_count: 2,
       cycle_mode: "accept-edits",
       vim: { mode: "NORMAL" },

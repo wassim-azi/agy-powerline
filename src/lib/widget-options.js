@@ -56,6 +56,15 @@ const OPTION_BUILDERS = {
       help: "Keep showing the 3P 5h bar when Antigravity marks quota.3p-5h disabled.",
     },
   ],
+  subagentNames: () => [
+    {
+      key: "names",
+      label: "Subagent names",
+      values: [undefined, true],
+      show: (value) => onOff(value),
+      help: "Names parallel subagents (research: List files… · review: Check tests…) instead of 2 subagents; a narrow terminal keeps names, then the count.",
+    },
+  ],
   splitTokens: () => [
     {
       key: "split",

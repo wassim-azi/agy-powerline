@@ -29,6 +29,9 @@ const SESSION_IDLE_MS = 30 * 60 * 1000;
 const SESSION_CACHE_NAME = ".session-cache.json";
 const SESSION_CACHE_TTL_MS = 60 * 1000;
 const SAMPLE_SESSION_START_MS = Symbol.for("agy-powerline.sampleSessionStartMs");
+// The tasks widget names at most a few subagents; more than this many running
+// at once only adds to the "+N" it shows after them.
+const SUBAGENT_LIST_MAX = 10;
 
 function sessionCachePath() {
   try {
@@ -459,11 +462,15 @@ function extractSession(data, config, options = {}) {
     artifacts: Math.floor(count(data.artifact_count)),
     // Finished subagents stay in the list Antigravity sends; only running ones count.
     subagents: running.length,
-    // A lone running subagent is shown by name and role, both kept to one line.
-    subagent:
-      running.length === 1
-        ? { name: oneLine(running[0].name), role: oneLine(running[0].role) }
-        : null,
+    // Running subagents by name, role and model, each kept to one line: the
+    // tasks widget names a lone one, or each of them with "names". Capped so a
+    // bogus payload with thousands of entries costs nothing; `subagents` keeps
+    // the full count.
+    subagentList: running.slice(0, SUBAGENT_LIST_MAX).map((agent) => ({
+      name: oneLine(agent.name),
+      role: oneLine(agent.role),
+      model: oneLine(agent.model),
+    })),
     tasks: Math.floor(count(data.task_count)),
     pendingInputs: Math.floor(count(data.pending_input_count)),
     cost: extractCost(data.cost),

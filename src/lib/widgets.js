@@ -511,6 +511,7 @@ const WIDGET_DEFINITIONS = [
     summary: "running subagents and background tasks",
     tag: { icon: "👥", name: "" },
     dropPriority: 20,
+    options: ["subagentNames"],
     render: (ctx) => {
       const text = formatTasks(
         ctx.session.subagents,

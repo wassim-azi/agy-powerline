@@ -47,10 +47,10 @@ function tidySeparators(row) {
   return out;
 }
 
-// Values only first (labels go, every widget stays), then the count in place
-// of a lone subagent's name and role, then a short model name and short quota
-// meters, then the least useful widgets go one by one until the row fits or
-// one widget is left.
+// Values only first (labels go, every widget stays), then subagent names
+// without roles (with "names"), then the count in place of subagent names and
+// roles, then a short model name and short quota meters, then the least useful
+// widgets go one by one until the row fits or one widget is left.
 function fitRow(row, width, measure) {
   if (measure(row) <= width) {
     return row;
@@ -60,12 +60,16 @@ function fitRow(row, width, measure) {
     LAYOUT_IDS.has(widget.id) ? widget : { ...widget, raw: true }
   );
 
-  // "1 subagent" for "research: List the files…" on its own first, so a long
-  // role never costs the row its model name or meters.
-  if (measure(current) > width && current.some((widget) => widget.id === "tasks")) {
-    current = current.map((widget) =>
-      widget.id === "tasks" ? { ...widget, compact: true } : widget
-    );
+  // With "names", "research · review" for "research: List the… · review:
+  // Check the…" first; then "2 subagents" (or "1 subagent" for "research: List
+  // the files…") on its own, so long roles never cost the row its model name
+  // or meters.
+  const isTasks = (widget) => widget.id === "tasks";
+  if (measure(current) > width && current.some((w) => isTasks(w) && w.names === true)) {
+    current = current.map((widget) => (isTasks(widget) ? { ...widget, briefNames: true } : widget));
+  }
+  if (measure(current) > width && current.some(isTasks)) {
+    current = current.map((widget) => (isTasks(widget) ? { ...widget, compact: true } : widget));
   }
 
   // A shorter model name ("4 Hydrogen·High"), shorter meters (12 dots in
