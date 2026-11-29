@@ -342,8 +342,48 @@ async function run() {
         ])
       )
     );
-    const remClamped = inHome(home, () =>
+    const remAtCap = inHome(home, () =>
+      render(config({}, [{ id: "tokensToday", budget: 2460, budgetMode: "remaining" }]))
+    );
+    const remOver = inHome(home, () =>
       render(config({}, [{ id: "tokensToday", budget: 1000, budgetMode: "remaining" }]))
+    );
+    const remOverBuf = inHome(home, () =>
+      render(
+        config({}, [
+          { id: "tokensToday", budget: 1000, overage: 2000, budgetMode: "remaining", split: true },
+        ])
+      )
+    );
+    const remOverBufAscii = inHome(home, () =>
+      render(
+        config({ ascii: true }, [
+          { id: "tokensToday", budget: 1000, overage: 2000, budgetMode: "remaining", split: true },
+        ])
+      )
+    );
+    const remOverFrench = inHome(home, () =>
+      render(
+        config({ language: "fr" }, [{ id: "tokensToday", budget: 1000, budgetMode: "remaining" }])
+      )
+    );
+    const remSoftNoBlink = inHome(home, () =>
+      renderStatusline(
+        { ...sampleData(), terminal_width: 0 },
+        config({}, [
+          { id: "tokensToday", budget: 1000, overage: 2000, budgetMode: "remaining", blink: true },
+        ]),
+        { color: "truecolor", env: {}, usage: "read" }
+      )
+    );
+    const remHardBlink = inHome(home, () =>
+      renderStatusline(
+        { ...sampleData(), terminal_width: 0 },
+        config({}, [
+          { id: "tokensToday", budget: 1000, overage: 1000, budgetMode: "remaining", blink: true },
+        ]),
+        { color: "truecolor", env: {}, usage: "read" }
+      )
     );
     const remNoBudget = inHome(home, () =>
       render(config({}, [{ id: "tokensToday", budgetMode: "remaining" }]))
@@ -364,19 +404,26 @@ async function run() {
       )
     );
     record(
-      "token widgets support budgetMode remaining with split, ASCII, 0-clamp, localization, and alerts",
+      "token widgets support budgetMode remaining, net overage, soft/hard buffer, split, ASCII, localization, and alerts",
       remToday.includes("Today: 540 left (18%)") &&
         remTodaySplit.includes("Today: 540 left (18%) · 2.2K↑ 255↓") &&
         remTodayAscii.includes("Today: 540 left (18%), 2.2K in 255 out") &&
         !/[^\x00-\x7f]/.test(remTodayAscii) &&
-        remClamped.includes("Today: 0 left (0%)") &&
+        remAtCap.includes("Today: 0 left (0%)") &&
+        remOver.includes("Today: +1.5K over") &&
+        remOverBuf.includes("Today: +1.5K / 2.0K over · 2.2K↑ 255↓") &&
+        remOverBufAscii.includes("Today: +1.5K / 2.0K over, 2.2K in 255 out") &&
+        !/[^\x00-\x7f]/.test(remOverBufAscii) &&
+        remOverFrench.includes("+1.5K dépassé") &&
+        !remSoftNoBlink.includes("\x1b[5m") &&
+        remHardBlink.includes("\x1b[5m") &&
         remNoBudget.includes("Today: 2.5K") &&
         !remNoBudget.includes("left") &&
         remMonth.includes("30d: 921.9K left (46%)") &&
         remFrench.includes("540 restant (18%)") &&
         remColored !== plainColor &&
         monthFields.has("budgetMode"),
-      JSON.stringify({ remToday, remTodaySplit, remTodayAscii, remClamped, remMonth, remFrench })
+      JSON.stringify({ remToday, remAtCap, remOver, remOverBuf, remOverFrench, remMonth })
     );
     // Clean up veryold.db and old.db cache entry before subsequent exact checks.
     fs.rmSync(path.join(dir, "veryold.db"), { force: true });

@@ -94,10 +94,19 @@ function testStateCues() {
       columns: 160,
     })
   );
+  const costNoBudgetEdit = strip(
+    renderFrame({
+      config: { ...defaultConfig(), widgets: [{ id: "cost" }] },
+      screen: "edit",
+      columns: 160,
+    })
+  );
   record(
-    "the edit screen exposes Budget display and Show above for budget widgets such as cost",
+    "the edit screen exposes Budget display, Show above, and budget-gated Overage buffer for cost",
     /Budget display/.test(costEdit) &&
       /used \(default\)/.test(costEdit) &&
+      /Overage buffer/.test(costEdit) &&
+      !/Overage buffer/.test(costNoBudgetEdit) &&
       /Show above/.test(costEdit) &&
       /always/.test(costEdit)
   );

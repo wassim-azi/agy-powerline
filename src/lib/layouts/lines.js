@@ -25,6 +25,7 @@ const {
   formatContextTokens,
   resolveQuotaThresholds,
   resolveContextThresholds,
+  budgetLevel,
   shouldBlink,
 } = require("../formatters");
 const { alignGroups } = require("./pills");
@@ -406,17 +407,19 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
         RESET
       );
     },
-    budgetText: (text, pct) => {
+    budgetText: (text, pct, used = null) => {
       // A budget alerts like the context widgets: caution, then danger.
       const thresh = resolveContextThresholds(widget, config);
       const level =
         pct === null
           ? "normal"
-          : pct >= thresh.crit
-            ? "crit"
-            : pct >= thresh.warn
-              ? "warn"
-              : "normal";
+          : typeof used === "number"
+            ? budgetLevel(used, widget, config)
+            : pct >= thresh.crit
+              ? "crit"
+              : pct >= thresh.warn
+                ? "warn"
+                : "normal";
       const color =
         level === "crit" ? palette.quotaCrit : level === "warn" ? palette.quotaHigh : palette.text;
       const blinkSeq = !ascii && shouldBlink(level, thresh.blink) ? BLINK : "";

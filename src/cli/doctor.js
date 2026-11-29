@@ -32,6 +32,7 @@ const { detectColorDepth } = require("../lib/colors");
 const { readLog, getLogPath } = require("../lib/log");
 const { USAGE_PERIODS, usageAvailable } = require("../lib/usage");
 const { matchLanguage, SUPPORTED_LANGUAGES } = require("../lib/i18n");
+const { overageIssues } = require("../lib/config-check");
 const { version } = require("../../package.json");
 
 const DIM = "\x1b[2m";
@@ -206,6 +207,15 @@ async function doctorCommand(options = {}) {
     console.log();
     console.log(`${YELLOW} language "${shown}" isn't available${RESET}, so the bar shows English.`);
     console.log(`  Available: ${SUPPORTED_LANGUAGES.join(", ")}`);
+  }
+
+  const badOverage = configState.error ? [] : overageIssues(configState.raw);
+  if (badOverage.length) {
+    console.log();
+    console.log(`${YELLOW} budget overage warning${RESET} (ignored by the bar):`);
+    for (const issue of badOverage) {
+      console.log(`  ${issue}`);
+    }
   }
 
   const breaking = cmdBreakingChars(installDir);

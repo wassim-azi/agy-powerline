@@ -26,7 +26,9 @@ const {
   clipText,
   pathLinkUrl,
   formatTokens,
+  budgetLevel,
 } = require("../../src/lib/formatters");
+const { droppedSettings, overageIssues } = require("../../src/lib/config-check");
 const { remotePageUrl } = require("../../src/lib/links");
 const { ansiToHtml } = require("../../scripts/site/ansi");
 const { buildCustomTheme, THEMES } = require("../../src/lib/themes");
@@ -1962,10 +1964,30 @@ function testAntigravityLatestPayloadFields() {
       [{ id: "cost", budget: 5, budgetMode: "remaining", split: true }],
       { layout, ascii: true }
     );
-    const remClamped = render(
-      { ...real, cost: { total_usd: 6.5, estimated: false } },
+    const remAtCap = render(
+      { ...real, cost: { total_usd: 5.0, estimated: false } },
       [{ id: "cost", budget: 5, budgetMode: "remaining" }],
       { layout }
+    );
+    const remOver = render(
+      { ...real, cost: { total_usd: 6.5, subagent_usd: 1.2, estimated: false } },
+      [{ id: "cost", budget: 5, budgetMode: "remaining" }],
+      { layout }
+    );
+    const remOverEst = render(
+      { ...real, cost: { total_usd: 6.5, estimated: true } },
+      [{ id: "cost", budget: 5, budgetMode: "remaining" }],
+      { layout }
+    );
+    const remOverBuf = render(
+      { ...real, cost: { total_usd: 6.5, subagent_usd: 1.2, estimated: false } },
+      [{ id: "cost", budget: 5, overage: 2, budgetMode: "remaining", split: true }],
+      { layout }
+    );
+    const remOverBufAscii = render(
+      { ...real, cost: { total_usd: 6.5, subagent_usd: 1.2, estimated: false } },
+      [{ id: "cost", budget: 5, overage: 2, budgetMode: "remaining", split: true }],
+      { layout, ascii: true }
     );
     const remNoBudget = render(
       { ...real, cost: { total_usd: 0.42, estimated: false } },
@@ -1986,6 +2008,24 @@ function testAntigravityLatestPayloadFields() {
       },
       { color: "truecolor" }
     );
+    const softWarnNoBlink = renderStatusline(
+      { ...real, terminal_width: 0, cost: { total_usd: 11.5, estimated: false } },
+      {
+        ...defaultConfig(),
+        layout,
+        widgets: [{ id: "cost", budget: 10, overage: 2, budgetMode: "remaining", blink: true }],
+      },
+      { color: "truecolor" }
+    );
+    const hardCapBlink = renderStatusline(
+      { ...real, terminal_width: 0, cost: { total_usd: 12.0, estimated: false } },
+      {
+        ...defaultConfig(),
+        layout,
+        widgets: [{ id: "cost", budget: 10, overage: 2, budgetMode: "remaining", blink: true }],
+      },
+      { color: "truecolor" }
+    );
     const remFrench = strip(
       renderStatusline(
         { ...real, terminal_width: 0, cost: { total_usd: 3.5, estimated: false } },
@@ -1998,20 +2038,40 @@ function testAntigravityLatestPayloadFields() {
         { color: "none" }
       )
     );
+    const remOverFrench = strip(
+      renderStatusline(
+        { ...real, terminal_width: 0, cost: { total_usd: 6.5, estimated: false } },
+        {
+          ...defaultConfig(),
+          layout,
+          language: "fr",
+          widgets: [{ id: "cost", budget: 5, budgetMode: "remaining" }],
+        },
+        { color: "none" }
+      )
+    );
     record(
-      `${layout} cost budgetMode remaining renders balance left, ~estimated, split, ASCII, $0.00 clamp, alerts, and localization`,
+      `${layout} cost budgetMode remaining renders balance left, net overage, soft/hard buffer alerts, split, ASCII, and localization`,
       remOut.includes("$1.50 left (30%)") &&
         remEst.includes("~$1.50 left (30%)") &&
         remSplit.includes("$1.50 left (30%) · subagents $1.20") &&
         remSplitAscii.includes("$1.50 left (30%), subagents $1.20") &&
         !/[^\x00-\x7f]/.test(remSplitAscii) &&
-        remClamped.includes("$0.00 left (0%)") &&
+        remAtCap.includes("$0.00 left (0%)") &&
+        remOver.includes("+$1.50 over") &&
+        remOverEst.includes("~+$1.50 over") &&
+        remOverBuf.includes("+$1.50 / $2.00 over · subagents $1.20") &&
+        remOverBufAscii.includes("+$1.50 / $2.00 over, subagents $1.20") &&
+        !/[^\x00-\x7f]/.test(remOverBufAscii) &&
         remNoBudget.includes("$0.42") &&
         !remNoBudget.includes("left") &&
         remUsed.includes("$3.50 (70%)") &&
         remBlink.includes(BLINK) &&
-        remFrench.includes("$1.50 restant (30%)"),
-      JSON.stringify({ remOut, remEst, remSplit, remClamped, remUsed, remFrench })
+        !softWarnNoBlink.includes(BLINK) &&
+        hardCapBlink.includes(BLINK) &&
+        remFrench.includes("$1.50 restant (30%)") &&
+        remOverFrench.includes("+$1.50 dépassé"),
+      JSON.stringify({ remOut, remAtCap, remOver, remOverBuf, remFrench, remOverFrench })
     );
 
     const agentOut = render({ ...real, agent: { name: "security-reviewer" } }, [{ id: "agent" }], {
@@ -2081,17 +2141,51 @@ function testAntigravityLatestPayloadFields() {
   }
   for (const id of ["cost", "tokensToday", "tokensWeek", "tokensMonth"]) {
     const field = widgetEditFields({ id }).find(({ key }) => key === "budgetMode");
+    const noBudgetOverage = widgetEditFields({ id }).find(({ key }) => key === "overage");
+    const withBudgetOverage = widgetEditFields({ id, budget: 5 }).find(
+      ({ key }) => key === "overage"
+    );
     record(
-      `configure exposes budgetMode for ${id}`,
+      `configure exposes budgetMode and budget-gated overage for ${id}`,
       Boolean(field) &&
         field.show(undefined) === "used (default)" &&
-        field.show("remaining") === "remaining"
+        field.show("remaining") === "remaining" &&
+        !noBudgetOverage &&
+        Boolean(withBudgetOverage) &&
+        withBudgetOverage.show(undefined) === "off"
     );
   }
   record(
-    "config schema exposes budgetMode enum and unrelated widgets omit budgetMode",
-    JSON.stringify(buildConfigSchema().definitions.widget.properties.budgetMode?.enum) ===
-      JSON.stringify(["used", "remaining"]) &&
+    "budgetLevel implements soft/hard overage buffer and falls back cleanly on unset or invalid overage",
+    budgetLevel(5, { budget: 10, overage: 2 }, defaultConfig()) === "normal" &&
+      budgetLevel(9.5, { budget: 10, overage: 2 }, defaultConfig()) === "warn" &&
+      budgetLevel(10, { budget: 10, overage: 2 }, defaultConfig()) === "warn" &&
+      budgetLevel(11.99, { budget: 10, overage: 2 }, defaultConfig()) === "warn" &&
+      budgetLevel(12, { budget: 10, overage: 2 }, defaultConfig()) === "crit" &&
+      budgetLevel(9.5, { budget: 10 }, defaultConfig()) === "crit" &&
+      budgetLevel(9.5, { budget: 10, overage: -2 }, defaultConfig()) === "crit" &&
+      budgetLevel(9.5, { budget: 10, overage: NaN }, defaultConfig()) === "crit" &&
+      budgetLevel(9.5, { budget: 10, overage: 0 }, defaultConfig()) === "crit"
+  );
+  record(
+    "config-check and schema validate overage (accept valid, warn on missing budget, negative, non-number, or non-budget widget)",
+    overageIssues({ widgets: [{ id: "cost", budget: 10, overage: 2 }] }).length === 0 &&
+      overageIssues({ widgets: [{ id: "cost", budget: 10, overage: 0 }] }).length === 0 &&
+      droppedSettings({ widgets: [{ id: "cost", overage: 2 }] }).some((m) =>
+        /without a positive budget/.test(m)
+      ) &&
+      droppedSettings({ widgets: [{ id: "cost", budget: 10, overage: -1 }] }).some((m) =>
+        /invalid overage/.test(m)
+      ) &&
+      droppedSettings({ widgets: [{ id: "tokensToday", budget: 1000, overage: "500" }] }).some(
+        (m) => /invalid overage/.test(m)
+      ) &&
+      droppedSettings({ widgets: [{ id: "model", overage: 2 }] }).some((m) =>
+        /only budget widgets/.test(m)
+      ) &&
+      buildConfigSchema().definitions.widget.properties.overage?.type === "number" &&
+      JSON.stringify(buildConfigSchema().definitions.widget.properties.budgetMode?.enum) ===
+        JSON.stringify(["used", "remaining"]) &&
       !widgetEditFields({ id: "model" }).some(({ key }) => key === "budgetMode")
   );
 }

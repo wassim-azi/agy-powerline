@@ -26,6 +26,7 @@ const {
   contextColor,
   resolveQuotaThresholds,
   resolveContextThresholds,
+  budgetLevel,
   shouldBlink,
   formatContextTokens,
   label,
@@ -329,19 +330,22 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
       const { size, blink, color } = contextState();
       return pill(color, lbl(formatContextTokens(session.usedTokens, size)), blink);
     },
-    budgetText: (text, pct) => {
+    budgetText: (text, pct, used = null) => {
       if (pct === null) {
         return pill(colors.meta, lbl(text));
       }
       // A budget alerts like the context and token usage widgets: caution, then danger.
       const thresh = resolveContextThresholds(widget, config);
-      const level = pct >= thresh.crit ? "crit" : pct >= thresh.warn ? "warn" : "normal";
-      const color = contextColor(pct, colors.meta, false, {
-        crit: thresh.crit,
-        warn: thresh.warn,
-        critColor: colors.warn,
-        warnColor: colors.caution,
-      });
+      const level =
+        typeof used === "number"
+          ? budgetLevel(used, widget, config)
+          : pct >= thresh.crit
+            ? "crit"
+            : pct >= thresh.warn
+              ? "warn"
+              : "normal";
+      const color =
+        level === "crit" ? colors.warn : level === "warn" ? colors.caution : colors.meta;
       return pill(color, lbl(text), !ascii && shouldBlink(level, thresh.blink));
     },
     gitBranch: ({ branch, dirty, opStr, syncPart }) => {
