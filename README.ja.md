@@ -30,17 +30,17 @@
 
 ## なぜ agy-powerline？
 
-| 機能              | できること                                                                                                                                      | 詳しく見る                                                                                              |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| ペース表示と予測        | ペースマーカーで 5h または 7d のクォータがリセットまでもつかがわかり、`forecast` で今のペースではいつ尽きるかも表示                                                                        | [クォータガイド](docs/guides/antigravity-quota.md) · [計算機](https://agy-powerline.com/quota-calculator/)   |
-| マルチプロバイダーのクォータ  | Google Gemini（Hydrogen、Neon、Argon、Carbon、Flash）と Anthropic（Claude、Sonnet）の 5h・7d クォータを横並びで、残量または使用量として表示                                   | [ペイロードリファレンス](docs/payload.md#quota-buckets)                                                       |
-| コンテキスト・トークン・コスト | コンテキストウィンドウの使用量（圧縮される上限に対する表示も可）、セッションのトークンとキャッシュヒット、今日・7 日間・30 日間のトークン、推定コストを予算アラート付きで表示                                                  | [ウィジェット](docs/configuration.md#widgets)                                                            |
-| エージェントの状況       | エージェントの動作（承認待ちのツールを含む）、サブエージェントとバックグラウンドタスク、キュー内のメッセージ、承認モード、サンドボックス                                                                       | [ペイロードリファレンス](docs/payload.md)                                                                     |
-| リンク付きの git      | ブランチ、変更、ahead/behind、worktree、stash を、フォルダー・ブランチ・コミットのページへのクリックできるリンクと、fish 風に短縮したパスで表示                                                    | [ウィジェットのオプション](docs/configuration.md#widget-options)                                               |
-| テーマ & レイアウト     | `pills`、`lines`、`classic` の各レイアウトで使える WCAG AA 準拠の 22 テーマ（ダーク、ライト、色覚多様性対応を含む）、グラデーション、9 種類のメータースタイル                                         | [テーマギャラリー](https://agy-powerline.com/themes/)                                                      |
-| エディター & 設定      | `npx agy-powerline` でライブプレビュー付きのエディターが開き、サンプルのシナリオや端末幅で試しながら、バー全体の 16 の設定（クォータの残量/使用量、リセットの表示形式、配置、はみ出し時の動作、最大幅など）を変更できます。ブラウザーでも同じことができます | [設定](https://agy-powerline.com/settings/) · [Web コンフィギュレーター](https://agy-powerline.com/configure/) |
-| セキュリティ & プライバシー | ランタイム依存パッケージ 0、ネットワーク通信なし、テレメトリなし、`settings.json` の自動バックアップ                                                                                | [セキュリティ](SECURITY.md)                                                                              |
-| クロスプラットフォーム     | 組み込みの診断機能（`doctor`）付きで Windows、macOS、Linux、WSL で動作                                                                                         | [インストール](docs/install.md) · [トラブルシューティング](docs/troubleshooting.md)                                 |
+| 機能                           | できること                                                                                                                                                                                                                                                  | 詳しく見る                                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| ペース表示と予測               | ペースマーカーで 5h または 7d のクォータがリセットまでもつかがわかり、`forecast` で今のペースではいつ尽きるかも表示                                                                                                                                         | [クォータガイド](docs/guides/antigravity-quota.md) · [計算機](https://agy-powerline.com/quota-calculator/)     |
+| マルチプロバイダーのクォータ   | Google Gemini（Hydrogen、Neon、Argon、Carbon、Flash）と Anthropic（Claude、Sonnet）の 5h・7d クォータを横並びで、残量または使用量として表示                                                                                                                 | [ペイロードリファレンス](docs/payload.md#quota-buckets)                                                        |
+| コンテキスト・トークン・コスト | コンテキストウィンドウの使用量（圧縮される上限に対する表示も可）、セッションのトークンとキャッシュヒット、今日・7 日間・30 日間のトークン、推定コストを予算アラート付きで表示                                                                               | [ウィジェット](docs/configuration.md#widgets)                                                                  |
+| エージェントの状況             | エージェントの動作（承認待ちのツールを含む）、サブエージェントとバックグラウンドタスク、キュー内のメッセージ、承認モード、サンドボックス                                                                                                                    | [ペイロードリファレンス](docs/payload.md)                                                                      |
+| リンク付きの git               | ブランチ、変更、ahead/behind、worktree、stash を、フォルダー・ブランチ・コミットのページへのクリックできるリンクと、fish 風に短縮したパスで表示                                                                                                             | [ウィジェットのオプション](docs/configuration.md#widget-options)                                               |
+| テーマ & レイアウト            | `pills`、`lines`、`classic` の各レイアウトで使える WCAG AA 準拠の 22 テーマ（ダーク、ライト、色覚多様性対応を含む）、グラデーション、9 種類のメータースタイル                                                                                               | [テーマギャラリー](https://agy-powerline.com/themes/)                                                          |
+| エディター & 設定              | `npx agy-powerline` でライブプレビュー付きのエディターが開き、サンプルのシナリオや端末幅で試しながら、バー全体の 16 の設定（クォータの残量/使用量、リセットの表示形式、配置、はみ出し時の動作、最大幅など）を変更できます。ブラウザーでも同じことができます | [設定](https://agy-powerline.com/settings/) · [Web コンフィギュレーター](https://agy-powerline.com/configure/) |
+| セキュリティ & プライバシー    | ランタイム依存パッケージ 0、ネットワーク通信なし、テレメトリなし、`settings.json` の自動バックアップ                                                                                                                                                        | [セキュリティ](SECURITY.md)                                                                                    |
+| クロスプラットフォーム         | 組み込みの診断機能（`doctor`）付きで Windows、macOS、Linux、WSL で動作                                                                                                                                                                                      | [インストール](docs/install.md) · [トラブルシューティング](docs/troubleshooting.md)                            |
 
 ## インストール
 
@@ -95,25 +95,25 @@ Nerd Font のないターミナルでは、ASCII モードをオンにしてく�
 
 プリセットから始めて、好みに合わせて調整します：
 
-| プリセット     | 表示内容                                                                        |
-| --------- | --------------------------------------------------------------------------- |
-| `default` | モデル、コンテキスト、git；2 行目に 5h と 7d のクォータとリセットまでの時間                                |
-| `compact` | 1 行：短いモデル名、最も残りの少ないクォータ、コンテキスト %、git                                        |
-| `minimal` | 1 行：短いモデル名と git；コンテキスト % とクォータはしきい値を超えたときだけ表示                               |
-| `agent`   | エージェントの状態、サブエージェント、タイトル、モード、サンドボックス；モデル、コンテキスト %、アーティファクト（成果物）、最も残りの少ないクォータ |
-| `git`     | プロジェクト、ブランチ、worktree、stash；ファイル数、変更行数、コミット                                  |
-| `tokens`  | コンテキストのトークン、セッションの入出力トークン、キャッシュヒット；今日と 7 日間のトークン                            |
-| `quotas`  | プランとモデル；5h と 7d のクォータを横並びに、その下にサードパーティ                                      |
-| `full`    | すべて：セッション、プロジェクト、git；コンテキスト、トークン、キャッシュ；両方のクォータ                              |
+| プリセット | 表示内容                                                                                                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default`  | モデル、コンテキスト、git；2 行目に 5h と 7d のクォータとリセットまでの時間                                                                          |
+| `compact`  | 1 行：短いモデル名、最も残りの少ないクォータ、コンテキスト %、git                                                                                    |
+| `minimal`  | 1 行：短いモデル名と git；コンテキスト % とクォータはしきい値を超えたときだけ表示                                                                    |
+| `agent`    | エージェントの状態、サブエージェント、タイトル、モード、サンドボックス；モデル、コンテキスト %、アーティファクト（成果物）、最も残りの少ないクォータ |
+| `git`      | プロジェクト、ブランチ、worktree、stash；ファイル数、変更行数、コミット                                                                              |
+| `tokens`   | コンテキストのトークン、セッションの入出力トークン、キャッシュヒット；今日と 7 日間のトークン                                                        |
+| `quotas`   | プランとモデル；5h と 7d のクォータを横並びに、その下にサードパーティ                                                                                |
+| `full`     | すべて：セッション、プロジェクト、git；コンテキスト、トークン、キャッシュ；両方のクォータ                                                            |
 
 ### テーマ
 
-| ターミナルの背景 | テーマ                                                                                                                                                                                                                                          |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ダーク      | `dark-aurora`（デフォルト）、`dark-ocean`、`dark-ember`、`dark-forest`、`dark-neon`、`dark-mono`、`dark-dracula`、`dark-onyx`、`dark-tokyo-night`、`dark-catppuccin-macchiato`、`dark-catppuccin-frappe`、`dark-catppuccin-mocha`、`dark-nord`、`dark-rose-pine` |
-| ライト      | `light-paper`、`light-sky`、`light-sunset`、`light-cream`、`light-gruvbox`、`light-tokyo-night`                                                                                                                                                   |
-| 色覚多様性に配慮 | `colorblind-dark`、`colorblind-light`                                                                                                                                                                                                         |
-| 独自の配色    | `custom`（[方法](docs/configuration.md#custom-theme)）                                                                                                                                                                                           |
+| ターミナルの背景 | テーマ                                                                                                                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ダーク           | `dark-aurora`（デフォルト）、`dark-ocean`、`dark-ember`、`dark-forest`、`dark-neon`、`dark-mono`、`dark-dracula`、`dark-onyx`、`dark-tokyo-night`、`dark-catppuccin-macchiato`、`dark-catppuccin-frappe`、`dark-catppuccin-mocha`、`dark-nord`、`dark-rose-pine` |
+| ライト           | `light-paper`、`light-sky`、`light-sunset`、`light-cream`、`light-gruvbox`、`light-tokyo-night`                                                                                                                                                                  |
+| 色覚多様性に配慮 | `colorblind-dark`、`colorblind-light`                                                                                                                                                                                                                            |
+| 独自の配色       | `custom`（[方法](docs/configuration.md#custom-theme)）                                                                                                                                                                                                           |
 
 すべてのテーマは[テーマギャラリー](https://agy-powerline.com/themes/)または `npx agy-powerline theme --gallery` でプレビューできます。各行にグラデーションをかけるには `npx agy-powerline gradient <name>` を使います（`aurora`、`sunset`、`ocean`、`forest`、`neon`、`candy`、`rainbow`、`mono`、または独自の配色を指定可能：[方法](docs/configuration.md#gradients)）。
 
@@ -176,31 +176,31 @@ npx agy-powerline init --language ja
 
 ## ウィジェット
 
-| ウィジェット                                                      | 表示内容                                                                           |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `model`                                                     | 使用中のモデル                                                                        |
-| `clock`                                                     | 現在の現地時刻（12/24 時間表記は `clock` で設定）                                               |
-| `fiveHourBar`、`weeklyBar`                                   | 5h / 7d クォータの残りをメーターで表示（[ペースマーカー](docs/configuration.md#quota-pace-marker)付き）  |
-| `fiveHourPct`、`weeklyPct`                                   | 5h / 7d クォータの残りをパーセントで表示                                                       |
-| `fiveHourReset`、`weeklyReset`                               | クォータがリセットされるまでの時間、またはリセット時刻                                                    |
-| `quota`                                                     | 最も早く尽きそうなクォータとそのリセット                                                           |
-| `thirdPartyFiveHour`、`thirdPartyWeekly`                     | サードパーティモデルのクォータ                                                                |
-| `context`、`contextPct`、`contextTokens`                      | 使用中のコンテキストウィンドウ：メーター、パーセント、またはトークン数                                            |
-| `git`                                                       | ブランチ、未コミットの変更、ahead/behind                                                     |
-| `gitChanges`、`gitFiles`、`gitSha`、`gitStash`、`gitWorktree`   | 追加・削除された行数、ステージ済/変更/未追跡/競合ファイル数、コミット ID、stash 数、リンクされた worktree                |
-| `project`、`cwd`                                             | プロジェクトのフォルダー、現在のフォルダー                                                          |
-| `agent`、`agentState`、`plan`、`sandbox`、`artifacts`、`version` | アクティブなエージェント、エージェントの状態（確認フラグ付き）、プラン、サンドボックス、アーティファクト（成果物）、CLI のバージョン           |
-| `tasks`、`queue`                                             | 実行中のサブエージェント、バックグラウンドタスク、待機中のユーザーメッセージ                                         |
-| `mode`                                                      | 承認モード（例：accept-edits）と Vim モード                                                 |
-| `title`                                                     | 会話のタイトル                                                                        |
-| `sessionTime`                                               | アクティブな会話が始まってからの経過時間                                                           |
-| `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`   | セッションのトークン数、推定コスト（USD）、プロンプトキャッシュの使用状況                                         |
-| `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`      | 今日、過去 7 日間、現在のクォータサイクル、過去 30 日間のトークン使用量（すべての会話、Node 22.13 以降）                  |
-| `costToday`、`costWeek`、`costCycle`、`costMonth`              | 今日、過去 7 日間、現在のクォータサイクル、過去 30 日間の推定 USD コスト（ローカル料金、Node 22.13 以降）               |
-| `ram`                                                       | マシンのメモリ使用量                                                                     |
-| `os`                                                        | agy が動作しているシステム：Windows、macOS、Linux、または WSL                                    |
-| `host`                                                      | OS の現在のユーザーと短いホスト名（`alex@devbox`）                                              |
-| `customText`、`env`、`exec`                                   | 任意のテキスト、環境変数、または [シェルコマンド](docs/configuration.md#shell-command-widget-exec)の出力 |
+| ウィジェット                                                     | 表示内容                                                                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `model`                                                          | 使用中のモデル                                                                                                                       |
+| `clock`                                                          | 現在の現地時刻（12/24 時間表記は `clock` で設定）                                                                                    |
+| `fiveHourBar`、`weeklyBar`                                       | 5h / 7d クォータの残りをメーターで表示（[ペースマーカー](docs/configuration.md#quota-pace-marker)付き）                              |
+| `fiveHourPct`、`weeklyPct`                                       | 5h / 7d クォータの残りをパーセントで表示                                                                                             |
+| `fiveHourReset`、`weeklyReset`                                   | クォータがリセットされるまでの時間、またはリセット時刻                                                                               |
+| `quota`                                                          | 最も早く尽きそうなクォータとそのリセット                                                                                             |
+| `thirdPartyFiveHour`、`thirdPartyWeekly`                         | サードパーティモデルのクォータ                                                                                                       |
+| `context`、`contextPct`、`contextTokens`                         | 使用中のコンテキストウィンドウ：メーター、パーセント、またはトークン数                                                               |
+| `git`                                                            | ブランチ、未コミットの変更、ahead/behind                                                                                             |
+| `gitChanges`、`gitFiles`、`gitSha`、`gitStash`、`gitWorktree`    | 追加・削除された行数、ステージ済/変更/未追跡/競合ファイル数、コミット ID、stash 数、リンクされた worktree                            |
+| `project`、`cwd`                                                 | プロジェクトのフォルダー、現在のフォルダー                                                                                           |
+| `agent`、`agentState`、`plan`、`sandbox`、`artifacts`、`version` | アクティブなエージェント、エージェントの状態（確認フラグ付き）、プラン、サンドボックス、アーティファクト（成果物）、CLI のバージョン |
+| `tasks`、`queue`                                                 | 実行中のサブエージェント、バックグラウンドタスク、待機中のユーザーメッセージ                                                         |
+| `mode`                                                           | 承認モード（例：accept-edits）と Vim モード                                                                                          |
+| `title`                                                          | 会話のタイトル                                                                                                                       |
+| `sessionTime`                                                    | アクティブな会話が始まってからの経過時間                                                                                             |
+| `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`    | セッションのトークン数、推定コスト（USD）、プロンプトキャッシュの使用状況                                                            |
+| `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`        | 今日、過去 7 日間、現在のクォータサイクル、過去 30 日間のトークン使用量（すべての会話、Node 22.13 以降）                             |
+| `costToday`、`costWeek`、`costCycle`、`costMonth`                | 今日、過去 7 日間、現在のクォータサイクル、過去 30 日間の推定 USD コスト（ローカル料金、Node 22.13 以降）                            |
+| `ram`                                                            | マシンのメモリ使用量                                                                                                                 |
+| `os`                                                             | agy が動作しているシステム：Windows、macOS、Linux、または WSL                                                                        |
+| `host`                                                           | OS の現在のユーザーと短いホスト名（`alex@devbox`）                                                                                   |
+| `customText`、`env`、`exec`                                      | 任意のテキスト、環境変数、または [シェルコマンド](docs/configuration.md#shell-command-widget-exec)の出力                             |
 
 表示する内容のないウィジェットは自動的に隠れます。ウィジェットごとに色や名前・アイコンを変えたり、ラベルを外したり、独自の警告しきい値を設定したりできます。詳しくは [Configuration](docs/configuration.md) を参照してください。
 

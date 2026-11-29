@@ -872,12 +872,7 @@ function resolveUsage(config, { read = false, cycleWindows = {} } = {}) {
       for (const [key, entry] of Object.entries(cache.files)) {
         files[key] = { ...entry, days: {} };
       }
-      cache = {
-        v: CACHE_VERSION,
-        tz: zone,
-        files,
-        hourlyComplete: cache.hourlyComplete === true,
-      };
+      cache = { v: CACHE_VERSION, tz: zone, files, hourlyComplete: cache.hourlyComplete === true };
     }
 
     if (read) {
@@ -897,9 +892,7 @@ function resolveUsage(config, { read = false, cycleWindows = {} } = {}) {
     const pricing = normalizePricingOverrides(config?.pricing);
     const cycleFor = (key) => {
       const window = cycleWindows?.[key];
-      return window
-        ? sumCycle(cache, window.startMs, window.endMs, pricing)
-        : null;
+      return window ? sumCycle(cache, window.startMs, window.endMs, pricing) : null;
     };
     return {
       today: sum(cache, todayDays),

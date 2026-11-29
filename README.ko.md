@@ -30,17 +30,17 @@
 
 ## 왜 agy-powerline인가요?
 
-| 기능           | 제공 내용                                                                                                                                                       | 자세히 보기                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 속도 표시와 예측    | 페이스 마커로 5시간 또는 7일 할당량이 리셋 전까지 유지되는지 확인하고, `forecast`로 현재 속도라면 언제 소진되는지도 표시                                                                                  | [할당량 가이드](docs/guides/antigravity-quota.md) · [계산기](https://agy-powerline.com/quota-calculator/) |
-| 다중 모델 할당량    | Google Gemini(Hydrogen, Neon, Argon, Carbon, Flash) 및 Anthropic(Claude, Sonnet)의 5시간/7일 할당량을 남은 양 또는 사용량으로 나란히 표시                                           | [페이로드 레퍼런스](docs/payload.md#quota-buckets)                                                       |
-| 컨텍스트, 토큰, 비용 | 컨텍스트 창 사용량(압축 한도 기준도 가능), 세션 토큰과 캐시 적중률, 오늘·7일·30일 토큰 사용량, 예상 비용을 예산 알림과 함께 표시                                                                              | [위젯](docs/configuration.md#widgets)                                                              |
-| 에이전트 상태      | 에이전트가 하는 일(승인을 기다리는 도구 포함), 서브에이전트와 백그라운드 작업, 대기 중인 메시지, 승인 모드, 샌드박스                                                                                        | [페이로드 레퍼런스](docs/payload.md)                                                                     |
-| 링크가 있는 git   | 브랜치, 변경 사항, ahead/behind, worktree, stash를 폴더·브랜치·커밋 페이지로 가는 클릭 가능한 링크, fish 스타일로 줄인 경로와 함께 표시                                                              | [위젯 옵션](docs/configuration.md#widget-options)                                                    |
-| 테마 & 레이아웃    | `pills`, `lines`, `classic` 전반에서 WCAG AA 대비를 통과한 22개 테마(다크, 라이트, 색약 친화 포함), 그라데이션과 9가지 미터 스타일                                                               | [테마 갤러리](https://agy-powerline.com/themes/)                                                      |
-| 에디터 & 설정     | `npx agy-powerline`은 샘플 시나리오와 터미널 너비로 시험해 볼 수 있는 실시간 미리보기 에디터를 열고, 바 전체에 적용되는 16가지 설정(할당량 남은 양/사용량, 리셋 형식, 정렬, 넘침 처리, 최대 너비 등)을 제공합니다. 브라우저에서도 똑같이 쓸 수 있습니다 | [설정](https://agy-powerline.com/settings/) · [웹 설정기](https://agy-powerline.com/configure/)        |
-| 보안 & 개인정보    | 런타임 의존성 0, 네트워크 호출 없음, 텔레메트리 없음, `settings.json` 자동 백업                                                                                                      | [보안](SECURITY.md)                                                                                |
-| 크로스 플랫폼      | 내장 진단 도구(`doctor`)와 함께 Windows, macOS, Linux, WSL 지원                                                                                                        | [설치](docs/install.md) · [문제 해결](docs/troubleshooting.md)                                         |
+| 기능                 | 제공 내용                                                                                                                                                                                                                                               | 자세히 보기                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 속도 표시와 예측     | 페이스 마커로 5시간 또는 7일 할당량이 리셋 전까지 유지되는지 확인하고, `forecast`로 현재 속도라면 언제 소진되는지도 표시                                                                                                                                | [할당량 가이드](docs/guides/antigravity-quota.md) · [계산기](https://agy-powerline.com/quota-calculator/) |
+| 다중 모델 할당량     | Google Gemini(Hydrogen, Neon, Argon, Carbon, Flash) 및 Anthropic(Claude, Sonnet)의 5시간/7일 할당량을 남은 양 또는 사용량으로 나란히 표시                                                                                                               | [페이로드 레퍼런스](docs/payload.md#quota-buckets)                                                        |
+| 컨텍스트, 토큰, 비용 | 컨텍스트 창 사용량(압축 한도 기준도 가능), 세션 토큰과 캐시 적중률, 오늘·7일·30일 토큰 사용량, 예상 비용을 예산 알림과 함께 표시                                                                                                                        | [위젯](docs/configuration.md#widgets)                                                                     |
+| 에이전트 상태        | 에이전트가 하는 일(승인을 기다리는 도구 포함), 서브에이전트와 백그라운드 작업, 대기 중인 메시지, 승인 모드, 샌드박스                                                                                                                                    | [페이로드 레퍼런스](docs/payload.md)                                                                      |
+| 링크가 있는 git      | 브랜치, 변경 사항, ahead/behind, worktree, stash를 폴더·브랜치·커밋 페이지로 가는 클릭 가능한 링크, fish 스타일로 줄인 경로와 함께 표시                                                                                                                 | [위젯 옵션](docs/configuration.md#widget-options)                                                         |
+| 테마 & 레이아웃      | `pills`, `lines`, `classic` 전반에서 WCAG AA 대비를 통과한 22개 테마(다크, 라이트, 색약 친화 포함), 그라데이션과 9가지 미터 스타일                                                                                                                      | [테마 갤러리](https://agy-powerline.com/themes/)                                                          |
+| 에디터 & 설정        | `npx agy-powerline`은 샘플 시나리오와 터미널 너비로 시험해 볼 수 있는 실시간 미리보기 에디터를 열고, 바 전체에 적용되는 16가지 설정(할당량 남은 양/사용량, 리셋 형식, 정렬, 넘침 처리, 최대 너비 등)을 제공합니다. 브라우저에서도 똑같이 쓸 수 있습니다 | [설정](https://agy-powerline.com/settings/) · [웹 설정기](https://agy-powerline.com/configure/)           |
+| 보안 & 개인정보      | 런타임 의존성 0, 네트워크 호출 없음, 텔레메트리 없음, `settings.json` 자동 백업                                                                                                                                                                         | [보안](SECURITY.md)                                                                                       |
+| 크로스 플랫폼        | 내장 진단 도구(`doctor`)와 함께 Windows, macOS, Linux, WSL 지원                                                                                                                                                                                         | [설치](docs/install.md) · [문제 해결](docs/troubleshooting.md)                                            |
 
 ## 설치
 
@@ -95,25 +95,25 @@ Nerd Font가 없는 터미널에서는 ASCII 모드를 켜세요(`npx agy-powerl
 
 프리셋에서 시작한 뒤 조정하세요:
 
-| 프리셋       | 표시 내용                                                                 |
-| --------- | --------------------------------------------------------------------- |
-| `default` | 모델, 컨텍스트, git; 두 번째 행에 리셋 시간이 있는 5시간/7일 할당량                           |
-| `compact` | 한 줄: 짧은 모델명, 남은 양이 가장 적은 할당량, 컨텍스트 %, git                             |
-| `minimal` | 한 줄: 짧은 모델명과 git; 컨텍스트 %와 할당량은 임계값에 도달할 때만 표시                         |
+| 프리셋    | 표시 내용                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------------- |
+| `default` | 모델, 컨텍스트, git; 두 번째 행에 리셋 시간이 있는 5시간/7일 할당량                                               |
+| `compact` | 한 줄: 짧은 모델명, 남은 양이 가장 적은 할당량, 컨텍스트 %, git                                                   |
+| `minimal` | 한 줄: 짧은 모델명과 git; 컨텍스트 %와 할당량은 임계값에 도달할 때만 표시                                         |
 | `agent`   | 에이전트 상태, 서브에이전트, 제목, 모드, 샌드박스; 모델, 컨텍스트 %, 아티팩트(산출물), 남은 양이 가장 적은 할당량 |
-| `git`     | 프로젝트, 브랜치, 워크트리, 스태시; 파일 수, 변경 줄 수, 커밋                                |
-| `tokens`  | 컨텍스트 토큰, 세션 토큰 입/출력, 캐시 적중; 오늘 및 최근 7일간 토큰                            |
-| `quotas`  | 요금제(플랜)와 모델; 5시간/7일 할당량 나란히; 아래에 서드파티                                 |
-| `full`    | 전부: 세션, 프로젝트, git; 컨텍스트, 토큰, 캐시; 양쪽 할당량                               |
+| `git`     | 프로젝트, 브랜치, 워크트리, 스태시; 파일 수, 변경 줄 수, 커밋                                                     |
+| `tokens`  | 컨텍스트 토큰, 세션 토큰 입/출력, 캐시 적중; 오늘 및 최근 7일간 토큰                                              |
+| `quotas`  | 요금제(플랜)와 모델; 5시간/7일 할당량 나란히; 아래에 서드파티                                                     |
+| `full`    | 전부: 세션, 프로젝트, git; 컨텍스트, 토큰, 캐시; 양쪽 할당량                                                      |
 
 ### 테마
 
-| 터미널 배경 | 테마                                                                                                                                                                                                                                                       |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 다크     | `dark-aurora` (기본값), `dark-ocean`, `dark-ember`, `dark-forest`, `dark-neon`, `dark-mono`, `dark-dracula`, `dark-onyx`, `dark-tokyo-night`, `dark-catppuccin-macchiato`, `dark-catppuccin-frappe`, `dark-catppuccin-mocha`, `dark-nord`, `dark-rose-pine` |
-| 라이트    | `light-paper`, `light-sky`, `light-sunset`, `light-cream`, `light-gruvbox`, `light-tokyo-night`                                                                                                                                                          |
-| 색약 친화  | `colorblind-dark`, `colorblind-light`                                                                                                                                                                                                                    |
-| 직접 지정  | `custom` ([방법](docs/configuration.md#custom-theme))                                                                                                                                                                                                      |
+| 터미널 배경 | 테마                                                                                                                                                                                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 다크        | `dark-aurora` (기본값), `dark-ocean`, `dark-ember`, `dark-forest`, `dark-neon`, `dark-mono`, `dark-dracula`, `dark-onyx`, `dark-tokyo-night`, `dark-catppuccin-macchiato`, `dark-catppuccin-frappe`, `dark-catppuccin-mocha`, `dark-nord`, `dark-rose-pine` |
+| 라이트      | `light-paper`, `light-sky`, `light-sunset`, `light-cream`, `light-gruvbox`, `light-tokyo-night`                                                                                                                                                             |
+| 색약 친화   | `colorblind-dark`, `colorblind-light`                                                                                                                                                                                                                       |
+| 직접 지정   | `custom` ([방법](docs/configuration.md#custom-theme))                                                                                                                                                                                                       |
 
 모든 테마는 [테마 갤러리](https://agy-powerline.com/themes/) 또는 `npx agy-powerline theme --gallery`에서 미리 볼 수 있습니다. 각 행에 걸쳐 색이 이어지는 그라데이션을 넣으려면 `npx agy-powerline gradient <name>`을 사용하세요. `aurora`, `sunset`, `ocean`, `forest`, `neon`, `candy`, `rainbow`, `mono` 또는 직접 지정한 색을 쓸 수 있습니다([방법](docs/configuration.md#gradients)).
 
@@ -176,30 +176,30 @@ npx agy-powerline init --language ko
 
 ## 위젯
 
-| 위젯                                                               | 표시 내용                                                                            |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `model`                                                          | 사용 중인 모델                                                                         |
-| `clock`                                                          | 현재 현지 시각(12/24시간 형식은 `clock`에서 설정)                                               |
-| `fiveHourBar`, `weeklyBar`                                       | 남은 5시간/7일 할당량을 미터로 표시, [페이스 마커](docs/configuration.md#quota-pace-marker) 포함      |
-| `fiveHourPct`, `weeklyPct`                                       | 남은 5시간/7일 할당량을 백분율로 표시                                                           |
+| 위젯                                                             | 표시 내용                                                                                            |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `model`                                                          | 사용 중인 모델                                                                                       |
+| `clock`                                                          | 현재 현지 시각(12/24시간 형식은 `clock`에서 설정)                                                    |
+| `fiveHourBar`, `weeklyBar`                                       | 남은 5시간/7일 할당량을 미터로 표시, [페이스 마커](docs/configuration.md#quota-pace-marker) 포함     |
+| `fiveHourPct`, `weeklyPct`                                       | 남은 5시간/7일 할당량을 백분율로 표시                                                                |
 | `fiveHourReset`, `weeklyReset`                                   | 할당량이 리셋되기까지 남은 시간 또는 리셋 시각                                                       |
-| `quota`                                                          | 가장 먼저 소진될 가능성이 높은 할당량과 리셋 시각                                                     |
-| `thirdPartyFiveHour`, `thirdPartyWeekly`                         | 서드파티 모델 할당량                                                                      |
-| `context`, `contextPct`, `contextTokens`                         | 사용 중인 컨텍스트 창: 미터, 백분율 또는 토큰 수                                                    |
-| `git`                                                            | 브랜치, 커밋되지 않은 변경, ahead/behind                                                    |
-| `gitChanges`, `gitFiles`, `gitSha`, `gitStash`, `gitWorktree`    | 추가/삭제된 줄, 스테이지/수정/추적 안 됨/충돌 파일 수, 커밋 ID, 스태시, 연결된 워크트리                           |
-| `project`, `cwd`                                                 | 프로젝트 폴더, 현재 폴더                                                                   |
-| `agent`, `agentState`, `plan`, `sandbox`, `artifacts`, `version` | 활성 에이전트, 에이전트 상태(확인 플래그 포함), 요금제(플랜), 샌드박스, 아티팩트(산출물), CLI 버전                    |
-| `tasks`, `queue`                                                 | 실행 중인 서브에이전트, 백그라운드 작업, 대기 중인 메시지                                                |
-| `mode`                                                           | 승인 모드(예: accept-edits)와 Vim 모드                                                   |
-| `title`                                                          | 대화 제목                                                                            |
-| `sessionTime`                                                    | 활성 대화가 시작된 이후 경과 시간                                                              |
-| `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | 세션 토큰, 예상 비용(USD), 프롬프트 캐시 사용량                                                   |
-| `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`        | 오늘, 최근 7일 이동 기간, 활성 할당량 주기 및 최근 30일간 사용한 토큰(Node 22.13+)                         |
-| `costToday`, `costWeek`, `costCycle`, `costMonth`                | 오늘, 최근 7일 이동 기간, 활성 할당량 주기 및 최근 30일간의 예상 비용(USD, Node 22.13+)                    |
-| `ram`                                                            | 시스템 메모리 사용량                                                                      |
-| `os`                                                             | agy가 동작하는 시스템: Windows, macOS, Linux 또는 WSL                                      |
-| `host`                                                           | OS의 현재 사용자와 짧은 호스트명(`alex@devbox`)                                               |
+| `quota`                                                          | 가장 먼저 소진될 가능성이 높은 할당량과 리셋 시각                                                    |
+| `thirdPartyFiveHour`, `thirdPartyWeekly`                         | 서드파티 모델 할당량                                                                                 |
+| `context`, `contextPct`, `contextTokens`                         | 사용 중인 컨텍스트 창: 미터, 백분율 또는 토큰 수                                                     |
+| `git`                                                            | 브랜치, 커밋되지 않은 변경, ahead/behind                                                             |
+| `gitChanges`, `gitFiles`, `gitSha`, `gitStash`, `gitWorktree`    | 추가/삭제된 줄, 스테이지/수정/추적 안 됨/충돌 파일 수, 커밋 ID, 스태시, 연결된 워크트리              |
+| `project`, `cwd`                                                 | 프로젝트 폴더, 현재 폴더                                                                             |
+| `agent`, `agentState`, `plan`, `sandbox`, `artifacts`, `version` | 활성 에이전트, 에이전트 상태(확인 플래그 포함), 요금제(플랜), 샌드박스, 아티팩트(산출물), CLI 버전   |
+| `tasks`, `queue`                                                 | 실행 중인 서브에이전트, 백그라운드 작업, 대기 중인 메시지                                            |
+| `mode`                                                           | 승인 모드(예: accept-edits)와 Vim 모드                                                               |
+| `title`                                                          | 대화 제목                                                                                            |
+| `sessionTime`                                                    | 활성 대화가 시작된 이후 경과 시간                                                                    |
+| `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | 세션 토큰, 예상 비용(USD), 프롬프트 캐시 사용량                                                      |
+| `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`        | 오늘, 최근 7일 이동 기간, 활성 할당량 주기 및 최근 30일간 사용한 토큰(Node 22.13+)                   |
+| `costToday`, `costWeek`, `costCycle`, `costMonth`                | 오늘, 최근 7일 이동 기간, 활성 할당량 주기 및 최근 30일간의 예상 비용(USD, Node 22.13+)              |
+| `ram`                                                            | 시스템 메모리 사용량                                                                                 |
+| `os`                                                             | agy가 동작하는 시스템: Windows, macOS, Linux 또는 WSL                                                |
+| `host`                                                           | OS의 현재 사용자와 짧은 호스트명(`alex@devbox`)                                                      |
 | `customText`, `env`, `exec`                                      | 직접 입력한 텍스트, 환경 변수 또는 [셸 명령](docs/configuration.md#shell-command-widget-exec)의 출력 |
 
 표시할 내용이 없는 위젯은 스스로 숨습니다. 위젯은 색, 이름, 아이콘을 바꾸고 라벨을 없애거나 자체 알림 임계값을 지정할 수 있습니다. [Configuration](docs/configuration.md)을 참고하세요.
