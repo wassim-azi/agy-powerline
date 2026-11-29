@@ -195,8 +195,8 @@ o `"language": "es"` en `statusline.config.json` (`Settings` con `i` en el edito
 | `title`                                                          | El título de la conversación                                                                                                          |
 | `sessionTime`                                                    | Tiempo desde que comenzó la conversación activa                                                                                       |
 | `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Tokens de sesión, coste estimado (USD) y uso de caché de prompts                                                                      |
-| `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`                       | Tokens usados hoy, en los últimos 7 días móviles, en el ciclo de cuota activo y en los últimos 30 días (Node 22.13+) |
-| `costToday`, `costWeek`, `costCycle`, `costMonth`                               | Gasto estimado en USD hoy, en los últimos 7 días móviles, en el ciclo de cuota activo y en los últimos 30 días (Node 22.13+) |
+| `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`        | Tokens usados hoy, en los últimos 7 días móviles, en el ciclo de cuota activo y en los últimos 30 días (Node 22.13+)                  |
+| `costToday`, `costWeek`, `costCycle`, `costMonth`                | Gasto estimado en USD hoy, en los últimos 7 días móviles, en el ciclo de cuota activo y en los últimos 30 días (Node 22.13+)          |
 | `ram`                                                            | Memoria utilizada en tu equipo                                                                                                        |
 | `os`                                                             | Sistema en el que se ejecuta agy: Windows, macOS, Linux o WSL                                                                         |
 | `host`                                                           | Usuario actual y nombre de host corto del sistema operativo (`alex@devbox`)                                                           |

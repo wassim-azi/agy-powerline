@@ -313,7 +313,12 @@ function budgetUsedPct(id, widget, session) {
       session?.cost && typeof session.cost === "object" ? Number(session.cost.totalUsd) : NaN;
     return Number.isFinite(usd) && usd >= 0 ? (usd * 100) / budget : null;
   }
-  if (source === "costToday" || source === "costWeek" || source === "costMonth" || source === "costCycle") {
+  if (
+    source === "costToday" ||
+    source === "costWeek" ||
+    source === "costMonth" ||
+    source === "costCycle"
+  ) {
     const entry = session?.usage?.[source];
     const usd = entry && typeof entry === "object" ? Number(entry.totalUsd) : NaN;
     return Number.isFinite(usd) && usd >= 0 ? (usd * 100) / budget : null;

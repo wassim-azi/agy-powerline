@@ -1167,8 +1167,10 @@ async function run() {
     const cycleTokens = cycleTotals?.tokens;
     const cycleCost = cycleTotals?.cost?.totalUsd;
     const cycleFields = new Set(
-      [...editFields({ id: "tokensCycle", budget: 1000 }), ...editFields({ id: "costCycle", budget: 5 })]
-        .map((field) => field.key)
+      [
+        ...editFields({ id: "tokensCycle", budget: 1000 }),
+        ...editFields({ id: "costCycle", budget: 5 }),
+      ].map((field) => field.key)
     );
     record(
       "tokensCycle and costCycle use the exact selected 7-day reset boundary and cache UTC-hour request timestamps",
@@ -1177,7 +1179,12 @@ async function run() {
         cycleTokens?.output === 90 &&
         approx(cycleCost, 0.0108) &&
         cycleCache.hourlyComplete === true &&
-        sumCycle({ ...cycleCache, hourlyComplete: false }, cycleStartMs, NOW, cycleConfig.pricing) === null &&
+        sumCycle(
+          { ...cycleCache, hourlyComplete: false },
+          cycleStartMs,
+          NOW,
+          cycleConfig.pricing
+        ) === null &&
         JSON.parse(fs.readFileSync(cycleCacheFile, "utf8")).v === CACHE_VERSION &&
         validHours(cycleHours) &&
         cycleOut.includes("Cycle") &&
@@ -1186,7 +1193,12 @@ async function run() {
         ["bucket", "budget", "split", "overage", "budgetMode", "showAbove"].every((key) =>
           cycleFields.has(key)
         ),
-      JSON.stringify({ cycleOut, cycleTokens, cycleCost, hourBuckets: Object.keys(cycleHours || {}).length })
+      JSON.stringify({
+        cycleOut,
+        cycleTokens,
+        cycleCost,
+        hourBuckets: Object.keys(cycleHours || {}).length,
+      })
     );
 
     // Auto picks the matching quota family for the active model; explicit

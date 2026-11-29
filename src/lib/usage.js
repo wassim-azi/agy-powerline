@@ -532,7 +532,11 @@ function validHours(hours) {
     return false;
   }
   return entries.every(([hourKey, requests]) => {
-    if (!/^\d{1,12}$/.test(hourKey) || !Number.isSafeInteger(Number(hourKey)) || !Array.isArray(requests)) {
+    if (
+      !/^\d{1,12}$/.test(hourKey) ||
+      !Number.isSafeInteger(Number(hourKey)) ||
+      !Array.isArray(requests)
+    ) {
       return false;
     }
     const hour = Number(hourKey);
@@ -669,7 +673,6 @@ function refresh(cache, periodDays, timeZone, options = {}) {
       old.mtimeMs === sig.mtimeMs &&
       old.size === sig.size &&
       hasModelBreakdown(old) &&
-      (!options.requireHourly || hasHourlyBreakdown(old)) &&
       hasHourlyBreakdown(old)
     ) {
       files[key] = old;
@@ -881,7 +884,8 @@ function resolveUsage(config, { read = false, cycleWindows = {} } = {}) {
       if (!usageAvailable()) {
         return null;
       }
-      if (zoneChanged || refresh(cache, periodDays, timeZone)) {
+      const refreshed = refresh(cache, periodDays, timeZone);
+      if (zoneChanged || refreshed) {
         saveCache(file, cache);
       }
     }
