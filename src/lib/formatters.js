@@ -553,11 +553,11 @@ function formatGitOperation(op) {
 }
 
 // "2 subagents, 1 task", or "" when nothing runs. `detail` ("research: List
-// the files…") stands in for the count of a lone running subagent.
+// the files…", or a list of them) stands in for the subagent count.
 function formatTasks(subagents, tasks, lang, detail = "") {
   const part = (n, one, many) => (n > 0 ? `${n} ${t(n === 1 ? one : many, lang)}` : "");
   return [
-    (subagents === 1 && detail) || part(subagents, "subagent", "subagents"),
+    (subagents > 0 && detail) || part(subagents, "subagent", "subagents"),
     part(tasks, "task", "tasks"),
   ]
     .filter(Boolean)
@@ -570,6 +570,31 @@ function formatTasks(subagents, tasks, lang, detail = "") {
 function formatSubagent(subagent, nameMax, roleMax, ascii = false) {
   const cut = (value, max) => (value ? clipText(value, max, ascii) : "");
   return [cut(subagent?.name, nameMax), cut(subagent?.role, roleMax)].filter(Boolean).join(": ");
+}
+
+// "research: List the… · review: Check the… · +2" for subagents running in
+// parallel (just "research · review · +2" when `brief`), or "" when none has
+// anything to show, so the count stands in. At most `max` are named; the rest
+// of `total`, past `max` or without a name or role, are the "+N". The ASCII
+// separator is "; " so it doesn't read as the ", " before the task count.
+function formatSubagentList(list, total, { nameMax, roleMax, max, brief = false, ascii = false }) {
+  const shown = [];
+  for (const agent of Array.isArray(list) ? list : []) {
+    if (shown.length >= max) {
+      break;
+    }
+    const text = brief
+      ? formatSubagent({ name: agent?.name }, nameMax, roleMax, ascii)
+      : formatSubagent(agent, nameMax, roleMax, ascii);
+    if (text) {
+      shown.push(text);
+    }
+  }
+  if (!shown.length) {
+    return "";
+  }
+  const rest = Math.max(0, Math.floor(total) - shown.length);
+  return [...shown, ...(rest > 0 ? [`+${rest}`] : [])].join(ascii ? "; " : " · ");
 }
 
 // "accept-edits, NORMAL", or "" in the default mode with Vim editing off.
@@ -641,6 +666,7 @@ module.exports = {
   formatCost,
   clipText,
   formatSubagent,
+  formatSubagentList,
   limitWidth,
   isValidMaxWidth,
   shortenPath,

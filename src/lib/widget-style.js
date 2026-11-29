@@ -7,6 +7,7 @@ const { parseColor } = require("./colors");
 const {
   clipText,
   formatSubagent,
+  formatSubagentList,
   limitWidth,
   stripControl,
   visibleWidth,
@@ -217,14 +218,31 @@ const TITLE_MAX = 30;
 // Longest subagent name and role the tasks widget shows, in terminal columns.
 const SUBAGENT_NAME_MAX = 16;
 const SUBAGENT_ROLE_MAX = 30;
+// With "names", each of several subagents gets a shorter role, and at most
+// this many are named before a "+N".
+const SUBAGENT_LIST_ROLE_MAX = 20;
+const SUBAGENT_LIST_SHOWN = 3;
 
-// What the tasks widget says about a lone running subagent, or "" to show the
-// count: when the row is fitted to a narrow terminal (compact), the count is
-// the short form.
+// What the tasks widget says about its running subagents, or "" to show the
+// count. By default only a lone subagent is named; "names": true names each
+// of several too. Fitting a row to a narrow terminal first keeps only their
+// names (briefNames, set only with "names"), then the count (compact).
 function subagentDetail(session, widget, ascii) {
-  return widget?.compact
-    ? ""
-    : formatSubagent(session.subagent, SUBAGENT_NAME_MAX, SUBAGENT_ROLE_MAX, ascii);
+  const list = Array.isArray(session.subagentList) ? session.subagentList : [];
+  if (widget?.compact || !list.length) {
+    return "";
+  }
+  const lone = session.subagents === 1;
+  if (widget?.names !== true) {
+    return lone ? formatSubagent(list[0], SUBAGENT_NAME_MAX, SUBAGENT_ROLE_MAX, ascii) : "";
+  }
+  return formatSubagentList(list, session.subagents, {
+    nameMax: SUBAGENT_NAME_MAX,
+    roleMax: lone ? SUBAGENT_ROLE_MAX : SUBAGENT_LIST_ROLE_MAX,
+    max: SUBAGENT_LIST_SHOWN,
+    brief: widget.briefNames === true,
+    ascii,
+  });
 }
 
 // RAM use (%) that turns the ram widget to the caution, then danger color.

@@ -224,6 +224,11 @@ function buildConfigSchema() {
           meterStyle: { enum: [...METER_STYLE_IDS] },
           format: { enum: ["countdown", "time", "both"], description: "Reset widgets." },
           short: { type: "boolean", description: "model: the short model name." },
+          names: {
+            type: "boolean",
+            description:
+              "tasks: name each subagent running in parallel (name: role), not just a lone one.",
+          },
           split: {
             type: "boolean",
             description: "Token widgets (input/output apart) or cost (include subagent spend).",

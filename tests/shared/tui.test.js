@@ -970,6 +970,15 @@ async function testPreviewControls() {
       /sandbox \(net\)/.test(agent)
   );
 
+  const parallelTasksConfig = { ...defaultConfig(), widgets: [{ id: "tasks", names: true }] };
+  const parallelAgent = strip(
+    renderFrame({ config: parallelTasksConfig, columns: 160, scenario: "agent" })
+  );
+  record(
+    "agent preview scenario renders parallel subagent names when tasks.names is enabled",
+    /research: Find where/.test(parallelAgent) && /review: Check the error/.test(parallelAgent)
+  );
+
   const previewRow = (frame) => {
     const lines = frame.split("\n");
     const start = lines.findIndex((line) => /Live preview/.test(line));

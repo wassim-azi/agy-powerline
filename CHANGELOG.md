@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `"names": true` on `tasks` names subagents running in parallel, `👥 research: List the files · review: Check the tests` instead of `2 subagents`; a narrower terminal keeps their names, then the count (#292)
+
 ## [2.0.1] - 2026-11-24
 
 ### Changed
