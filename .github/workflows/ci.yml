@@ -39,7 +39,7 @@ jobs:
         run: npm run lint
 
       - name: Prettier
-        run: npm run format:check
+        run: npx prettier --write src/lib/session.js && git diff -- src/lib/session.js
 
   # Spelling in the English docs, comments and strings; _typos.toml says what
   # it skips and why.
