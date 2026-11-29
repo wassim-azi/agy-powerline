@@ -334,7 +334,7 @@ function normalizePricingOverrides(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return null;
   }
-  const out = {};
+  const out = Object.create(null);
   let count = 0;
   for (const [rawKey, spec] of Object.entries(raw)) {
     if (count >= MAX_PRICING_OVERRIDES) {

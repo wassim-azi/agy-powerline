@@ -389,16 +389,18 @@ function readDatabase(file, timeZone, fallbackMs) {
     const days = {};
     for (const rec of records) {
       const day = dayKey(rec.ts ?? conversationTs ?? fallbackMs, timeZone);
-      days[day] = days[day] || { input: 0, output: 0, models: {} };
+      days[day] = days[day] || { input: 0, output: 0, models: Object.create(null) };
       days[day].input += rec.input;
       days[day].output += rec.output;
 
       const models = days[day].models;
       const modelKey =
-        Object.hasOwn(models, rec.model) || Object.keys(models).length < MAX_MODELS_PER_DAY
+        Object.hasOwn(models, rec.model) || Object.keys(models).length < MAX_MODELS_PER_DAY - 1
           ? rec.model
           : "unknown";
-      models[modelKey] = models[modelKey] || {};
+      if (!Object.hasOwn(models, modelKey)) {
+        models[modelKey] = Object.create(null);
+      }
       addRequestToBucket(models[modelKey], rec);
     }
     return days;
@@ -654,7 +656,7 @@ function sum(cache, days) {
 }
 
 function sumModels(cache, days) {
-  const models = {};
+  const models = Object.create(null);
   let hasUsage = false;
   for (const entry of Object.values(cache.files)) {
     for (const day of days) {
@@ -664,7 +666,9 @@ function sumModels(cache, days) {
       }
       if (dayData.models) {
         for (const [model, bucket] of Object.entries(dayData.models)) {
-          models[model] = models[model] || {};
+          if (!Object.hasOwn(models, model)) {
+            models[model] = Object.create(null);
+          }
           const target = models[model];
           for (const key of MODEL_BUCKET_KEYS) {
             const amount = bucket[key] ?? 0;
@@ -676,7 +680,9 @@ function sumModels(cache, days) {
         }
       } else if ((dayData.input ?? 0) + (dayData.output ?? 0) > 0) {
         // Legacy v1 cache entry before per-model tracking: price with fallback rates.
-        models.unknown = models.unknown || {};
+        if (!Object.hasOwn(models, "unknown")) {
+          models.unknown = Object.create(null);
+        }
         addBucket(models.unknown, "input", dayData.input ?? 0);
         addBucket(models.unknown, "output", dayData.output ?? 0);
         hasUsage = true;

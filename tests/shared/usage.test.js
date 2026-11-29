@@ -1026,6 +1026,69 @@ async function run() {
         tierOut.includes(`Today: ~$${expectedTierUsd.toFixed(2)}`),
       JSON.stringify({ tierOut, tierBuckets, expectedTierUsd })
     );
+    // Model identifiers are untrusted keys; special property names must not
+    // mutate object prototypes or make the v2 cache reject its own 32-bucket output.
+    const unsafeHome = path.join(root, "unsafe-model-home");
+    const unsafeDir = conversations(unsafeHome);
+    const unsafeInstall = path.join(root, "unsafe-model-install");
+    fs.mkdirSync(unsafeInstall, { recursive: true });
+    fs.writeFileSync(path.join(unsafeInstall, "statusline.config.json"), "{}");
+    setConfigDir(unsafeInstall);
+    clearUsageCache();
+
+    const unsafeModels = [
+      "__proto__",
+      "constructor",
+      "toString",
+      "valueOf",
+      ...Array.from({ length: 36 }, (_, index) => `unlisted-model-${index}`),
+    ];
+    makeConversationDb(path.join(unsafeDir, "unsafe-models.db"), {
+      gens: unsafeModels.map((model, index) =>
+        generator({ input: 100, output: 10, id: `unsafe-${index}` }, at(1), [], { model })
+      ),
+      mtime: at(1),
+    });
+    const objectPrototypeBefore = Object.getOwnPropertyNames(Object.prototype).sort().join("|");
+    const unsafeOutput = inHome(unsafeHome, () => render(config({}, [{ id: "costToday" }])));
+    const objectPrototypeAfter = Object.getOwnPropertyNames(Object.prototype).sort().join("|");
+    const unsafeCacheFile = path.join(unsafeInstall, USAGE_CACHE_NAME);
+    const unsafeCache = readCache(unsafeCacheFile);
+    const unsafeEntries = Object.values(unsafeCache.files);
+    const unsafeDay = unsafeEntries[0] && Object.values(unsafeEntries[0].days)[0];
+    const unsafeModelBuckets = unsafeDay?.models;
+    const unsafeModelNames = Object.keys(unsafeModelBuckets || {});
+    const protoPricing = normalizePricingOverrides(
+      JSON.parse('{"__proto__":{"input":1,"output":2}}')
+    );
+    const opensBeforeCacheReuse = stats.opens;
+    clearUsageCache();
+    const unsafeCachedOutput = inHome(unsafeHome, () => render(config({}, [{ id: "costToday" }])));
+    const opensAfterCacheReuse = stats.opens;
+    record(
+      "untrusted model keys are prototype-safe and overflow keeps the cache within 32 model buckets",
+      objectPrototypeBefore === objectPrototypeAfter &&
+        unsafeOutput.includes("Today: ~$") &&
+        unsafeCachedOutput.includes("Today: ~$") &&
+        unsafeEntries.length === 1 &&
+        unsafeModelNames.length === 32 &&
+        ["__proto__", "constructor", "tostring", "valueof", "unknown"].every((name) =>
+          Object.hasOwn(unsafeModelBuckets, name)
+        ) &&
+        unsafeDay.input === unsafeModels.length * 100 &&
+        Object.getPrototypeOf(protoPricing) === null &&
+        Object.hasOwn(protoPricing, "__proto__") &&
+        opensAfterCacheReuse === opensBeforeCacheReuse,
+      JSON.stringify({
+        bucketCount: unsafeModelNames.length,
+        specialKeysPreserved: ["__proto__", "constructor", "tostring", "valueof"].every((name) =>
+          Object.hasOwn(unsafeModelBuckets || {}, name)
+        ),
+        overflowBucket: Object.hasOwn(unsafeModelBuckets || {}, "unknown"),
+        prototypeUnchanged: objectPrototypeBefore === objectPrototypeAfter,
+        cacheReused: opensAfterCacheReuse === opensBeforeCacheReuse,
+      })
+    );
   } catch (err) {
     record("usage suite ran without errors", false, String(err.stack || err));
   } finally {
