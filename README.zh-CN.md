@@ -217,6 +217,7 @@ npx agy-powerline init --language zh-CN
 | `npx agy-powerline caps <style>`                   | 切换胶囊形状：`round`、`angled`、`slanted`、`flat`              |
 | `npx agy-powerline export [file]`                  | 将配置保存到文件，方便备份或分享                                |
 | `npx agy-powerline import <file>`                  | 显示变更内容后加载配置（`--merge`）                             |
+| `npx agy-powerline usage [--days N]`               | 查看本地 token 用量汇总（今日、7 天、30 天）及每日明细          |
 | `npx agy-powerline doctor`                         | 检查安装并说明问题所在                                          |
 | `npx agy-powerline report`                         | 生成保护隐私的错误报告                                          |
 | `npx agy-powerline uninstall [--delete]`           | 从 agy 中移除（`--delete` 会同时删除其文件）                    |

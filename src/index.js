@@ -20,6 +20,7 @@ const { importCommand } = require("./cli/import");
 const { doctorCommand } = require("./cli/doctor");
 const { uninstallCommand } = require("./cli/uninstall");
 const { reportCommand } = require("./cli/report");
+const { usageCommand } = require("./cli/usage");
 const {
   setConfigDir,
   readConfigFile,
@@ -178,6 +179,27 @@ const COMMANDS = [
       },
     },
     run: (arg, opts) => importCommand(arg, opts),
+  },
+  {
+    name: "usage",
+    description: "Show local token usage totals (today, 7d, 30d) and daily breakdown",
+    options: {
+      days: {
+        type: "string",
+        value: "<n>",
+        help: "number of days in the daily breakdown (1-90, default: 7)",
+      },
+      refresh: {
+        type: "boolean",
+        short: "r",
+        help: "rescan local conversation databases instead of reusing cached entries",
+      },
+      json: {
+        type: "boolean",
+        help: "print machine-readable JSON summary to stdout",
+      },
+    },
+    run: (_arg, opts) => usageCommand(opts),
   },
   {
     name: "doctor",
