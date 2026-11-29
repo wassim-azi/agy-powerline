@@ -195,8 +195,8 @@ npx agy-powerline init --language ja
 | `title`                                                          | 会話のタイトル                                                                                                                       |
 | `sessionTime`                                                    | アクティブな会話が始まってからの経過時間                                                                                             |
 | `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`    | セッションのトークン数、推定コスト（USD）、プロンプトキャッシュの使用状況                                                            |
-| `tokensToday`、`tokensWeek`、`tokensMonth`                       | 今日、過去 7 日間、過去 30 日間のトークン使用量（すべての会話、Node 22.13 以降）                                                     |
-| `costToday`、`costWeek`、`costMonth`                             | 今日、過去 7 日間、過去 30 日間の推定コスト（USD、ローカル料金表、Node 22.13 以降）                                                  |
+| `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`                       | 今日、過去 7 日間、現在のクォータサイクル、過去 30 日間のトークン使用量（すべての会話、Node 22.13 以降） |
+| `costToday`、`costWeek`、`costCycle`、`costMonth`                               | 今日、過去 7 日間、現在のクォータサイクル、過去 30 日間の推定 USD コスト（ローカル料金、Node 22.13 以降） |
 | `ram`                                                            | マシンのメモリ使用量                                                                                                                 |
 | `os`                                                             | agy が動作しているシステム：Windows、macOS、Linux、または WSL                                                                        |
 | `host`                                                           | OS の現在のユーザーと短いホスト名（`alex@devbox`）                                                                                   |

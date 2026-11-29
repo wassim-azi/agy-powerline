@@ -195,8 +195,8 @@ ou `"language": "fr"` dans `statusline.config.json` (`Settings` via `i` dans l�
 | `title`                                                          | Titre de la conversation                                                                                                          |
 | `sessionTime`                                                    | Temps écoulé depuis le début de la conversation active                                                                            |
 | `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Tokens de la session, coût estimé (USD) et utilisation du cache des prompts                                                       |
-| `tokensToday`, `tokensWeek`, `tokensMonth`                       | Tokens utilisés aujourd’hui, sur les 7 derniers jours et sur les 30 derniers jours, toutes conversations confondues (Node 22.13+) |
-| `costToday`, `costWeek`, `costMonth`                             | Dépense estimée en USD aujourd’hui, sur les 7 et 30 derniers jours, tarification locale (Node 22.13+)                             |
+| `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`                       | Tokens utilisés aujourd’hui, sur les 7 derniers jours glissants, dans le cycle de quota actif et sur les 30 derniers jours (Node 22.13+) |
+| `costToday`, `costWeek`, `costCycle`, `costMonth`                               | Dépenses USD estimées aujourd’hui, sur 7 jours glissants, dans le cycle actif et sur 30 jours, tarifs locaux (Node 22.13+) |
 | `ram`                                                            | Mémoire utilisée sur votre machine                                                                                                |
 | `os`                                                             | Système sur lequel agy tourne : Windows, macOS, Linux ou WSL                                                                      |
 | `host`                                                           | Utilisateur courant et nom d’hôte court du système (`alex@devbox`)                                                                |

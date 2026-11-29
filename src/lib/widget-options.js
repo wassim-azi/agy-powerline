@@ -84,6 +84,21 @@ const OPTION_BUILDERS = {
       help: "Input and output tokens apart (1.0M↑ 245.3K↓) instead of one total.",
     },
   ],
+  cycleBucket: () => [
+    {
+      key: "bucket",
+      label: "Quota cycle",
+      values: ["auto", "gemini-weekly", "argon", "3p-weekly"],
+      show: (value) =>
+        ({
+          auto: "auto (active model)",
+          "gemini-weekly": "Gemini 7d",
+          argon: "Argon WTU",
+          "3p-weekly": "third-party 7d",
+        })[value || "auto"] || "auto (active model)",
+      help: "The weekly quota reset that defines this cycle. Auto follows the active model and chooses its tightest valid weekly quota.",
+    },
+  ],
   budgetTokens: (widget) => [
     {
       key: "budget",

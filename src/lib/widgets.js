@@ -775,6 +775,20 @@ const WIDGET_DEFINITIONS = [
     render: renderUsageTotal("week"),
   },
   {
+    id: "tokensCycle",
+    label: "Tokens This Cycle",
+    unique: true,
+    description:
+      "tokens used in the active 7-day quota cycle across all agy conversations; needs a valid weekly reset_time (Node 22.13+)",
+    summary: "tokens used in the current quota cycle",
+    tag: { icon: "🔁", name: "Cycle", key: "tag_cycle" },
+    dropPriority: 15.5,
+    usageTotal: true,
+    budgetSource: "cycle",
+    options: ["splitUsage", "budgetTokens", "cycleBucket"],
+    render: renderUsageTotal("cycle"),
+  },
+  {
     id: "tokensMonth",
     label: "Tokens 30 Days",
     unique: true,
@@ -815,6 +829,20 @@ const WIDGET_DEFINITIONS = [
     budgetSource: "costWeek",
     options: ["budgetCost"],
     render: renderUsageCost("costWeek"),
+  },
+  {
+    id: "costCycle",
+    label: "Cost This Cycle",
+    unique: true,
+    description:
+      "estimated USD spend in the active 7-day quota cycle; needs a valid weekly reset_time (Node 22.13+)",
+    summary: "estimated spend in the current quota cycle",
+    tag: { icon: "🔁", name: "Cycle", key: "tag_cycle" },
+    dropPriority: 14.15,
+    usageTotal: true,
+    budgetSource: "costCycle",
+    options: ["budgetCost", "cycleBucket"],
+    render: renderUsageCost("costCycle"),
   },
   {
     id: "costMonth",

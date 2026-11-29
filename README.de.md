@@ -195,8 +195,8 @@ oder `"language": "de"` in `statusline.config.json` (Tab `Settings` über `i` im
 | `title`                                                          | Titel der aktuellen Unterhaltung                                                                                             |
 | `sessionTime`                                                    | Verstrichene Zeit seit Beginn der aktiven Unterhaltung                                                                       |
 | `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Sitzungs-Tokens, geschätzte Kosten (USD) und Nutzung des Prompt-Caches                                                       |
-| `tokensToday`, `tokensWeek`, `tokensMonth`                       | Heute, in den letzten 7 Tagen und in den letzten 30 Tagen genutzte Tokens über alle Unterhaltungen hinweg (Node 22.13+)      |
-| `costToday`, `costWeek`, `costMonth`                             | Geschätzte USD-Ausgaben heute, in den letzten 7 und 30 Tagen mit lokalen Tarifen (Node 22.13+)                               |
+| `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`                       | Heute, in den letzten 7 rollierenden Tagen, im aktiven Quotazyklus und in den letzten 30 Tagen genutzte Tokens (Node 22.13+) |
+| `costToday`, `costWeek`, `costCycle`, `costMonth`                               | Geschätzte USD-Ausgaben heute, in den letzten 7 rollierenden Tagen, im aktiven Quotazyklus und in den letzten 30 Tagen (Node 22.13+) |
 | `ram`                                                            | Belegter Arbeitsspeicher auf deinem Rechner                                                                                  |
 | `os`                                                             | System, auf dem agy läuft: Windows, macOS, Linux oder WSL                                                                    |
 | `host`                                                           | Aktueller Benutzer und kurzer Hostname des Betriebssystems (`alex@devbox`)                                                   |
