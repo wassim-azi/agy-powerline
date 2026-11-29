@@ -97,6 +97,7 @@ Start from a preset, then adjust:
 | --------- | ----------------------------------------------------------------------------------------- |
 | `default` | Model, context, git; 5h and 7d quotas with resets on a second row                         |
 | `compact` | One line: short model, tightest quota, context %, git                                     |
+| `minimal` | One line: short model and git; context % and quota appear only when thresholds are met    |
 | `agent`   | Agent state, subagents, title, mode, sandbox; model, context %, artifacts, tightest quota |
 | `git`     | Project, branch, worktree, stash; file counts, line changes, commit                       |
 | `tokens`  | Context tokens, session tokens in/out, cache hit; tokens today and over 7 days            |

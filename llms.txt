@@ -34,6 +34,7 @@
 ## Presets
 - `default` — Model, context, git and quota meters.
 - `compact` — One-line model, quota, context and git.
+- `minimal` — One-line model and git; context and quota appear only when low.
 - `agent` — Agent state, mode, sandbox and artifacts.
 - `git` — Project, branch, worktree, stash and file changes.
 - `tokens` — Context, session tokens and cache usage.
@@ -132,7 +133,7 @@
 - `split` (`true`) on `totalTokens`, `tokensToday`, `tokensWeek`, `tokensMonth` (input `↑` / output `↓` apart) and `cost` (includes subagent spend when subagents were used).
 - `compactionLimit` (positive integer tokens, e.g. `256000`) on `context`, `contextPct`, `contextTokens` — Scales context %, meter, denominator, and thresholds to a soft compaction ceiling instead of the full window.
 - `showBelow` (`0`–`100`) on quota and reset widgets (`quota`, `fiveHourBar`, `fiveHourPct`, `fiveHourReset`, `weeklyBar`, `weeklyPct`, `weeklyReset`, `thirdPartyFiveHour`, `thirdPartyWeekly`) — Shows only at or below that remaining percentage.
-- `showAbove` (`0`–`100`) on `context`, `contextPct`, `contextTokens` — Shows only at or above that used percentage (or when `exceeds_200k_tokens` triggers).
+- `showAbove` (`0`–`100`) on `context`, `contextPct`, `contextTokens` and budget-backed `cost`, `tokensToday`, `tokensWeek`, `tokensMonth` (requires `budget`) — Shows only at or above that used percentage (or when `exceeds_200k_tokens` triggers for context).
 - `format` (`"countdown"` | `"time"` | `"both"`) on `fiveHourReset`, `weeklyReset` — Overrides `resetFormat`.
 - `short` (`true`) on `model` — Shortens the model name (e.g. `4 Hydrogen·High`).
 - `names` (`true`) on `tasks` — Names subagents running in parallel by name and role (`research: List the files · review: Check the tests`, up to three then `+N`), not just a lone one; a narrower terminal keeps only their names, then the count.

@@ -99,6 +99,7 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 | --------- | ---------------------------------------------------------------------- |
 | `default` | 模型、上下文、git；第二行显示 5h 和 7d 配额及重置时间                  |
 | `compact` | 单行：简短模型名、最紧张的配额、上下文 %、git                          |
+| `minimal` | 单行：简短模型名和 git；上下文 % 和配额仅在达到阈值时显示              |
 | `agent`   | 代理状态、子代理、标题、模式、沙箱；模型、上下文 %、产物、最紧张的配额 |
 | `git`     | 项目、分支、worktree、stash；文件数、改动行数、提交                    |
 | `tokens`  | 上下文 token、会话输入/输出 token、缓存命中率；今天和 7 天的 token     |

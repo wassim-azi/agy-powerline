@@ -287,8 +287,40 @@ async function run() {
         monthOut.includes("🗓️ 30d: 1.1M") &&
         monthSplit.includes("30d: 1.1M↑ 1.3K↓ (54%)") &&
         monthLayouts &&
-        ["split", "budget", "warn", "crit", "blink"].every((key) => monthFields.has(key)),
+        ["split", "budget", "warn", "crit", "blink", "showAbove"].every((key) =>
+          monthFields.has(key)
+        ),
       `${stats.opens - opensBeforeMonth} opens | ${monthOut} | ${monthSplit}`
+    );
+
+    // Budget-backed showAbove gates tokensToday/Week/Month across layouts and is ignored without budget.
+    const gatedTodayHidden = inHome(home, () =>
+      render(config({}, [{ id: "tokensToday", budget: 10000, showAbove: 50 }]))
+    );
+    const gatedTodayShown = inHome(home, () =>
+      render(config({}, [{ id: "tokensToday", budget: 3000, showAbove: 80 }]))
+    );
+    const gatedTodayNoBudget = inHome(home, () =>
+      render(config({}, [{ id: "tokensToday", showAbove: 90 }]))
+    );
+    const gatedWeekHidden = inHome(home, () =>
+      render(config({ layout: "lines" }, [{ id: "tokensWeek", budget: 100000, showAbove: 50 }]))
+    );
+    const gatedMonthHidden = inHome(home, () =>
+      render(config({ layout: "classic" }, [{ id: "tokensMonth", budget: 5000000, showAbove: 50 }]))
+    );
+    const gatedMonthShown = inHome(home, () =>
+      render(config({ layout: "classic" }, [{ id: "tokensMonth", budget: 2000000, showAbove: 50 }]))
+    );
+    record(
+      "tokensToday, tokensWeek and tokensMonth obey showAbove when budget is set and ignore it otherwise",
+      gatedTodayHidden.trim() === "" &&
+        gatedTodayShown.includes("Today: 2.5K (82%)") &&
+        gatedTodayNoBudget.includes("Today: 2.5K") &&
+        gatedWeekHidden.trim() === "" &&
+        gatedMonthHidden.trim() === "" &&
+        gatedMonthShown.includes("30d: 1.1M (54%)"),
+      `${gatedTodayHidden} | ${gatedTodayShown} | ${gatedTodayNoBudget} | ${gatedMonthShown}`
     );
     // Clean up veryold.db and old.db cache entry before subsequent exact checks.
     fs.rmSync(path.join(dir, "veryold.db"), { force: true });

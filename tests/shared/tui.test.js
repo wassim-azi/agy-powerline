@@ -83,7 +83,20 @@ function testStateCues() {
   const same = strip(renderFrame({ config: defaultConfig(), screen: "presets" }));
   record(
     "the preset matching the widgets is marked current, and its rows show the widget icons",
-    /Default\S* +● current/.test(presets) && /🤖 Model · 💾 Context Bar/.test(presets)
+    /Default\S* +● current/.test(presets) &&
+      /Minimal/.test(presets) &&
+      /🤖 Model · 💾 Context Bar/.test(presets)
+  );
+  const costEdit = strip(
+    renderFrame({
+      config: { ...defaultConfig(), widgets: [{ id: "cost", budget: 5 }] },
+      screen: "edit",
+      columns: 160,
+    })
+  );
+  record(
+    "the edit screen exposes Show above for budget widgets such as cost",
+    /Show above/.test(costEdit) && /always/.test(costEdit)
   );
   record(
     "the preview title says when it shows a preset, theme or layout that isn't applied",

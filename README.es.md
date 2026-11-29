@@ -99,6 +99,7 @@ Comienza desde un preajuste y luego ajústalo:
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `default` | Modelo, contexto, git; cuotas de 5h y 7d con reinicios en una segunda fila                                                          |
 | `compact` | Una sola línea: modelo abreviado, cuota más ajustada, % de contexto, git                                                            |
+| `minimal` | Una sola línea: modelo abreviado y git; % de contexto y cuota aparecen solo al alcanzar sus umbrales                                |
 | `agent`   | Estado del agente, subagentes, título, modo, sandbox; modelo, % de contexto, artefactos, cuota más ajustada                         |
 | `git`     | Proyecto, rama, worktree, stash; recuento de archivos, cambios de líneas, commit                                                    |
 | `tokens`  | Tokens de contexto, tokens de sesión de entrada/salida, aciertos de caché (`Cache hit`); tokens de hoy y durante los últimos 7 días |

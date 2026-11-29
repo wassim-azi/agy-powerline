@@ -44,7 +44,7 @@ Enter on a widget opens its options: color, label (shown or value only), and wha
 | `s`                    | Insert Flex Separator after the current item                                                                                    |
 | `n`                    | Insert New Line (next widgets go on the next row)                                                                               |
 | `x`, Delete, Backspace | Remove widget, or reset option/setting to default (in Edit / Settings)                                                          |
-| `o`                    | Presets (`default`, `compact`, `agent`, `git`, `tokens`, `quotas`, `full`)                                                      |
+| `o`                    | Presets (`default`, `compact`, `minimal`, `agent`, `git`, `tokens`, `quotas`, `full`)                                           |
 | `t`                    | Themes (select `Custom` or press `c`/`e` to open in-TUI color editor)                                                           |
 | `l`                    | Layout (Pills, Lines or Classic)                                                                                                |
 | `p`                    | Powerline (joins, style, separators, start and end caps)                                                                        |
@@ -272,13 +272,14 @@ Quota and context widgets change color as they get low or full: the theme's ok c
 - **`contextCrit`** _(default: `90`%)_: used context at which they turn to the danger color. Antigravity's `exceeds_200k_tokens` also triggers it.
 - **`blink`** _(default: `false`)_: `true` makes danger-level widgets blink; `"warn"` makes caution-level ones blink too. ASCII mode never blinks. Toggle **Alert blink** in the Settings tab (`i`) in the editor, or cycle **Warning sensitivity** (`default`: 30/10% quota and 70/90% context, `early`: 40/20% and 60/80%, `relaxed`: 20/5% and 80/95%; hand-edited values stay `custom` until cycled or reset).
 - **Per widget**: any quota or context widget takes its own `warn`, `crit` and `blink` (e.g. `{"id": "fiveHourBar", "warn": 20, "crit": 10, "blink": true}`).
-- **Visibility per widget**: quota widgets (`quota`, `fiveHourBar`, `fiveHourPct`, `weeklyBar`, `weeklyPct`, `thirdPartyFiveHour`, `thirdPartyWeekly`) and their reset widgets (`fiveHourReset`, `weeklyReset`) take `showBelow`, a remaining-quota percentage from 0 to 100. The widget hides while more remains and appears at or below the threshold. A reset widget uses its own quota window. Context widgets (`context`, `contextPct`, `contextTokens`) take `showAbove`, a used-context percentage from 0 to 100; they hide below the threshold and appear at or above it, or as soon as Antigravity reports `exceeds_200k_tokens` (the danger color). Both options are unset by default (`always` in the editor); values that aren't numbers from 0 to 100 are ignored.
+- **Visibility per widget**: quota widgets (`quota`, `fiveHourBar`, `fiveHourPct`, `weeklyBar`, `weeklyPct`, `thirdPartyFiveHour`, `thirdPartyWeekly`) and their reset widgets (`fiveHourReset`, `weeklyReset`) take `showBelow`, a remaining-quota percentage from 0 to 100. The widget hides while more remains and appears at or below the threshold. A reset widget uses its own quota window. Context widgets (`context`, `contextPct`, `contextTokens`) take `showAbove`, a used-context percentage from 0 to 100; they hide below the threshold and appear at or above it, or as soon as Antigravity reports `exceeds_200k_tokens` (the danger color). Budget-backed widgets (`cost`, `tokensToday`, `tokensWeek`, `tokensMonth`) also take `showAbove` when a positive `budget` is set, hiding while less than that percentage of the budget is used (ignored when `budget` is unset). Both options are unset by default (`always` in the editor); values that aren't numbers from 0 to 100 are ignored.
 
 ```json
 {
   "widgets": [
     { "id": "weeklyBar", "showBelow": 50 },
-    { "id": "contextPct", "showAbove": 60 }
+    { "id": "contextPct", "showAbove": 60 },
+    { "id": "cost", "budget": 5, "showAbove": 50 }
   ]
 }
 ```

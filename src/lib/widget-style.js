@@ -21,6 +21,7 @@ const {
   RESET_WIDGETS,
   USAGE_WIDGETS,
   SHOW_BELOW_SESSION_KEYS,
+  BUDGET_SOURCES,
 } = require("./widgets");
 
 // Basic names the exec widget's color option always accepted; the Lines
@@ -297,6 +298,24 @@ function resolveQuotaView(quota, config, lang) {
   };
 }
 
+// Percentage of a positive widget budget used by cost or cross-conversation
+// token widgets, or null when no valid budget or data is available.
+function budgetUsedPct(id, widget, session) {
+  const source = Object.hasOwn(BUDGET_SOURCES, id) ? BUDGET_SOURCES[id] : null;
+  const budget = widget?.budget;
+  if (!source || typeof budget !== "number" || !Number.isFinite(budget) || !(budget > 0)) {
+    return null;
+  }
+  if (source === "cost") {
+    const usd =
+      session?.cost && typeof session.cost === "object" ? Number(session.cost.totalUsd) : NaN;
+    return Number.isFinite(usd) && usd >= 0 ? (usd * 100) / budget : null;
+  }
+  const tokens = session?.usage?.[source];
+  const total = (Number(tokens?.input) || 0) + (Number(tokens?.output) || 0);
+  return total > 0 ? (total * 100) / budget : null;
+}
+
 // Invalid hand-edited values behave like unset options, leaving the widget
 // visible as it was before per-widget visibility thresholds existed.
 function hiddenByThreshold(id, widget, session) {
@@ -319,6 +338,15 @@ function hiddenByThreshold(id, widget, session) {
       Number.isFinite(pct) &&
       pct < widget.showAbove
     );
+  }
+
+  // Budget-backed widgets (cost, tokensToday, tokensWeek, tokensMonth) only
+  // apply showAbove when a positive budget is configured.
+  if (isVisibilityThreshold(widget?.showAbove)) {
+    const budgetPct = budgetUsedPct(id, widget, session);
+    if (budgetPct !== null) {
+      return budgetPct < widget.showAbove;
+    }
   }
 
   return false;

@@ -99,7 +99,7 @@ async function run() {
       "preset --list lists presets",
       listPresets.code === 0 &&
         /agy-powerline presets/i.test(listPresets.stdout) &&
-        ["default", "compact", "agent", "git", "tokens", "quotas", "full"].every((id) =>
+        ["default", "compact", "minimal", "agent", "git", "tokens", "quotas", "full"].every((id) =>
           listPresets.stdout.includes(id)
         ),
       `exit ${listPresets.code}`
@@ -115,6 +115,19 @@ async function run() {
         cfg.layout === layoutBefore &&
         /Applied preset.*Compact/i.test(setPreset.stdout),
       `exit ${setPreset.code}, layout ${layoutBefore} -> ${cfg.layout}`
+    );
+
+    const setMinimal = runCli(["preset", "minimal"], { env });
+    const minimalCfg = fs.existsSync(configPath)
+      ? JSON.parse(fs.readFileSync(configPath, "utf8"))
+      : {};
+    record(
+      "preset minimal applies threshold-gated contextPct and quota widgets",
+      setMinimal.code === 0 &&
+        /Applied preset.*Minimal/i.test(setMinimal.stdout) &&
+        minimalCfg.widgets.some((w) => w.id === "contextPct" && w.showAbove === 70) &&
+        minimalCfg.widgets.some((w) => w.id === "quota" && w.showBelow === 30),
+      `exit ${setMinimal.code}`
     );
 
     const setInvalidPreset = runCli(["preset", "nonexistent-preset"], { env });

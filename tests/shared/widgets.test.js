@@ -3,7 +3,7 @@
 
 "use strict";
 
-const { LAYOUT_ORDER } = require("../../src/lib/config");
+const { LAYOUT_ORDER, PRESETS, PRESET_ORDER, applyPreset } = require("../../src/lib/config");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -40,6 +40,7 @@ const {
 const {
   isVisibilityThreshold,
   isValidCompactionLimit,
+  hiddenByThreshold,
   WIDGET_TAGS,
 } = require("../../src/lib/widget-style");
 const { WIDGET_DEFINITIONS, VALID_WIDGET_IDS, DROP_ORDER } = require("../../src/lib/widgets");
@@ -1432,10 +1433,152 @@ function testWidgetThresholds() {
         field.help === "Shows the widget only when this share or more is used."
     );
   }
+  const budgetWidgets = ["cost", "tokensToday", "tokensWeek", "tokensMonth"];
+  for (const id of budgetWidgets) {
+    const field = widgetEditFields({ id }).find(({ key }) => key === "showAbove");
+    record(
+      `configure exposes showAbove for ${id}`,
+      field?.number === 50 &&
+        field.show(undefined) === "always" &&
+        field.show(null) === "always" &&
+        /budget/i.test(field.help)
+    );
+  }
   record(
     "configure leaves visibility thresholds off unrelated widgets",
     !widgetEditFields({ id: "model" }).some(({ key }) => key === "showBelow" || key === "showAbove")
   );
+
+  // Budget-backed showAbove on cost across all layouts, boundary values, invalid budgets, and separators.
+  const withCost = (totalUsd) => ({
+    ...real,
+    cost: { total_usd: totalUsd, subagent_usd: 0, estimated: false },
+  });
+  for (const layout of LAYOUT_ORDER) {
+    const widget = { id: "cost", budget: 5, showAbove: 50 };
+    const below = render(withCost(2.49), [widget], { layout });
+    const at = render(withCost(2.5), [widget], { layout });
+    const above = render(withCost(3.0), [widget], { layout });
+    const over = render(withCost(6.0), [{ id: "cost", budget: 5, showAbove: 100 }], { layout });
+    const noBudget = render(withCost(0.42), [{ id: "cost", showAbove: 50 }], { layout });
+    const badBudget = render(withCost(0.42), [{ id: "cost", budget: 0, showAbove: 50 }], {
+      layout,
+    });
+    const zeroShown = render(withCost(0), [{ id: "cost", budget: 5, showAbove: 0 }], { layout });
+    const zeroHidden = render(withCost(0), [{ id: "cost", budget: 5, showAbove: 1 }], { layout });
+    record(
+      `${layout} cost showAbove hides below threshold, shows at/above/over, and ignores when budget is unset or invalid`,
+      below.trim() === "" &&
+        at.includes("$2.50 (50%)") &&
+        above.includes("$3.00 (60%)") &&
+        over.includes("$6.00 (120%)") &&
+        noBudget.includes("$0.42") &&
+        badBudget.includes("$0.42") &&
+        zeroShown.includes("$0.00 (0%)") &&
+        zeroHidden.trim() === "",
+      `${below} | ${at} | ${above} | ${over} | ${noBudget}`
+    );
+    for (const value of invalid) {
+      record(
+        `${layout} cost invalid showAbove ${String(value)} is ignored`,
+        render(withCost(0.42), [{ id: "cost", budget: 5, showAbove: value }], { layout }).includes(
+          "$0.42 (8%)"
+        )
+      );
+    }
+    const costSepData = {
+      ...withCost(1.0),
+      vcs: { type: "git", branch: "main", dirty: false },
+    };
+    const costHidden = render(
+      costSepData,
+      [
+        { id: "model" },
+        { id: "separator" },
+        { id: "cost", budget: 5, showAbove: 50 },
+        { id: "separator" },
+        { id: "git" },
+      ],
+      { layout, ascii: true, color: "truecolor" }
+    );
+    const costExpected = render(
+      costSepData,
+      [{ id: "model" }, { id: "separator" }, { id: "git" }],
+      { layout, ascii: true, color: "truecolor" }
+    );
+    record(
+      `${layout} hidden budget widget leaves no extra separator`,
+      costHidden === costExpected,
+      costHidden
+    );
+  }
+
+  // Direct hiddenByThreshold checks for all three cross-conversation token widgets.
+  const usageSession = {
+    usage: {
+      today: { input: 200_000, output: 100_000 },
+      week: { input: 300_000, output: 200_000 },
+      month: { input: 600_000, output: 400_000 },
+    },
+  };
+  for (const [id, used] of [
+    ["tokensToday", 300_000],
+    ["tokensWeek", 500_000],
+    ["tokensMonth", 1_000_000],
+  ]) {
+    const budget = used * 2; // 50% used
+    record(
+      `hiddenByThreshold gates ${id} by budget showAbove and ignores without budget`,
+      hiddenByThreshold(id, { id, budget, showAbove: 51 }, usageSession) === true &&
+        hiddenByThreshold(id, { id, budget, showAbove: 50 }, usageSession) === false &&
+        hiddenByThreshold(id, { id, budget, showAbove: 49 }, usageSession) === false &&
+        hiddenByThreshold(id, { id, showAbove: 90 }, usageSession) === false &&
+        hiddenByThreshold(id, { id, budget: -10, showAbove: 90 }, usageSession) === false
+    );
+  }
+
+  // Minimal threshold-gated preset (#291).
+  record(
+    "minimal preset is registered in PRESETS and PRESET_ORDER as a single threshold-gated row",
+    PRESET_ORDER.includes("minimal") &&
+      Boolean(PRESETS.minimal) &&
+      !PRESETS.minimal.widgets.some((w) => w.id === "lineBreak") &&
+      PRESETS.minimal.widgets.some(
+        (w) => w.id === "contextPct" && isVisibilityThreshold(w.showAbove)
+      ) &&
+      PRESETS.minimal.widgets.some((w) => w.id === "quota" && isVisibilityThreshold(w.showBelow))
+  );
+
+  const minimalWidgets = applyPreset(defaultConfig(), "minimal").widgets;
+  const calmData = {
+    ...withRemainingFor(withContextUsed(real, 25), ["gemini-5h", "gemini-weekly"], 80),
+    exceeds_200k_tokens: false,
+    vcs: { type: "git", branch: "main", dirty: false },
+  };
+  const highCtxData = withContextUsed(calmData, 75);
+  const lowQuotaData = withRemaining(calmData, "gemini-5h", 25);
+  const bothData = withRemaining(highCtxData, "gemini-5h", 25);
+  for (const layout of LAYOUT_ORDER) {
+    const calm = render(calmData, minimalWidgets, { layout });
+    const highCtx = render(highCtxData, minimalWidgets, { layout });
+    const lowQuota = render(lowQuotaData, minimalWidgets, { layout });
+    const both = render(bothData, minimalWidgets, { layout });
+    const calmAscii = render(calmData, minimalWidgets, { layout, ascii: true });
+    record(
+      `${layout} minimal preset hides context and quota when calm and reveals them at thresholds`,
+      calm.includes("main") &&
+        !calm.includes("25.0%") &&
+        !calm.includes("rem") &&
+        highCtx.includes("75.0%") &&
+        !highCtx.includes("rem") &&
+        !lowQuota.includes("25.0% Context") &&
+        lowQuota.includes("25.0% rem") &&
+        both.includes("75.0%") &&
+        both.includes("25.0% rem") &&
+        !/[^\x00-\x7f]/.test(calmAscii),
+      `${calm} | ${highCtx} | ${lowQuota} | ${both}`
+    );
+  }
 }
 
 function testContextCompactionLimit() {
