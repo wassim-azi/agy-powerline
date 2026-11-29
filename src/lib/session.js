@@ -340,9 +340,8 @@ function resolveCycleWindow(data, preference = "auto", nowMs = Date.now()) {
       .filter((value) => typeof value === "string")
       .join(" ")
       .toLowerCase();
-    const group = /gemini|orchestrator|hydrogen|neon|argon|carbon|flash/.test(model)
-      ? "gemini"
-      : "3p";
+    const isGemini = /gemini|orchestrator|hydrogen|neon|argon|carbon|flash/.test(model);
+    const group = isGemini ? "gemini" : "3p";
     const available = CYCLE_BUCKETS.filter((key) => cycleResetMs(data, key, nowMs) !== null);
     const matching = available.filter((key) => bucketGroup(key) === group);
     candidates = matching.length ? matching : available;
@@ -372,6 +371,20 @@ function resolveCycleWindow(data, preference = "auto", nowMs = Date.now()) {
     return null;
   }
   return { bucket, resetMs, startMs, endMs: nowMs };
+}
+
+function resolveCycleWindows(data, widgets, nowMs = Date.now()) {
+  const windows = {};
+  if (!Array.isArray(widgets) || !Number.isFinite(nowMs)) {
+    return windows;
+  }
+  for (const widget of widgets) {
+    if (widget?.id !== "tokensCycle" && widget?.id !== "costCycle") {
+      continue;
+    }
+    windows[widget.id] = resolveCycleWindow(data, widget.bucket ?? "auto", nowMs);
+  }
+  return windows;
 }
 
 // Which quota group a bucket belongs to.
@@ -576,22 +589,7 @@ function extractSession(data, config, options = {}) {
     // Only read when tokensToday/Week/Month or costToday/Week/Month is on the bar.
     usage: resolveUsage(config, {
       read: options.readUsage === true,
-      cycleWindows: (() => {
-        const widgets = config?.widgets ?? [];
-        const selected = widgets.filter(
-          (widget) => widget?.id === "tokensCycle" || widget?.id === "costCycle"
-        );
-        if (!selected.length) {
-          return {};
-        }
-        const nowMs = Date.now();
-        return Object.fromEntries(
-          selected.map((widget) => [
-            widget.id,
-            resolveCycleWindow(data, widget.bucket ?? "auto", nowMs),
-          ])
-        );
-      })(),
+      cycleWindows: resolveCycleWindows(data, config?.widgets),
     }),
     terminalWidth: terminalWidth(
       data.terminal_width ?? process.stdout.columns ?? 0,
