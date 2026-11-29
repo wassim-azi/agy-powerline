@@ -84,7 +84,7 @@ const OPTION_BUILDERS = {
       help: "Input and output tokens apart (1.0M↑ 245.3K↓) instead of one total.",
     },
   ],
-  budgetTokens: () => [
+  budgetTokens: (widget) => [
     {
       key: "budget",
       label: "Budget",
@@ -95,6 +95,20 @@ const OPTION_BUILDERS = {
           : "off",
       help: "Token budget: adds the % used and turns to caution and danger colors as usage approaches it.",
     },
+    ...(typeof widget?.budget === "number" && Number.isFinite(widget.budget) && widget.budget > 0
+      ? [
+          {
+            key: "overage",
+            label: "Overage buffer",
+            values: [undefined, 100000, 250000, 500000, 1000000, 2000000],
+            show: (value) =>
+              typeof value === "number" && Number.isFinite(value) && value > 0
+                ? formatTokens(value)
+                : "off",
+            help: "Soft-target buffer in tokens: exceeding Budget warns; exceeding Budget + Overage triggers danger.",
+          },
+        ]
+      : []),
   ],
   splitCost: () => [
     {
@@ -105,7 +119,7 @@ const OPTION_BUILDERS = {
       help: "Includes subagent spend ($0.42 · subagents $0.13) when subagents were used.",
     },
   ],
-  budgetCost: () => [
+  budgetCost: (widget) => [
     {
       key: "budget",
       label: "Budget",
@@ -116,6 +130,20 @@ const OPTION_BUILDERS = {
           : "off",
       help: "Session spend budget in USD: adds the % used and turns to caution and danger colors as spend approaches it.",
     },
+    ...(typeof widget?.budget === "number" && Number.isFinite(widget.budget) && widget.budget > 0
+      ? [
+          {
+            key: "overage",
+            label: "Overage buffer",
+            values: [undefined, 0.5, 1, 2, 5, 10],
+            show: (value) =>
+              typeof value === "number" && Number.isFinite(value) && value > 0
+                ? `$${value.toFixed(2)}`
+                : "off",
+            help: "Soft-target buffer in USD: exceeding Budget warns; exceeding Budget + Overage triggers danger.",
+          },
+        ]
+      : []),
   ],
   text: () => [
     {
@@ -355,7 +383,7 @@ function editFields(widget, config = {}, options = {}) {
       label: "Budget display",
       values: [undefined, "remaining"],
       show: (value) => (value === "remaining" ? "remaining" : "used (default)"),
-      help: "Shows spent/used ($3.50 (70%)) or remaining budget ($1.50 left (30%)), clamped at 0 when exceeded. Requires Budget.",
+      help: "Shows spent/used ($3.50 (70%)) or remaining budget ($1.50 left (30%), or +$1.20 over when exceeded). Requires Budget.",
     });
   }
   if (context || budget) {

@@ -60,7 +60,7 @@ function renderQuotaReset(sessionKey, colorSlot, weekly = false) {
 function renderUsageTotal(period) {
   return (ctx) => {
     const usage = formatUsage(ctx.session.usage?.[period], ctx.widget, ctx.ascii, ctx.session.lang);
-    return usage ? ctx.budgetText(usage.text, usage.pct) : null;
+    return usage ? ctx.budgetText(usage.text, usage.pct, usage.used) : null;
   };
 }
 
@@ -716,7 +716,7 @@ const WIDGET_DEFINITIONS = [
         typeof budget === "number" && Number.isFinite(budget) && budget > 0
           ? (ctx.session.cost.totalUsd * 100) / budget
           : null;
-      return ctx.budgetText(text, pct);
+      return ctx.budgetText(text, pct, ctx.session.cost.totalUsd);
     },
   },
   {

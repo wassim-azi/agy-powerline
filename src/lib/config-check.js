@@ -15,6 +15,7 @@ const {
 } = require("./config");
 const { COLOR_MODES } = require("./colors");
 const { isMeterStyle } = require("./widget-style");
+const { BUDGET_WIDGETS } = require("./widgets");
 
 const KNOWN_KEYS = new Set([
   ...Object.keys(defaultConfig()),
@@ -32,6 +33,37 @@ function visible(text) {
     /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202A-\u202E\u2066-\u2069]/g,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`
   );
+}
+
+// Warnings for misconfigured `overage` fields on widgets (non-budget widget,
+// negative/non-number value, or set without a positive `budget`).
+function overageIssues(raw) {
+  if (!Array.isArray(raw?.widgets)) {
+    return [];
+  }
+  const issues = [];
+  for (const widget of raw.widgets) {
+    if (!widget || typeof widget !== "object" || !VALID_WIDGET_IDS.has(widget.id)) {
+      continue;
+    }
+    if (widget.overage === undefined) {
+      continue;
+    }
+    const validOverage =
+      typeof widget.overage === "number" && Number.isFinite(widget.overage) && widget.overage >= 0;
+    const validBudget =
+      typeof widget.budget === "number" && Number.isFinite(widget.budget) && widget.budget > 0;
+    if (!BUDGET_WIDGETS.has(widget.id)) {
+      issues.push(`overage on "${visible(widget.id)}" (only budget widgets use overage)`);
+    } else if (!validOverage) {
+      issues.push(
+        `invalid overage ${visible(JSON.stringify(widget.overage))} on "${visible(widget.id)}"`
+      );
+    } else if (!validBudget) {
+      issues.push(`overage on "${visible(widget.id)}" without a positive budget`);
+    }
+  }
+  return issues;
 }
 
 // Settings the raw config has that the bar can't use, so they don't come over
@@ -53,6 +85,7 @@ function droppedSettings(raw) {
         dropped.push(`unknown widget ${visible(JSON.stringify(widget?.id ?? widget) ?? "")}`);
       }
     }
+    dropped.push(...overageIssues(raw));
   } else if (raw.widgets !== undefined) {
     dropped.push("widgets (not a list)");
   }
@@ -102,5 +135,6 @@ function droppedSettings(raw) {
 module.exports = {
   KNOWN_KEYS,
   visible,
+  overageIssues,
   droppedSettings,
 };

@@ -240,10 +240,16 @@ function buildConfigSchema() {
             minimum: 0.01,
             description: "tokensToday, tokensWeek, tokensMonth, or cost.",
           },
+          overage: {
+            type: "number",
+            minimum: 0,
+            description:
+              "cost, tokensToday, tokensWeek, tokensMonth (with budget): soft-target grace buffer above budget (warns past budget, danger at budget + overage).",
+          },
           budgetMode: {
             enum: ["used", "remaining"],
             description:
-              "cost, tokensToday, tokensWeek, tokensMonth (with budget): show spent/used (default) or remaining budget.",
+              "cost, tokensToday, tokensWeek, tokensMonth (with budget): show spent/used (default) or remaining balance (+overage when exceeded).",
           },
           text: { type: "string", description: "customText: the text to show." },
           var: {

@@ -394,30 +394,64 @@ function formatTokenSplit(input, output, ascii = false, lang) {
 
 // The usage widgets' text: "1.2M", or "1.0M↑ 245.3K↓" with "split", plus the
 // share of a "budget" when one is set ("1.2M (60%)"). null with no tokens.
+function validPositive(value) {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+// Alert level ("normal", "warn", or "crit") for a budget-backed widget.
+// Without `overage`, thresholds follow warn/crit % of `budget`. With a
+// positive `overage` buffer, `budget` is a soft target (warn) and
+// `budget + overage` is the hard cap (crit).
+function budgetLevel(used, widget = {}, config = {}) {
+  const budget = widget?.budget;
+  if (!validPositive(budget) || typeof used !== "number" || !Number.isFinite(used) || used < 0) {
+    return "normal";
+  }
+  const thresh = resolveContextThresholds(widget, config);
+  const pct = (used * 100) / budget;
+  const overage = validPositive(widget?.overage) ? widget.overage : 0;
+  if (overage > 0) {
+    if (used >= budget + overage) {
+      return "crit";
+    }
+    return used >= budget || pct >= thresh.warn ? "warn" : "normal";
+  }
+  return pct >= thresh.crit ? "crit" : pct >= thresh.warn ? "warn" : "normal";
+}
+
 function formatUsage(tokens, widget = {}, ascii = false, lang) {
   const input = Number(tokens?.input) || 0;
   const output = Number(tokens?.output) || 0;
   const total = input + output;
-  if (!(total > 0)) {
+  if (!Number.isFinite(total) || !(total > 0)) {
     return null;
   }
   const value = widget?.split ? formatTokenSplit(input, output, ascii, lang) : formatTokens(total);
   const budget = widget?.budget;
-  const pct =
-    typeof budget === "number" && Number.isFinite(budget) && budget > 0
-      ? (total * 100) / budget
-      : null;
+  const rawPct = validPositive(budget) ? (total * 100) / budget : null;
+  const pct = rawPct !== null && Number.isFinite(rawPct) ? rawPct : null;
   if (pct === null) {
-    return { text: value, pct: null };
+    return { text: value, pct: null, used: total };
   }
   if (widget?.budgetMode === "remaining") {
-    const remaining = Math.max(0, budget - total);
-    const remainingPct = Math.max(0, 100 - pct);
-    const leftText = `${formatTokens(remaining)} ${t("left", lang)} (${Math.round(remainingPct)}%)`;
-    const text = widget?.split ? `${leftText}${ascii ? ", " : " · "}${value}` : leftText;
-    return { text, pct };
+    const sep = ascii ? ", " : " · ";
+    let statusText;
+    if (total > budget) {
+      const over = total - budget;
+      const overage = validPositive(widget?.overage) ? widget.overage : 0;
+      statusText =
+        overage > 0
+          ? `+${formatTokens(over)} / ${formatTokens(overage)} ${t("over", lang)}`
+          : `+${formatTokens(over)} ${t("over", lang)}`;
+    } else {
+      const remaining = Math.max(0, budget - total);
+      const remainingPct = Math.max(0, 100 - pct);
+      statusText = `${formatTokens(remaining)} ${t("left", lang)} (${Math.round(remainingPct)}%)`;
+    }
+    const text = widget?.split ? `${statusText}${sep}${value}` : statusText;
+    return { text, pct, used: total };
   }
-  return { text: `${value} (${Math.round(pct)}%)`, pct };
+  return { text: `${value} (${Math.round(pct)}%)`, pct, used: total };
 }
 
 // "used/window", or just the used tokens while the window size is unknown.
@@ -635,17 +669,26 @@ function formatCost(cost, widget = {}, ascii = false, lang) {
   const sub = widget?.split === true && cost.subagentUsd > 0 ? formatUsd(cost.subagentUsd) : "";
   const sep = ascii ? ", " : " · ";
   const budget = widget?.budget;
-  const pct =
-    typeof budget === "number" && Number.isFinite(budget) && budget > 0
-      ? (usd * 100) / budget
-      : null;
+  const rawPct = validPositive(budget) ? (usd * 100) / budget : null;
+  const pct = rawPct !== null && Number.isFinite(rawPct) ? rawPct : null;
   if (pct !== null && widget?.budgetMode === "remaining") {
-    const remainingUsd = Math.max(0, budget - usd);
-    const remainingPct = Math.max(0, 100 - pct);
-    const remAmount = formatUsd(remainingUsd);
-    const remTotal = cost.estimated ? `~${remAmount}` : remAmount;
-    const leftText = `${remTotal} ${t("left", lang)} (${Math.round(remainingPct)}%)`;
-    return sub ? `${leftText}${sep}${t("subagents", lang)} ${sub}` : leftText;
+    let statusText;
+    if (usd > budget) {
+      const overUsd = usd - budget;
+      const overage = validPositive(widget?.overage) ? widget.overage : 0;
+      const prefix = cost.estimated ? "~+" : "+";
+      statusText =
+        overage > 0
+          ? `${prefix}${formatUsd(overUsd)} / ${formatUsd(overage)} ${t("over", lang)}`
+          : `${prefix}${formatUsd(overUsd)} ${t("over", lang)}`;
+    } else {
+      const remainingUsd = Math.max(0, budget - usd);
+      const remainingPct = Math.max(0, 100 - pct);
+      const remAmount = formatUsd(remainingUsd);
+      const remTotal = cost.estimated ? `~${remAmount}` : remAmount;
+      statusText = `${remTotal} ${t("left", lang)} (${Math.round(remainingPct)}%)`;
+    }
+    return sub ? `${statusText}${sep}${t("subagents", lang)} ${sub}` : statusText;
   }
   const total = cost.estimated ? `~${amount}` : amount;
   const withSub = sub ? `${total}${sep}${t("subagents", lang)} ${sub}` : total;
@@ -696,6 +739,7 @@ module.exports = {
   contextColor,
   resolveQuotaThresholds,
   resolveContextThresholds,
+  budgetLevel,
   shouldBlink,
   basenameOf,
   homePath,

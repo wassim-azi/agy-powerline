@@ -562,6 +562,29 @@ function testDoctor() {
       "doctor flags installed scripts older than the CLI",
       /Installed scripts are v0\.0\.1/.test(stale) && /init --yes/.test(stale)
     );
+
+    const cfgPath = path.join(box.installDir, "statusline.config.json");
+    const savedCfg = readJson(cfgPath);
+    fs.writeFileSync(
+      cfgPath,
+      JSON.stringify({
+        ...savedCfg,
+        widgets: [
+          { id: "cost", overage: 2 },
+          { id: "tokensToday", budget: 1000, overage: -5 },
+        ],
+      })
+    );
+    const overageDoc = runCli(["doctor"], { env: box.env });
+    const overageOut = stripAnsi(overageDoc.stdout);
+    record(
+      "doctor warns on overage without budget or negative overage without failing",
+      overageDoc.code === 0 &&
+        /budget overage warning/.test(overageOut) &&
+        /without a positive budget/.test(overageOut) &&
+        /invalid overage -5/.test(overageOut),
+      overageOut.slice(-400)
+    );
   });
 }
 

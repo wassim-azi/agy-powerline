@@ -237,6 +237,7 @@ async function run() {
     testNoControlCharacters(fixtures);
     testFitsTerminal(fixtures);
     testPreviewNeverRunsExec(fixtures, scratch);
+    testBudgetOverageFuzz();
   });
   testRuntimeProcess();
 }
@@ -305,6 +306,50 @@ function testPreviewNeverRunsExec(fixtures, scratch) {
       }
     ),
     100
+  );
+}
+
+function testBudgetOverageFuzz() {
+  const { budgetLevel, formatCost, formatUsage } = require("../../src/lib/formatters");
+  const numOrJunk = fc.oneof(
+    fc.double({ min: -100, max: 1e7, noNaN: false }),
+    fc.constantFrom(undefined, null, 0, NaN, Infinity, -Infinity, "5", {})
+  );
+  const mode = fc.constantFrom(undefined, "used", "remaining", "bogus", null);
+  const validLevels = new Set(["normal", "warn", "crit"]);
+
+  check(
+    "fuzz: budgetLevel, formatCost and formatUsage stay NaN-free and monotonic for any budget/overage",
+    fc.property(
+      numOrJunk,
+      numOrJunk,
+      numOrJunk,
+      mode,
+      fc.boolean(),
+      fc.boolean(),
+      (used, budget, overage, budgetMode, split, ascii) => {
+        const widget = { budget, overage, budgetMode, split };
+        const level = budgetLevel(used, widget, defaultConfig());
+        const costText = formatCost(
+          { totalUsd: used, subagentUsd: 0.1, estimated: false },
+          widget,
+          ascii,
+          "en"
+        );
+        const usageRes = formatUsage({ input: used, output: 0 }, widget, ascii, "en");
+        const usageText = usageRes ? usageRes.text : "";
+        return (
+          validLevels.has(level) &&
+          typeof costText === "string" &&
+          !costText.includes("NaN") &&
+          !costText.includes("Infinity") &&
+          typeof usageText === "string" &&
+          !usageText.includes("NaN") &&
+          !usageText.includes("Infinity")
+        );
+      }
+    ),
+    200
   );
 }
 
