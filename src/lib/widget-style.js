@@ -300,6 +300,8 @@ function resolveQuotaView(quota, config, lang) {
 
 // Percentage of a positive widget budget used by cost or cross-conversation
 // token widgets, or null when no valid budget or data is available.
+// `session.cost` is normalized by extractCost() in session.js (from payload
+// `cost.total_usd` / `cost.total_cost_usd` to `session.cost.totalUsd`).
 function budgetUsedPct(id, widget, session) {
   const source = Object.hasOwn(BUDGET_SOURCES, id) ? BUDGET_SOURCES[id] : null;
   const budget = widget?.budget;
@@ -312,8 +314,11 @@ function budgetUsedPct(id, widget, session) {
     return Number.isFinite(usd) && usd >= 0 ? (usd * 100) / budget : null;
   }
   const tokens = session?.usage?.[source];
-  const total = (Number(tokens?.input) || 0) + (Number(tokens?.output) || 0);
-  return total > 0 ? (total * 100) / budget : null;
+  if (!tokens || typeof tokens !== "object") {
+    return null;
+  }
+  const total = (Number(tokens.input) || 0) + (Number(tokens.output) || 0);
+  return Number.isFinite(total) && total >= 0 ? (total * 100) / budget : null;
 }
 
 // Invalid hand-edited values behave like unset options, leaving the widget

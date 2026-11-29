@@ -1513,12 +1513,32 @@ function testWidgetThresholds() {
     );
   }
 
-  // Direct hiddenByThreshold checks for all three cross-conversation token widgets.
+  // Direct hiddenByThreshold checks for cost (normalized via extractSession from total_usd)
+  // and cross-conversation token widgets, including the 0-token (0% used) case.
+  const extractedCostLow = extractSession(withCost(2.49), defaultConfig());
+  const extractedCostAt = extractSession(withCost(2.5), defaultConfig());
+  record(
+    "hiddenByThreshold gates normalized session.cost.totalUsd extracted from payload cost.total_usd",
+    extractedCostLow.cost?.totalUsd === 2.49 &&
+      hiddenByThreshold("cost", { id: "cost", budget: 5, showAbove: 50 }, extractedCostLow) ===
+        true &&
+      hiddenByThreshold("cost", { id: "cost", budget: 5, showAbove: 50 }, extractedCostAt) ===
+        false &&
+      hiddenByThreshold("cost", { id: "cost", showAbove: 50 }, extractedCostLow) === false
+  );
+
   const usageSession = {
     usage: {
       today: { input: 200_000, output: 100_000 },
       week: { input: 300_000, output: 200_000 },
       month: { input: 600_000, output: 400_000 },
+    },
+  };
+  const zeroUsageSession = {
+    usage: {
+      today: { input: 0, output: 0 },
+      week: { input: 0, output: 0 },
+      month: { input: 0, output: 0 },
     },
   };
   for (const [id, used] of [
@@ -1528,10 +1548,13 @@ function testWidgetThresholds() {
   ]) {
     const budget = used * 2; // 50% used
     record(
-      `hiddenByThreshold gates ${id} by budget showAbove and ignores without budget`,
+      `hiddenByThreshold gates ${id} by budget showAbove (including 0% used) and ignores without budget`,
       hiddenByThreshold(id, { id, budget, showAbove: 51 }, usageSession) === true &&
         hiddenByThreshold(id, { id, budget, showAbove: 50 }, usageSession) === false &&
         hiddenByThreshold(id, { id, budget, showAbove: 49 }, usageSession) === false &&
+        hiddenByThreshold(id, { id, budget, showAbove: 1 }, zeroUsageSession) === true &&
+        hiddenByThreshold(id, { id, budget, showAbove: 0 }, zeroUsageSession) === false &&
+        hiddenByThreshold(id, { id, budget, showAbove: 50 }, { usage: null }) === false &&
         hiddenByThreshold(id, { id, showAbove: 90 }, usageSession) === false &&
         hiddenByThreshold(id, { id, budget: -10, showAbove: 90 }, usageSession) === false
     );
