@@ -177,7 +177,7 @@ oder `"language": "de"` in `statusline.config.json` (Tab `Settings` über `i` im
 ## Widgets
 
 | Widget                                                           | Zeigt                                                                                                                                |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `model`                                                          | Das aktuell verwendete Modell                                                                                                        |
 | `clock`                                                          | Aktuelle Ortszeit (12/24-Stunden-Format unter `clock` einstellbar)                                                                   |
 | `fiveHourBar`, `weeklyBar`                                       | Verbleibendes 5h- / 7T-Kontingent als Anzeige mit [Tempomarkierung](docs/configuration.md#quota-pace-marker)                         |

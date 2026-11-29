@@ -780,7 +780,7 @@ const WIDGET_DEFINITIONS = [
     unique: true,
     description:
       "tokens used in the active 7-day quota cycle across all agy conversations; needs a valid weekly reset_time (Node 22.13+)",
-    summary: "tokens used in the current quota cycle",
+    summary: "tokens used this quota cycle",
     tag: { icon: "🔁", name: "Cycle", key: "tag_cycle" },
     dropPriority: 15.5,
     usageTotal: true,
@@ -836,7 +836,7 @@ const WIDGET_DEFINITIONS = [
     unique: true,
     description:
       "estimated USD spend in the active 7-day quota cycle; needs a valid weekly reset_time (Node 22.13+)",
-    summary: "estimated spend in the current quota cycle",
+    summary: "estimated spend this quota cycle",
     tag: { icon: "🔁", name: "Cycle", key: "tag_cycle" },
     dropPriority: 14.15,
     usageTotal: true,

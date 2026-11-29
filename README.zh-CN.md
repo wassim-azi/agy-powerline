@@ -30,17 +30,17 @@
 
 ## 为什么选择 agy-powerline？
 
-| 特性                   | 你能获得什么                                                                                                                                                                           | 了解更多                                                                                                 |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| 配额节奏与预测              | 节奏标记让你一眼看出 5h 或 7d 配额能否撑到重置，`forecast` 还会显示按当前速度何时耗尽                                                                                                                             | [配额指南](docs/guides/antigravity-quota.md) · [计算器](https://agy-powerline.com/quota-calculator/)        |
-| 多模型方配额               | 并排显示 Google Gemini（Hydrogen、Neon、Argon、Carbon、Flash）和 Anthropic（Claude、Sonnet）的 5h 与 7d 配额，可显示剩余量或已用量                                                                            | [Payload 参考](docs/payload.md#quota-buckets)                                                          |
-| 上下文、token 与花费        | 上下文窗口用量（也可对照压缩上限）、会话 token 与缓存命中率、今天及 7 天或 30 天内的 token 用量，以及预估花费，并支持预算提醒                                                                                                        | [组件](docs/configuration.md#widgets)                                                                  |
-| 智能体状态                | 智能体正在做什么（包括等待你批准的工具）、子智能体与后台任务、排队中的消息、审批模式和沙盒                                                                                                                                    | [Payload 参考](docs/payload.md)                                                                        |
-| 带链接的 git             | 分支、改动、领先/落后、worktree 与 stash，可点击链接直达文件夹、分支和提交页面，并支持 fish 风格缩短长路径                                                                                                                 | [组件选项](docs/configuration.md#widget-options)                                                         |
-| 主题与布局                | 涵盖 `pills`、`lines` 和 `classic` 三种布局的 22 款 WCAG AA 主题（含深色、浅色及色盲友好配色），另有渐变和 9 种进度条样式                                                                                               | [主题画廊](https://agy-powerline.com/themes/)                                                            |
-| 编辑器与设置               | `npx agy-powerline` 打开带实时预览的编辑器，可切换示例场景和终端宽度进行测试，并提供 16 项整条状态栏设置：配额显示剩余或已用、重置格式、对齐、溢出、最大宽度等。浏览器中同样可用                                                                             | [设置](https://agy-powerline.com/settings/) · [网页配置器](https://agy-powerline.com/configure/)            |
-| 安全与隐私                | 零运行时依赖、无网络请求、无遥测，自动备份 `settings.json`                                                                                                                                            | [安全说明](SECURITY.md)                                                                                  |
-| 跨平台支持                | 支持 Windows、macOS、Linux 和 WSL，内置诊断工具（`doctor`）                                                                                                                                    | [安装说明](docs/install.md) · [故障排查](docs/troubleshooting.md)                                            |
+| 特性            | 你能获得什么                                                                                                | 了解更多                                                                                          |
+| ------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 配额节奏与预测       | 节奏标记让你一眼看出 5h 或 7d 配额能否撑到重置，`forecast` 还会显示按当前速度何时耗尽                                                  | [配额指南](docs/guides/antigravity-quota.md) · [计算器](https://agy-powerline.com/quota-calculator/) |
+| 多模型方配额        | 并排显示 Google Gemini（Hydrogen、Neon、Argon、Carbon、Flash）和 Anthropic（Claude、Sonnet）的 5h 与 7d 配额，可显示剩余量或已用量 | [Payload 参考](docs/payload.md#quota-buckets)                                                   |
+| 上下文、token 与花费 | 上下文窗口用量（也可对照压缩上限）、会话 token 与缓存命中率、今天及 7 天或 30 天内的 token 用量，以及预估花费，并支持预算提醒                             | [组件](docs/configuration.md#widgets)                                                           |
+| 智能体状态         | 智能体正在做什么（包括等待你批准的工具）、子智能体与后台任务、排队中的消息、审批模式和沙盒                                                         | [Payload 参考](docs/payload.md)                                                                 |
+| 带链接的 git      | 分支、改动、领先/落后、worktree 与 stash，可点击链接直达文件夹、分支和提交页面，并支持 fish 风格缩短长路径                                      | [组件选项](docs/configuration.md#widget-options)                                                  |
+| 主题与布局         | 涵盖 `pills`、`lines` 和 `classic` 三种布局的 22 款 WCAG AA 主题（含深色、浅色及色盲友好配色），另有渐变和 9 种进度条样式                    | [主题画廊](https://agy-powerline.com/themes/)                                                     |
+| 编辑器与设置        | `npx agy-powerline` 打开带实时预览的编辑器，可切换示例场景和终端宽度进行测试，并提供 16 项整条状态栏设置：配额显示剩余或已用、重置格式、对齐、溢出、最大宽度等。浏览器中同样可用  | [设置](https://agy-powerline.com/settings/) · [网页配置器](https://agy-powerline.com/configure/)     |
+| 安全与隐私         | 零运行时依赖、无网络请求、无遥测，自动备份 `settings.json`                                                                 | [安全说明](SECURITY.md)                                                                           |
+| 跨平台支持         | 支持 Windows、macOS、Linux 和 WSL，内置诊断工具（`doctor`）                                                         | [安装说明](docs/install.md) · [故障排查](docs/troubleshooting.md)                                     |
 
 ## 安装
 
@@ -95,25 +95,25 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 
 从一个预设开始，再按需调整：
 
-| 预设        | 显示内容                                                                   |
-| --------- | ---------------------------------------------------------------------- |
-| `default` | 模型、上下文、git；第二行显示 5h 和 7d 配额及重置时间                                       |
-| `compact` | 单行：简短模型名、最紧张的配额、上下文 %、git                                              |
-| `minimal` | 单行：简短模型名和 git；上下文 % 和配额仅在达到阈值时显示                                       |
-| `agent`   | 代理状态、子代理、标题、模式、沙箱；模型、上下文 %、产物、最紧张的配额                                   |
-| `git`     | 项目、分支、worktree、stash；文件数、改动行数、提交                                       |
-| `tokens`  | 上下文 token、会话输入/输出 token、缓存命中率；今天和 7 天的 token                           |
-| `quotas`  | 套餐和模型；5h 和 7d 配额并排显示，下方显示第三方配额                                         |
-| `full`    | 全部：会话、项目和 git；上下文、token 和缓存；两组配额                                       |
+| 预设        | 显示内容                                         |
+| --------- | -------------------------------------------- |
+| `default` | 模型、上下文、git；第二行显示 5h 和 7d 配额及重置时间             |
+| `compact` | 单行：简短模型名、最紧张的配额、上下文 %、git                    |
+| `minimal` | 单行：简短模型名和 git；上下文 % 和配额仅在达到阈值时显示             |
+| `agent`   | 代理状态、子代理、标题、模式、沙箱；模型、上下文 %、产物、最紧张的配额         |
+| `git`     | 项目、分支、worktree、stash；文件数、改动行数、提交             |
+| `tokens`  | 上下文 token、会话输入/输出 token、缓存命中率；今天和 7 天的 token |
+| `quotas`  | 套餐和模型；5h 和 7d 配额并排显示，下方显示第三方配额               |
+| `full`    | 全部：会话、项目和 git；上下文、token 和缓存；两组配额             |
 
 ### 主题
 
-| 终端背景       | 主题                                                                                                                                                                                                                                                         |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 深色         | `dark-aurora`（默认）、`dark-ocean`、`dark-ember`、`dark-forest`、`dark-neon`、`dark-mono`、`dark-dracula`、`dark-onyx`、`dark-tokyo-night`、`dark-catppuccin-macchiato`、`dark-catppuccin-frappe`、`dark-catppuccin-mocha`、`dark-nord`、`dark-rose-pine`                  |
-| 浅色         | `light-paper`、`light-sky`、`light-sunset`、`light-cream`、`light-gruvbox`、`light-tokyo-night`                                                                                                                                                                 |
-| 色盲友好       | `colorblind-dark`、`colorblind-light`                                                                                                                                                                                                                       |
-| 自定义颜色      | `custom`（[方法](docs/configuration.md#custom-theme)）                                                                                                                                                                                                         |
+| 终端背景  | 主题                                                                                                                                                                                                                                        |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 深色    | `dark-aurora`（默认）、`dark-ocean`、`dark-ember`、`dark-forest`、`dark-neon`、`dark-mono`、`dark-dracula`、`dark-onyx`、`dark-tokyo-night`、`dark-catppuccin-macchiato`、`dark-catppuccin-frappe`、`dark-catppuccin-mocha`、`dark-nord`、`dark-rose-pine` |
+| 浅色    | `light-paper`、`light-sky`、`light-sunset`、`light-cream`、`light-gruvbox`、`light-tokyo-night`                                                                                                                                                |
+| 色盲友好  | `colorblind-dark`、`colorblind-light`                                                                                                                                                                                                      |
+| 自定义颜色 | `custom`（[方法](docs/configuration.md#custom-theme)）                                                                                                                                                                                        |
 
 可在[主题画廊](https://agy-powerline.com/themes/)中或用 `npx agy-powerline theme --gallery` 预览所有主题。若想让每行呈现平滑渐变色，可添加渐变：`npx agy-powerline gradient <name>`，支持 `aurora`、`sunset`、`ocean`、`forest`、`neon`、`candy`、`rainbow`、`mono` 或自定义颜色（[方法](docs/configuration.md#gradients)）。
 
@@ -176,31 +176,31 @@ npx agy-powerline init --language zh-CN
 
 ## 组件
 
-| 组件                                                               | 显示内容                                                                                           |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `model`                                                          | 当前使用的模型                                                                                        |
-| `clock`                                                          | 当前本地时间（12/24 小时制在 `clock` 下设置）                                                                 |
-| `fiveHourBar`、`weeklyBar`                                        | 以进度条显示 5h / 7d 剩余配额，带[节奏标记](docs/configuration.md#quota-pace-marker)                           |
-| `fiveHourPct`、`weeklyPct`                                        | 以百分比显示 5h / 7d 剩余配额                                                                            |
-| `fiveHourReset`、`weeklyReset`                                    | 距配额重置的时间，或重置时刻                                                                                 |
-| `quota`                                                          | 最接近用完的配额及其重置时间                                                                                 |
-| `thirdPartyFiveHour`、`thirdPartyWeekly`                          | 第三方模型的配额                                                                                       |
-| `context`、`contextPct`、`contextTokens`                           | 已用的上下文窗口：进度条、百分比或 token 数                                                                      |
-| `git`                                                            | 分支、未提交的更改以及领先/落后的提交数                                                                           |
-| `gitChanges`、`gitFiles`、`gitSha`、`gitStash`、`gitWorktree`        | 新增与删除的行数、暂存/修改/未跟踪/冲突的文件数、提交 ID、stash 数、关联的 worktree                                           |
-| `project`、`cwd`                                                  | 项目文件夹、当前文件夹                                                                                    |
-| `agent`、`agentState`、`plan`、`sandbox`、`artifacts`、`version`      | 当前代理、代理状态（含确认标志）、套餐、沙箱、产物、CLI 版本                                                               |
-| `tasks`、`queue`                                                  | 正在运行的子代理、后台任务和排队等待的用户消息                                                                        |
-| `mode`                                                           | 审批模式（如 accept-edits）和 Vim 模式                                                                   |
-| `title`                                                          | 对话标题                                                                                           |
-| `sessionTime`                                                    | 当前活跃对话开始以来的时长                                                                                  |
-| `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`        | 会话 token 数、估算费用（USD）和提示缓存使用情况                                                                  |
-| `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`           | 今天、过去 7 天滚动窗口、当前配额周期和过去 30 天的 token 用量（所有对话，Node 22.13+）                                       |
-| `costToday`、`costWeek`、`costCycle`、`costMonth`                   | 今天、过去 7 天滚动窗口、当前配额周期和过去 30 天的估算费用（USD，本地费率表，Node 22.13+）                                       |
-| `ram`                                                            | 本机已用内存                                                                                         |
-| `os`                                                             | agy 运行的操作系统：Windows、macOS、Linux 或 WSL                                                          |
-| `host`                                                           | 来自操作系统的当前用户与短主机名（`alex@devbox`）                                                                |
-| `customText`、`env`、`exec`                                        | 你自己的文本、环境变量，或 [shell 命令](docs/configuration.md#shell-command-widget-exec)的输出                   |
+| 组件                                                          | 显示内容                                                                         |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `model`                                                     | 当前使用的模型                                                                      |
+| `clock`                                                     | 当前本地时间（12/24 小时制在 `clock` 下设置）                                               |
+| `fiveHourBar`、`weeklyBar`                                   | 以进度条显示 5h / 7d 剩余配额，带[节奏标记](docs/configuration.md#quota-pace-marker)         |
+| `fiveHourPct`、`weeklyPct`                                   | 以百分比显示 5h / 7d 剩余配额                                                          |
+| `fiveHourReset`、`weeklyReset`                               | 距配额重置的时间，或重置时刻                                                               |
+| `quota`                                                     | 最接近用完的配额及其重置时间                                                               |
+| `thirdPartyFiveHour`、`thirdPartyWeekly`                     | 第三方模型的配额                                                                     |
+| `context`、`contextPct`、`contextTokens`                      | 已用的上下文窗口：进度条、百分比或 token 数                                                    |
+| `git`                                                       | 分支、未提交的更改以及领先/落后的提交数                                                         |
+| `gitChanges`、`gitFiles`、`gitSha`、`gitStash`、`gitWorktree`   | 新增与删除的行数、暂存/修改/未跟踪/冲突的文件数、提交 ID、stash 数、关联的 worktree                         |
+| `project`、`cwd`                                             | 项目文件夹、当前文件夹                                                                  |
+| `agent`、`agentState`、`plan`、`sandbox`、`artifacts`、`version` | 当前代理、代理状态（含确认标志）、套餐、沙箱、产物、CLI 版本                                             |
+| `tasks`、`queue`                                             | 正在运行的子代理、后台任务和排队等待的用户消息                                                      |
+| `mode`                                                      | 审批模式（如 accept-edits）和 Vim 模式                                                 |
+| `title`                                                     | 对话标题                                                                         |
+| `sessionTime`                                               | 当前活跃对话开始以来的时长                                                                |
+| `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`   | 会话 token 数、估算费用（USD）和提示缓存使用情况                                                |
+| `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`      | 今天、过去 7 天滚动窗口、当前配额周期和过去 30 天的 token 用量（所有对话，Node 22.13+）                     |
+| `costToday`、`costWeek`、`costCycle`、`costMonth`              | 今天、过去 7 天滚动窗口、当前配额周期和过去 30 天的估算费用（USD，本地费率表，Node 22.13+）                     |
+| `ram`                                                       | 本机已用内存                                                                       |
+| `os`                                                        | agy 运行的操作系统：Windows、macOS、Linux 或 WSL                                        |
+| `host`                                                      | 来自操作系统的当前用户与短主机名（`alex@devbox`）                                              |
+| `customText`、`env`、`exec`                                   | 你自己的文本、环境变量，或 [shell 命令](docs/configuration.md#shell-command-widget-exec)的输出 |
 
 没有内容可显示的组件会自动隐藏。组件可以更改颜色、重命名、更换图标、去掉标签，或设置自己的告警阈值：见 [Configuration](docs/configuration.md)。
 

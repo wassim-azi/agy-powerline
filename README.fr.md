@@ -177,7 +177,7 @@ ou `"language": "fr"` dans `statusline.config.json` (`Settings` via `i` dans l�
 ## Widgets
 
 | Widget                                                           | Informations affichées                                                                                                                   |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------        |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `model`                                                          | Modèle utilisé                                                                                                                           |
 | `clock`                                                          | Heure locale (format 12h ou 24h réglé sous `clock`)                                                                                      |
 | `fiveHourBar`, `weeklyBar`                                       | Quota restant sur 5h/7j sous forme de jauge, avec un [repère de rythme](docs/configuration.md#quota-pace-marker)                         |

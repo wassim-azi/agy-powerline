@@ -79,7 +79,7 @@ agy-powerline never prints, logs or saves `email`, `session_id` or `conversation
 `quota` holds one object per bucket. These are the bucket names seen so far:
 
 | Bucket                    | Window  | What it counts                                                                                                          | Widgets                                                 |
-| ---------------           | ------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------           |
+| ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `gemini-5h`               | 5 hours | Google Gemini models (Hydrogen, Neon, Argon, Carbon, Flash), and Orchestrator, whose executor runs on Gemini 4 Hydrogen | `fiveHourBar`, `fiveHourPct`, `fiveHourReset`           |
 | `gemini-weekly`           | 7 days  | Google Gemini models (Hydrogen, Neon, Argon, Carbon, Flash), and Orchestrator                                           | `weeklyBar`, `weeklyPct`, `weeklyReset`                 |
 | `gemini-argon-wtu-weekly` | 7 days  | Separate Argon WTU quota, when the payload provides it                                                                  | `tokensCycle`, `costCycle` (optional `bucket: "argon"`) |

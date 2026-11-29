@@ -1279,7 +1279,7 @@ async function run() {
       renderPayload(
         cyclePayload,
         config({ clock: { timeZone: "America/Los_Angeles" }, pricing: cycleConfig.pricing }, [
-          { id: "tokensCycle" },
+          { id: "tokensCycle", split: true },
         ])
       )
     );
