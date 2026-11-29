@@ -569,6 +569,7 @@ function testDoctor() {
       cfgPath,
       JSON.stringify({
         ...savedCfg,
+        pricing: { "bad-model": { input: -2, output: 5 } },
         widgets: [
           { id: "cost", overage: 2 },
           { id: "tokensToday", budget: 1000, overage: -5 },
@@ -578,11 +579,13 @@ function testDoctor() {
     const overageDoc = runCli(["doctor"], { env: box.env });
     const overageOut = stripAnsi(overageDoc.stdout);
     record(
-      "doctor warns on overage without budget or negative overage without failing",
+      "doctor warns on invalid overage and pricing overrides without failing",
       overageDoc.code === 0 &&
         /budget overage warning/.test(overageOut) &&
         /without a positive budget/.test(overageOut) &&
-        /invalid overage -5/.test(overageOut),
+        /invalid overage -5/.test(overageOut) &&
+        /pricing override warning/.test(overageOut) &&
+        /pricing\["bad-model"\]/.test(overageOut),
       overageOut.slice(-400)
     );
   });

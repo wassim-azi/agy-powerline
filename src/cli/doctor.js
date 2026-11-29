@@ -32,7 +32,7 @@ const { detectColorDepth } = require("../lib/colors");
 const { readLog, getLogPath } = require("../lib/log");
 const { USAGE_PERIODS, usageAvailable } = require("../lib/usage");
 const { matchLanguage, SUPPORTED_LANGUAGES } = require("../lib/i18n");
-const { overageIssues } = require("../lib/config-check");
+const { overageIssues, pricingIssues } = require("../lib/config-check");
 const { version } = require("../../package.json");
 
 const DIM = "\x1b[2m";
@@ -195,7 +195,9 @@ async function doctorCommand(options = {}) {
     console.log(
       `${YELLOW} usage widgets need Node 22.13 or newer${RESET} (this is ${process.version}).`
     );
-    console.log("  tokensToday, tokensWeek and tokensMonth stay hidden until Node is updated.");
+    console.log(
+      "  tokensToday/Week/Month and costToday/Week/Month stay hidden until Node is updated."
+    );
   }
 
   // Not a failure either: the bar shows English.
@@ -214,6 +216,15 @@ async function doctorCommand(options = {}) {
     console.log();
     console.log(`${YELLOW} budget overage warning${RESET} (ignored by the bar):`);
     for (const issue of badOverage) {
+      console.log(`  ${issue}`);
+    }
+  }
+
+  const badPricing = configState.error ? [] : pricingIssues(configState.raw);
+  if (badPricing.length) {
+    console.log();
+    console.log(`${YELLOW} pricing override warning${RESET} (invalid entries are ignored):`);
+    for (const issue of badPricing) {
       console.log(`  ${issue}`);
     }
   }

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `costToday`, `costWeek`, and `costMonth` widgets for offline estimated USD spend across local Antigravity conversations (Node 22.13+), with per-model granular and `>200K` tier pricing, optional `pricing` overrides in `~/.agy-powerline/statusline.config.json`, full `budget`/`overage`/`budgetMode`/`showAbove` support, and estimated USD in `npx agy-powerline usage` (#294)
 - `overage` soft/hard budget buffer and net overage display (`+$1.20 over` / `+$1.20 / $2.00 over`, localized in all bar languages) on `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth`, with `doctor` / `config-check` validation and editor/configurator support (#296)
 - `"budgetMode": "remaining"` on `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth` shows remaining budget (`$1.50 left (30%)` / `800.0K left (40%)`, clamped at `0` when exceeded, localized in all bar languages) alongside existing `warn`/`crit`/`blink` alerts (#293)
 - `npx agy-powerline usage` command for on-demand local token usage totals (today, 7d, 30d) and a daily breakdown table, with `--days <n>`, `--refresh`, and `--json` (read-only local SQLite scan on Node 22.13+, zero runtime bundle impact) (#297)

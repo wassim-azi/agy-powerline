@@ -184,6 +184,7 @@ Preview them all in the [theme gallery](https://agy-powerline.com/themes/) or wi
 | `sessionTime`                                                    | Time since the active conversation started                                                                    |
 | `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Session tokens, estimated cost (USD), and prompt cache usage                                                  |
 | `tokensToday`, `tokensWeek`, `tokensMonth`                       | Tokens used today, over the last 7 days, and over the last 30 days, all conversations (Node 22.13+)           |
+| `costToday`, `costWeek`, `costMonth`                             | Estimated USD spend today, over the last 7 days, and over the last 30 days, local pricing (Node 22.13+)       |
 | `ram`                                                            | Memory used on your machine                                                                                   |
 | `os`                                                             | System agy runs on: Windows, macOS, Linux or WSL                                                              |
 | `host`                                                           | Current user and short hostname from the OS (`alex@devbox`)                                                   |

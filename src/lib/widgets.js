@@ -64,6 +64,23 @@ function renderUsageTotal(period) {
   };
 }
 
+function renderUsageCost(period) {
+  return (ctx) => {
+    const cost = ctx.session.usage?.[period];
+    const text = formatCost(cost, ctx.widget, ctx.ascii, ctx.session.lang);
+    if (!text) {
+      return null;
+    }
+    const budget = ctx.widget?.budget;
+    const rawPct =
+      typeof budget === "number" && Number.isFinite(budget) && budget > 0
+        ? (cost.totalUsd * 100) / budget
+        : null;
+    const pct = rawPct !== null && Number.isFinite(rawPct) ? rawPct : null;
+    return ctx.budgetText(text, pct, cost.totalUsd);
+  };
+}
+
 // Catalog order matches the TUI widget picker and website widget directory.
 // description: one sentence, shown in the configure details panel.
 // summary: six words at most, shown next to the label in configure's lists.
@@ -712,10 +729,11 @@ const WIDGET_DEFINITIONS = [
         return null;
       }
       const budget = ctx.widget?.budget;
-      const pct =
+      const rawPct =
         typeof budget === "number" && Number.isFinite(budget) && budget > 0
           ? (ctx.session.cost.totalUsd * 100) / budget
           : null;
+      const pct = rawPct !== null && Number.isFinite(rawPct) ? rawPct : null;
       return ctx.budgetText(text, pct, ctx.session.cost.totalUsd);
     },
   },
@@ -769,6 +787,48 @@ const WIDGET_DEFINITIONS = [
     budgetSource: "month",
     options: ["splitUsage", "budgetTokens"],
     render: renderUsageTotal("month"),
+  },
+  {
+    id: "costToday",
+    label: "Cost Today",
+    unique: true,
+    description:
+      "estimated USD spend today across all agy conversations, from agy's local data (Node 22.13+)",
+    summary: "estimated USD spend today",
+    tag: { icon: "💵", name: "Today", key: "tag_today" },
+    dropPriority: 14.3,
+    usageTotal: true,
+    budgetSource: "costToday",
+    options: ["budgetCost"],
+    render: renderUsageCost("costToday"),
+  },
+  {
+    id: "costWeek",
+    label: "Cost 7 Days",
+    unique: true,
+    description:
+      "estimated USD spend in the last 7 days across all agy conversations, from agy's local data (Node 22.13+)",
+    summary: "estimated USD spend over 7 days",
+    tag: { icon: "💰", name: "7d", key: "tag_7d" },
+    dropPriority: 14.2,
+    usageTotal: true,
+    budgetSource: "costWeek",
+    options: ["budgetCost"],
+    render: renderUsageCost("costWeek"),
+  },
+  {
+    id: "costMonth",
+    label: "Cost 30 Days",
+    unique: true,
+    description:
+      "estimated USD spend in the last 30 days across all agy conversations, from agy's local data (Node 22.13+)",
+    summary: "estimated USD spend over 30 days",
+    tag: { icon: "💳", name: "30d", key: "tag_30d" },
+    dropPriority: 14.1,
+    usageTotal: true,
+    budgetSource: "costMonth",
+    options: ["budgetCost"],
+    render: renderUsageCost("costMonth"),
   },
   {
     id: "exec",

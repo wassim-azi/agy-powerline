@@ -13,11 +13,23 @@ const { editFields } = require("../../src/lib/widget-options");
 const { setLogDir, readLog, getLogPath } = require("../../src/lib/log");
 const {
   USAGE_CACHE_NAME,
+  CACHE_VERSION,
   stats,
   loadSqlite,
   decodeMessage,
+  readCache,
   clearUsageCache,
 } = require("../../src/lib/usage");
+const {
+  DEFAULT_PRICING,
+  modelFromId,
+  normalizeModelName,
+  normalizePricingOverrides,
+  pricingIssues,
+  matchModelPricing,
+  estimateBucketCost,
+  estimateModelsCost,
+} = require("../../src/lib/pricing");
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { setActiveDepth, getActiveDepth } = require("../../src/lib/colors");
 const { parseDaysOption, collectUsageSummary, formatUsageSummary } = require("../../src/cli/usage");
@@ -49,26 +61,59 @@ function field(number, value) {
 
 const message = (...fields) => Uint8Array.from(fields.flat());
 const timestamp = (ms) => message(field(1, Math.floor(ms / 1000)), field(2, (ms % 1000) * 1e6));
-const usage = ({ input, output, id }) =>
-  message(field(2, input), field(3, output), id ? field(11, id) : []);
+const usage = ({
+  input = 0,
+  output = 0,
+  id,
+  modelId,
+  cacheCreate = 0,
+  cached = 0,
+  reasoning = 0,
+  visibleOutput = 0,
+}) =>
+  message(
+    modelId ? field(1, modelId) : [],
+    input ? field(2, input) : [],
+    output ? field(3, output) : [],
+    cacheCreate ? field(4, cacheCreate) : [],
+    cached ? field(5, cached) : [],
+    reasoning ? field(9, reasoning) : [],
+    visibleOutput ? field(10, visibleOutput) : [],
+    id ? field(11, id) : []
+  );
 
-// gen_metadata.data: chat message (1) with usage (4), retries (17 → 2) and
-// generation info (9 → timestamp in 4).
-function generator(tokens, ms, retries = []) {
+// gen_metadata.data: chat message (1) with optional model_id (3), usage (4),
+// retries (17 → 2), generation info (9 → timestamp in 4), and model name (19).
+function generator(tokens, ms, retries = [], meta = {}) {
   return message(
     field(
       1,
       message(
+        meta.modelId ? field(3, meta.modelId) : [],
         field(4, usage(tokens)),
         ms ? field(9, message(field(4, timestamp(ms)))) : [],
-        ...retries.map((retry) => field(17, message(field(2, usage(retry)))))
+        ...retries.map((retry) => field(17, message(field(2, usage(retry))))),
+        meta.model ? field(19, meta.model) : []
       )
     )
   );
 }
 
-// steps.metadata: usage (9), timestamp (8).
-const step = (tokens, ms) => message(field(9, usage(tokens)), ms ? field(8, timestamp(ms)) : []);
+// steps.metadata: usage (9), timestamp (8), optional model_info (24 → 1/12).
+const step = (tokens, ms, meta = {}) =>
+  message(
+    field(9, usage(tokens)),
+    ms ? field(8, timestamp(ms)) : [],
+    meta.modelId || meta.model
+      ? field(
+          24,
+          message(
+            meta.modelId ? field(1, meta.modelId) : [],
+            meta.model ? field(12, meta.model) : []
+          )
+        )
+      : []
+  );
 
 // A conversation database the way agy lays it out, dated `mtime`.
 function makeConversationDb(file, { gens = [], steps = [], trajectory, mtime = Date.now() } = {}) {
@@ -622,6 +667,255 @@ async function run() {
         /Node\.js 22\.13\+/.test(unavailableText) &&
         truncated.meta.truncated === true &&
         /partial results/i.test(truncatedText)
+    );
+
+    // Offline local pricing model (#294): granular, >200K tier, blended fallback, normalization, and overrides.
+    const approx = (a, b) => Math.abs(a - b) < 1e-9;
+    const granularPro = estimateBucketCost(
+      { input: 100_000, cached: 50_000, cacheCreate: 50_000, output: 10_000 },
+      DEFAULT_PRICING["gemini-3-pro"]
+    );
+    const tieredPro = estimateBucketCost(
+      { inputGt: 250_000, cachedGt: 50_000, outputGt: 100_000 },
+      DEFAULT_PRICING["gemini-3-pro"]
+    );
+    const blendedFallback = estimateBucketCost(
+      { fallback: 1_000_000 },
+      DEFAULT_PRICING.default_fallback
+    );
+    const overrideCost = estimateModelsCost(
+      { "custom-model": { input: 500_000, output: 100_000, cached: 200_000 } },
+      {
+        "custom-model": { input: 10, output: 20, cached: 1 },
+        badNeg: { input: -1, output: 5 },
+        badNan: { input: NaN, output: 5 },
+      }
+    );
+    record(
+      "offline pricing calculates granular, >200K tier, blended fallback, model IDs, and validates overrides",
+      approx(granularPro, 0.43) &&
+        approx(tieredPro, 2.82) &&
+        approx(blendedFallback, 1.16625) &&
+        approx(overrideCost, 7.2) &&
+        modelFromId(246) === "gemini-2.5-pro" &&
+        modelFromId(1036) === "gemini-3.1-pro" &&
+        modelFromId(1417) === "gemini-4-argon" &&
+        modelFromId(1402) === "claude-opus-5.5" &&
+        matchModelPricing("gemini-3.1-pro").input === 2.0 &&
+        matchModelPricing("unknown-future-model").input ===
+          DEFAULT_PRICING.default_fallback.input &&
+        normalizeModelName("Gemini\x1b[31m 4 Argon\x07") === "gemini-4-argon" &&
+        normalizePricingOverrides({ bad: { input: -1, output: 2 } }) === null &&
+        pricingIssues({ pricing: { bad: { input: -1, output: 2 } } }).length === 1,
+      JSON.stringify({ granularPro, tieredPro, blendedFallback, overrideCost })
+    );
+
+    // Multi-day estimated USD spend widgets (costToday, costWeek, costMonth) (#294).
+    const costHome = path.join(root, "cost-home");
+    const costDir = conversations(costHome);
+    const costInstall = path.join(root, "cost-install");
+    fs.mkdirSync(costInstall, { recursive: true });
+    fs.writeFileSync(path.join(costInstall, "statusline.config.json"), "{}");
+    setConfigDir(costInstall);
+    clearUsageCache();
+
+    makeConversationDb(path.join(costDir, "today-cost.db"), {
+      gens: [
+        // Request 1: gemini-3.1-pro (m36 -> 1036), <=200K prompt, mirror retry without ID -> $0.81
+        generator(
+          { input: 100_000, cached: 50_000, output: 50_000, id: "c1", modelId: 1036 },
+          at(2),
+          [{ input: 100_000, cached: 50_000, output: 50_000 }]
+        ),
+        // Request 2: gemini-3.1-pro, >200K prompt (250K) + reasoning tokens -> $2.62
+        generator(
+          {
+            input: 200_000,
+            cached: 50_000,
+            visibleOutput: 40_000,
+            reasoning: 60_000,
+            id: "c2",
+          },
+          at(1),
+          [],
+          { model: "Gemini 3.1 Pro (High)" }
+        ),
+        // Request 3: unrecognized model with control chars -> sanitized & fallback rates -> $1.20
+        generator({ input: 1_000_000, output: 120_000, id: "c3" }, at(1), [], {
+          model: "evil\x1b[31m-model\x07",
+        }),
+      ],
+      steps: [
+        // Duplicate of c1 in steps: must not double-count.
+        step({ input: 100_000, cached: 50_000, output: 50_000, id: "c1" }, at(2)),
+      ],
+      mtime: at(1),
+    });
+    makeConversationDb(path.join(costDir, "week-cost.db"), {
+      gens: [
+        // claude-opus-5.5 (m402 -> 1402): $6.00
+        generator({ input: 500_000, output: 200_000, id: "w1", modelId: 1402 }, NOW - 3 * DAY),
+      ],
+      mtime: NOW - 3 * DAY,
+    });
+    makeConversationDb(path.join(costDir, "month-cost.db"), {
+      gens: [
+        // gemini-4-argon (m417 -> 1417): $5.00
+        generator({ input: 800_000, output: 400_000, id: "m1", modelId: 1417 }, NOW - 20 * DAY),
+      ],
+      mtime: NOW - 20 * DAY,
+    });
+
+    const costWidgets = [{ id: "costToday" }, { id: "costWeek" }, { id: "costMonth" }];
+    const costOut = inHome(costHome, () => render(config({}, costWidgets)));
+    const costLayoutsOk = LAYOUT_ORDER.every((layout) => {
+      const text = inHome(costHome, () => render(config({ layout }, costWidgets)));
+      return text.includes("~$4.63") && text.includes("~$10.63") && text.includes("~$15.63");
+    });
+    const costAscii = inHome(costHome, () => render(config({ ascii: true }, costWidgets)));
+    const costFrench = inHome(costHome, () => render(config({ language: "fr" }, costWidgets)));
+    const costCacheRaw = fs.readFileSync(path.join(costInstall, USAGE_CACHE_NAME), "utf8");
+    record(
+      "costToday, costWeek, and costMonth estimate granular/>200K/fallback USD across layouts, ASCII, i18n, and sanitize model names",
+      costOut.includes("💵 Today: ~$4.63") &&
+        costOut.includes("💰 7d: ~$10.63") &&
+        costOut.includes("💳 30d: ~$15.63") &&
+        costLayoutsOk &&
+        costAscii.includes("Today: ~$4.63") &&
+        !/[^\x00-\x7f]/.test(costAscii) &&
+        costFrench.includes("Aujourd'hui: ~$4.63") &&
+        costFrench.includes("7j: ~$10.63") &&
+        costFrench.includes("30j: ~$15.63") &&
+        !/\x1b|\x07|today-cost|week-cost|month-cost/.test(costCacheRaw) &&
+        JSON.parse(costCacheRaw).v === CACHE_VERSION,
+      `${costOut} | ${costFrench}`
+    );
+
+    // Budgets, remaining mode, overage buffer, showAbove, custom pricing overrides, and CLI usage USD.
+    const costBudget = inHome(costHome, () =>
+      render(
+        config({}, [
+          { id: "costToday", budget: 10 },
+          { id: "costWeek", budget: 10, overage: 5, budgetMode: "remaining" },
+          { id: "costMonth", budget: 100, showAbove: 50 },
+        ])
+      )
+    );
+    const costRemainingUnder = inHome(costHome, () =>
+      render(config({}, [{ id: "costToday", budget: 10, budgetMode: "remaining" }]))
+    );
+    const costOverride = inHome(costHome, () =>
+      render(
+        config(
+          {
+            pricing: {
+              "evil-model": { input: 10, output: 50, cached: 1 },
+              invalid: { input: -5, output: "bad" },
+            },
+          },
+          [{ id: "costToday" }]
+        )
+      )
+    );
+    const cliCostSummary = inHome(costHome, () =>
+      collectUsageSummary(
+        { ...cfgUtc, pricing: { "evil-model": { input: 10, output: 50, cached: 1 } } },
+        { days: 7, now: NOW }
+      )
+    );
+    let cliCostText;
+    try {
+      setActiveDepth("none");
+      cliCostText = formatUsageSummary(cliCostSummary, { ascii: true, width: 80 });
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    const costFields = new Set(editFields({ id: "costToday", budget: 10 }).map((f) => f.key));
+    record(
+      "costToday/Week/Month support budgets, overage, remaining mode, showAbove, custom pricing overrides, TUI fields, and CLI usage USD",
+      costBudget.includes("Today: ~$4.63 (46%)") &&
+        costBudget.includes("7d: ~+$0.63 / $5.00 over") &&
+        !costBudget.includes("30d:") &&
+        costRemainingUnder.includes("Today: ~$5.37 left (54%)") &&
+        costOverride.includes("Today: ~$19.43") &&
+        approx(cliCostSummary.totals.today.estimatedUsd, 19.43) &&
+        cliCostText.includes("~$19.43") &&
+        !/[^\x00-\x7f]/.test(cliCostText) &&
+        ["budget", "overage", "budgetMode", "showAbove", "warn", "crit", "blink"].every((k) =>
+          costFields.has(k)
+        ),
+      JSON.stringify({ costBudget, costRemainingUnder, costOverride })
+    );
+
+    // Graceful v1 -> v2 cache migration and corrupt model-bucket rejection.
+    const cacheFileCost = path.join(costInstall, USAGE_CACHE_NAME);
+    const parsedV2 = JSON.parse(fs.readFileSync(cacheFileCost, "utf8"));
+    const v1Files = {};
+    for (const [k, entry] of Object.entries(parsedV2.files)) {
+      const strippedDays = {};
+      for (const [d, val] of Object.entries(entry.days)) {
+        strippedDays[d] = { input: val.input, output: val.output };
+      }
+      v1Files[k] = { mtimeMs: entry.mtimeMs, size: entry.size, days: strippedDays };
+    }
+    fs.writeFileSync(cacheFileCost, JSON.stringify({ tz: "UTC", files: v1Files }));
+    clearUsageCache();
+    const opensBeforeMigration = stats.opens;
+    const v1Preview = inHome(costHome, () => render(config({}, [{ id: "costToday" }]), false));
+    const opensAfterPreview = stats.opens;
+    const v1Upgraded = inHome(costHome, () => render(config({}, [{ id: "costToday" }]), true));
+    const opensAfterUpgrade = stats.opens;
+    clearUsageCache();
+    const v2Steady = inHome(costHome, () => render(config({}, [{ id: "costToday" }]), true));
+    const opensAfterSteady = stats.opens;
+
+    // Corrupt model bucket entries in cache are dropped cleanly.
+    const corruptCacheFile = path.join(costInstall, "corrupt-usage-cache.json");
+    fs.writeFileSync(
+      corruptCacheFile,
+      JSON.stringify({
+        v: 2,
+        tz: "UTC",
+        files: {
+          "0123456789abcdef": {
+            mtimeMs: 1,
+            size: 1,
+            days: { "2026-10-18": { input: 1, output: 1, models: { "bad\x1b": { input: 1 } } } },
+          },
+          fedcba9876543210: {
+            mtimeMs: 1,
+            size: 1,
+            days: { "2026-10-18": { input: 1, output: 1, models: { ok: { input: -5 } } } },
+          },
+          1111111111111111: {
+            mtimeMs: 1,
+            size: 1,
+            days: {
+              "2026-10-18": { input: 10, output: 5, models: { ok: { input: 10, output: 5 } } },
+            },
+          },
+        },
+      })
+    );
+    const cleanedCache = readCache(corruptCacheFile);
+    record(
+      "legacy v1 .usage-cache.json previews without opening DBs, upgrades to v2 on live refresh, caches steadily, and drops corrupt model buckets",
+      v1Preview.includes("Today: ~$") &&
+        opensAfterPreview === opensBeforeMigration &&
+        v1Upgraded.includes("Today: ~$4.63") &&
+        opensAfterUpgrade > opensAfterPreview &&
+        v2Steady.includes("Today: ~$4.63") &&
+        opensAfterSteady === opensAfterUpgrade &&
+        Object.keys(cleanedCache.files).length === 1 &&
+        Boolean(cleanedCache.files["1111111111111111"]),
+      JSON.stringify({
+        v1Preview,
+        opensBeforeMigration,
+        opensAfterPreview,
+        opensAfterUpgrade,
+        opensAfterSteady,
+        cleanedKeys: Object.keys(cleanedCache.files),
+      })
     );
   } catch (err) {
     record("usage suite ran without errors", false, String(err.stack || err));
