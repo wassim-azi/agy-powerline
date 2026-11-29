@@ -95,8 +95,11 @@ function testStateCues() {
     })
   );
   record(
-    "the edit screen exposes Show above for budget widgets such as cost",
-    /Show above/.test(costEdit) && /always/.test(costEdit)
+    "the edit screen exposes Budget display and Show above for budget widgets such as cost",
+    /Budget display/.test(costEdit) &&
+      /used \(default\)/.test(costEdit) &&
+      /Show above/.test(costEdit) &&
+      /always/.test(costEdit)
   );
   record(
     "the preview title says when it shows a preset, theme or layout that isn't applied",

@@ -407,7 +407,17 @@ function formatUsage(tokens, widget = {}, ascii = false, lang) {
     typeof budget === "number" && Number.isFinite(budget) && budget > 0
       ? (total * 100) / budget
       : null;
-  return { text: pct === null ? value : `${value} (${Math.round(pct)}%)`, pct };
+  if (pct === null) {
+    return { text: value, pct: null };
+  }
+  if (widget?.budgetMode === "remaining") {
+    const remaining = Math.max(0, budget - total);
+    const remainingPct = Math.max(0, 100 - pct);
+    const leftText = `${formatTokens(remaining)} ${t("left", lang)} (${Math.round(remainingPct)}%)`;
+    const text = widget?.split ? `${leftText}${ascii ? ", " : " · "}${value}` : leftText;
+    return { text, pct };
+  }
+  return { text: `${value} (${Math.round(pct)}%)`, pct };
 }
 
 // "used/window", or just the used tokens while the window size is unknown.
@@ -622,14 +632,23 @@ function formatCost(cost, widget = {}, ascii = false, lang) {
   if (!amount) {
     return "";
   }
-  const total = cost.estimated ? `~${amount}` : amount;
   const sub = widget?.split === true && cost.subagentUsd > 0 ? formatUsd(cost.subagentUsd) : "";
-  const withSub = sub ? `${total}${ascii ? ", " : " · "}${t("subagents", lang)} ${sub}` : total;
+  const sep = ascii ? ", " : " · ";
   const budget = widget?.budget;
   const pct =
     typeof budget === "number" && Number.isFinite(budget) && budget > 0
       ? (usd * 100) / budget
       : null;
+  if (pct !== null && widget?.budgetMode === "remaining") {
+    const remainingUsd = Math.max(0, budget - usd);
+    const remainingPct = Math.max(0, 100 - pct);
+    const remAmount = formatUsd(remainingUsd);
+    const remTotal = cost.estimated ? `~${remAmount}` : remAmount;
+    const leftText = `${remTotal} ${t("left", lang)} (${Math.round(remainingPct)}%)`;
+    return sub ? `${leftText}${sep}${t("subagents", lang)} ${sub}` : leftText;
+  }
+  const total = cost.estimated ? `~${amount}` : amount;
+  const withSub = sub ? `${total}${sep}${t("subagents", lang)} ${sub}` : total;
   return pct === null ? withSub : `${withSub} (${Math.round(pct)}%)`;
 }
 

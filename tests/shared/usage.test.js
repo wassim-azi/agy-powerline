@@ -325,6 +325,59 @@ async function run() {
         gatedMonthShown.includes("30d: 1.1M (54%)"),
       `${gatedTodayHidden} | ${gatedTodayShown} | ${gatedTodayNoBudget} | ${gatedMonthShown}`
     );
+
+    // Remaining budget display mode (#293) for cross-conversation token widgets.
+    const remToday = inHome(home, () =>
+      render(config({}, [{ id: "tokensToday", budget: 3000, budgetMode: "remaining" }]))
+    );
+    const remTodaySplit = inHome(home, () =>
+      render(
+        config({}, [{ id: "tokensToday", budget: 3000, budgetMode: "remaining", split: true }])
+      )
+    );
+    const remTodayAscii = inHome(home, () =>
+      render(
+        config({ ascii: true }, [
+          { id: "tokensToday", budget: 3000, budgetMode: "remaining", split: true },
+        ])
+      )
+    );
+    const remClamped = inHome(home, () =>
+      render(config({}, [{ id: "tokensToday", budget: 1000, budgetMode: "remaining" }]))
+    );
+    const remNoBudget = inHome(home, () =>
+      render(config({}, [{ id: "tokensToday", budgetMode: "remaining" }]))
+    );
+    const remMonth = inHome(home, () =>
+      render(config({}, [{ id: "tokensMonth", budget: 2000000, budgetMode: "remaining" }]))
+    );
+    const remFrench = inHome(home, () =>
+      render(
+        config({ language: "fr" }, [{ id: "tokensToday", budget: 3000, budgetMode: "remaining" }])
+      )
+    );
+    const remColored = inHome(home, () =>
+      renderStatusline(
+        { ...sampleData(), terminal_width: 0 },
+        config({}, [{ id: "tokensToday", budget: 3000, budgetMode: "remaining" }]),
+        { color: "truecolor", env: {}, usage: "read" }
+      )
+    );
+    record(
+      "token widgets support budgetMode remaining with split, ASCII, 0-clamp, localization, and alerts",
+      remToday.includes("Today: 540 left (18%)") &&
+        remTodaySplit.includes("Today: 540 left (18%) · 2.2K↑ 255↓") &&
+        remTodayAscii.includes("Today: 540 left (18%), 2.2K in 255 out") &&
+        !/[^\x00-\x7f]/.test(remTodayAscii) &&
+        remClamped.includes("Today: 0 left (0%)") &&
+        remNoBudget.includes("Today: 2.5K") &&
+        !remNoBudget.includes("left") &&
+        remMonth.includes("30d: 921.9K left (46%)") &&
+        remFrench.includes("540 restant (18%)") &&
+        remColored !== plainColor &&
+        monthFields.has("budgetMode"),
+      JSON.stringify({ remToday, remTodaySplit, remTodayAscii, remClamped, remMonth, remFrench })
+    );
     // Clean up veryold.db and old.db cache entry before subsequent exact checks.
     fs.rmSync(path.join(dir, "veryold.db"), { force: true });
     clearUsageCache();
