@@ -196,7 +196,7 @@ async function doctorCommand(options = {}) {
       `${YELLOW} usage widgets need Node 22.13 or newer${RESET} (this is ${process.version}).`
     );
     console.log(
-      "  tokensToday/Week/Month and costToday/Week/Month stay hidden until Node is updated."
+      "  tokensToday/Week/Month, tokensCycle, costToday/Week/Month, and costCycle stay hidden until Node is updated."
     );
   }
 
