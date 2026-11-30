@@ -537,7 +537,7 @@ Or from the command line: `npx agy-powerline gradient sunset`, `npx agy-powerlin
 
 ## Share or back up your config
 
-`export` writes your config to a file, and `import` loads one, on another machine or after an experiment:
+`export` writes your config to a file, and `import` loads one, on another machine, after an experiment, or from the eight [ready-made configs](guides/statusline-configs.md):
 
 ```sh
 npx agy-powerline export my-bar.json     # or: npx agy-powerline export > my-bar.json

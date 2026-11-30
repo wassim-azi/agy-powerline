@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- agy-powerline.com has two new guides, [agy's built-in status bar vs a custom status line](https://agy-powerline.com/guides/antigravity-vs-native-statusline/) and [ready-made status bar configs](https://agy-powerline.com/guides/statusline-configs/) to import, and its About page lists the systems, Node.js versions, terminals and languages agy-powerline works with
 - The agy plugin's `plugin.json` carries the Antigravity Marketplace fields: display name, version, logo, suggested prompts, author, homepage, repository, license and keywords (#315)
 - `tokensCycle` and `costCycle` widgets for usage and estimated USD spend in the active quota-aligned 7-day window, with automatic or explicit weekly-bucket selection and exact sub-day reset boundaries (#295)
 - `costToday`, `costWeek`, and `costMonth` widgets for offline estimated USD spend across local Antigravity conversations (Node 22.13+), priced at the list rates of the models agy offers (Gemini 4 Hydrogen, Neon, Carbon and Argon, Gemini 3.8 Flash, Claude Opus and Sonnet 5.5) and a fallback rate for any other, optional `pricing` overrides (with an optional per-request `>200K` tier) in `~/.agy-powerline/statusline.config.json`, full `budget`/`overage`/`budgetMode`/`showAbove` support, and estimated USD in `npx agy-powerline usage` (#294)
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One conversation row agy-powerline can't decode no longer drops the whole conversation from `tokensToday`, `tokensWeek` and `tokensMonth`: only that row is left out
 - `tokensToday`, `tokensWeek` and `tokensMonth` stay hidden until every conversation has been read once, instead of showing a low total for the first refreshes after install
 - `doctor` reports `argonWeekly`, `argonReset` and other unknown widgets, as the 2.0.1 notes say
+- On an invalid payload or a crash, the statusline and `render` exit only after their error line is written, so a pipe can't cut it off
 
 ## [2.0.1] - 2026-11-24
 

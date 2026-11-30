@@ -126,6 +126,22 @@ const GUIDES = [
       "Set up agy's statusLine in settings.json: the one-command setup, the command on Windows, macOS and Linux, the JSON agy sends, and a minimal script of your own.",
   },
   {
+    source: "docs/guides/antigravity-vs-native-statusline.md",
+    path: "guides/antigravity-vs-native-statusline/",
+    name: "Built-in status bar or a custom status line?",
+    title: "agy's built-in status bar vs a custom status line",
+    description:
+      "Antigravity CLI's built-in status bar, your own statusLine script or agy-powerline: what each shows, quota pace, Windows, setup, and how to keep both.",
+  },
+  {
+    source: "docs/guides/statusline-configs.md",
+    path: "guides/statusline-configs/",
+    name: "Ready-made status bar configs",
+    title: "Ready-made agy status bar configs - agy-powerline",
+    description:
+      "Eight agy-powerline configs to import: minimal, Gemini quota watch, Claude quotas, git, several agents, cost budget, color-blind safe and no Nerd Font.",
+  },
+  {
     source: "docs/guides/nerd-font-symbols.md",
     path: "guides/nerd-font-symbols/",
     name: "Fix broken powerline symbols",
@@ -173,6 +189,11 @@ const LINKS = {
     "Add a status line",
     "How agy runs a status line command.",
   ],
+  "guides/antigravity-vs-native-statusline/": [
+    "Built-in or custom",
+    "agy's own bar, your script or agy-powerline.",
+  ],
+  "guides/statusline-configs/": ["Ready-made configs", "Eight bars to copy and import."],
   "guides/nerd-font-symbols/": ["Powerline symbols", "Fix boxes and question marks."],
   "guides/moving-from-gemini-cli/": ["From Gemini CLI", "Set up agy's status bar in a minute."],
   "guides/workshop/": ["Workshop", "A 30-minute session for groups."],
@@ -184,6 +205,8 @@ const SIDEBAR = [
     "Guides",
     [
       "guides/antigravity-quota/",
+      "guides/statusline-configs/",
+      "guides/antigravity-vs-native-statusline/",
       "guides/add-statusline-to-antigravity-cli/",
       "guides/nerd-font-symbols/",
       "guides/moving-from-gemini-cli/",
@@ -196,7 +219,7 @@ const SIDEBAR = [
 
 const NEXT_STEPS = {
   "install/": ["docs/configuration/", "guides/antigravity-quota/", "troubleshooting/"],
-  "docs/configuration/": ["widgets/", "settings/", "configure/"],
+  "docs/configuration/": ["widgets/", "guides/statusline-configs/", "configure/"],
   "troubleshooting/": ["guides/nerd-font-symbols/", "faq/", "install/"],
   "docs/payload/": ["guides/add-statusline-to-antigravity-cli/", "widgets/", "docs/configuration/"],
   "faq/": ["install/", "security/", "troubleshooting/"],
@@ -205,9 +228,19 @@ const NEXT_STEPS = {
   "about/": ["install/", "security/", "changelog/"],
   "privacy/": ["security/", "about/", "faq/"],
   "guides/antigravity-quota/": ["quota-calculator/", "docs/configuration/", "install/"],
-  "guides/add-statusline-to-antigravity-cli/": ["docs/payload/", "install/", "docs/configuration/"],
+  "guides/add-statusline-to-antigravity-cli/": [
+    "guides/antigravity-vs-native-statusline/",
+    "docs/payload/",
+    "install/",
+  ],
+  "guides/antigravity-vs-native-statusline/": [
+    "install/",
+    "guides/statusline-configs/",
+    "guides/add-statusline-to-antigravity-cli/",
+  ],
+  "guides/statusline-configs/": ["configure/", "widgets/", "docs/configuration/"],
   "guides/nerd-font-symbols/": ["troubleshooting/", "themes/", "docs/configuration/"],
-  "guides/moving-from-gemini-cli/": ["install/", "guides/antigravity-quota/", "themes/"],
+  "guides/moving-from-gemini-cli/": ["install/", "guides/statusline-configs/", "themes/"],
   "guides/workshop/": ["install/", "guides/antigravity-quota/", "configure/"],
   "widgets/": ["settings/", "docs/configuration/", "configure/"],
   "settings/": ["configure/", "docs/configuration/", "widgets/"],

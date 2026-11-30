@@ -1,6 +1,6 @@
 # How to add a status line to Antigravity CLI
 
-Antigravity CLI (`agy`) can run a command of your choice to draw its status bar. You set it under `statusLine` in `~/.gemini/antigravity-cli/settings.json`; agy runs it on every refresh, pipes the session as JSON on its standard input, and shows what it prints. The quickest way to set one up is `npx agy-powerline`, then one restart of agy.
+Antigravity CLI (`agy`) can run a command of your choice to draw its status bar. You set it under `statusLine` in `~/.gemini/antigravity-cli/settings.json`; agy runs it on every refresh, pipes the session as JSON on its standard input, and shows what it prints. The quickest way to set one up is `npx agy-powerline`, then one restart of agy. Not sure you need one? See [agy's built-in status bar vs a custom status line](antigravity-vs-native-statusline.md).
 
 - [The one-command setup](#the-one-command-setup)
 - [The statusLine setting](#the-statusline-setting)
