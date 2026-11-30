@@ -3,6 +3,7 @@
 
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -1287,6 +1288,28 @@ async function run() {
       "quota-cycle totals are independent of clock.timeZone",
       laCycleOut.includes("Cycle") && laCycleOut.includes("900"),
       laCycleOut
+    );
+
+    // A database that can't be decoded is left out, as in the daily totals,
+    // and must not hide the cycle on every refresh. Neither must an entry
+    // cached before hourly history existed whose database now fails to read.
+    const cycleBadDb = path.join(cycleDir, "badblob.db");
+    makeConversationDb(cycleBadDb, { gens: [Uint8Array.from([0x0f, 0x01])], mtime: at(1) });
+    const badKey = crypto.createHash("sha256").update(cycleBadDb).digest("hex").slice(0, 16);
+    const legacyCycleCache = JSON.parse(fs.readFileSync(cycleCacheFile, "utf8"));
+    legacyCycleCache.files[badKey] = { mtimeMs: 1, size: 1, days: {} };
+    fs.writeFileSync(cycleCacheFile, JSON.stringify(legacyCycleCache));
+    clearUsageCache();
+    const unreadableOuts = [1, 2].map(() =>
+      inHome(cycleHome, () => renderPayload(cyclePayload, cycleConfig))
+    );
+    const unreadableCache = readCache(cycleCacheFile);
+    record(
+      "an unreadable database or a legacy entry without hourly history doesn't hide the cycle",
+      unreadableOuts.every((out) => out.includes("Cycle") && out.includes("900")) &&
+        unreadableCache.hourlyComplete === true &&
+        unreadableCache.files[badKey]?.hoursUnread === true,
+      JSON.stringify({ unreadableOuts, hourlyComplete: unreadableCache.hourlyComplete })
     );
   } catch (err) {
     record("usage suite ran without errors", false, String(err.stack || err));

@@ -569,7 +569,10 @@ function hasModelBreakdown(entry) {
   // Empty day maps are valid for conversations with no usage, and can also
   // occur while rebuilding timezone-dependent daily totals. Do not force an
   // otherwise valid empty conversation to be reopened on every refresh.
-  return entry.daysComplete !== false && Object.values(entry.days).every((day) => day.models !== undefined);
+  return (
+    entry.daysComplete !== false &&
+    Object.values(entry.days).every((day) => day.models !== undefined)
+  );
 }
 
 function hasHourlyBreakdown(entry) {
@@ -672,7 +675,8 @@ function refresh(cache, periodDays, timeZone, options = {}) {
       old.mtimeMs === sig.mtimeMs &&
       old.size === sig.size &&
       hasModelBreakdown(old) &&
-      hasHourlyBreakdown(old)
+      hasHourlyBreakdown(old) &&
+      old.hoursUnread !== true
     ) {
       files[key] = old;
       if (scanStats) {
@@ -697,16 +701,20 @@ function refresh(cache, periodDays, timeZone, options = {}) {
         scanStats.scanned += 1;
       }
     } catch (err) {
-      hourlyComplete = false;
-      // Busy, locked, not agy's format: skipped until it changes again. No
-      // path or ID in the log.
+      // Busy, locked, not agy's format: skipped until it changes again, and
+      // left out of every total like the daily ones. Only a scan cut short
+      // (time budget or file limit) leaves the cycle incomplete. No path or ID
+      // in the log.
       const code = typeof err?.code === "string" && /^[A-Z_]{1,40}$/.test(err.code) ? err.code : "";
       logWarning("USAGE_DB_UNREADABLE", code ? { code } : {});
       if (scanStats) {
         scanStats.skipped += 1;
       }
       if (old) {
-        files[key] = old;
+        // An entry cached before hourly history existed would otherwise keep
+        // the cycle hidden: it adds nothing to the cycle and is read again on
+        // the next refresh, as a locked database may open then.
+        files[key] = hasHourlyBreakdown(old) ? old : { ...old, hours: {}, hoursUnread: true };
       }
     }
   }
