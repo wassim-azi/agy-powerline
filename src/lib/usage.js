@@ -566,11 +566,10 @@ function validEntry(entry) {
 }
 
 function hasModelBreakdown(entry) {
-  // An empty day map is used temporarily after a clock.timeZone change.
-  return (
-    Object.keys(entry.days).length > 0 &&
-    Object.values(entry.days).every((day) => day.models !== undefined)
-  );
+  // Empty day maps are valid for conversations with no usage, and can also
+  // occur while rebuilding timezone-dependent daily totals. Do not force an
+  // otherwise valid empty conversation to be reopened on every refresh.
+  return Object.values(entry.days).every((day) => day.models !== undefined);
 }
 
 function hasHourlyBreakdown(entry) {
