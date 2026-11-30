@@ -1,6 +1,6 @@
 # What Antigravity CLI sends to your status line
 
-On every refresh, Antigravity CLI (`agy`) starts the command in `statusLine.command`, writes one JSON object to its standard input, and shows what the command prints. This page lists the fields that object actually contains, taken from real payloads of agy 1.3.0 to 1.5.16 (the anonymized files in [`tests/fixtures/`](https://github.com/wassim-azi/agy-powerline/tree/main/tests/fixtures)), with what each one means and which agy-powerline widget reads it.
+On every refresh, Antigravity CLI (`agy`) starts the command in `statusLine.command`, writes one JSON object to its standard input, and shows what the command prints. This page lists the fields that object actually contains, taken from real payloads of agy 1.3.0 to 1.5.20 (the anonymized files in [`tests/fixtures/`](https://github.com/wassim-azi/agy-powerline/tree/main/tests/fixtures)), with what each one means and which agy-powerline widget reads it.
 
 - [How the payload arrives](#how-the-payload-arrives)
 - [Fields](#fields)

@@ -779,6 +779,8 @@ async function run() {
         modelFromId(1417) === "gemini-4-argon" &&
         modelFromId(1402) === "claude-opus-5.5" &&
         modelFromId(1525) === "gemini-4-hydrogen" &&
+        modelFromId(1532) === "gemini-4-neon" &&
+        matchModelPricing("model_placeholder_m532").input === 3.0 &&
         modelFromId(1401) === "claude-opus-5.5" &&
         matchModelPricing("gemini-4-hydrogen-tiered-high").output === 7.5 &&
         matchModelPricing("Gemini 4 Neon (High)").input === 3.0 &&
