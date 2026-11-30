@@ -588,6 +588,39 @@ function testDoctor() {
         /pricing\["bad-model"\]/.test(overageOut),
       overageOut.slice(-400)
     );
+
+    // A config written for an older version (argonWeekly) or with option
+    // values the bar ignores: doctor names each, once, and still passes.
+    fs.writeFileSync(
+      cfgPath,
+      JSON.stringify({
+        ...savedCfg,
+        oldSetting: true,
+        widgets: [
+          { id: "model" },
+          { id: "argonWeekly" },
+          { id: "cost", budget: 5, budgetMode: "left", showAbove: 150, overage: -1 },
+          { id: "weeklyBar", showBelow: "30" },
+          { id: "tokensCycle", bucket: "argon" },
+        ],
+      })
+    );
+    const unusableDoc = runCli(["doctor"], { env: box.env });
+    const unusableOut = stripAnsi(unusableDoc.stdout);
+    record(
+      "doctor lists unknown widgets, settings and option values without failing",
+      unusableDoc.code === 0 &&
+        /settings the bar can't use/.test(unusableOut) &&
+        /unknown widget "argonWeekly"/.test(unusableOut) &&
+        /unknown setting "oldSetting"/.test(unusableOut) &&
+        /unknown budgetMode "left" on "cost"/.test(unusableOut) &&
+        /invalid showAbove 150 on "cost"/.test(unusableOut) &&
+        /invalid showBelow "30" on "weeklyBar"/.test(unusableOut) &&
+        /unknown bucket "argon" on "tokensCycle"/.test(unusableOut) &&
+        (unusableOut.match(/invalid overage -1/g) || []).length === 1,
+      unusableOut.slice(-700)
+    );
+    fs.writeFileSync(cfgPath, JSON.stringify(savedCfg));
   });
 }
 

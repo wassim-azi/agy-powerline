@@ -1144,7 +1144,7 @@ function testTightestQuota() {
     gemini
   );
 
-  const claude = render({ ...real, model: { display_name: "Claude Sonnet 4.6" } }, quota);
+  const claude = render({ ...real, model: { display_name: "Claude Sonnet 5.5" } }, quota);
   record(
     "quota shows the third-party buckets for a non-Gemini model",
     /3P 7d 0\.0% rem/.test(claude),
@@ -1799,8 +1799,8 @@ function testShortModel() {
     "shortModelName drops Gemini and joins the variant",
     shortModelName("Gemini 4 Hydrogen (High)") === "4 Hydrogen·High" &&
       shortModelName("Gemini 4 Hydrogen (High)", true) === "4 Hydrogen High" &&
-      shortModelName("Claude Sonnet 4.6") === "Claude Sonnet 4.6" &&
-      shortModelName("Claude Sonnet 4.6 (Thinking)") === "Claude Sonnet 4.6·Thinking"
+      shortModelName("Claude Sonnet 5.5") === "Claude Sonnet 5.5" &&
+      shortModelName("Claude Sonnet 5.5 (Thinking)") === "Claude Sonnet 5.5·Thinking"
   );
 
   const real = fixture("antigravity-1.3.0.json");
@@ -2050,6 +2050,21 @@ function testAntigravityLatestPayloadFields() {
         { color: "none" }
       )
     );
+    // Under a cent past the budget or left of it, in cents: no "$0.0010".
+    const remTiny = (usd, estimated) =>
+      strip(
+        renderStatusline(
+          { ...real, terminal_width: 0, cost: { total_usd: usd, estimated } },
+          {
+            ...defaultConfig(),
+            layout,
+            widgets: [{ id: "cost", budget: 5, budgetMode: "remaining" }],
+          },
+          { color: "none" }
+        )
+      );
+    const remTinyOver = remTiny(5.001, true);
+    const remTinyLeft = remTiny(4.996, false);
     record(
       `${layout} cost budgetMode remaining renders balance left, net overage, soft/hard buffer alerts, split, ASCII, and localization`,
       remOut.includes("$1.50 left (30%)") &&
@@ -2070,8 +2085,20 @@ function testAntigravityLatestPayloadFields() {
         !softWarnNoBlink.includes(BLINK) &&
         hardCapBlink.includes(BLINK) &&
         remFrench.includes("$1.50 restant (30%)") &&
-        remOverFrench.includes("+$1.50 dépassé"),
-      JSON.stringify({ remOut, remAtCap, remOver, remOverBuf, remFrench, remOverFrench })
+        remOverFrench.includes("+$1.50 dépassé") &&
+        remTinyOver.includes("+<$0.01 over") &&
+        !remTinyOver.includes("~") &&
+        remTinyLeft.includes("<$0.01 left (0%)"),
+      JSON.stringify({
+        remOut,
+        remAtCap,
+        remOver,
+        remOverBuf,
+        remFrench,
+        remOverFrench,
+        remTinyOver,
+        remTinyLeft,
+      })
     );
 
     const agentOut = render({ ...real, agent: { name: "security-reviewer" } }, [{ id: "agent" }], {
@@ -2192,7 +2219,7 @@ function testAntigravityLatestPayloadFields() {
       droppedSettings({ widgets: [{ id: "model", overage: 2 }] }).some((m) =>
         /only budget widgets/.test(m)
       ) &&
-      droppedSettings({ pricing: { "gemini-3-pro": { input: 2, output: 12, cached: 0.2 } } })
+      droppedSettings({ pricing: { "gemini-4-neon": { input: 3, output: 15, cached: 0.15 } } })
         .length === 0 &&
       droppedSettings({ pricing: "bad" }).some((m) => /pricing/.test(m)) &&
       droppedSettings({ pricing: { bad: { input: -1, output: 5 } } }).some((m) =>

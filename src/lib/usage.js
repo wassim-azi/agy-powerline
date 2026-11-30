@@ -47,8 +47,10 @@ const USAGE_PERIODS = {
   costMonth: 30,
   costCycle: 7,
 };
-// Usage metadata is a few hundred bytes; anything this big isn't.
-const MAX_BLOB_BYTES = 4 * 1024 * 1024;
+// A gen_metadata row carries the conversation so far, so the newest row of a
+// long conversation passes 4 MB (6 MB seen). Decoding only takes subarrays of
+// the blob SQLite already loaded; this cap just bounds a corrupt length.
+const MAX_BLOB_BYTES = 64 * 1024 * 1024;
 const MAX_DEPTH = 8;
 const MAX_MODELS_PER_DAY = 32;
 const MODEL_BUCKET_KEYS = [
@@ -100,7 +102,7 @@ function usageAvailable() {
 
 // A minimal protobuf reader: varints and length-delimited fields, fixed-width
 // fields skipped. Truncated or oversized input, groups and nesting deeper
-// than MAX_DEPTH throw; the database is then skipped for this refresh.
+// than MAX_DEPTH throw; readDatabase then leaves out that row only.
 function readVarint(buf, pos) {
   let value = 0;
   for (let shift = 0; shift < 64; shift += 7) {
@@ -348,20 +350,29 @@ function readDatabase(file, timeZone, fallbackMs, nowMs = Date.now()) {
       }
     }
 
+    // A row that can't be decoded is left out, not the whole conversation:
+    // the rest of its usage still counts. Logged once per database, without
+    // a path or ID.
     const entries = [];
-    for (const row of db.prepare("SELECT idx, data FROM gen_metadata ORDER BY idx ASC").all()) {
-      const data = blob(row.data);
-      if (data) {
-        entries.push(...generatorEntries(data));
-      }
-    }
-    if (tables.has("steps")) {
-      for (const row of db.prepare("SELECT idx, metadata FROM steps ORDER BY idx ASC").all()) {
-        const data = blob(row.metadata);
-        if (data) {
-          entries.push(...stepEntries(data));
+    let badRows = 0;
+    const readRows = (sql, column, parse) => {
+      for (const row of db.prepare(sql).all()) {
+        try {
+          const data = blob(row[column]);
+          if (data) {
+            entries.push(...parse(data));
+          }
+        } catch {
+          badRows += 1;
         }
       }
+    };
+    readRows("SELECT idx, data FROM gen_metadata ORDER BY idx ASC", "data", generatorEntries);
+    if (tables.has("steps")) {
+      readRows("SELECT idx, metadata FROM steps ORDER BY idx ASC", "metadata", stepEntries);
+    }
+    if (badRows > 0) {
+      logWarning("USAGE_ROW_UNREADABLE");
     }
 
     // The same response can appear in both tables and among retries. Merge
@@ -601,6 +612,9 @@ function readCache(file) {
     v: data?.v === CACHE_VERSION ? CACHE_VERSION : 1,
     tz: typeof data?.tz === "string" ? data.tz : "",
     files,
+    complete:
+      data?.complete === true &&
+      Object.keys(data?.files || {}).length === Object.keys(files).length,
     hourlyComplete:
       data?.hourlyComplete === true &&
       Object.keys(data?.files || {}).length === Object.keys(files).length &&
@@ -627,9 +641,12 @@ function refresh(cache, periodDays, timeZone, options = {}) {
   const force = options.force === true;
   const maxFiles = Number.isFinite(options.maxFiles) ? options.maxFiles : Infinity;
   const scanStats = options.scanStats || null;
+  const previousComplete = cache.complete === true;
   const previousHourlyComplete = cache.hourlyComplete === true;
   const previousCacheVersion = cache.v;
-  let hourlyComplete = true;
+  // False once the time budget or the file limit cuts the scan short: some
+  // conversations are then missing or out of date, so totals would be low.
+  let complete = true;
 
   let names;
   try {
@@ -658,7 +675,7 @@ function refresh(cache, periodDays, timeZone, options = {}) {
     const key = fileKey(file);
     const old = cache.files[key];
     if (seen >= maxFiles) {
-      hourlyComplete = false;
+      complete = false;
       if (scanStats) {
         scanStats.truncated = true;
       }
@@ -685,7 +702,7 @@ function refresh(cache, periodDays, timeZone, options = {}) {
       continue;
     }
     if (Date.now() - now > budgetMs) {
-      hourlyComplete = false;
+      complete = false;
       if (scanStats) {
         scanStats.truncated = true;
       }
@@ -703,8 +720,8 @@ function refresh(cache, periodDays, timeZone, options = {}) {
     } catch (err) {
       // Busy, locked, not agy's format: skipped until it changes again, and
       // left out of every total like the daily ones. Only a scan cut short
-      // (time budget or file limit) leaves the cycle incomplete. No path or ID
-      // in the log.
+      // (time budget or file limit) leaves the totals incomplete. No path or
+      // ID in the log.
       const code = typeof err?.code === "string" && /^[A-Z_]{1,40}$/.test(err.code) ? err.code : "";
       logWarning("USAGE_DB_UNREADABLE", code ? { code } : {});
       if (scanStats) {
@@ -721,11 +738,13 @@ function refresh(cache, periodDays, timeZone, options = {}) {
 
   cache.v = CACHE_VERSION;
   cache.files = files;
-  cache.hourlyComplete = hourlyComplete && Object.values(files).every(hasHourlyBreakdown);
+  cache.complete = complete;
+  cache.hourlyComplete = complete && Object.values(files).every(hasHourlyBreakdown);
   changed =
     changed ||
     Object.keys(files).length !== previousFileCount ||
     previousCacheVersion !== CACHE_VERSION ||
+    previousComplete !== cache.complete ||
     previousHourlyComplete !== cache.hourlyComplete;
   if (scanStats) {
     scanStats.conversations = Object.keys(files).length;
@@ -879,7 +898,13 @@ function resolveUsage(config, { read = false, cycleWindows = {} } = {}) {
       for (const [key, entry] of Object.entries(cache.files)) {
         files[key] = { ...entry, days: {}, daysComplete: false };
       }
-      cache = { v: CACHE_VERSION, tz: zone, files, hourlyComplete: cache.hourlyComplete === true };
+      cache = {
+        v: CACHE_VERSION,
+        tz: zone,
+        files,
+        complete: false,
+        hourlyComplete: cache.hourlyComplete === true,
+      };
     }
 
     if (read) {
@@ -901,13 +926,17 @@ function resolveUsage(config, { read = false, cycleWindows = {} } = {}) {
       const window = cycleWindows?.[key];
       return window ? sumCycle(cache, window.startMs, window.endMs, pricing) : null;
     };
+    // A cold or half-read cache (the first refreshes after install, a time
+    // zone change, a scan cut short) would show totals that are too low with
+    // nothing to say so: the day totals hide until every conversation is read.
+    const days = (fn, dayKeys) => (cache.complete ? fn(cache, dayKeys) : null);
     return {
-      today: sum(cache, todayDays),
-      week: sum(cache, weekDays),
-      month: sum(cache, monthDays),
-      costToday: sumCost(cache, todayDays, pricing),
-      costWeek: sumCost(cache, weekDays, pricing),
-      costMonth: sumCost(cache, monthDays, pricing),
+      today: days(sum, todayDays),
+      week: days(sum, weekDays),
+      month: days(sum, monthDays),
+      costToday: cache.complete ? sumCost(cache, todayDays, pricing) : null,
+      costWeek: cache.complete ? sumCost(cache, weekDays, pricing) : null,
+      costMonth: cache.complete ? sumCost(cache, monthDays, pricing) : null,
       cycle: cycleFor("tokensCycle")?.tokens ?? null,
       costCycle: cycleFor("costCycle")?.cost ?? null,
     };

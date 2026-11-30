@@ -7,9 +7,12 @@
 // costWeek, costMonth) and `agy-powerline usage`. Zero runtime dependencies
 // and zero network calls.
 //
-// Default rates (USD per 1M tokens) follow alanblythe/antigravity-quota-portal
-// (config/model_pricing.json); model ID and placeholder normalization follows
-// ccusage's Antigravity adapter (MIT, rust/adapters/antigravity/src/parser/model.rs).
+// Default rates are USD per 1M tokens: list prices of the models agy offers
+// (Gemini 4 Hydrogen, Neon, Carbon and Argon, Gemini 3.8 Flash, Claude Opus 5.5
+// and Sonnet 5.5) on the Gemini API Standard paid tier and the Claude API, from
+// December 2026. None of them has an over-200K tier. Any other model uses
+// default_fallback. Model placeholders map to names as agy's conversation
+// databases record them.
 
 const { stripControl } = require("./text-width");
 
@@ -19,210 +22,55 @@ const MAX_PRICING_OVERRIDES = 100;
 const MAX_RATE_PER_MILLION = 1e6;
 const DEFAULT_RATIOS = [0.8, 0.15, 0.05];
 
-// USD per 1M tokens. Models with `inputGt` / `outputGt` / `cachedGt` charge
-// those rates for a whole request once its prompt exceeds 200K tokens (see
-// isLongContextRequest). `ratios` holds the
-// blended [input, output, cached] weights used only when combined fallback
-// counts without a split are priced.
+// USD per 1M tokens. A rate set with `inputGt` / `outputGt` / `cachedGt`
+// (only through the "pricing" setting) charges a whole request at those rates
+// once its prompt exceeds 200K tokens (see isLongContextRequest). `ratios`
+// holds the blended [input, output, cached] weights used only when combined
+// fallback counts without a split are priced.
 const DEFAULT_PRICING = {
-  "gemini-4-argon": {
-    input: 1.25,
-    output: 10.0,
-    cached: 0.125,
-    ratios: [0.7, 0.2, 0.1],
-  },
-  "gemini-3-pro": {
-    input: 2.0,
-    output: 12.0,
-    cached: 0.2,
-    inputGt: 4.0,
-    outputGt: 18.0,
-    cachedGt: 0.4,
-    ratios: [0.7, 0.2, 0.1],
-  },
-  "gemini-3.8-flash": {
-    input: 0.75,
-    output: 3.75,
-    cached: 0.075,
-    ratios: [0.8, 0.15, 0.05],
-  },
-  "gemini-3.7-flash": {
-    input: 0.75,
-    output: 3.75,
-    cached: 0.075,
-    ratios: [0.8, 0.15, 0.05],
-  },
-  "gemini-3.6-flash": {
-    input: 0.75,
-    output: 3.75,
-    cached: 0.075,
-    ratios: [0.8, 0.15, 0.05],
-  },
-  "gemini-3.5-flash-lite": {
-    input: 0.3,
-    output: 2.5,
-    cached: 0.03,
-    ratios: [0.8, 0.15, 0.05],
-  },
-  "gemini-3.5-flash": {
-    input: 1.5,
-    output: 9.0,
-    cached: 0.15,
-    ratios: [0.75, 0.2, 0.05],
-  },
-  "gemini-3.1-flash-lite": {
-    input: 0.25,
-    output: 1.5,
-    cached: 0.025,
-    ratios: [0.8, 0.15, 0.05],
-  },
-  "gemini-3-flash": {
-    input: 0.5,
-    output: 3.0,
-    cached: 0.05,
-    ratios: [0.8, 0.15, 0.05],
-  },
-  "gemini-2.5-pro": {
-    input: 1.25,
-    output: 10.0,
-    cached: 0.125,
-    inputGt: 2.5,
-    outputGt: 15.0,
-    cachedGt: 0.25,
-    ratios: [0.7, 0.2, 0.1],
-  },
-  "gemini-2.5-flash": {
-    input: 0.3,
-    output: 2.5,
-    cached: 0.03,
-    ratios: [0.8, 0.15, 0.05],
-  },
-  "claude-opus-5.5": {
-    input: 4.0,
-    output: 20.0,
-    cached: 0.2,
-    ratios: [0.75, 0.2, 0.05],
-  },
-  "claude-sonnet-5.5": {
-    input: 2.0,
-    output: 10.0,
-    cached: 0.1,
-    ratios: [0.75, 0.2, 0.05],
-  },
-  default_fallback: {
-    input: 0.75,
-    output: 3.75,
-    cached: 0.075,
-    ratios: DEFAULT_RATIOS,
-  },
+  "gemini-4-hydrogen": { input: 1.5, output: 7.5, cached: 0.075, ratios: [0.7, 0.2, 0.1] },
+  "gemini-4-neon": { input: 3.0, output: 15.0, cached: 0.15, ratios: [0.7, 0.2, 0.1] },
+  "gemini-4-carbon": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.7, 0.2, 0.1] },
+  "gemini-4-argon": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.7, 0.2, 0.1] },
+  "gemini-3.8-flash": { input: 0.75, output: 3.75, cached: 0.075, ratios: [0.8, 0.15, 0.05] },
+  "claude-opus-5.5": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.75, 0.2, 0.05] },
+  "claude-sonnet-5.5": { input: 2.0, output: 10.0, cached: 0.1, ratios: [0.75, 0.2, 0.05] },
+  default_fallback: { input: 0.75, output: 3.75, cached: 0.075, ratios: DEFAULT_RATIOS },
 };
 
-// Verified protobuf model_id enum values from ccusage's Antigravity adapter.
-const MODEL_ID_MAP = {
-  246: "gemini-2.5-pro",
-  312: "gemini-2.5-flash",
-  313: "gemini-2.5-flash-thinking",
-  329: "gemini-2.5-flash-thinking",
-  330: "gemini-2.5-flash-lite",
-  281: "claude-sonnet-4",
-  282: "claude-sonnet-4",
-  290: "claude-opus-4",
-  291: "claude-opus-4",
-  333: "claude-4.5-sonnet",
-  334: "claude-4.5-sonnet",
-  340: "claude-4.5-haiku",
-  341: "claude-4.5-haiku",
-  342: "model_openai_gpt_oss_120b_medium",
-};
-
-// Verified placeholder and display-name aliases from ccusage's Antigravity adapter.
+// Display names and model placeholders (model_id - 1000) as agy records them.
+// m525 and m401 were confirmed against the model names stored next to them in
+// real conversations.
 const MODEL_ALIASES = {
+  "gemini 4 hydrogen": "gemini-4-hydrogen",
+  "gemini 4 neon": "gemini-4-neon",
+  "gemini 4 carbon": "gemini-4-carbon",
+  "gemini 4 argon": "gemini-4-argon",
   "gemini 3.8 flash": "gemini-3.8-flash",
   "gemini 3.8 flash thinking": "gemini-3.8-flash",
-  "gemini 3.7 flash": "gemini-3.7-flash",
-  "gemini 3.7 flash thinking": "gemini-3.7-flash",
-  "gemini 3.7 pro": "gemini-3.7-pro",
-  "gemini 3.7 pro thinking": "gemini-3.7-pro",
-  "gemini 3.6 flash": "gemini-3.6-flash",
-  "gemini 3 flash": "gemini-3.6-flash",
-  "gemini 3.6 pro": "gemini-3.6-pro",
-  "gemini 3 pro": "gemini-3-pro",
-  "gemini 3 pro thinking": "gemini-3-pro",
-  "gemini 3.1 pro": "gemini-3.1-pro",
-  "gemini 4 argon": "gemini-4-argon",
-  "gemini 2.5 flash": "gemini-2.5-flash",
-  "gemini 2.5 pro": "gemini-2.5-pro",
-  "gemini 2.0 flash": "gemini-2.0-flash",
-  "gemini 2 flash": "gemini-2.0-flash",
-  "gemini 2.0 pro": "gemini-2.0-pro",
-  "gemini 1.5 flash": "gemini-1.5-flash",
-  "gemini 1.5 pro": "gemini-1.5-pro",
-  model_placeholder_m318: "gemini-3.8-flash-high",
-  model_placeholder_m319: "gemini-3.8-flash-medium",
-  model_placeholder_m320: "gemini-3.8-flash-low",
-  model_placeholder_m298: "gemini-3.7-flash-high",
-  model_placeholder_m299: "gemini-3.7-flash-medium",
-  model_placeholder_m300: "gemini-3.7-flash-low",
-  model_placeholder_m71: "gemini-3.6-flash-high",
-  model_placeholder_m72: "gemini-3.6-flash-medium",
-  model_placeholder_m73: "gemini-3.6-flash-low",
-  model_placeholder_m417: "gemini-4-argon",
-  model_placeholder_m418: "gemini-4-argon",
-  model_placeholder_m419: "gemini-4-argon",
-  model_placeholder_m402: "claude-opus-5.5",
-  model_placeholder_m50: "gemini-3.1-flash-lite",
-  model_placeholder_m26: "claude-opus-4-6",
-  model_placeholder_m35: "claude-sonnet-4-6",
-  model_placeholder_m36: "gemini-3.1-pro",
-  model_placeholder_m37: "gemini-3.1-pro",
-  model_placeholder_m16: "gemini-3.1-pro",
-  model_placeholder_m18: "gemini-3-flash-preview",
-  model_placeholder_m84: "gemini-3-flash-preview",
-  model_placeholder_m47: "gemini-3-flash-preview",
-  model_placeholder_m132: "gemini-3.5-flash-high",
-  model_placeholder_m133: "gemini-3.5-flash-high",
-  model_placeholder_m187: "gemini-3.5-flash-extra-low",
-  model_placeholder_m20: "gemini-3.5-flash-medium",
-  model_openai_gpt_oss_120b_medium: "gpt-oss-120b-medium",
-  "gemini-pro-default": "gemini-3.1-pro",
-  "gemini-pro-agent": "gemini-3.1-pro",
-  "gemini-3-flash-agent": "gemini-3.5-flash-high",
-  "gemini-3-flash-agent-a": "gemini-3.5-flash-high",
-  "gemini-3-flash-agent-b": "gemini-3.5-flash-high",
-  "gemini-3-flash-a": "gemini-3.5-flash-high",
-  "gemini-3-flash-b": "gemini-3.5-flash-high",
-  "gemini-3-flash-c": "gemini-3-flash-preview",
-  "gemini-3-flash": "gemini-3-flash-preview",
-  "gemini-3.5-flash-low": "gemini-3.5-flash-medium",
-  "gemini-3.1-pro-high": "gemini-3.1-pro",
-  "gemini-3.1-pro-low": "gemini-3.1-pro",
-  "gemini-3-pro-high": "gemini-3-pro",
-  "gemini-3-pro-low": "gemini-3-pro",
-  "claude 3.7 sonnet": "claude-3-7-sonnet",
-  "claude 3.7 sonnet thinking": "claude-3-7-sonnet",
-  "claude 3.5 sonnet": "claude-3-5-sonnet",
-  "claude 3.5 haiku": "claude-3-5-haiku",
-  "claude 3 opus": "claude-3-opus",
   "claude opus 5.5": "claude-opus-5.5",
   "claude sonnet 5.5": "claude-sonnet-5.5",
   "claude-opus-5-5": "claude-opus-5.5",
   "claude-sonnet-5-5": "claude-sonnet-5.5",
+  model_placeholder_m318: "gemini-3.8-flash-high",
+  model_placeholder_m319: "gemini-3.8-flash-medium",
+  model_placeholder_m320: "gemini-3.8-flash-low",
+  model_placeholder_m417: "gemini-4-argon",
+  model_placeholder_m418: "gemini-4-argon",
+  model_placeholder_m419: "gemini-4-argon",
+  model_placeholder_m525: "gemini-4-hydrogen",
+  model_placeholder_m401: "claude-opus-5.5",
+  model_placeholder_m402: "claude-opus-5.5",
 };
 
-// Ordered match rules mirroring antigravity-quota-portal's pricing matrix.
-// More specific variants (e.g. flash-lite) come before broader families.
+// Ordered match rules from model names (with effort suffixes such as
+// "-tiered-high" or "-5-medium") to their rates.
 const BUILTIN_MATCHERS = [
+  [/4[-_ ]hydrogen/, "gemini-4-hydrogen"],
+  [/4[-_ ]neon/, "gemini-4-neon"],
+  [/4[-_ ]carbon/, "gemini-4-carbon"],
   [/4[-_ ]argon/, "gemini-4-argon"],
-  [/3\.1[-_ ]pro|3[-_ ]pro/, "gemini-3-pro"],
-  [/3\.8[-_ ]flash/, "gemini-3.8-flash"],
-  [/3\.7[-_ ]flash/, "gemini-3.7-flash"],
-  [/3\.6[-_ ]flash/, "gemini-3.6-flash"],
-  [/3\.5[-_ ]flash[-_ ]lite/, "gemini-3.5-flash-lite"],
-  [/3\.5[-_ ]flash/, "gemini-3.5-flash"],
-  [/3\.1[-_ ]flash[-_ ]lite/, "gemini-3.1-flash-lite"],
-  [/3[-_ ]flash/, "gemini-3-flash"],
-  [/2\.5[-_ ]pro/, "gemini-2.5-pro"],
-  [/2\.5[-_ ]flash/, "gemini-2.5-flash"],
+  [/3.8[-_ ]flash/, "gemini-3.8-flash"],
   [/opus[-_ ]?5[.-]5/, "claude-opus-5.5"],
   [/sonnet[-_ ]?5[.-]5/, "claude-sonnet-5.5"],
 ];
@@ -249,7 +97,7 @@ function normalizeModelName(raw) {
   if (Object.hasOwn(MODEL_ALIASES, dashed)) {
     return MODEL_ALIASES[dashed];
   }
-  if (dashed.startsWith("gemini-") || dashed.startsWith("claude-") || dashed.startsWith("gpt-")) {
+  if (dashed.startsWith("gemini-") || dashed.startsWith("claude-")) {
     return dashed.slice(0, MAX_MODEL_KEY_LEN);
   }
   return lower.slice(0, MAX_MODEL_KEY_LEN);
@@ -258,9 +106,6 @@ function normalizeModelName(raw) {
 function modelFromId(id) {
   if (typeof id !== "number" || !Number.isInteger(id) || id <= 0) {
     return "";
-  }
-  if (Object.hasOwn(MODEL_ID_MAP, id)) {
-    return normalizeModelName(MODEL_ID_MAP[id]);
   }
   if (id >= 1000 && id <= 100000) {
     return normalizeModelName(`model_placeholder_m${id - 1000}`);
@@ -309,7 +154,7 @@ function hasTierRates(pricing) {
 
 // Prompt size of one model request. Antigravity's ModelUsage reports input (2),
 // cache creation (4) and cache read (5) as separate, additive counts, so the
-// prompt is their sum. ccusage's Antigravity adapter adds them the same way.
+// prompt is their sum.
 function promptTokens(request) {
   return nonNeg(request?.input) + nonNeg(request?.cached) + nonNeg(request?.cacheCreate);
 }
@@ -317,7 +162,7 @@ function promptTokens(request) {
 // Gemini picks the long-context tier per request, from that request's own prompt
 // (strictly more than 200K tokens), and then bills the whole request, output
 // included, at the tier rates. Usage summed over a conversation or a day never
-// selects the tier. ccusage-core does the same (cost.rs, LongContextMode::WholeRequest).
+// selects the tier.
 function isLongContextRequest(request) {
   return promptTokens(request) > CONTEXT_TIER_THRESHOLD;
 }
@@ -525,7 +370,6 @@ module.exports = {
   MAX_MODEL_KEY_LEN,
   DEFAULT_RATIOS,
   DEFAULT_PRICING,
-  MODEL_ID_MAP,
   MODEL_ALIASES,
   sanitizeModelKey,
   normalizeModelName,

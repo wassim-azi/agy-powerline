@@ -14,9 +14,13 @@ const {
   resolveBarMaxWidth,
 } = require("./config");
 const { COLOR_MODES } = require("./colors");
-const { isMeterStyle } = require("./widget-style");
+const { isMeterStyle, isVisibilityThreshold } = require("./widget-style");
 const { BUDGET_WIDGETS } = require("./widgets");
 const { pricingIssues } = require("./pricing");
+const { CYCLE_BUCKET_ALIASES } = require("./session");
+
+// budgetMode values the budget widgets act on; "used" is the default.
+const BUDGET_MODES = ["used", "remaining"];
 
 const KNOWN_KEYS = new Set([
   ...Object.keys(defaultConfig()),
@@ -63,6 +67,34 @@ function overageIssues(raw) {
       );
     } else if (!validBudget) {
       issues.push(`overage on "${visible(widget.id)}" without a positive budget`);
+    }
+  }
+  return issues;
+}
+
+// Widget option values the bar ignores (it falls back to the default), for
+// doctor: a budgetMode it doesn't know, a visibility threshold outside 0–100,
+// a cycle bucket it can't resolve.
+function widgetOptionIssues(raw) {
+  const issues = [];
+  const widgets = Array.isArray(raw?.widgets) ? raw.widgets : [];
+  for (const widget of widgets) {
+    if (!widget || typeof widget !== "object") {
+      continue;
+    }
+    const where = `on "${visible(widget.id)}"`;
+    const shown = (value) => visible(JSON.stringify(value));
+    if (widget.budgetMode !== undefined && !BUDGET_MODES.includes(widget.budgetMode)) {
+      issues.push(`unknown budgetMode ${shown(widget.budgetMode)} ${where} (used or remaining)`);
+    }
+    for (const key of ["showAbove", "showBelow"]) {
+      if (widget[key] !== undefined && !isVisibilityThreshold(widget[key])) {
+        issues.push(`invalid ${key} ${shown(widget[key])} ${where} (a number from 0 to 100)`);
+      }
+    }
+    if (widget.bucket !== undefined && !Object.hasOwn(CYCLE_BUCKET_ALIASES, widget.bucket)) {
+      const ids = Object.keys(CYCLE_BUCKET_ALIASES).join(", ");
+      issues.push(`unknown bucket ${shown(widget.bucket)} ${where} (${ids})`);
     }
   }
   return issues;
@@ -144,5 +176,6 @@ module.exports = {
   visible,
   overageIssues,
   pricingIssues,
+  widgetOptionIssues,
   droppedSettings,
 };

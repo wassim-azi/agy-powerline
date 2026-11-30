@@ -19,6 +19,8 @@ const {
   loadSqlite,
   decodeMessage,
   readCache,
+  saveCache,
+  refresh,
   clearUsageCache,
   addRequestToBucket,
 } = require("../../src/lib/usage");
@@ -102,6 +104,21 @@ function generator(tokens, ms, retries = [], meta = {}) {
       )
     )
   );
+}
+
+// A gen_metadata row whose chat message also carries `padBytes` of history
+// (field 2), like the newest row of a long conversation. Built with Buffers:
+// the array-based encoder above is too slow for megabytes.
+function bigGenerator(tokens, ms, padBytes) {
+  const head = Buffer.from(
+    message(field(4, usage(tokens)), field(9, message(field(4, timestamp(ms)))))
+  );
+  const history = Buffer.concat([
+    Buffer.from([...varint(2 * 8 + 2), ...varint(padBytes)]),
+    Buffer.alloc(padBytes, 0x20),
+  ]);
+  const chat = Buffer.concat([head, history]);
+  return Buffer.concat([Buffer.from([...varint(1 * 8 + 2), ...varint(chat.length)]), chat]);
 }
 
 // steps.metadata: usage (9), timestamp (8), optional model_info (24 → 1/12).
@@ -489,7 +506,8 @@ async function run() {
     clearUsageCache();
     fs.rmSync(path.join(install, USAGE_CACHE_NAME), { force: true });
 
-    // Locked, corrupt or foreign databases are skipped and logged, without a path.
+    // Locked, corrupt or foreign databases are skipped and logged, without a
+    // path; a row that does not decode (badblob.db) leaves out only that row.
     setLogDir(install, true);
     try {
       fs.writeFileSync(path.join(dir, "corrupt.db"), "not a database at all");
@@ -518,7 +536,7 @@ async function run() {
         skipped.includes("Today: 2.5K") &&
           logged.length > 0 &&
           !/corrupt|locked|badblob|conversations/.test(logText),
-        `${skipped} / ${logText.slice(0, 200)}`
+        `${skipped} / ${logText.slice(0, 400)}`
       );
       const unlocked = inHome(home, () => render());
       record(
@@ -528,6 +546,39 @@ async function run() {
       );
     } finally {
       setLogDir(null);
+    }
+
+    // A row that can't be decoded leaves out that row only, and a row past
+    // 4 MB (the newest row of a long conversation carries its history) counts.
+    const rowsHome = path.join(root, "rows-home");
+    const rowsDir = conversations(rowsHome);
+    const rowsInstall = path.join(root, "rows-install");
+    fs.mkdirSync(rowsInstall);
+    fs.writeFileSync(path.join(rowsInstall, "statusline.config.json"), "{}");
+    setConfigDir(rowsInstall);
+    setLogDir(rowsInstall, true);
+    try {
+      makeConversationDb(path.join(rowsDir, "mixed.db"), {
+        gens: [
+          generator({ input: 1000, output: 100, id: "m1" }, at(2)),
+          Uint8Array.from([0x0f, 0x01]),
+          bigGenerator({ input: 2000, output: 200, id: "m2" }, at(1), 5 * 1024 * 1024),
+        ],
+        mtime: at(1),
+      });
+      const mixed = inHome(rowsHome, () => render(config({}, [{ id: "tokensToday" }])));
+      const codes = readLog(getLogPath()).map((entry) => entry.code);
+      record(
+        "an undecodable row leaves out only that row, and a row past 4 MB still counts",
+        mixed.includes("Today: 3.3K") &&
+          codes.includes("USAGE_ROW_UNREADABLE") &&
+          !codes.includes("USAGE_DB_UNREADABLE"),
+        `${mixed} / ${codes.join(",")}`
+      );
+    } finally {
+      setLogDir(null);
+      setConfigDir(install);
+      clearUsageCache();
     }
 
     const empty = path.join(root, "empty-home");
@@ -685,13 +736,24 @@ async function run() {
 
     // Offline local pricing model (#294): granular, >200K tier, blended fallback, normalization, and overrides.
     const approx = (a, b) => Math.abs(a - b) < 1e-9;
+    // No model agy offers has a >200K tier, so the tier is tested through a
+    // "pricing" override that has one: base 2 / 12 / 0.2, tier 4 / 18 / 0.4.
+    const TIER_RATES = {
+      input: 2,
+      output: 12,
+      cached: 0.2,
+      inputGt: 4,
+      outputGt: 18,
+      cachedGt: 0.4,
+    };
+    const tierPricing = { "gemini-4-hydrogen": TIER_RATES };
     const granularPro = estimateBucketCost(
       { input: 100_000, cached: 50_000, cacheCreate: 50_000, output: 10_000 },
-      DEFAULT_PRICING["gemini-3-pro"]
+      TIER_RATES
     );
     const tieredPro = estimateBucketCost(
       { inputGt: 250_000, cachedGt: 50_000, outputGt: 100_000 },
-      DEFAULT_PRICING["gemini-3-pro"]
+      TIER_RATES
     );
     const blendedFallback = estimateBucketCost(
       { fallback: 1_000_000 },
@@ -711,11 +773,22 @@ async function run() {
         approx(tieredPro, 2.82) &&
         approx(blendedFallback, 1.16625) &&
         approx(overrideCost, 7.2) &&
-        modelFromId(246) === "gemini-2.5-pro" &&
-        modelFromId(1036) === "gemini-3.1-pro" &&
+        modelFromId(246) === "" &&
+        modelFromId(1036) === "model_placeholder_m36" &&
+        modelFromId(1318) === "gemini-3.8-flash-high" &&
         modelFromId(1417) === "gemini-4-argon" &&
         modelFromId(1402) === "claude-opus-5.5" &&
-        matchModelPricing("gemini-3.1-pro").input === 2.0 &&
+        modelFromId(1525) === "gemini-4-hydrogen" &&
+        modelFromId(1401) === "claude-opus-5.5" &&
+        matchModelPricing("gemini-4-hydrogen-tiered-high").output === 7.5 &&
+        matchModelPricing("Gemini 4 Neon (High)").input === 3.0 &&
+        matchModelPricing("gemini-4-carbon").cached === 0.2 &&
+        matchModelPricing("gemini-4-argon").input === 4.0 &&
+        matchModelPricing("gemini-3.8-flash-high").output === 3.75 &&
+        matchModelPricing("Claude Sonnet 5.5").input === 2.0 &&
+        DEFAULT_PRICING["gemini-3.1-pro"] === undefined &&
+        matchModelPricing("gemini-2.5-pro").input === DEFAULT_PRICING.default_fallback.input &&
+        Object.values(DEFAULT_PRICING).every((rates) => rates.inputGt === undefined) &&
         matchModelPricing("unknown-future-model").input ===
           DEFAULT_PRICING.default_fallback.input &&
         normalizeModelName("Gemini\x1b[31m 4 Argon\x07") === "gemini-4-argon" &&
@@ -735,13 +808,14 @@ async function run() {
 
     makeConversationDb(path.join(costDir, "today-cost.db"), {
       gens: [
-        // Request 1: gemini-3.1-pro (m36 -> 1036), <=200K prompt, mirror retry without ID -> $0.81
+        // Request 1: gemini-4-hydrogen (m525 -> 1525) at the tiered override,
+        // <=200K prompt, mirror retry without ID -> $0.81
         generator(
-          { input: 100_000, cached: 50_000, output: 50_000, id: "c1", modelId: 1036 },
+          { input: 100_000, cached: 50_000, output: 50_000, id: "c1", modelId: 1525 },
           at(2),
           [{ input: 100_000, cached: 50_000, output: 50_000 }]
         ),
-        // Request 2: gemini-3.1-pro, >200K prompt (250K) + reasoning tokens -> $2.62
+        // Request 2: gemini-4-hydrogen, >200K prompt (250K) + reasoning tokens -> $2.62
         generator(
           {
             input: 200_000,
@@ -752,7 +826,7 @@ async function run() {
           },
           at(1),
           [],
-          { model: "Gemini 3.1 Pro (High)" }
+          { model: "Gemini 4 Hydrogen (High)" }
         ),
         // Request 3: unrecognized model with control chars -> sanitized & fallback rates -> $1.20
         generator({ input: 1_000_000, output: 120_000, id: "c3" }, at(1), [], {
@@ -774,32 +848,38 @@ async function run() {
     });
     makeConversationDb(path.join(costDir, "month-cost.db"), {
       gens: [
-        // gemini-4-argon (m417 -> 1417): $5.00
+        // gemini-4-argon (m417 -> 1417): $11.20
         generator({ input: 800_000, output: 400_000, id: "m1", modelId: 1417 }, NOW - 20 * DAY),
       ],
       mtime: NOW - 20 * DAY,
     });
 
     const costWidgets = [{ id: "costToday" }, { id: "costWeek" }, { id: "costMonth" }];
-    const costOut = inHome(costHome, () => render(config({}, costWidgets)));
+    const costOut = inHome(costHome, () => render(config({ pricing: tierPricing }, costWidgets)));
     const costLayoutsOk = LAYOUT_ORDER.every((layout) => {
-      const text = inHome(costHome, () => render(config({ layout }, costWidgets)));
-      return text.includes("~$4.63") && text.includes("~$10.63") && text.includes("~$15.63");
+      const text = inHome(costHome, () =>
+        render(config({ layout, pricing: tierPricing }, costWidgets))
+      );
+      return text.includes("~$4.63") && text.includes("~$10.63") && text.includes("~$21.83");
     });
-    const costAscii = inHome(costHome, () => render(config({ ascii: true }, costWidgets)));
-    const costFrench = inHome(costHome, () => render(config({ language: "fr" }, costWidgets)));
+    const costAscii = inHome(costHome, () =>
+      render(config({ ascii: true, pricing: tierPricing }, costWidgets))
+    );
+    const costFrench = inHome(costHome, () =>
+      render(config({ language: "fr", pricing: tierPricing }, costWidgets))
+    );
     const costCacheRaw = fs.readFileSync(path.join(costInstall, USAGE_CACHE_NAME), "utf8");
     record(
       "costToday, costWeek, and costMonth estimate granular/>200K/fallback USD across layouts, ASCII, i18n, and sanitize model names",
       costOut.includes("💵 Today: ~$4.63") &&
         costOut.includes("💰 7d: ~$10.63") &&
-        costOut.includes("💳 30d: ~$15.63") &&
+        costOut.includes("💳 30d: ~$21.83") &&
         costLayoutsOk &&
         costAscii.includes("Today: ~$4.63") &&
         !/[^\x00-\x7f]/.test(costAscii) &&
         costFrench.includes("Aujourd'hui: ~$4.63") &&
         costFrench.includes("7j: ~$10.63") &&
-        costFrench.includes("30j: ~$15.63") &&
+        costFrench.includes("30j: ~$21.83") &&
         !/\x1b|\x07|today-cost|week-cost|month-cost/.test(costCacheRaw) &&
         JSON.parse(costCacheRaw).v === CACHE_VERSION,
       `${costOut} | ${costFrench}`
@@ -808,7 +888,7 @@ async function run() {
     // Budgets, remaining mode, overage buffer, showAbove, custom pricing overrides, and CLI usage USD.
     const costBudget = inHome(costHome, () =>
       render(
-        config({}, [
+        config({ pricing: tierPricing }, [
           { id: "costToday", budget: 10 },
           { id: "costWeek", budget: 10, overage: 5, budgetMode: "remaining" },
           { id: "costMonth", budget: 100, showAbove: 50 },
@@ -816,13 +896,16 @@ async function run() {
       )
     );
     const costRemainingUnder = inHome(costHome, () =>
-      render(config({}, [{ id: "costToday", budget: 10, budgetMode: "remaining" }]))
+      render(
+        config({ pricing: tierPricing }, [{ id: "costToday", budget: 10, budgetMode: "remaining" }])
+      )
     );
     const costOverride = inHome(costHome, () =>
       render(
         config(
           {
             pricing: {
+              ...tierPricing,
               "evil-model": { input: 10, output: 50, cached: 1 },
               invalid: { input: -5, output: "bad" },
             },
@@ -833,7 +916,10 @@ async function run() {
     );
     const cliCostSummary = inHome(costHome, () =>
       collectUsageSummary(
-        { ...cfgUtc, pricing: { "evil-model": { input: 10, output: 50, cached: 1 } } },
+        {
+          ...cfgUtc,
+          pricing: { ...tierPricing, "evil-model": { input: 10, output: 50, cached: 1 } },
+        },
         { days: 7, now: NOW }
       )
     );
@@ -861,6 +947,44 @@ async function run() {
       JSON.stringify({ costBudget, costRemainingUnder, costOverride })
     );
 
+    // `usage` per model (most used first, with share and cost), daily cost,
+    // cache-hit share, and what "skipped" means.
+    let skippedText;
+    try {
+      setActiveDepth("none");
+      skippedText = formatUsageSummary(
+        { ...cliCostSummary, meta: { ...cliCostSummary.meta, skipped: 2 } },
+        { ascii: true, width: 80 }
+      );
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    const cliModels = cliCostSummary.models;
+    const byName = Object.fromEntries(cliModels.map((row) => [row.model, row]));
+    record(
+      "usage lists models with tokens, share and cost, a daily cost column, cache-hit share, and explains skipped",
+      cliModels.map((row) => row.model).join(",") ===
+        "evil-model,claude-opus-5.5,gemini-4-hydrogen" &&
+        byName["evil-model"].total === 1_120_000 &&
+        approx(byName["evil-model"].estimatedUsd, 16) &&
+        approx(byName["claude-opus-5.5"].estimatedUsd, 6) &&
+        byName["gemini-4-hydrogen"].total === 450_000 &&
+        byName["gemini-4-hydrogen"].cached === 100_000 &&
+        approx(byName["gemini-4-hydrogen"].estimatedUsd, 3.43) &&
+        // Shares are rounded to 0.1%, so they add up to 100 within rounding.
+        Math.abs(cliModels.reduce((acc, row) => acc + row.share, 0) - 100) < 0.2 &&
+        cliCostSummary.totals.today.cached === 100_000 &&
+        approx(cliCostSummary.totals.today.cachedShare, 7.1) &&
+        /Models \(7 days\)/.test(cliCostText) &&
+        /evil-model\s+1\.1M\s+49%\s+~\$16\.00/.test(cliCostText) &&
+        /2026-10-18 .*~\$19\.43/.test(cliCostText) &&
+        /7% cache hit/.test(cliCostText) &&
+        !cliCostText.includes("skipped") &&
+        /2 conversations skipped: locked, busy or not in agy's format/.test(skippedText) &&
+        !/\x1b|\x07/.test(JSON.stringify(cliCostSummary)),
+      `${JSON.stringify(cliModels)}\n${cliCostText}`
+    );
+
     // Graceful v1 -> v2 cache migration and corrupt model-bucket rejection.
     const cacheFileCost = path.join(costInstall, USAGE_CACHE_NAME);
     const parsedV2 = JSON.parse(fs.readFileSync(cacheFileCost, "utf8"));
@@ -875,13 +999,44 @@ async function run() {
     fs.writeFileSync(cacheFileCost, JSON.stringify({ tz: "UTC", files: v1Files }));
     clearUsageCache();
     const opensBeforeMigration = stats.opens;
-    const v1Preview = inHome(costHome, () => render(config({}, [{ id: "costToday" }]), false));
+    const v1Preview = inHome(costHome, () =>
+      render(config({ pricing: tierPricing }, [{ id: "costToday" }]), false)
+    );
     const opensAfterPreview = stats.opens;
-    const v1Upgraded = inHome(costHome, () => render(config({}, [{ id: "costToday" }]), true));
+    const v1Upgraded = inHome(costHome, () =>
+      render(config({ pricing: tierPricing }, [{ id: "costToday" }]), true)
+    );
     const opensAfterUpgrade = stats.opens;
     clearUsageCache();
-    const v2Steady = inHome(costHome, () => render(config({}, [{ id: "costToday" }]), true));
+    const v2Steady = inHome(costHome, () =>
+      render(config({ pricing: tierPricing }, [{ id: "costToday" }]), true)
+    );
     const opensAfterSteady = stats.opens;
+
+    // A scan cut short (here by the file limit) leaves the cache incomplete:
+    // the day totals hide rather than show a total that is too low, until a
+    // refresh reads every conversation.
+    const partialCache = { v: CACHE_VERSION, tz: "UTC", files: {} };
+    inHome(costHome, () => refresh(partialCache, 30, "UTC", { maxFiles: 1 }));
+    saveCache(cacheFileCost, partialCache);
+    clearUsageCache();
+    const dayWidgets = [{ id: "costToday" }, { id: "tokensMonth" }];
+    const partialPreview = inHome(costHome, () =>
+      render(config({ pricing: tierPricing }, dayWidgets), false)
+    );
+    const partialLive = inHome(costHome, () =>
+      render(config({ pricing: tierPricing }, dayWidgets), true)
+    );
+    record(
+      "a scan cut short hides the day totals until every conversation is read",
+      partialCache.complete === false &&
+        Object.keys(partialCache.files).length === 1 &&
+        !/Today:|30d:/.test(partialPreview) &&
+        partialLive.includes("Today: ~$4.63") &&
+        partialLive.includes("30d:") &&
+        readCache(cacheFileCost).complete === true,
+      `${partialPreview} | ${partialLive}`
+    );
 
     // Corrupt model bucket entries in cache are dropped cleanly.
     const corruptCacheFile = path.join(costInstall, "corrupt-usage-cache.json");
@@ -913,8 +1068,9 @@ async function run() {
     );
     const cleanedCache = readCache(corruptCacheFile);
     record(
-      "legacy v1 .usage-cache.json previews without opening DBs, upgrades to v2 on live refresh, caches steadily, and drops corrupt model buckets",
-      v1Preview.includes("Today: ~$") &&
+      "legacy v1 .usage-cache.json hides in previews without opening DBs, upgrades to v2 on live refresh, caches steadily, and drops corrupt model buckets",
+      // A cache from before the completeness flag can't say it was fully read.
+      !v1Preview.includes("Today:") &&
         opensAfterPreview === opensBeforeMigration &&
         v1Upgraded.includes("Today: ~$4.63") &&
         opensAfterUpgrade > opensAfterPreview &&
@@ -955,8 +1111,7 @@ async function run() {
     const sameBucket = (a, b) =>
       Object.keys(a).length === Object.keys(b).length &&
       Object.entries(b).every(([k, v]) => a[k] === v);
-    // gemini-3-pro: base 2 / 12 / 0.2, tier 4 / 18 / 0.4 (USD per 1M tokens).
-    const proRates = DEFAULT_PRICING["gemini-3-pro"];
+    const proRates = TIER_RATES;
     const costBelow = estimateBucketCost(
       { input: 150_000, cached: 49_999, output: 10_000 },
       proRates
@@ -1009,7 +1164,7 @@ async function run() {
     fs.writeFileSync(path.join(tierInstall, "statusline.config.json"), "{}");
     setConfigDir(tierInstall);
     clearUsageCache();
-    const pro = { modelId: 1036 }; // model_placeholder_m36 -> gemini-3.1-pro -> gemini-3-pro rates
+    const pro = { modelId: 1525 }; // model_placeholder_m525 -> gemini-4-hydrogen -> tierPricing
     makeConversationDb(path.join(tierDir, "tier-boundary.db"), {
       gens: [
         generator({ ...tierBelow, id: "t-below", ...pro }, at(3)),
@@ -1021,10 +1176,12 @@ async function run() {
       steps: [step({ ...tierAt, id: "t-at" }, at(2), pro)],
       mtime: at(1),
     });
-    const tierOut = inHome(tierHome, () => render(config({}, [{ id: "costToday" }])));
+    const tierOut = inHome(tierHome, () =>
+      render(config({ pricing: tierPricing }, [{ id: "costToday" }]))
+    );
     const tierCache = JSON.parse(fs.readFileSync(path.join(tierInstall, USAGE_CACHE_NAME), "utf8"));
     const tierBuckets = Object.values(tierCache.files).flatMap((entry) =>
-      Object.values(entry.days).map((day) => day.models?.["gemini-3.1-pro"])
+      Object.values(entry.days).map((day) => day.models?.["gemini-4-hydrogen"])
     );
     const expectedTierUsd =
       (600_000 * 2 + 10_000 * 2 + 89_999 * 0.2 + 20_000 * 12) / 1e6 +
@@ -1033,7 +1190,10 @@ async function run() {
       "conversation reader buckets >200K tier per request: below/at stay base, above is tiered, totals never tier",
       tierBuckets.length === 1 &&
         sameBucket(tierBuckets[0], expectedTierBucket) &&
-        approx(estimateModelsCost({ "gemini-3.1-pro": tierBuckets[0] }), expectedTierUsd) &&
+        approx(
+          estimateModelsCost({ "gemini-4-hydrogen": tierBuckets[0] }, tierPricing),
+          expectedTierUsd
+        ) &&
         tierOut.includes(`Today: ~$${expectedTierUsd.toFixed(2)}`),
       JSON.stringify({ tierOut, tierBuckets, expectedTierUsd })
     );
@@ -1276,11 +1436,12 @@ async function run() {
       laCycleOut
     );
 
-    // A database that can't be decoded is left out, as in the daily totals,
+    // A database that can't be opened is left out, as in the daily totals,
     // and must not hide the cycle on every refresh. Neither must an entry
     // cached before hourly history existed whose database now fails to read.
-    const cycleBadDb = path.join(cycleDir, "badblob.db");
-    makeConversationDb(cycleBadDb, { gens: [Uint8Array.from([0x0f, 0x01])], mtime: at(1) });
+    const cycleBadDb = path.join(cycleDir, "corrupt.db");
+    fs.writeFileSync(cycleBadDb, "not a database at all");
+    fs.utimesSync(cycleBadDb, new Date(at(1)), new Date(at(1)));
     const badKey = crypto.createHash("sha256").update(cycleBadDb).digest("hex").slice(0, 16);
     const legacyCycleCache = JSON.parse(fs.readFileSync(cycleCacheFile, "utf8"));
     legacyCycleCache.files[badKey] = { mtimeMs: 1, size: 1, days: {} };

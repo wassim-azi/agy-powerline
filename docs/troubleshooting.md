@@ -13,7 +13,7 @@ npx agy-powerline doctor
 
 It checks the install without changing anything. It prints the platform (with WSL marker), Node binary, install dir, config path, settings path, the configured `statusLine.command`, `$TERM` / `$COLORTERM` and color depth, and runs a glyph test (`  󰊤 ⚡ 💻 🌿 ⏳ 💾`).
 
-It then reports: Windows Node on WSL, stale installed scripts (fix: `npx agy-powerline init --yes`), missing `statusline.js`, command mismatch vs the current install, missing `statusLine.command`, `statusLine.enabled` set to `false`, and (on Windows) an install folder whose name breaks the launch command. Finally it runs the configured command with sample JSON and shows the first output line plus timing.
+It then reports: Windows Node on WSL, stale installed scripts (fix: `npx agy-powerline init --yes`), missing `statusline.js`, command mismatch vs the current install, missing `statusLine.command`, `statusLine.enabled` set to `false`, and (on Windows) an install folder whose name breaks the launch command. As warnings that don't fail the check, it lists settings the bar can't use and leaves out (unknown widgets and settings, a `budgetMode` other than `used` or `remaining`, `showAbove` / `showBelow` outside 0–100, an unknown `bucket`), invalid `overage` values, and invalid `pricing` entries. Finally it runs the configured command with sample JSON and shows the first output line plus timing.
 
 ## Common problems
 

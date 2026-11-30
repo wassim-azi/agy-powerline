@@ -19,6 +19,8 @@ const {
   RESET,
 } = require("../lib/colors");
 const { formatTokens, formatCost, stripControl } = require("../lib/formatters");
+const { clipText } = require("../lib/text-width");
+const { estimateModelsCost } = require("../lib/pricing");
 const {
   usageAvailable,
   recentDays,
@@ -27,7 +29,7 @@ const {
   saveCache,
   refresh,
   sum,
-  sumCost,
+  sumModels,
   machineZone,
 } = require("../lib/usage");
 const { makeUi } = require("./tui-style");
@@ -66,10 +68,73 @@ function roundUsd(value) {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 10000) / 10000 : 0;
 }
 
-function withTotal(entry, cost) {
+// One decimal place of a percentage, 0 when there's nothing to divide by.
+function percent(part, whole) {
+  return whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0;
+}
+
+// A model bucket's tokens with the >200K tier folded in: the tier only
+// changes the price, not what the tokens were.
+function bucketTokens(bucket) {
+  const add = (key) => (bucket[key] ?? 0) + (bucket[`${key}Gt`] ?? 0);
+  return {
+    input: add("input"),
+    output: add("output"),
+    cached: add("cached"),
+    cacheCreate: add("cacheCreate"),
+  };
+}
+
+// Input and output (what the bar's token widgets count), plus cache reads and
+// their share of the prompt: input, cache reads and cache writes add up to
+// the whole prompt.
+function withTotal(entry, models, pricing, hasUsage) {
   const input = Number(entry?.input) || 0;
   const output = Number(entry?.output) || 0;
-  return { input, output, total: input + output, estimatedUsd: roundUsd(cost?.totalUsd) };
+  let cached = 0;
+  let cacheCreate = 0;
+  for (const bucket of Object.values(models)) {
+    const tokens = bucketTokens(bucket);
+    cached += tokens.cached;
+    cacheCreate += tokens.cacheCreate;
+  }
+  return {
+    input,
+    output,
+    total: input + output,
+    cached,
+    cachedShare: percent(cached, input + cached + cacheCreate),
+    estimatedUsd: hasUsage ? roundUsd(estimateModelsCost(models, pricing)) : 0,
+  };
+}
+
+function periodTotals(cache, dayKeys, pricing) {
+  const { models, hasUsage } = sumModels(cache, dayKeys);
+  return withTotal(sum(cache, dayKeys), models, pricing, hasUsage);
+}
+
+// Per-model tokens, share of the window's tokens and estimated cost, most
+// used first. Model names come from agy's databases: sanitized when cached,
+// and again here before they're printed or written as JSON.
+function modelBreakdown(cache, dayKeys, pricing) {
+  const { models } = sumModels(cache, dayKeys);
+  const rows = Object.entries(models)
+    .map(([name, bucket]) => {
+      const tokens = bucketTokens(bucket);
+      return {
+        model: stripControl(name) || "unknown",
+        input: tokens.input,
+        output: tokens.output,
+        total: tokens.input + tokens.output,
+        cached: tokens.cached,
+        estimatedUsd: roundUsd(estimateModelsCost({ [name]: bucket }, pricing)),
+      };
+    })
+    .filter((row) => row.total + row.cached > 0);
+  const windowTotal = rows.reduce((acc, row) => acc + row.total, 0);
+  return rows
+    .map((row) => ({ ...row, share: percent(row.total, windowTotal) }))
+    .sort((a, b) => b.total - a.total || a.model.localeCompare(b.model));
 }
 
 function collectUsageSummary(config, options = {}) {
@@ -95,6 +160,7 @@ function collectUsageSummary(config, options = {}) {
       days,
       totals: null,
       daily: [],
+      models: [],
       meta: null,
     };
   }
@@ -124,16 +190,14 @@ function collectUsageSummary(config, options = {}) {
   const weekDays = recentDays(now, 7, timeZone);
   const monthDays = recentDays(now, 30, timeZone);
   const totals = {
-    today: withTotal(sum(cache, todayDays), sumCost(cache, todayDays, pricing)),
-    week: withTotal(sum(cache, weekDays), sumCost(cache, weekDays, pricing)),
-    month: withTotal(sum(cache, monthDays), sumCost(cache, monthDays, pricing)),
+    today: periodTotals(cache, todayDays, pricing),
+    week: periodTotals(cache, weekDays, pricing),
+    month: periodTotals(cache, monthDays, pricing),
   };
 
   const dayKeys = recentDays(now, days, timeZone).reverse();
-  const daily = dayKeys.map((date) => ({
-    date,
-    ...withTotal(sum(cache, [date]), sumCost(cache, [date], pricing)),
-  }));
+  const daily = dayKeys.map((date) => ({ date, ...periodTotals(cache, [date], pricing) }));
+  const models = modelBreakdown(cache, dayKeys, pricing);
 
   return {
     available: true,
@@ -141,6 +205,7 @@ function collectUsageSummary(config, options = {}) {
     days,
     totals,
     daily,
+    models,
     meta: scanStats,
   };
 }
@@ -193,6 +258,8 @@ function formatUsageSummary(summary, options = {}) {
     ["Last 30d", month],
   ];
 
+  const estimate = (usd) => (usd > 0 ? formatCost({ totalUsd: usd, estimated: true }) : "");
+
   lines.push(heading("Summary"));
   for (const [label, bucket] of summaryRows) {
     const totalStr = formatTokens(bucket.total).padStart(7);
@@ -201,7 +268,9 @@ function formatUsageSummary(summary, options = {}) {
         ? formatCost({ totalUsd: bucket.estimatedUsd, estimated: true })
         : "";
     const costPart = estCost ? `  ${estCost.padStart(8)}` : "";
-    const detail = `(${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out)`;
+    const cacheHit =
+      bucket.cached > 0 ? `${splitSep}${Math.round(bucket.cachedShare)}% cache hit` : "";
+    const detail = `(${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out${cacheHit})`;
     lines.push(`  ${label.padEnd(10)} ${valueText(totalStr)}${costPart}   ${muted(detail)}`);
   }
 
@@ -218,7 +287,7 @@ function formatUsageSummary(summary, options = {}) {
   } else {
     const shownRows = summary.days <= 14 ? summary.daily : activeDaily;
     const maxTotal = Math.max(0, ...shownRows.map((row) => row.total));
-    const barWidth = width >= 56 ? Math.max(8, Math.min(20, width - 48)) : 0;
+    const barWidth = width >= 66 ? Math.max(8, Math.min(20, width - 58)) : 0;
 
     lines.push("");
     lines.push(
@@ -229,7 +298,7 @@ function formatUsageSummary(summary, options = {}) {
       lines.push(muted(`  No token usage recorded in the last ${summary.days} days.`));
     } else {
       const header =
-        `  ${"Date".padEnd(11)} ${"Total".padStart(8)} ${"Input".padStart(9)} ${"Output".padStart(9)}` +
+        `  ${"Date".padEnd(11)} ${"Total".padStart(8)} ${"Input".padStart(9)} ${"Output".padStart(9)} ${"Cost".padStart(9)}` +
         (barWidth ? "   Activity" : "");
       lines.push(muted(header));
 
@@ -237,16 +306,18 @@ function formatUsageSummary(summary, options = {}) {
         const totalCol = formatTokens(row.total).padStart(8);
         const inputCol = formatTokens(row.input).padStart(9);
         const outputCol = formatTokens(row.output).padStart(9);
+        const costCol = estimate(row.estimatedUsd).padStart(9);
         const barCol = barWidth
           ? `   ${renderBar(row.total, maxTotal, barWidth, { colors, ascii })}`
           : "";
         if (row.total === 0) {
           lines.push(
-            muted(`  ${row.date.padEnd(11)} ${totalCol} ${inputCol} ${outputCol}`) + barCol
+            muted(`  ${row.date.padEnd(11)} ${totalCol} ${inputCol} ${outputCol} ${costCol}`) +
+              barCol
           );
         } else {
           lines.push(
-            `  ${row.date.padEnd(11)} ${valueText(totalCol)} ${inputCol} ${outputCol}${barCol}`
+            `  ${row.date.padEnd(11)} ${valueText(totalCol)} ${inputCol} ${outputCol} ${costCol}${barCol}`
           );
         }
       }
@@ -261,6 +332,28 @@ function formatUsageSummary(summary, options = {}) {
     }
   }
 
+  const modelRows = summary.models ?? [];
+  if (modelRows.length) {
+    const longest = Math.max(...modelRows.map((row) => row.model.length));
+    const nameWidth = Math.max(5, Math.min(30, width - 34, longest));
+    lines.push("");
+    lines.push(heading(`Models (${summary.days === 1 ? "1 day" : `${summary.days} days`})`));
+    lines.push(
+      muted(
+        `  ${"Model".padEnd(nameWidth)} ${"Total".padStart(8)} ${"Share".padStart(6)} ${"Cost".padStart(9)}`
+      )
+    );
+    for (const row of modelRows) {
+      const name = clipText(row.model, nameWidth, ascii).padEnd(nameWidth);
+      const share = `${row.share > 0 && row.share < 1 ? "<1" : Math.round(row.share)}%`;
+      const total = valueText(formatTokens(row.total).padStart(8));
+      lines.push(
+        `  ${name} ${total} ${share.padStart(6)} ${estimate(row.estimatedUsd).padStart(9)}`
+      );
+    }
+    lines.push(muted('  Costs are estimates from list prices; set your own with "pricing".'));
+  }
+
   const { conversations, scanned, cached, skipped, truncated } = summary.meta;
   const convWord = conversations === 1 ? "conversation" : "conversations";
   const parts = [`${scanned} scanned`, `${cached} cached`];
@@ -269,6 +362,15 @@ function formatUsageSummary(summary, options = {}) {
   }
   lines.push("");
   lines.push(muted(`Read-only local scan${sep}${conversations} ${convWord} (${parts.join(", ")})`));
+  if (skipped > 0) {
+    const which = skipped === 1 ? "1 conversation" : `${skipped} conversations`;
+    const whose = skipped === 1 ? "its" : "their";
+    lines.push(
+      muted(
+        `${which} skipped: locked, busy or not in agy's format, so ${whose} usage isn't counted and the totals can be low. Re-run later to retry.`
+      )
+    );
+  }
   if (truncated) {
     lines.push(muted("Scan limit reached; showing partial results. Re-run to finish caching."));
   }
