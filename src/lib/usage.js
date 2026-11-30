@@ -569,7 +569,7 @@ function hasModelBreakdown(entry) {
   // Empty day maps are valid for conversations with no usage, and can also
   // occur while rebuilding timezone-dependent daily totals. Do not force an
   // otherwise valid empty conversation to be reopened on every refresh.
-  return Object.values(entry.days).every((day) => day.models !== undefined);
+  return entry.daysComplete !== false && Object.values(entry.days).every((day) => day.models !== undefined);
 }
 
 function hasHourlyBreakdown(entry) {
@@ -869,7 +869,7 @@ function resolveUsage(config, { read = false, cycleWindows = {} } = {}) {
       // buckets are independent of clock.timeZone and remain reusable.
       const files = Object.create(null);
       for (const [key, entry] of Object.entries(cache.files)) {
-        files[key] = { ...entry, days: {} };
+        files[key] = { ...entry, days: {}, daysComplete: false };
       }
       cache = { v: CACHE_VERSION, tz: zone, files, hourlyComplete: cache.hourlyComplete === true };
     }
