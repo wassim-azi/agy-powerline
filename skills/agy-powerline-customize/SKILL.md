@@ -24,7 +24,7 @@ If npx can't download the package (a network, proxy or registry error), run the 
 - `theme` also takes `dark`, `light` and `colorblind`. `gradient off` removes a gradient.
 - `preset` replaces the widget list; theme and layout stay.
 - `import` shows what changes before applying. Pass `--merge` to change only the settings in the file.
-- For anything the commands don't cover (one widget's color, thresholds, a widget of its own), point the user to `npx agy-powerline` in their own terminal, or to https://github.com/wassim-azi/agy-powerline/blob/main/docs/configuration.md.
+- For anything the commands don't cover (one widget's color, thresholds, a widget of its own), point the user to `npx agy-powerline` in their own terminal, or to https://agy-powerline.com/docs/configuration/.
 
 ## Rules
 

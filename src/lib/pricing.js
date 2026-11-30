@@ -39,8 +39,8 @@ const DEFAULT_PRICING = {
 };
 
 // Display names and model placeholders (model_id - 1000) as agy records them.
-// m525 and m401 were confirmed against the model names stored next to them in
-// real conversations.
+// m525, m532 and m401 were confirmed against the model names stored next to
+// them in real conversations.
 const MODEL_ALIASES = {
   "gemini 4 hydrogen": "gemini-4-hydrogen",
   "gemini 4 neon": "gemini-4-neon",
@@ -59,6 +59,7 @@ const MODEL_ALIASES = {
   model_placeholder_m418: "gemini-4-argon",
   model_placeholder_m419: "gemini-4-argon",
   model_placeholder_m525: "gemini-4-hydrogen",
+  model_placeholder_m532: "gemini-4-neon",
   model_placeholder_m401: "claude-opus-5.5",
   model_placeholder_m402: "claude-opus-5.5",
 };
