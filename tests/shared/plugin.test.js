@@ -10,10 +10,55 @@ const { WIDGET_CATALOG } = require("../../src/lib/catalog");
 const { THEME_ORDER } = require("../../src/lib/themes");
 
 // The agy plugin (`agy plugin install <repo>`): plugin.json and the skills in
-// skills/. agy's schema allows no other manifest keys, and the skills tell an
+// skills/. agy's schema allows no other manifest keys, the Antigravity
+// Marketplace lists a plugin only with the fields in MARKETPLACE_KEYS
+// (https://antigravity.google/docs/build-plugins/), and the skills tell an
 // agent which commands to run, so those commands and flags must exist.
 const ROOT = path.join(__dirname, "..", "..");
 const SKILLS = path.join(ROOT, "skills");
+const SCHEMA_KEYS = [
+  "$schema",
+  "name",
+  "displayName",
+  "description",
+  "version",
+  "disabled",
+  "logo",
+  "suggestedPrompts",
+  "skills",
+  "author",
+  "homepage",
+  "repository",
+  "license",
+  "keywords",
+  "extensions",
+];
+const MARKETPLACE_KEYS = [
+  "name",
+  "displayName",
+  "description",
+  "version",
+  "logo",
+  "suggestedPrompts",
+  "author",
+];
+
+// The logo is the site icon (scripts/site/favicon.svg) with a transparent
+// margin, as the Marketplace asks; the same shapes keep the two in step.
+function logoProblems(manifest) {
+  const file = typeof manifest?.logo === "string" ? path.join(ROOT, manifest.logo) : "";
+  if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file)) {
+    return "logo file missing";
+  }
+  const logo = fs.readFileSync(file, "utf8");
+  const favicon = fs.readFileSync(path.join(ROOT, "scripts", "site", "favicon.svg"), "utf8");
+  const box = logo.match(/viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/);
+  if (!box || box[3] !== box[4]) {
+    return "logo is not a square SVG";
+  }
+  const shapes = (svg) => svg.slice(svg.indexOf(">") + 1).trim();
+  return shapes(logo) === shapes(favicon) ? "" : "logo shapes differ from the site icon";
+}
 
 function frontmatter(text) {
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
@@ -43,15 +88,44 @@ async function run() {
   } catch {
     // Reported below.
   }
+  const keys = Object.keys(manifest || {});
   record(
-    "plugin.json has exactly $schema, name and description, and a valid name",
+    "plugin.json has only schema keys, every Marketplace field, and a kebab-case name",
     manifest !== null &&
-      JSON.stringify(Object.keys(manifest).sort()) ===
-        JSON.stringify(["$schema", "description", "name"]) &&
+      keys.every((key) => SCHEMA_KEYS.includes(key)) &&
+      MARKETPLACE_KEYS.every((key) => keys.includes(key)) &&
       manifest.$schema === "https://antigravity.google/schemas/v1/plugin.json" &&
-      /^[a-zA-Z0-9-_]+$/.test(manifest.name),
-    JSON.stringify(manifest)
+      /^[a-z0-9]+(-[a-z0-9]+)*$/.test(manifest.name),
+    JSON.stringify(keys)
   );
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  record(
+    "plugin.json's version is package.json's",
+    manifest?.version === pkg.version,
+    `${manifest?.version} vs ${pkg.version}`
+  );
+
+  const https = (url) => typeof url === "string" && url.startsWith("https://");
+  const prompts = manifest?.suggestedPrompts;
+  record(
+    "plugin.json's Marketplace fields follow Google's rules",
+    manifest?.description?.length >= 120 &&
+      manifest.description.length <= 160 &&
+      Array.isArray(prompts) &&
+      prompts.length >= 1 &&
+      prompts.length <= 3 &&
+      prompts.every((prompt) => typeof prompt === "string" && prompt.trim() !== "") &&
+      https(manifest.author?.url) &&
+      https(manifest.homepage) &&
+      https(manifest.repository) &&
+      manifest.license === pkg.license &&
+      manifest.keywords?.every((word) => word === word.toLowerCase()),
+    `description ${manifest?.description?.length} chars, ${prompts?.length} prompts`
+  );
+
+  const logo = logoProblems(manifest);
+  record("plugin.json's logo is a square SVG of the site icon", logo === "", logo);
 
   const widgets = WIDGET_CATALOG.filter((w) => !["separator", "lineBreak"].includes(w.id)).length;
   const themes = THEME_ORDER.filter((id) => id !== "custom").length;

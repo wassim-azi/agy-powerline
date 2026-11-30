@@ -355,7 +355,7 @@ At release time the maintainer renames `## [Unreleased]` to the new version and 
 
 Releases are the maintainer's job:
 
-1. A `release/X.Y.Z` pull request into `main` sets the version (`npm version X.Y.Z --no-git-tag-version`, which updates `package.json` and `package-lock.json`) and renames `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`. It's squash-merged once CI passes.
+1. A `release/X.Y.Z` pull request into `main` sets the version (`npm version X.Y.Z --no-git-tag-version`, which updates `package.json` and `package-lock.json`), sets the same `version` in `plugin.json` (a test checks they match), and renames `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`. It's squash-merged once CI passes.
 2. The maintainer publishes a GitHub release `vX.Y.Z` on `main`, with that changelog section as its notes. This runs `.github/workflows/release.yml`: it checks the tag is on `main` and matches `package.json`, runs the tests, signs the release files, and publishes to npm after the maintainer approves the `npm-publish` environment.
 3. The same release deploys agy-powerline.com, so the site always shows the released version: docs merged into `main` go live with the next release.
 

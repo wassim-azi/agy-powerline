@@ -1,5 +1,32 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-powerline",
-  "description": "Powerline statusline for agy: quotas, context, git and more, with 52 widgets and 22 themes"
+  "displayName": "agy-powerline",
+  "version": "2.0.1",
+  "description": "Powerline statusline for agy: quota pace, context, git, tokens and cost at a glance, with 52 widgets, 22 themes and a live-preview editor",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Set up agy-powerline as my statusline",
+    "Switch my agy-powerline bar to a light theme",
+    "Make my statusline simpler with the minimal preset"
+  ],
+  "author": {
+    "name": "Wassim AZI",
+    "url": "https://github.com/wassim-azi"
+  },
+  "homepage": "https://agy-powerline.com/",
+  "repository": "https://github.com/wassim-azi/agy-powerline",
+  "license": "MIT",
+  "keywords": [
+    "statusline",
+    "status-line",
+    "powerline",
+    "agy",
+    "antigravity-cli",
+    "quota",
+    "gemini",
+    "git",
+    "themes",
+    "terminal"
+  ]
 }

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The agy plugin's `plugin.json` carries the Antigravity Marketplace fields: display name, version, logo, suggested prompts, author, homepage, repository, license and keywords (#315)
 - `tokensCycle` and `costCycle` widgets for usage and estimated USD spend in the active quota-aligned 7-day window, with automatic or explicit weekly-bucket selection and exact sub-day reset boundaries (#295)
 - `costToday`, `costWeek`, and `costMonth` widgets for offline estimated USD spend across local Antigravity conversations (Node 22.13+), priced at the list rates of the models agy offers (Gemini 4 Hydrogen, Neon, Carbon and Argon, Gemini 3.8 Flash, Claude Opus and Sonnet 5.5) and a fallback rate for any other, optional `pricing` overrides (with an optional per-request `>200K` tier) in `~/.agy-powerline/statusline.config.json`, full `budget`/`overage`/`budgetMode`/`showAbove` support, and estimated USD in `npx agy-powerline usage` (#294)
 - `overage` soft/hard budget buffer and net overage display (`+$1.20 over` / `+$1.20 / $2.00 over`, localized in all bar languages) on `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth`, with `doctor` / `config-check` validation and editor/configurator support (#296)
