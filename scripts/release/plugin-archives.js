@@ -18,8 +18,8 @@ const { execFileSync } = require("child_process");
 const repo = path.join(__dirname, "..", "..");
 const outDir = path.resolve(process.argv[2] || path.join(repo, "dist"));
 
-// The npm package's files plus what agy reads: plugin.json and skills/.
-const FILES = ["plugin.json", "skills", "src", "LICENSE", "CHANGELOG.md"];
+// The npm package's files plus what agy reads: plugin.json, its logo and skills/.
+const FILES = ["plugin.json", "assets/logo.svg", "skills", "src", "LICENSE", "CHANGELOG.md"];
 
 const pkg = JSON.parse(fs.readFileSync(path.join(repo, "package.json"), "utf8"));
 const base = `${pkg.name}-plugin-${pkg.version}`;

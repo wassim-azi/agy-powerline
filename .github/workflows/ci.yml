@@ -150,7 +150,7 @@ jobs:
           ZIP="dist/$(sed -n 2p plugin-files.txt)"
           tar -tzf "$TAR" | sort > tar.txt
           unzip -Z1 "$ZIP" | sort > zip.txt
-          for entry in agy-powerline/plugin.json agy-powerline/package.json \
+          for entry in agy-powerline/plugin.json agy-powerline/assets/logo.svg agy-powerline/package.json \
             agy-powerline/src/index.js agy-powerline/skills/agy-powerline-setup/SKILL.md \
             agy-powerline/skills/agy-powerline-customize/SKILL.md; do
             grep -qx "$entry" tar.txt || { echo "::error::$entry missing from $TAR"; exit 1; }
