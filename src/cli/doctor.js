@@ -32,7 +32,13 @@ const { detectColorDepth } = require("../lib/colors");
 const { readLog, getLogPath } = require("../lib/log");
 const { USAGE_PERIODS, usageAvailable } = require("../lib/usage");
 const { matchLanguage, SUPPORTED_LANGUAGES } = require("../lib/i18n");
-const { overageIssues, pricingIssues } = require("../lib/config-check");
+const {
+  visible,
+  overageIssues,
+  pricingIssues,
+  widgetOptionIssues,
+  droppedSettings,
+} = require("../lib/config-check");
 const { version } = require("../../package.json");
 
 const DIM = "\x1b[2m";
@@ -211,7 +217,28 @@ async function doctorCommand(options = {}) {
     console.log(`  Available: ${SUPPORTED_LANGUAGES.join(", ")}`);
   }
 
-  const badOverage = configState.error ? [] : overageIssues(configState.raw);
+  // Not a failure: the bar leaves these out and shows the rest. Overage and
+  // pricing problems have their own sections below.
+  const raw = configState.error ? undefined : configState.raw;
+  const badOverage = raw === undefined ? [] : overageIssues(raw);
+  const badPricing = raw === undefined ? [] : pricingIssues(raw);
+  if (raw !== undefined) {
+    const shownBelow = new Set([...badOverage, ...badPricing.map(visible)]);
+    const unusable = [
+      ...droppedSettings(raw).filter((issue) => !shownBelow.has(issue)),
+      ...widgetOptionIssues(raw),
+    ];
+    if (unusable.length) {
+      console.log();
+      console.log(
+        `${YELLOW} settings the bar can't use${RESET} (it leaves them out and shows the rest):`
+      );
+      for (const issue of unusable) {
+        console.log(`  ${issue}`);
+      }
+    }
+  }
+
   if (badOverage.length) {
     console.log();
     console.log(`${YELLOW} budget overage warning${RESET} (ignored by the bar):`);
@@ -220,7 +247,6 @@ async function doctorCommand(options = {}) {
     }
   }
 
-  const badPricing = configState.error ? [] : pricingIssues(configState.raw);
   if (badPricing.length) {
     console.log();
     console.log(`${YELLOW} pricing override warning${RESET} (invalid entries are ignored):`);

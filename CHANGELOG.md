@@ -10,12 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `tokensCycle` and `costCycle` widgets for usage and estimated USD spend in the active quota-aligned 7-day window, with automatic or explicit weekly-bucket selection and exact sub-day reset boundaries (#295)
-- `costToday`, `costWeek`, and `costMonth` widgets for offline estimated USD spend across local Antigravity conversations (Node 22.13+), with per-model granular and `>200K` tier pricing, optional `pricing` overrides in `~/.agy-powerline/statusline.config.json`, full `budget`/`overage`/`budgetMode`/`showAbove` support, and estimated USD in `npx agy-powerline usage` (#294)
+- `costToday`, `costWeek`, and `costMonth` widgets for offline estimated USD spend across local Antigravity conversations (Node 22.13+), priced at the list rates of the models agy offers (Gemini 4 Hydrogen, Neon, Carbon and Argon, Gemini 3.8 Flash, Claude Opus and Sonnet 5.5) and a fallback rate for any other, optional `pricing` overrides (with an optional per-request `>200K` tier) in `~/.agy-powerline/statusline.config.json`, full `budget`/`overage`/`budgetMode`/`showAbove` support, and estimated USD in `npx agy-powerline usage` (#294)
 - `overage` soft/hard budget buffer and net overage display (`+$1.20 over` / `+$1.20 / $2.00 over`, localized in all bar languages) on `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth`, with `doctor` / `config-check` validation and editor/configurator support (#296)
 - `"budgetMode": "remaining"` on `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth` shows remaining budget (`$1.50 left (30%)` / `800.0K left (40%)`, clamped at `0` when exceeded, localized in all bar languages) alongside existing `warn`/`crit`/`blink` alerts (#293)
-- `npx agy-powerline usage` command for on-demand local token usage totals (today, 7d, 30d) and a daily breakdown table, with `--days <n>`, `--refresh`, and `--json` (read-only local SQLite scan on Node 22.13+, zero runtime bundle impact) (#297)
+- `npx agy-powerline usage` command for on-demand local token usage totals (today, 7d, 30d) with estimated cost and cache-hit share, a daily table with each day's cost, a per-model breakdown (tokens, share, cost), and a note on skipped conversations, with `--days <n>`, `--refresh`, and `--json` (read-only local SQLite scan on Node 22.13+, zero runtime bundle impact) (#297)
 - `minimal` preset (one row with short model and git; `contextPct` appears at ≥70% used and `quota` at ≤30% left) and `showAbove` visibility thresholds on budget-backed `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth` widgets (#291)
+- `doctor` warns about settings the bar can't use: unknown widgets and settings, an unknown `budgetMode` or `bucket`, and `showAbove` / `showBelow` outside 0–100
 - `"names": true` on `tasks` names subagents running in parallel, `👥 research: List the files · review: Check the tests` instead of `2 subagents`; a narrower terminal keeps their names, then the count (#292)
+
+### Fixed
+
+- One conversation row agy-powerline can't decode no longer drops the whole conversation from `tokensToday`, `tokensWeek` and `tokensMonth`: only that row is left out
+- `tokensToday`, `tokensWeek` and `tokensMonth` stay hidden until every conversation has been read once, instead of showing a low total for the first refreshes after install
+- `doctor` reports `argonWeekly`, `argonReset` and other unknown widgets, as the 2.0.1 notes say
 
 ## [2.0.1] - 2026-11-24
 

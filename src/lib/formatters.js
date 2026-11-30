@@ -657,6 +657,12 @@ function formatUsd(value) {
   return usd > 0 && usd < 0.00995 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`;
 }
 
+// What is left of a USD budget, or how far past it: cents, and "<$0.01"
+// under a cent, since a fraction of a cent of budget means nothing.
+function formatBudgetUsd(value) {
+  return value > 0 && value < 0.01 ? "<$0.01" : `$${value.toFixed(2)}`;
+}
+
 function formatCost(cost, widget = {}, ascii = false, lang) {
   if (!cost || typeof cost !== "object") {
     return "";
@@ -674,18 +680,18 @@ function formatCost(cost, widget = {}, ascii = false, lang) {
   if (pct !== null && widget?.budgetMode === "remaining") {
     let statusText;
     if (usd > budget) {
-      const overUsd = usd - budget;
+      const over = formatBudgetUsd(usd - budget);
       const overage = validPositive(widget?.overage) ? widget.overage : 0;
-      const prefix = cost.estimated ? "~+" : "+";
+      const prefix = cost.estimated && !over.startsWith("<") ? "~+" : "+";
       statusText =
         overage > 0
-          ? `${prefix}${formatUsd(overUsd)} / ${formatUsd(overage)} ${t("over", lang)}`
-          : `${prefix}${formatUsd(overUsd)} ${t("over", lang)}`;
+          ? `${prefix}${over} / ${formatUsd(overage)} ${t("over", lang)}`
+          : `${prefix}${over} ${t("over", lang)}`;
     } else {
       const remainingUsd = Math.max(0, budget - usd);
       const remainingPct = Math.max(0, 100 - pct);
-      const remAmount = formatUsd(remainingUsd);
-      const remTotal = cost.estimated ? `~${remAmount}` : remAmount;
+      const remAmount = formatBudgetUsd(remainingUsd);
+      const remTotal = cost.estimated && !remAmount.startsWith("<") ? `~${remAmount}` : remAmount;
       statusText = `${remTotal} ${t("left", lang)} (${Math.round(remainingPct)}%)`;
     }
     return sub ? `${statusText}${sep}${t("subagents", lang)} ${sub}` : statusText;

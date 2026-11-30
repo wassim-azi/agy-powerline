@@ -236,10 +236,14 @@ function logEvent(level, code, details = {}) {
   try {
     const now = Date.now();
     const usedRam = 1 - os.freemem() / os.totalmem();
+    // An error's own code (ENOENT, ERR_SQLITE_ERROR) goes under errorCode,
+    // so it never replaces the event code the log and report key on.
+    const { code: errorCode, ...rest } = details && typeof details === "object" ? details : {};
     const entry = {
       level,
       code,
-      ...details,
+      ...rest,
+      ...(errorCode === undefined ? {} : { errorCode }),
       count: 1,
       first: minuteStamp(now),
       last: minuteStamp(now),
