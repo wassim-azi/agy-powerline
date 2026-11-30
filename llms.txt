@@ -4,7 +4,7 @@
 
 ## Capabilities
 - **Quota pace & forecasts:** Pace markers compare quota consumption against elapsed 5h and 7d window time across Gemini and Anthropic (Claude, Sonnet) buckets. Optional `paceDelta` shows points ahead (`⇡`) or behind (`⇣`) an even pace, and `forecast` estimates when quota runs out at the current rate. Display quotas as remaining or used (`quotaMode`), optionally zero 5h when 7d is empty (`zeroFiveHourWhenWeeklyEmpty`), and keep disabled 3P 5h visible (`showDisabled`).
-- **Context, tokens & cost:** Track context window usage against the full window or a soft `compactionLimit` (e.g. `256000`). Monitor session tokens (`totalTokens`, with input/output `split`), prompt cache (`cacheRead`, `cacheCreate`, `cacheHit`), cross-conversation totals (`tokensToday`, `tokensWeek`, `tokensMonth`, read read-only from agy's local SQLite databases on Node 22.13+), and estimated USD spend (`cost`, with optional subagent `split`) with `budget` alerts (`warn`/`crit` colors and `blink`).
+- **Context, tokens & cost:** Track context window usage against the full window or a soft `compactionLimit` (e.g. `256000`). Monitor session tokens (`totalTokens`, with input/output `split`), prompt cache (`cacheRead`, `cacheCreate`, `cacheHit`), cross-conversation totals (`tokensToday`, rolling `tokensWeek`, quota-aligned `tokensCycle`, `tokensMonth`, read read-only from agy's local SQLite databases on Node 22.13+), and estimated USD spend (`cost`, `costToday`, `costWeek`, quota-aligned `costCycle`, `costMonth`) with `budget` alerts (`warn`/`crit` colors and `blink`).
 - **Git & clickable workspace links:** Show branch, dirty state, ongoing git operations (`REBASE`, `MERGING`, `CHERRY-PICKING`, `REVERTING`, `BISECTING`), ahead/behind counts, line changes (`gitChanges`), file counts (`gitFiles`), commit SHA (`gitSha`), stashes (`gitStash`), and linked worktree (`gitWorktree`). Optional `link` creates clickable OSC 8 hyperlinks to folders (`file`, `vscode`, `cursor`, `zed`) and remote branches/commits; `fish` shortens parent directories (`~/D/r/app`) and branch prefixes (`f/a/oauth-login`).
 - **Agent, tasks & environment:** Show active non-default `agent`, `agentState` (including pending tool confirmation), running `tasks` (subagents and background tasks), `queue` (queued user messages), `mode` (approval and Vim modes), `sandbox`, `artifacts`, `env` variables (zero subprocesses; secret-like names blocked), and `exec` shell commands (global install config only).
 - **Interactive editor & Settings:** `npx agy-powerline` installs or updates the bar and launches a full-screen TUI editor with six tabs — Widgets (`w`), Presets (`o`), Themes (`t`), Layout (`l`), Powerline (`p`), and Settings (`i`) — plus live scenario switching (`,` `.`: Normal, Near limits, Agent & modes), simulated terminal widths (`-` `+`: 60–120 columns or full), `/` search filtering, and mouse support. The [browser configurator](https://agy-powerline.com/configure/) mirrors the editor with full Settings parity and shareable URLs.
@@ -115,10 +115,12 @@
 - `cost` — Estimated session spend in US dollars (`cost.total_usd`).
 - `clock` — Current local time.
 - `tokensToday` — Tokens used today across conversations.
-- `tokensWeek` — Tokens used over the last 7 days.
+- `tokensWeek` — Tokens used over the last 7 rolling days.
+- `tokensCycle` — Tokens used since the selected weekly quota cycle began (seven days before its upcoming `reset_time`).
 - `tokensMonth` — Tokens used over the last 30 days.
 - `costToday` — Estimated USD spend today across conversations, using local offline model pricing (Node 22.13+).
-- `costWeek` — Estimated USD spend over the last 7 days across conversations, using local offline model pricing (Node 22.13+).
+- `costWeek` — Estimated USD spend over the last 7 rolling days across conversations, using local offline model pricing (Node 22.13+).
+- `costCycle` — Estimated USD spend since the selected weekly quota cycle began.
 - `costMonth` — Estimated USD spend over the last 30 days across conversations, using local offline model pricing (Node 22.13+).
 - `exec` — Output from a shell command you configure.
 - `env` — Value of an environment variable, hidden when unset.
@@ -133,13 +135,14 @@
 - `link` on `cwd`, `project` (`"file"` | `true` | `"vscode"` | `"cursor"` | `"zed"`) and `git`, `gitSha` (`true`) — Clickable OSC 8 terminal links to folders, editors, or remote branch/commit URLs (read from `.git/config` with zero spawns; suppressed in `ascii` or `NO_COLOR` mode).
 - `fish` (`true`) on `cwd`, `git` — Abbreviates parent directories (`~/D/r/app`) and slash-separated branch prefixes (`f/a/oauth-login`).
 - `depth` (`1`–`10`) on `cwd` — Keeps the root and last N folders, collapsing the middle with `…`.
-- `budget` (number) on `cost`, `costToday`, `costWeek`, `costMonth` (USD) and `tokensToday`, `tokensWeek`, `tokensMonth` (tokens) — Adds `%` of budget used and shifts to caution/danger colors (`warn`/`crit`, `blink`) as usage approaches the budget.
-- `overage` (non-negative number) on `cost`, `costToday`, `costWeek`, `costMonth`, `tokensToday`, `tokensWeek`, `tokensMonth` (requires `budget`) — Soft-target grace buffer above `budget`: exceeding `budget` warns, reaching `budget + overage` triggers danger/blink.
-- `budgetMode` (`"used"` | `"remaining"`) on `cost`, `costToday`, `costWeek`, `costMonth`, `tokensToday`, `tokensWeek`, `tokensMonth` (requires `budget`) — Shows spent/used (default) or remaining budget (`$1.50 left (30%)` / `800.0K left (40%)`, and net overage `+$1.20 over` or `+$1.20 / $2.00 over` when exceeded), localized in all bar languages.
-- `split` (`true`) on `totalTokens`, `tokensToday`, `tokensWeek`, `tokensMonth` (input `↑` / output `↓` apart) and `cost` (includes subagent spend when subagents were used).
+- `budget` (number) on `cost`, `costToday`, `costWeek`, `costCycle`, `costMonth` (USD) and `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth` (tokens) — Adds `%` of budget used and shifts to caution/danger colors (`warn`/`crit`, `blink`) as usage approaches the budget.
+- `overage` (non-negative number) on `cost`, `costToday`, `costWeek`, `costCycle`, `costMonth`, `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth` (requires `budget`) — Soft-target grace buffer above `budget`: exceeding `budget` warns, reaching `budget + overage` triggers danger/blink.
+- `budgetMode` (`"used"` | `"remaining"`) on `cost`, `costToday`, `costWeek`, `costCycle`, `costMonth`, `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth` (requires `budget`) — Shows spent/used (default) or remaining budget (`$1.50 left (30%)` / `800.0K left (40%)`, and net overage `+$1.20 over` or `+$1.20 / $2.00 over` when exceeded), localized in all bar languages.
+- `bucket` (`auto`, `gemini-weekly`, `3p-weekly`) on `tokensCycle` and `costCycle` — Selects the weekly quota `reset_time` that defines the active cycle; `auto` follows the active model.
+- `split` (`true`) on `totalTokens`, `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth` (input `↑` / output `↓` apart) and `cost` (includes subagent spend when subagents were used).
 - `compactionLimit` (positive integer tokens, e.g. `256000`) on `context`, `contextPct`, `contextTokens` — Scales context %, meter, denominator, and thresholds to a soft compaction ceiling instead of the full window.
 - `showBelow` (`0`–`100`) on quota and reset widgets (`quota`, `fiveHourBar`, `fiveHourPct`, `fiveHourReset`, `weeklyBar`, `weeklyPct`, `weeklyReset`, `thirdPartyFiveHour`, `thirdPartyWeekly`) — Shows only at or below that remaining percentage.
-- `showAbove` (`0`–`100`) on `context`, `contextPct`, `contextTokens` and budget-backed `cost`, `costToday`, `costWeek`, `costMonth`, `tokensToday`, `tokensWeek`, `tokensMonth` (requires `budget`) — Shows only at or above that used percentage (or when `exceeds_200k_tokens` triggers for context).
+- `showAbove` (`0`–`100`) on `context`, `contextPct`, `contextTokens` and budget-backed `cost`, `costToday`, `costWeek`, `costCycle`, `costMonth`, `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth` (requires `budget`) — Shows only at or above that used percentage (or when `exceeds_200k_tokens` triggers for context).
 - `format` (`"countdown"` | `"time"` | `"both"`) on `fiveHourReset`, `weeklyReset` — Overrides `resetFormat`.
 - `short` (`true`) on `model` — Shortens the model name (e.g. `4 Hydrogen·High`).
 - `names` (`true`) on `tasks` — Names subagents running in parallel by name and role (`research: List the files · review: Check the tests`, up to three then `+N`), not just a lone one; a narrower terminal keeps only their names, then the count.
@@ -147,7 +150,7 @@
 - `operation` (`false`) on `git` — Hides rebase/merge/cherry-pick/revert/bisect operation labels.
 - `var` on `env` — Environment variable name (hidden when unset or secret-named).
 - `cmd`, `interval`, `timeout`, `payload`, `colors` on `exec`; `text` on `customText`.
-- Universal options on any widget: `color`, `textColor`, `bold`, `raw`, `label`, `icon`, plus `warn`, `crit`, `blink` on quota, context, and cross-conversation usage widgets (`tokensToday`, `tokensWeek`, `tokensMonth`, `costToday`, `costWeek`, `costMonth`). Top-level `pricing` overrides local USD/1M-token rates per model from the install config only.
+- Universal options on any widget: `color`, `textColor`, `bold`, `raw`, `label`, `icon`, plus `warn`, `crit`, `blink` on quota, context, and cross-conversation usage widgets (`tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`, `costToday`, `costWeek`, `costCycle`, `costMonth`). Top-level `pricing` overrides local USD/1M-token rates per model from the install config only.
 
 ## Config
 Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, use `$AGY_POWERLINE_HOME/statusline.config.json`. See [Configuration](https://agy-powerline.com/docs/configuration/).

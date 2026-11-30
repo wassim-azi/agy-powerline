@@ -26,19 +26,26 @@ const {
 } = require("./pricing");
 
 const USAGE_CACHE_NAME = ".usage-cache.json";
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 // Reading databases stops for this refresh past this budget; the cache keeps
 // the totals and the rest is read on the next refresh.
 const READ_BUDGET_MS = 100;
 const DAY_MS = 86400000;
+const HOUR_MS = 3600000;
+// A quota cycle starts no more than seven days before its upcoming reset.
+// Keep one extra day for clock and cache-boundary tolerance.
+const CYCLE_HISTORY_MS = 8 * DAY_MS;
+const MAX_CYCLE_HOUR_BUCKETS = 24 * 10;
 // How many days back each widget looks, today included.
 const USAGE_PERIODS = {
   tokensToday: 1,
   tokensWeek: 7,
   tokensMonth: 30,
+  tokensCycle: 7,
   costToday: 1,
   costWeek: 7,
   costMonth: 30,
+  costCycle: 7,
 };
 // Usage metadata is a few hundred bytes; anything this big isn't.
 const MAX_BLOB_BYTES = 4 * 1024 * 1024;
@@ -318,7 +325,7 @@ function addRequestToBucket(bucket, request) {
 }
 
 // Input, output, and per-model token buckets per day in one conversation database.
-function readDatabase(file, timeZone, fallbackMs) {
+function readDatabase(file, timeZone, fallbackMs, nowMs = Date.now()) {
   const db = new sqlite.DatabaseSync(file, { readOnly: true });
   stats.opens += 1;
   try {
@@ -387,8 +394,10 @@ function readDatabase(file, timeZone, fallbackMs) {
     }
 
     const days = {};
+    const hours = Object.create(null);
     for (const rec of records) {
-      const day = dayKey(rec.ts ?? conversationTs ?? fallbackMs, timeZone);
+      const ts = Math.floor(rec.ts ?? conversationTs ?? fallbackMs);
+      const day = dayKey(ts, timeZone);
       days[day] = days[day] || { input: 0, output: 0, models: Object.create(null) };
       days[day].input += rec.input;
       days[day].output += rec.output;
@@ -402,8 +411,19 @@ function readDatabase(file, timeZone, fallbackMs) {
         models[modelKey] = Object.create(null);
       }
       addRequestToBucket(models[modelKey], rec);
+
+      // Day totals remain local-time-zone based. Cycle records are UTC-hour
+      // buckets containing per-request timestamps, so a reset at 14:30 (or any
+      // other minute) can cut the boundary exactly without keeping message data.
+      if (ts >= nowMs - CYCLE_HISTORY_MS && ts <= nowMs) {
+        const hour = String(Math.floor(ts / HOUR_MS));
+        if (!Object.hasOwn(hours, hour)) {
+          hours[hour] = [];
+        }
+        hours[hour].push([ts, rec.model, rec.input, rec.output, rec.cached, rec.cacheCreate]);
+      }
     }
-    return days;
+    return { days, hours };
   } finally {
     db.close();
   }
@@ -501,12 +521,62 @@ function validDays(days) {
   );
 }
 
+// Each request is [timestampMs, model, input, output, cached, cacheCreate].
+// No message, prompt, response ID or conversation identifier is persisted.
+function validHours(hours) {
+  if (!hours || typeof hours !== "object" || Array.isArray(hours)) {
+    return false;
+  }
+  const entries = Object.entries(hours);
+  if (entries.length > MAX_CYCLE_HOUR_BUCKETS) {
+    return false;
+  }
+  return entries.every(([hourKey, requests]) => {
+    if (
+      !/^\d{1,12}$/.test(hourKey) ||
+      !Number.isSafeInteger(Number(hourKey)) ||
+      !Array.isArray(requests)
+    ) {
+      return false;
+    }
+    const hour = Number(hourKey);
+    return requests.every(
+      (request) =>
+        Array.isArray(request) &&
+        request.length === 6 &&
+        Number.isSafeInteger(request[0]) &&
+        request[0] >= 0 &&
+        Math.floor(request[0] / HOUR_MS) === hour &&
+        typeof request[1] === "string" &&
+        request[1].length > 0 &&
+        request[1].length <= MAX_MODEL_KEY_LEN &&
+        !/[\x00-\x1f\x7f-\x9f]/.test(request[1]) &&
+        request.slice(2).every(validCount)
+    );
+  });
+}
+
 function validEntry(entry) {
-  return Number.isFinite(entry?.mtimeMs) && Number.isFinite(entry?.size) && validDays(entry.days);
+  return (
+    Number.isFinite(entry?.mtimeMs) &&
+    Number.isFinite(entry?.size) &&
+    validDays(entry.days) &&
+    (entry.hours === undefined || validHours(entry.hours))
+  );
 }
 
 function hasModelBreakdown(entry) {
-  return Object.values(entry.days).every((day) => day.models !== undefined);
+  // Empty day maps are valid for conversations with no usage, and can also
+  // occur while rebuilding timezone-dependent daily totals. Do not force an
+  // otherwise valid empty conversation to be reopened on every refresh.
+  return (
+    entry.daysComplete !== false &&
+    Object.values(entry.days).every((day) => day.models !== undefined)
+  );
+}
+
+function hasHourlyBreakdown(entry) {
+  return Object.hasOwn(entry, "hours") && validHours(entry.hours);
 }
 
 // The cache file can be edited or torn like any file: bad entries are dropped.
@@ -531,6 +601,10 @@ function readCache(file) {
     v: data?.v === CACHE_VERSION ? CACHE_VERSION : 1,
     tz: typeof data?.tz === "string" ? data.tz : "",
     files,
+    hourlyComplete:
+      data?.hourlyComplete === true &&
+      Object.keys(data?.files || {}).length === Object.keys(files).length &&
+      Object.values(files).every(hasHourlyBreakdown),
   };
 }
 
@@ -553,6 +627,9 @@ function refresh(cache, periodDays, timeZone, options = {}) {
   const force = options.force === true;
   const maxFiles = Number.isFinite(options.maxFiles) ? options.maxFiles : Infinity;
   const scanStats = options.scanStats || null;
+  const previousHourlyComplete = cache.hourlyComplete === true;
+  const previousCacheVersion = cache.v;
+  let hourlyComplete = true;
 
   let names;
   try {
@@ -564,6 +641,7 @@ function refresh(cache, periodDays, timeZone, options = {}) {
   const now = Date.now();
   // A day of margin for time zones.
   const cutoff = now - (periodDays + 1) * DAY_MS;
+  const previousFileCount = Object.keys(cache.files).length;
   const files = {};
   let changed = false;
   let seen = 0;
@@ -580,6 +658,7 @@ function refresh(cache, periodDays, timeZone, options = {}) {
     const key = fileKey(file);
     const old = cache.files[key];
     if (seen >= maxFiles) {
+      hourlyComplete = false;
       if (scanStats) {
         scanStats.truncated = true;
       }
@@ -595,7 +674,9 @@ function refresh(cache, periodDays, timeZone, options = {}) {
       old &&
       old.mtimeMs === sig.mtimeMs &&
       old.size === sig.size &&
-      hasModelBreakdown(old)
+      hasModelBreakdown(old) &&
+      hasHourlyBreakdown(old) &&
+      old.hoursUnread !== true
     ) {
       files[key] = old;
       if (scanStats) {
@@ -604,6 +685,7 @@ function refresh(cache, periodDays, timeZone, options = {}) {
       continue;
     }
     if (Date.now() - now > budgetMs) {
+      hourlyComplete = false;
       if (scanStats) {
         scanStats.truncated = true;
       }
@@ -613,31 +695,38 @@ function refresh(cache, periodDays, timeZone, options = {}) {
       continue;
     }
     try {
-      files[key] = { ...sig, days: readDatabase(file, timeZone, sig.mtimeMs) };
+      files[key] = { ...sig, ...readDatabase(file, timeZone, sig.mtimeMs, now) };
       changed = true;
       if (scanStats) {
         scanStats.scanned += 1;
       }
     } catch (err) {
-      // Busy, locked, not agy's format: skipped until it changes again. No
-      // path or ID in the log.
+      // Busy, locked, not agy's format: skipped until it changes again, and
+      // left out of every total like the daily ones. Only a scan cut short
+      // (time budget or file limit) leaves the cycle incomplete. No path or ID
+      // in the log.
       const code = typeof err?.code === "string" && /^[A-Z_]{1,40}$/.test(err.code) ? err.code : "";
       logWarning("USAGE_DB_UNREADABLE", code ? { code } : {});
       if (scanStats) {
         scanStats.skipped += 1;
       }
       if (old) {
-        files[key] = old;
+        // An entry cached before hourly history existed would otherwise keep
+        // the cycle hidden: it adds nothing to the cycle and is read again on
+        // the next refresh, as a locked database may open then.
+        files[key] = hasHourlyBreakdown(old) ? old : { ...old, hours: {}, hoursUnread: true };
       }
     }
   }
 
-  changed =
-    changed ||
-    Object.keys(files).length !== Object.keys(cache.files).length ||
-    cache.v !== CACHE_VERSION;
   cache.v = CACHE_VERSION;
   cache.files = files;
+  cache.hourlyComplete = hourlyComplete && Object.values(files).every(hasHourlyBreakdown);
+  changed =
+    changed ||
+    Object.keys(files).length !== previousFileCount ||
+    previousCacheVersion !== CACHE_VERSION ||
+    previousHourlyComplete !== cache.hourlyComplete;
   if (scanStats) {
     scanStats.conversations = Object.keys(files).length;
   }
@@ -692,6 +781,60 @@ function sumModels(cache, days) {
   return { models, hasUsage };
 }
 
+// Returns null until every cached conversation has the UTC request history
+// needed for an exact cycle boundary. This keeps migrated/truncated caches from
+// silently presenting a partial total as complete.
+function sumCycle(cache, startMs, endMs, pricingOverrides) {
+  if (
+    cache?.hourlyComplete !== true ||
+    !Number.isFinite(startMs) ||
+    !Number.isFinite(endMs) ||
+    startMs > endMs
+  ) {
+    return null;
+  }
+
+  const tokens = { input: 0, output: 0 };
+  const models = Object.create(null);
+  let hasRequests = false;
+
+  for (const entry of Object.values(cache.files)) {
+    if (!hasHourlyBreakdown(entry)) {
+      return null;
+    }
+    for (const [hourKey, requests] of Object.entries(entry.hours)) {
+      const hourStart = Number(hourKey) * HOUR_MS;
+      if (hourStart > endMs || hourStart + HOUR_MS <= startMs) {
+        continue;
+      }
+      for (const [ts, model, input, output, cached, cacheCreate] of requests) {
+        if (ts < startMs || ts > endMs) {
+          continue;
+        }
+        hasRequests = true;
+        tokens.input += input;
+        tokens.output += output;
+        if (!Object.hasOwn(models, model)) {
+          models[model] = Object.create(null);
+        }
+        addRequestToBucket(models[model], { input, output, cached, cacheCreate });
+      }
+    }
+  }
+
+  if (!hasRequests) {
+    return null;
+  }
+  const hasTokens = tokens.input + tokens.output > 0;
+  const hasCostTokens = Object.keys(models).length > 0;
+  return {
+    tokens: hasTokens ? tokens : null,
+    cost: hasCostTokens
+      ? { totalUsd: estimateModelsCost(models, pricingOverrides), estimated: true }
+      : null,
+  };
+}
+
 function sumCost(cache, days, pricingOverrides) {
   const { models, hasUsage } = sumModels(cache, days);
   if (!hasUsage) {
@@ -714,7 +857,7 @@ function machineZone() {
 // { today, week, month, costToday, costWeek, costMonth }, or null when no usage
 // widget is on the bar or node:sqlite is missing. Only the statusline itself
 // reads databases (read: true); previews use what the cache holds.
-function resolveUsage(config, { read = false } = {}) {
+function resolveUsage(config, { read = false, cycleWindows = {} } = {}) {
   const periodDays = Math.max(
     0,
     ...(config?.widgets ?? []).map((widget) => USAGE_PERIODS[widget?.id] ?? 0)
@@ -725,19 +868,26 @@ function resolveUsage(config, { read = false } = {}) {
 
   try {
     const timeZone = config?.clock?.timeZone || "";
-    // Days are counted in this zone, so a cache made in another one is stale.
     const zone = timeZone || machineZone();
     const file = cachePath();
     let cache = readCache(file);
-    if (cache.tz !== zone) {
-      cache = { v: CACHE_VERSION, tz: zone, files: {} };
+    const zoneChanged = cache.tz !== zone;
+    if (zoneChanged) {
+      // Calendar-day totals need rebuilding in the new zone, but UTC cycle
+      // buckets are independent of clock.timeZone and remain reusable.
+      const files = Object.create(null);
+      for (const [key, entry] of Object.entries(cache.files)) {
+        files[key] = { ...entry, days: {}, daysComplete: false };
+      }
+      cache = { v: CACHE_VERSION, tz: zone, files, hourlyComplete: cache.hourlyComplete === true };
     }
 
     if (read) {
       if (!usageAvailable()) {
         return null;
       }
-      if (refresh(cache, periodDays, timeZone)) {
+      const refreshed = refresh(cache, periodDays, timeZone);
+      if (zoneChanged || refreshed) {
         saveCache(file, cache);
       }
     }
@@ -747,6 +897,10 @@ function resolveUsage(config, { read = false } = {}) {
     const weekDays = recentDays(now, 7, timeZone);
     const monthDays = recentDays(now, 30, timeZone);
     const pricing = normalizePricingOverrides(config?.pricing);
+    const cycleFor = (key) => {
+      const window = cycleWindows?.[key];
+      return window ? sumCycle(cache, window.startMs, window.endMs, pricing) : null;
+    };
     return {
       today: sum(cache, todayDays),
       week: sum(cache, weekDays),
@@ -754,6 +908,8 @@ function resolveUsage(config, { read = false } = {}) {
       costToday: sumCost(cache, todayDays, pricing),
       costWeek: sumCost(cache, weekDays, pricing),
       costMonth: sumCost(cache, monthDays, pricing),
+      cycle: cycleFor("tokensCycle")?.tokens ?? null,
+      costCycle: cycleFor("costCycle")?.cost ?? null,
     };
   } catch {
     return null;
@@ -784,6 +940,8 @@ module.exports = {
   sumModels,
   addRequestToBucket,
   sumCost,
+  sumCycle,
+  validHours,
   machineZone,
   resolveUsage,
   clearUsageCache,

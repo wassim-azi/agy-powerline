@@ -166,6 +166,8 @@ const NO_PREVIEW = new Set([
   "costToday",
   "costWeek",
   "costMonth",
+  "tokensCycle",
+  "costCycle",
 ]);
 const PREVIEW_OPTIONS = {
   customText: { text: "Production" },

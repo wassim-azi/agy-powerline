@@ -313,7 +313,12 @@ function budgetUsedPct(id, widget, session) {
       session?.cost && typeof session.cost === "object" ? Number(session.cost.totalUsd) : NaN;
     return Number.isFinite(usd) && usd >= 0 ? (usd * 100) / budget : null;
   }
-  if (source === "costToday" || source === "costWeek" || source === "costMonth") {
+  if (
+    source === "costToday" ||
+    source === "costWeek" ||
+    source === "costMonth" ||
+    source === "costCycle"
+  ) {
     const entry = session?.usage?.[source];
     const usd = entry && typeof entry === "object" ? Number(entry.totalUsd) : NaN;
     return Number.isFinite(usd) && usd >= 0 ? (usd * 100) / budget : null;
@@ -350,7 +355,7 @@ function hiddenByThreshold(id, widget, session) {
     );
   }
 
-  // Budget-backed widgets (cost, costToday/Week/Month, tokensToday/Week/Month)
+  // Budget-backed widgets (cost, costToday/Week/Month/Cycle, tokensToday/Week/Month/Cycle)
   // only apply showAbove when a positive budget is configured.
   if (isVisibilityThreshold(widget?.showAbove)) {
     const budgetPct = budgetUsedPct(id, widget, session);

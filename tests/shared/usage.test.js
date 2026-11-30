@@ -3,6 +3,7 @@
 
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -36,6 +37,7 @@ const {
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { setActiveDepth, getActiveDepth } = require("../../src/lib/colors");
 const { parseDaysOption, collectUsageSummary, formatUsageSummary } = require("../../src/cli/usage");
+const { resolveCycleWindow } = require("../../src/lib/session");
 
 const DAY = 86400000;
 const NOW = Date.parse("2026-10-18T12:00:00.000Z");
@@ -222,6 +224,15 @@ async function run() {
     const render = (cfg = config(), read = true) =>
       stripAnsi(
         renderStatusline({ ...sampleData(), terminal_width: 0 }, cfg, {
+          color: "none",
+          env: {},
+          ...(read ? { usage: "read" } : {}),
+        })
+      );
+
+    const renderPayload = (payload, cfg = config(), read = true) =>
+      stripAnsi(
+        renderStatusline({ ...payload, terminal_width: 0 }, cfg, {
           color: "none",
           env: {},
           ...(read ? { usage: "read" } : {}),
@@ -1088,6 +1099,203 @@ async function run() {
         prototypeUnchanged: objectPrototypeBefore === objectPrototypeAfter,
         cacheReused: opensAfterCacheReuse === opensBeforeCacheReuse,
       })
+    );
+
+    // Cycle widgets use the active weekly quota reset_time, not a rolling
+    // seven-day window. A half-hour boundary proves that UTC-hour buckets are
+    // filtered by each request's exact timestamp.
+    const cycleHome = path.join(root, "cycle-home");
+    const cycleDir = conversations(cycleHome);
+    const cycleInstall = path.join(root, "cycle-install");
+    fs.mkdirSync(cycleInstall, { recursive: true });
+    fs.writeFileSync(path.join(cycleInstall, "statusline.config.json"), "{}");
+    setConfigDir(cycleInstall);
+    clearUsageCache();
+
+    const cycleStartMs = NOW - 3 * DAY + 30 * 60 * 1000;
+    const cycleResetMs = cycleStartMs + 7 * DAY;
+    makeConversationDb(path.join(cycleDir, "cycle.db"), {
+      gens: [
+        generator({ input: 100, output: 10, id: "before-cycle" }, cycleStartMs - 1000, [], {
+          model: "cycle-model",
+        }),
+        generator({ input: 200, output: 20, id: "at-cycle" }, cycleStartMs, [], {
+          model: "cycle-model",
+        }),
+        generator({ input: 300, output: 30, id: "inside-cycle" }, cycleStartMs + 3600000, [], {
+          model: "cycle-model",
+        }),
+        generator({ input: 400, output: 40, id: "now-cycle" }, NOW, [], {
+          model: "cycle-model",
+        }),
+        generator({ input: 500, output: 50, id: "future-cycle" }, NOW + 1000, [], {
+          model: "cycle-model",
+        }),
+      ],
+      mtime: at(1),
+    });
+
+    const cyclePayload = {
+      ...sampleData(),
+      model: { id: "Gemini 4 Hydrogen", display_name: "Gemini 4 Hydrogen" },
+      quota: {
+        "gemini-weekly": {
+          remaining_fraction: 0.5,
+          reset_time: new Date(cycleResetMs).toISOString(),
+          reset_in_seconds: 4 * 86400 + 1800,
+        },
+        "3p-weekly": {
+          remaining_fraction: 0.01,
+          reset_time: new Date(NOW + 3 * DAY + 30 * 60 * 1000).toISOString(),
+          reset_in_seconds: 3 * 86400 + 1800,
+        },
+      },
+    };
+    const cycleConfig = config(
+      {
+        pricing: { "cycle-model": { input: 10, output: 20, cached: 1 } },
+      },
+      [{ id: "tokensCycle", split: true }, { id: "costCycle" }]
+    );
+    const cycleOut = inHome(cycleHome, () => renderPayload(cyclePayload, cycleConfig));
+    const cycleCacheFile = path.join(cycleInstall, USAGE_CACHE_NAME);
+    const cycleCache = readCache(cycleCacheFile);
+    const cycleEntries = Object.values(cycleCache.files);
+    const cycleEntry = cycleEntries[0];
+    const cycleHours = cycleEntry?.hours;
+    const { sumCycle, validHours } = require("../../src/lib/usage");
+    const cycleTotals = sumCycle(cycleCache, cycleStartMs, NOW, cycleConfig.pricing);
+    const cycleTokens = cycleTotals?.tokens;
+    const cycleCost = cycleTotals?.cost?.totalUsd;
+    const cycleFields = new Set(
+      [
+        ...editFields({ id: "tokensCycle", budget: 1000 }),
+        ...editFields({ id: "costCycle", budget: 5 }),
+      ].map((field) => field.key)
+    );
+    record(
+      "tokensCycle and costCycle use the exact selected 7-day reset boundary and cache UTC-hour request timestamps",
+      resolveCycleWindow(cyclePayload, "auto", NOW)?.bucket === "gemini-weekly" &&
+        cycleTokens?.input === 900 &&
+        cycleTokens?.output === 90 &&
+        approx(cycleCost, 0.0108) &&
+        cycleCache.hourlyComplete === true &&
+        sumCycle(
+          { ...cycleCache, hourlyComplete: false },
+          cycleStartMs,
+          NOW,
+          cycleConfig.pricing
+        ) === null &&
+        JSON.parse(fs.readFileSync(cycleCacheFile, "utf8")).v === CACHE_VERSION &&
+        validHours(cycleHours) &&
+        cycleOut.includes("Cycle") &&
+        cycleOut.includes("900") &&
+        cycleOut.includes("~$0.01") &&
+        ["bucket", "budget", "split", "overage", "budgetMode", "showAbove"].every((key) =>
+          cycleFields.has(key)
+        ),
+      JSON.stringify({
+        cycleOut,
+        cycleTokens,
+        cycleCost,
+        hourBuckets: Object.keys(cycleHours || {}).length,
+      })
+    );
+
+    // Auto picks the matching quota family for the active model; explicit
+    // selectors are deterministic, and stale/missing/far-future resets hide.
+    const claudePayload = {
+      ...cyclePayload,
+      model: { id: "Claude Sonnet", display_name: "Claude Sonnet" },
+    };
+    const noResetPayload = { ...cyclePayload, quota: {} };
+    const badResetPayload = {
+      ...cyclePayload,
+      quota: {
+        "gemini-weekly": {
+          remaining_fraction: 0.5,
+          reset_time: "not-a-date",
+          reset_in_seconds: 3600,
+        },
+      },
+    };
+    const staleResetPayload = {
+      ...cyclePayload,
+      quota: {
+        "gemini-weekly": {
+          remaining_fraction: 0.5,
+          reset_time: new Date(NOW - 1000).toISOString(),
+          reset_in_seconds: 0,
+        },
+      },
+    };
+    const tooFarPayload = {
+      ...cyclePayload,
+      quota: {
+        "gemini-weekly": {
+          remaining_fraction: 0.5,
+          reset_time: new Date(NOW + 367 * DAY).toISOString(),
+          reset_in_seconds: 367 * 86400,
+        },
+      },
+    };
+    const hiddenCycle = inHome(cycleHome, () =>
+      renderPayload(noResetPayload, config({}, [{ id: "tokensCycle" }]), false)
+    );
+    record(
+      "cycle bucket auto/explicit selection and invalid reset_time handling",
+      resolveCycleWindow(claudePayload, "auto", NOW)?.bucket === "3p-weekly" &&
+        resolveCycleWindow(claudePayload, "gemini-weekly", NOW)?.bucket === "gemini-weekly" &&
+        resolveCycleWindow(claudePayload, "unknown-bucket", NOW)?.bucket === "3p-weekly" &&
+        resolveCycleWindow(cyclePayload, "3p-weekly", NOW)?.bucket === "3p-weekly" &&
+        resolveCycleWindow(noResetPayload, "auto", NOW) === null &&
+        resolveCycleWindow(badResetPayload, "auto", NOW) === null &&
+        resolveCycleWindow(staleResetPayload, "auto", NOW) === null &&
+        resolveCycleWindow(tooFarPayload, "auto", NOW) === null &&
+        !hiddenCycle.includes("Cycle"),
+      JSON.stringify({
+        gemini: resolveCycleWindow(cyclePayload, "auto", NOW)?.bucket,
+        thirdParty: resolveCycleWindow(claudePayload, "auto", NOW)?.bucket,
+        hiddenWithoutReset: !hiddenCycle.includes("Cycle"),
+      })
+    );
+
+    // The UTC request history survives clock.timeZone changes and a preview
+    // without a reset never degrades into a rolling 7-day total.
+    const laCycleOut = inHome(cycleHome, () =>
+      renderPayload(
+        cyclePayload,
+        config({ clock: { timeZone: "America/Los_Angeles" }, pricing: cycleConfig.pricing }, [
+          { id: "tokensCycle", split: true },
+        ])
+      )
+    );
+    record(
+      "quota-cycle totals are independent of clock.timeZone",
+      laCycleOut.includes("Cycle") && laCycleOut.includes("900"),
+      laCycleOut
+    );
+
+    // A database that can't be decoded is left out, as in the daily totals,
+    // and must not hide the cycle on every refresh. Neither must an entry
+    // cached before hourly history existed whose database now fails to read.
+    const cycleBadDb = path.join(cycleDir, "badblob.db");
+    makeConversationDb(cycleBadDb, { gens: [Uint8Array.from([0x0f, 0x01])], mtime: at(1) });
+    const badKey = crypto.createHash("sha256").update(cycleBadDb).digest("hex").slice(0, 16);
+    const legacyCycleCache = JSON.parse(fs.readFileSync(cycleCacheFile, "utf8"));
+    legacyCycleCache.files[badKey] = { mtimeMs: 1, size: 1, days: {} };
+    fs.writeFileSync(cycleCacheFile, JSON.stringify(legacyCycleCache));
+    clearUsageCache();
+    const unreadableOuts = [1, 2].map(() =>
+      inHome(cycleHome, () => renderPayload(cyclePayload, cycleConfig))
+    );
+    const unreadableCache = readCache(cycleCacheFile);
+    record(
+      "an unreadable database or a legacy entry without hourly history doesn't hide the cycle",
+      unreadableOuts.every((out) => out.includes("Cycle") && out.includes("900")) &&
+        unreadableCache.hourlyComplete === true &&
+        unreadableCache.files[badKey]?.hoursUnread === true,
+      JSON.stringify({ unreadableOuts, hourlyComplete: unreadableCache.hourlyComplete })
     );
   } catch (err) {
     record("usage suite ran without errors", false, String(err.stack || err));

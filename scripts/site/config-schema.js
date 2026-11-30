@@ -249,7 +249,7 @@ function buildConfigSchema() {
               "thirdPartyFiveHour: keep showing the 3P 5h bar when Antigravity marks quota.3p-5h disabled.",
           },
           showAbove: percent(
-            "Context and budget widgets (cost, costToday, costWeek, costMonth, tokensToday, tokensWeek, tokensMonth with budget): hide while less than this % is used."
+            "Context and budget widgets (cost, costToday, costWeek, costMonth, costCycle, tokensToday, tokensWeek, tokensMonth, tokensCycle with budget): hide while less than this % is used."
           ),
           compactionLimit: {
             type: "number",
@@ -280,22 +280,27 @@ function buildConfigSchema() {
             type: "boolean",
             description: "Token widgets (input/output apart) or cost (include subagent spend).",
           },
+          bucket: {
+            enum: ["auto", "gemini-weekly", "3p-weekly"],
+            description:
+              "tokensCycle and costCycle: weekly quota bucket whose reset_time defines the active cycle. auto (default) follows the active model and its tightest valid weekly quota.",
+          },
           budget: {
             type: "number",
             minimum: 0.01,
             description:
-              "tokensToday, tokensWeek, tokensMonth (tokens), or cost, costToday, costWeek, costMonth (USD).",
+              "tokensToday, tokensWeek, tokensMonth, tokensCycle (tokens), or cost, costToday, costWeek, costMonth, costCycle (USD).",
           },
           overage: {
             type: "number",
             minimum: 0,
             description:
-              "cost, costToday, costWeek, costMonth, tokensToday, tokensWeek, tokensMonth (with budget): soft-target grace buffer above budget (warns past budget, danger at budget + overage).",
+              "cost, costToday, costWeek, costMonth, costCycle, tokensToday, tokensWeek, tokensMonth, tokensCycle (with budget): soft-target grace buffer above budget (warns past budget, danger at budget + overage).",
           },
           budgetMode: {
             enum: ["used", "remaining"],
             description:
-              "cost, costToday, costWeek, costMonth, tokensToday, tokensWeek, tokensMonth (with budget): show spent/used (default) or remaining balance (+overage when exceeded).",
+              "cost, costToday, costWeek, costMonth, costCycle, tokensToday, tokensWeek, tokensMonth, tokensCycle (with budget): show spent/used (default) or remaining balance (+overage when exceeded).",
           },
           text: { type: "string", description: "customText: the text to show." },
           var: {

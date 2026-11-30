@@ -286,6 +286,101 @@ function applyWeeklyEmptyZero(fiveHour, weekly, enabled) {
   };
 }
 
+const CYCLE_BUCKETS = ["gemini-weekly", "3p-weekly"];
+const CYCLE_BUCKET_ALIASES = {
+  auto: "auto",
+  "gemini-weekly": "gemini-weekly",
+  "3p-weekly": "3p-weekly",
+};
+
+// A cycle requires an absolute upcoming reset_time. reset_in_seconds is used
+// only as an additional sanity check; reset_time gives the exact UTC boundary.
+function cycleResetMs(data, key, nowMs) {
+  const quota = data?.quota?.[key];
+  if (!quota || typeof quota !== "object" || quota.disabled === true) {
+    return null;
+  }
+  if (typeof quota.reset_time !== "string" || !quota.reset_time.trim()) {
+    return null;
+  }
+  const resetMs = Date.parse(quota.reset_time);
+  const untilMs = resetMs - nowMs;
+  if (!Number.isFinite(resetMs) || untilMs <= 0 || untilMs > MAX_RESET_SECONDS * 1000) {
+    return null;
+  }
+  const declaredSeconds = finiteNumber(quota.reset_in_seconds);
+  if (Number.isFinite(declaredSeconds) && declaredSeconds > MAX_RESET_SECONDS) {
+    return null;
+  }
+  return resetMs;
+}
+
+// Resolve the same quota family as tightestQuota, then choose its lowest
+// remaining valid weekly bucket. Explicit widget selections bypass auto.
+function resolveCycleWindow(data, preference = "auto", nowMs = Date.now()) {
+  if (!Number.isFinite(nowMs)) {
+    return null;
+  }
+  const selected =
+    typeof preference === "string" && Object.hasOwn(CYCLE_BUCKET_ALIASES, preference)
+      ? CYCLE_BUCKET_ALIASES[preference]
+      : "auto";
+  let candidates;
+
+  if (selected !== "auto") {
+    candidates = [selected];
+  } else {
+    const model = [data?.model?.display_name, data?.model?.id]
+      .filter((value) => typeof value === "string")
+      .join(" ")
+      .toLowerCase();
+    const isGemini = /gemini|orchestrator|hydrogen|neon|argon|carbon|flash/.test(model);
+    const group = isGemini ? "gemini" : "3p";
+    const available = CYCLE_BUCKETS.filter((key) => cycleResetMs(data, key, nowMs) !== null);
+    const matching = available.filter((key) => bucketGroup(key) === group);
+    candidates = matching.length ? matching : available;
+    candidates.sort((a, b) => {
+      const aRemaining = finiteNumber(data?.quota?.[a]?.remaining_fraction);
+      const bRemaining = finiteNumber(data?.quota?.[b]?.remaining_fraction);
+      if (Number.isFinite(aRemaining) && Number.isFinite(bRemaining)) {
+        return aRemaining - bRemaining;
+      }
+      if (Number.isFinite(aRemaining)) {
+        return -1;
+      }
+      if (Number.isFinite(bRemaining)) {
+        return 1;
+      }
+      return CYCLE_BUCKETS.indexOf(a) - CYCLE_BUCKETS.indexOf(b);
+    });
+  }
+
+  const bucket = candidates.find((key) => cycleResetMs(data, key, nowMs) !== null);
+  if (!bucket) {
+    return null;
+  }
+  const resetMs = cycleResetMs(data, bucket, nowMs);
+  const startMs = resetMs - SEVEN_DAYS * 1000;
+  if (startMs > nowMs) {
+    return null;
+  }
+  return { bucket, resetMs, startMs, endMs: nowMs };
+}
+
+function resolveCycleWindows(data, widgets, nowMs = Date.now()) {
+  const windows = {};
+  if (!Array.isArray(widgets) || !Number.isFinite(nowMs)) {
+    return windows;
+  }
+  for (const widget of widgets) {
+    if (widget?.id !== "tokensCycle" && widget?.id !== "costCycle") {
+      continue;
+    }
+    windows[widget.id] = resolveCycleWindow(data, widget.bucket ?? "auto", nowMs);
+  }
+  return windows;
+}
+
 // Which quota group a bucket belongs to.
 function bucketGroup(key) {
   if (key.startsWith("gemini-")) {
@@ -486,7 +581,10 @@ function extractSession(data, config, options = {}) {
     git,
     gitDetails,
     // Only read when tokensToday/Week/Month or costToday/Week/Month is on the bar.
-    usage: resolveUsage(config, { read: options.readUsage === true }),
+    usage: resolveUsage(config, {
+      read: options.readUsage === true,
+      cycleWindows: resolveCycleWindows(data, config?.widgets),
+    }),
     terminalWidth: terminalWidth(
       data.terminal_width ?? process.stdout.columns ?? 0,
       config?.maxWidth
@@ -507,6 +605,7 @@ module.exports = {
   currentOsName,
   readQuota,
   tightestQuota,
+  resolveCycleWindow,
   contextUsedPercent,
   currentUserAndHost,
   readSessionStartMs,
