@@ -473,7 +473,8 @@ function renderFromStdin(options = {}) {
     // Node's message quotes the bad input; only say where it broke.
     process.stderr.write(`[agy-powerline] ${jsonErrorMessage(err.message)} on stdin\n`);
     process.stdout.write("\x1b[31m[agy-powerline: invalid JSON]\x1b[0m\n");
-    process.exit(0);
+    // Return rather than exit, so both lines are written before Node exits.
+    return;
   }
 
   const exec = isTrustedInstallDir(installDir) ? "run" : "blocked";

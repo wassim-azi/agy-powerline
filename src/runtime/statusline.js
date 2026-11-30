@@ -29,6 +29,9 @@ const SLOW_RENDER_MS = 750;
 // statusline off, so the read gives up after this long.
 const STDIN_TIMEOUT_MS = 1000;
 
+// How long a crash waits for its error line to be written before exiting.
+const CRASH_EXIT_MS = 500;
+
 const RENDER_OPTIONS = {
   preset: { type: "string" },
   layout: { type: "string" },
@@ -61,12 +64,21 @@ function startRuntime() {
   });
 
   // A crash must not leave a stack trace in Antigravity's status bar.
+  let crashed = false;
   process.on("uncaughtException", (err) => {
     logError("RUNTIME_CRASH", err);
+    if (crashed) return;
+    crashed = true;
+    // A write to a pipe can still be queued when it returns, and process.exit()
+    // drops it, so exit once both lines are out. The timer covers a reader that
+    // never drains the pipe.
+    setTimeout(() => process.exit(0), CRASH_EXIT_MS);
     // The message can quote payload text; redact also strips escape sequences.
-    process.stderr.write(`[agy-powerline] ${redact(err?.message || err)}\n`);
-    process.stdout.write("\x1b[31m[agy-powerline: error, see agy-powerline.log]\x1b[0m\n");
-    process.exit(0);
+    process.stderr.write(`[agy-powerline] ${redact(err?.message || err)}\n`, () => {
+      process.stdout.write("\x1b[31m[agy-powerline: error, see agy-powerline.log]\x1b[0m\n", () =>
+        process.exit(0)
+      );
+    });
   });
 
   readStdin(STDIN_TIMEOUT_MS).then(({ text, complete }) => {
@@ -144,7 +156,9 @@ function render(input, complete) {
     // Node's message quotes the bad input; only say where it broke.
     process.stderr.write(`[agy-powerline] ${jsonErrorMessage(err.message)} on stdin\n`);
     process.stdout.write("\x1b[31m[agy-powerline: invalid JSON]\x1b[0m\n");
-    process.exit(0);
+    // Return rather than exit: stdin is closed and no timer is left, so Node
+    // exits once both lines are written, and process.exit() could cut them off.
+    return;
   }
 
   // The one payload value the log keeps: Antigravity's version number.
