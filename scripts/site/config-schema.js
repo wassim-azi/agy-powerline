@@ -281,7 +281,7 @@ function buildConfigSchema() {
             description: "Token widgets (input/output apart) or cost (include subagent spend).",
           },
           bucket: {
-            enum: ["auto", "gemini-weekly", "argon", "3p-weekly"],
+            enum: ["auto", "gemini-weekly", "3p-weekly"],
             description:
               "tokensCycle and costCycle: weekly quota bucket whose reset_time defines the active cycle. auto (default) follows the active model and its tightest valid weekly quota.",
           },

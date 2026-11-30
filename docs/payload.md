@@ -78,15 +78,14 @@ agy-powerline never prints, logs or saves `email`, `session_id` or `conversation
 
 `quota` holds one object per bucket. These are the bucket names seen so far:
 
-| Bucket                    | Window  | What it counts                                                                                                          | Widgets                                                 |
-| ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `gemini-5h`               | 5 hours | Google Gemini models (Hydrogen, Neon, Argon, Carbon, Flash), and Orchestrator, whose executor runs on Gemini 4 Hydrogen | `fiveHourBar`, `fiveHourPct`, `fiveHourReset`           |
-| `gemini-weekly`           | 7 days  | Google Gemini models (Hydrogen, Neon, Argon, Carbon, Flash), and Orchestrator                                           | `weeklyBar`, `weeklyPct`, `weeklyReset`                 |
-| `gemini-argon-wtu-weekly` | 7 days  | Separate Argon WTU quota, when the payload provides it                                                                  | `tokensCycle`, `costCycle` (optional `bucket: "argon"`) |
-| `3p-5h`                   | 5 hours | Anthropic models (Claude, Sonnet); can be `disabled`                                                                    | `thirdPartyFiveHour`                                    |
-| `3p-weekly`               | 7 days  | Anthropic models (Claude, Sonnet)                                                                                       | `thirdPartyWeekly`                                      |
+| Bucket          | Window  | What it counts                                                                                                          | Widgets                                       |
+| --------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `gemini-5h`     | 5 hours | Google Gemini models (Hydrogen, Neon, Argon, Carbon, Flash), and Orchestrator, whose executor runs on Gemini 4 Hydrogen | `fiveHourBar`, `fiveHourPct`, `fiveHourReset` |
+| `gemini-weekly` | 7 days  | Google Gemini models (Hydrogen, Neon, Argon, Carbon, Flash), and Orchestrator                                           | `weeklyBar`, `weeklyPct`, `weeklyReset`       |
+| `3p-5h`         | 5 hours | Anthropic models (Claude, Sonnet); can be `disabled`                                                                    | `thirdPartyFiveHour`                          |
+| `3p-weekly`     | 7 days  | Anthropic models (Claude, Sonnet)                                                                                       | `thirdPartyWeekly`                            |
 
-The payload doesn't say how long a window is. agy-powerline takes 5 hours and 7 days from the bucket name, and from that and `reset_in_seconds` works out how far into the window you are: that point is the [pace marker](configuration.md#quota-pace-marker). The `tokensCycle` and `costCycle` widgets use the selected weekly bucket's absolute `reset_time` to count from exactly seven days before that timestamp; the Argon WTU bucket is optional and only used when present. The [quota calculator](https://agy-powerline.com/quota-calculator/) does the same sum in your browser.
+The payload doesn't say how long a window is. agy-powerline takes 5 hours and 7 days from the bucket name, and from that and `reset_in_seconds` works out how far into the window you are: that point is the [pace marker](configuration.md#quota-pace-marker). The `tokensCycle` and `costCycle` widgets use the selected weekly bucket's absolute `reset_time` to count from exactly seven days before that timestamp. The [quota calculator](https://agy-powerline.com/quota-calculator/) does the same sum in your browser.
 
 ## Notes on optional and VCS fields
 

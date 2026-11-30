@@ -1245,22 +1245,8 @@ async function run() {
     record(
       "cycle bucket auto/explicit selection and invalid reset_time handling",
       resolveCycleWindow(claudePayload, "auto", NOW)?.bucket === "3p-weekly" &&
-        resolveCycleWindow(cyclePayload, "argon", NOW) === null &&
-        resolveCycleWindow(
-          {
-            ...cyclePayload,
-            quota: {
-              ...cyclePayload.quota,
-              "gemini-argon-wtu-weekly": {
-                remaining_fraction: 0.1,
-                reset_time: new Date(NOW + 5 * DAY).toISOString(),
-                reset_in_seconds: 5 * 86400,
-              },
-            },
-          },
-          "argon",
-          NOW
-        )?.bucket === "gemini-argon-wtu-weekly" &&
+        resolveCycleWindow(claudePayload, "gemini-weekly", NOW)?.bucket === "gemini-weekly" &&
+        resolveCycleWindow(claudePayload, "unknown-bucket", NOW)?.bucket === "3p-weekly" &&
         resolveCycleWindow(cyclePayload, "3p-weekly", NOW)?.bucket === "3p-weekly" &&
         resolveCycleWindow(noResetPayload, "auto", NOW) === null &&
         resolveCycleWindow(badResetPayload, "auto", NOW) === null &&

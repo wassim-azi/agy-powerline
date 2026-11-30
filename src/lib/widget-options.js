@@ -88,12 +88,11 @@ const OPTION_BUILDERS = {
     {
       key: "bucket",
       label: "Quota cycle",
-      values: ["auto", "gemini-weekly", "argon", "3p-weekly"],
+      values: ["auto", "gemini-weekly", "3p-weekly"],
       show: (value) =>
         ({
           auto: "auto (active model)",
           "gemini-weekly": "Gemini 7d",
-          argon: "Argon WTU",
           "3p-weekly": "third-party 7d",
         })[value || "auto"] || "auto (active model)",
       help: "The weekly quota reset that defines this cycle. Auto follows the active model and chooses its tightest valid weekly quota.",

@@ -19,7 +19,6 @@ const SEVEN_DAYS = 7 * 86400;
 const QUOTA_BUCKETS = {
   "gemini-5h": { key: "tag_5h", window: FIVE_HOURS },
   "gemini-weekly": { key: "tag_7d", window: SEVEN_DAYS },
-  "gemini-argon-wtu-weekly": { key: "tag_7d", window: SEVEN_DAYS },
   "3p-5h": { key: "tag_3p_5h", window: FIVE_HOURS },
   "3p-weekly": { key: "tag_3p_7d", window: SEVEN_DAYS },
 };
@@ -287,11 +286,10 @@ function applyWeeklyEmptyZero(fiveHour, weekly, enabled) {
   };
 }
 
-const CYCLE_BUCKETS = ["gemini-weekly", "gemini-argon-wtu-weekly", "3p-weekly"];
+const CYCLE_BUCKETS = ["gemini-weekly", "3p-weekly"];
 const CYCLE_BUCKET_ALIASES = {
   auto: "auto",
   "gemini-weekly": "gemini-weekly",
-  argon: "gemini-argon-wtu-weekly",
   "3p-weekly": "3p-weekly",
 };
 
