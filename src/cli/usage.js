@@ -341,8 +341,6 @@ function formatUsageModelName(name) {
     .join(" ");
 }
 
-const SPARK_UNICODE = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
-const SPARK_ASCII = [".", "_", "-", "=", "+", "*", "#", "@"];
 const HEAT_MONTHS = [
   "Jan",
   "Feb",
@@ -474,27 +472,6 @@ function computeActivityStats(daily) {
     currentStreak,
     longestStreak,
   };
-}
-
-function renderSparkline(values, { colors, ascii, plain }) {
-  const nums = (values || []).map((v) => Math.max(0, Number(v) || 0));
-  if (!nums.length) {
-    return "";
-  }
-  const maxVal = Math.max(0, ...nums);
-  const chars = ascii ? SPARK_ASCII : SPARK_UNICODE;
-  const idle = ascii ? "." : "·";
-  return nums
-    .map((val) => {
-      if (val <= 0 || maxVal <= 0) {
-        return paint(idle, fg(colors.track), plain);
-      }
-      const ratio = val / maxVal;
-      const idx = Math.min(chars.length - 1, Math.max(0, Math.round(ratio * (chars.length - 1))));
-      const color = ratio >= 0.65 ? colors.fiveHour : colors.context;
-      return paint(chars[idx], fg(color), plain);
-    })
-    .join("");
 }
 
 function heatmapLevel(val, maxVal) {
@@ -685,7 +662,6 @@ function formatUsageBodyLines(summary, options = {}) {
   const cap = Number.isFinite(options.maxWidth) && options.maxWidth > 0 ? options.maxWidth : 92;
   const panelWidth = Math.max(46, Math.min(rawWidth, cap));
   const innerWidth = panelWidth - 4;
-  const sep = ascii ? " - " : " · ";
   const splitSep = ascii ? ", " : " · ";
   const plain = getActiveDepth() === "none";
   const muted = (text) => paint(text, fg(colors.meta), plain);
@@ -854,13 +830,7 @@ function formatUsageBodyLines(summary, options = {}) {
         const leftStat = muted(
           `Active: ${stats.activeDays}/${stats.totalDays}d${splitSep}Avg: ${formatTokens(stats.avgTokens)}/d${avgCost}`
         );
-        const sparkValues = periodRows.slice(-24).map((r) => r.total);
-        const spark = renderSparkline(sparkValues, { colors, ascii, plain });
-        if (spark && visibleLen(leftStat) + visibleLen(spark) + 3 <= innerWidth) {
-          dailyBody.push(spreadLine(leftStat, spark, innerWidth));
-        } else {
-          dailyBody.push(leftStat);
-        }
+        dailyBody.push(leftStat);
         dailyBody.push("");
       }
 
@@ -953,23 +923,15 @@ function formatUsageBodyLines(summary, options = {}) {
         : "";
       modelBody.push(`${prefix}${name} ${total} ${muted(share.padStart(6))} ${costPart}${mixCol}`);
     }
-    modelBody.push("");
-    modelBody.push(muted('Costs are estimates from list prices; set your own with "pricing".'));
 
     lines.push("");
     lines.push(...drawCard(modelsTitle, modelBody, panelWidth, { colors, ascii, plain }));
   }
 
-  const { conversations, scanned, cached, skipped, truncated } = summary.meta;
-  const convWord = conversations === 1 ? "conversation" : "conversations";
-  const parts = [`${scanned} scanned`, `${cached} cached`];
-  if (skipped > 0) {
-    parts.push(`${skipped} skipped`);
+  const { skipped, truncated } = summary.meta;
+  if (skipped > 0 || truncated) {
+    lines.push("");
   }
-  lines.push("");
-  lines.push(
-    muted(` Read-only local scan${sep}${conversations} ${convWord} (${parts.join(", ")})`)
-  );
   if (skipped > 0) {
     const which = skipped === 1 ? "1 conversation" : `${skipped} conversations`;
     const whose = skipped === 1 ? "its" : "their";
@@ -1107,7 +1069,6 @@ module.exports = {
   isoWeekKey,
   rollupDaily,
   computeActivityStats,
-  renderSparkline,
   formatUsageModelName,
   formatUsageCsv,
   collectUsageSummary,

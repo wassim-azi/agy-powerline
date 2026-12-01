@@ -43,7 +43,6 @@ const {
   parseDaysOption,
   rollupDaily,
   computeActivityStats,
-  renderSparkline,
   formatUsageModelName,
   formatUsageCsv,
   collectUsageSummary,
@@ -1131,8 +1130,8 @@ async function run() {
       `${JSON.stringify(variantSummary.models)}\n${variantText}`
     );
 
-    // Cache savings, weekly/monthly rollups, sparkline, activity stats/streaks,
-    // heatmap, and CSV export.
+    // Cache savings, weekly/monthly rollups, activity stats/streaks, heatmap,
+    // and CSV export.
     const multiDaySummary = inHome(costHome, () =>
       collectUsageSummary(
         {
@@ -1151,16 +1150,6 @@ async function run() {
       { date: "2026-10-17", total: 300, estimatedUsd: 3 },
       { date: "2026-10-18", total: 0, estimatedUsd: 0 },
     ]);
-    const sparkAscii = renderSparkline([0, 25, 50, 100], {
-      colors: { track: [80, 80, 80], context: [100, 180, 255], fiveHour: [100, 220, 120] },
-      ascii: true,
-      plain: true,
-    });
-    const sparkUni = renderSparkline([0, 25, 50, 100], {
-      colors: { track: [80, 80, 80], context: [100, 180, 255], fiveHour: [100, 220, 120] },
-      ascii: false,
-      plain: true,
-    });
     let weeklyText;
     let monthlyText;
     let heatmapAsciiText;
@@ -1187,7 +1176,7 @@ async function run() {
     const dailyCsv = formatUsageCsv(multiDaySummary, { view: "daily" });
     const monthlyCsv = formatUsageCsv(multiDaySummary, { view: "monthly" });
     record(
-      "usage computes cache savings, ISO weekly/monthly rollups, streaks, sparklines, heatmap, and CSV",
+      "usage computes cache savings, ISO weekly/monthly rollups, streaks, heatmap, and CSV",
       // 100K cached tokens on gemini-4-hydrogen: 50K base ($1.50 - $0.075) + 50K >200K ($3.00 - $0.15) = $0.21375
       cliCostSummary.totals.today.cacheSavingsUsd > 0 &&
         cliCostText.includes("saved ~$") &&
@@ -1199,10 +1188,6 @@ async function run() {
         actStats.avgTokens === 200 &&
         actStats.longestStreak === 2 &&
         actStats.currentStreak === 1 &&
-        sparkAscii.length === 4 &&
-        !/[^\x00-\x7f]/.test(sparkAscii) &&
-        sparkUni.startsWith("·") &&
-        sparkUni.endsWith("█") &&
         /Weekly breakdown/.test(weeklyText) &&
         /Monthly breakdown/.test(monthlyText) &&
         /Activity heatmap/.test(heatmapAsciiText) &&
@@ -1216,7 +1201,6 @@ async function run() {
         weekly: weeklyRollup.length,
         monthly: monthlyRollup.length,
         actStats,
-        sparkAscii,
       })
     );
 
