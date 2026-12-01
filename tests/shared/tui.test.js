@@ -1273,6 +1273,27 @@ async function testModernUiPolish() {
     };
     return JSON.stringify(trim(panel)) === JSON.stringify(trim(cli));
   });
+  // The heatmap uses five clearly apart shades like GitHub's: a dark empty
+  // cell, then the theme's green at four strengths, each used by a quarter
+  // of the active days. A light theme blends from white instead.
+  const heatShades = (theme) => {
+    const raw = renderFrame({
+      config: { ...defaultConfig(), theme },
+      screen: "usage",
+      columns: 120,
+      rows: 60,
+    });
+    return new Set([...raw.matchAll(/\x1b\[38;2;(\d+;\d+;\d+)m■/g)].map((m) => m[1]));
+  };
+  const darkShades = heatShades("dark-aurora");
+  const lightShades = heatShades("light-paper");
+  const usageHeatShades =
+    darkShades.size === 5 &&
+    ["45;45;45", "48;84;61", "71;125;90", "94;165;119", "115;201;145"].every((c) =>
+      darkShades.has(c)
+    ) &&
+    lightShades.size === 5 &&
+    ["222;222;222", "155;200;155", "16;124;16"].every((c) => lightShades.has(c));
   // Budgets set on four usage widgets, at normal, caution and danger levels.
   const budgetConfig = defaultConfig();
   budgetConfig.widgets = [
@@ -1289,6 +1310,33 @@ async function testModernUiPolish() {
     rows: 60,
   });
   const usageBudgets = strip(usageBudgetsRaw);
+  // Highlights is one grid: every row's first value ends on the same column,
+  // its second value on the next, and the budget bars start together.
+  const hlLines = usageBudgets.split("\n");
+  const endOf = (pattern, value) => {
+    const line = hlLines.find((l) => pattern.test(l)) || "";
+    const at = line.indexOf(value);
+    return at < 0 ? -1 : at + value.length;
+  };
+  const firstEnds = [
+    endOf(/Today +310\.0K/, "310.0K"),
+    endOf(/Last 7d +~\$19\.42/, "~$19.42"),
+    endOf(/Last 30d +8\.0M/, "8.0M"),
+    endOf(/Daily avg/, "286.7K"),
+    endOf(/Busiest/, "500.0K"),
+    endOf(/Active days/, "6/7"),
+  ];
+  const secondEnds = [
+    endOf(/Today +310\.0K/, "/ 500.0K"),
+    endOf(/Last 7d +~\$19\.42/, "/ $20.00"),
+    endOf(/Daily avg/, "~$2.64"),
+    endOf(/Cost per 1M/, "~$9.20"),
+  ];
+  const usageHighlightsAligned =
+    firstEnds[0] > 0 &&
+    new Set(firstEnds).size === 1 &&
+    secondEnds[0] > 0 &&
+    new Set(secondEnds).size === 1;
   // One model used: the Total row still shows, and the Claude models stay
   // listed, faded.
   const { formatUsageBodyLines } = require("../../src/cli/usage");
@@ -1354,15 +1402,20 @@ async function testModernUiPolish() {
       /◆ Gemini 4 Hydrogen/.test(usageView) &&
       /│ +Total +1\.7M +~\$17\.27/.test(usageView) &&
       !/Claude \d+% · |Gemini \d+% · /.test(usageView) &&
-      // Both cards end level: the heatmap's footer shares the Total row.
-      /streak \(best \d+d\) +busiest [A-Z][a-z]{2} │ │ +Total /.test(usageView) &&
-      // Highlights shares the breakdown's line.
-      /╭─ Usage breakdown \(7 days\) ─+╮ ╭─ Highlights ─+╮/.test(usageView) &&
+      // Two rows of cards: Models beside the usage breakdown, then the
+      // heatmap beside Highlights.
+      /╭─ Models \(7 days\) ─+╮ ╭─ Usage breakdown \(7 days\) ─+╮/.test(usageView) &&
+      /╭─ Activity heatmap ─+╮ ╭─ Highlights ─+╮/.test(usageView) &&
+      usageView.indexOf("╭─ Models") < usageView.indexOf("╭─ Activity heatmap") &&
+      // Each pair ends level: the heatmap's footer shares the hint's last row.
+      /streak \(best \d+d\) +busiest [A-Z][a-z]{2} │ │ Widgets › a Tokens or Cost widget › Budget +│/.test(
+        usageView
+      ) &&
       // Highlights without budgets: the pace rows alone, in aligned columns.
       /│ Pace ─+ │/.test(usageView) &&
       // No budget yet: the section stays, faded, with a hint at the bottom.
       /│ Budget ─+ │/.test(usageView) &&
-      /│ None set +— +│/.test(usageView) &&
+      /│ None set +│/.test(usageView) &&
       /Set one in the editor \(npx agy-powerline\): +│/.test(usageView) &&
       /│ Widgets › a Tokens or Cost widget › Budget +│ +│\n│ ╰/.test(usageView) &&
       !/None set|Set one in the editor/.test(usageBudgets) &&
@@ -1375,10 +1428,11 @@ async function testModernUiPolish() {
       // colored by the bar's alert level (normal, caution, danger).
       /│ Budget ─+ │/.test(usageBudgets) &&
       usageBudgets.indexOf("Budget ─") < usageBudgets.indexOf("Pace ─") &&
-      /Today +310\.0K \/ 500\.0K +━+─+ +62%/.test(usageBudgets) &&
-      /Last 7d +~\$19\.42 \/ \$20\.00 +━+ +97%/.test(usageBudgets) &&
-      /Last 30d +8\.0M \/ 6\.0M +━+ +133%/.test(usageBudgets) &&
-      /Last 30d +~\$74\.18 \/ \$60\.00 +━+ +124%/.test(usageBudgets) &&
+      /Today +310\.0K +\/ 500\.0K +━+─+ +62%/.test(usageBudgets) &&
+      /Last 7d +~\$19\.42 +\/ \$20\.00 +━+ +97%/.test(usageBudgets) &&
+      /Last 30d +8\.0M +\/ 6\.0M +━+ +133%/.test(usageBudgets) &&
+      /Last 30d +~\$74\.18 +\/ \$60\.00 +━+ +124%/.test(usageBudgets) &&
+      usageHighlightsAligned &&
       usageBudgetsRaw.includes(
         `\x1b[38;2;${themeColors("dark-aurora").fiveHour.join(";")}m\x1b[1m310.0K`
       ) &&
@@ -1421,6 +1475,7 @@ async function testModernUiPolish() {
       usageView.indexOf("Gemini 4 Hydrogen") < usageView.indexOf("Gemini 4 Neon") &&
       usageIdleFaded &&
       usageCliMatches &&
+      usageHeatShades &&
       // A model from the scanned days that this window didn't use.
       /◆ Gemini 4 Argon +— +— +— /.test(usageView) &&
       usageSingleModel &&
@@ -1440,13 +1495,11 @@ async function testModernUiPolish() {
       !/Daily breakdown|Weekly|Monthly|v view/.test(usageView) &&
       /enter\W* 7\/14\/30\/90d/.test(usageView) &&
       /Activity heatmap/.test(usageShort) &&
-      // The Models card shares the heatmap's line, half the width each.
-      /╭─ Activity heatmap ─+╮ ╭─ Models \(7 days\) ─+╮/.test(usageShort) &&
+      /╭─ Models \(7 days\) ─+╮ ╭─ Usage breakdown \(7 days\) ─+╮/.test(usageShort) &&
       // A fixed 155 days up to 2026-12-01: July through November, whatever
       // the Enter window.
       /│ │ +Jul .*Nov/.test(usageShort) &&
       /│ │ +Jul .*Nov/.test(usage14) &&
-      /│ +\d+d streak \(best \d+d\)/.test(usageShort) &&
       !/Live preview/.test(usageView) &&
       // The breakdown and Models titles follow the Enter window together.
       /Usage breakdown \(14 days\)/.test(usage14) &&

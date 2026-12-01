@@ -417,7 +417,6 @@ const HEAT_MONTHS = [
 const HEAT_WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const HEAT_PLAIN_UNICODE = ["·", "░", "▒", "▓", "█"];
 const HEAT_PLAIN_ASCII = [".", ":", "+", "#", "@"];
-const HEAT_MIX_WEIGHTS = [0, 0.3, 0.55, 0.8, 1];
 
 function parseIsoDateUtc(dateStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -533,37 +532,46 @@ function computeActivityStats(daily) {
   };
 }
 
-function heatmapLevel(val, maxVal) {
-  if (val <= 0 || maxVal <= 0) {
+// The token totals that split the active days into four equal groups, like
+// GitHub's contribution graph: one busy day no longer pushes every other day
+// into the faintest shade.
+function heatmapThresholds(values) {
+  const active = values.filter((val) => val > 0).sort((a, b) => a - b);
+  if (!active.length) {
+    return [];
+  }
+  const at = (q) => active[Math.min(active.length - 1, Math.floor(active.length * q))];
+  return [at(0.25), at(0.5), at(0.75)];
+}
+
+function heatmapLevel(val, thresholds) {
+  if (!(val > 0) || !thresholds.length) {
     return 0;
   }
-  const ratio = val / maxVal;
-  if (ratio < 0.15) {
-    return 1;
-  }
-  if (ratio < 0.35) {
-    return 2;
-  }
-  if (ratio < 0.65) {
-    return 3;
-  }
-  return 4;
+  return 1 + thresholds.filter((cut) => val >= cut).length;
+}
+
+// Five clearly apart shades, like GitHub's: the empty day sits nearest the
+// background and each level is the theme's green at a stronger strength,
+// blended from black on a dark theme and from white on a light one (light
+// text means a dark background).
+function heatmapPalette(colors) {
+  const [r, g, b] = colors.meta;
+  const darkTheme = 0.2126 * r + 0.7152 * g + 0.0722 * b > 128;
+  const ground = darkTheme ? [0, 0, 0] : [255, 255, 255];
+  return [
+    mix(ground, colors.track, 0.6),
+    ...[0.42, 0.62, 0.82, 1].map((weight) => mix(ground, colors.fiveHour, weight)),
+  ];
 }
 
 function renderHeatmapCell(level, { colors, ascii, plain }) {
   const lvl = Math.max(0, Math.min(4, level));
+  const ch = ascii || plain ? HEAT_PLAIN_ASCII[lvl] : "■";
   if (plain) {
     return (ascii ? HEAT_PLAIN_ASCII : HEAT_PLAIN_UNICODE)[lvl];
   }
-  if (ascii) {
-    const ch = HEAT_PLAIN_ASCII[lvl];
-    const color =
-      lvl === 0 ? colors.track : mix(colors.track, colors.fiveHour, HEAT_MIX_WEIGHTS[lvl]);
-    return paint(ch, fg(color), false);
-  }
-  const color =
-    lvl === 0 ? colors.track : mix(colors.track, colors.fiveHour, HEAT_MIX_WEIGHTS[lvl]);
-  return paint("■", fg(color), false);
+  return paint(ch, fg(heatmapPalette(colors)[lvl]), false);
 }
 
 function renderHeatmapCard(daily, { colors, ascii, plain, panelWidth, days, minRows = 0 }) {
@@ -586,19 +594,16 @@ function renderHeatmapCard(daily, { colors, ascii, plain, panelWidth, days, minR
   const startMonday = new Date(endSunday.getTime() - (numWeeks * 7 - 1) * 86400000);
 
   const matrix = Array.from({ length: 7 }, () => []);
-  let maxVal = 0;
   for (let w = 0; w < numWeeks; w++) {
     for (let d = 0; d < 7; d++) {
       const cellDate = new Date(startMonday.getTime() + (w * 7 + d) * 86400000);
       const key = isoDateUtc(cellDate);
       const isFuture = cellDate.getTime() > endDate.getTime();
       const val = isFuture ? -1 : (byDate.get(key) ?? 0);
-      if (val > maxVal) {
-        maxVal = val;
-      }
       matrix[d].push({ date: cellDate, val });
     }
   }
+  const thresholds = heatmapThresholds(matrix.flat().map((cell) => cell.val));
 
   // Month labels above week columns where a new month starts.
   const monthPos = new Map();
@@ -637,7 +642,7 @@ function renderHeatmapCard(daily, { colors, ascii, plain, panelWidth, days, minR
       .map(({ val }) =>
         val < 0
           ? `${future} `
-          : `${renderHeatmapCell(heatmapLevel(val, maxVal), { colors, ascii, plain })} `
+          : `${renderHeatmapCell(heatmapLevel(val, thresholds), { colors, ascii, plain })} `
       )
       .join("");
     body.push(`${muted(HEAT_WEEKDAYS[d])} ${cells.trimEnd()}`);
@@ -927,36 +932,18 @@ function formatUsageBodyLines(summary, options = {}) {
     return drawCard(modelsTitle, modelBody, cardWidth, { colors, ascii, plain, minRows });
   };
 
-  // A fixed-window heatmap goes first, right under the cards, so it stays in
-  // view whatever the breakdown below it shows. When half the width holds
-  // every week of the window (a partial week on each end at most, two columns
-  // a week after the 5-column weekday labels and the card's 4 border columns),
-  // the Models card shares its line, each card half the width and the same
-  // height; otherwise the heatmap takes the whole width so no day is dropped.
-  const showHeatmap = hasAnyUsage && view !== "heatmap" && Array.isArray(summary.heatmap);
-  const heatmapWeeks = Math.ceil(((summary.heatmapDays || 0) + 6) / 7);
-  const halfWidth = Math.floor((panelWidth - 1) / 2);
-  const modelsBesideHeatmap =
-    showHeatmap && modelRows.length > 0 && halfWidth >= Math.max(46, 9 + heatmapWeeks * 2);
-  if (showHeatmap) {
-    const heatmapCard = (cardWidth, minRows = 0) =>
-      renderHeatmapCard(summary.heatmap, {
-        colors,
-        ascii,
-        plain,
-        panelWidth: cardWidth,
-        days: summary.heatmapDays,
-        minRows,
-      });
-    lines.push("");
-    if (modelsBesideHeatmap) {
-      const rightWidth = panelWidth - 1 - halfWidth;
-      const rows = Math.max(heatmapCard(halfWidth).length, modelsCard(rightWidth).length) - 2;
-      lines.push(...joinColumns([heatmapCard(halfWidth, rows), modelsCard(rightWidth, rows)]));
-    } else {
-      lines.push(...heatmapCard(panelWidth));
-    }
-  }
+  // Two rows of cards under the KPI cards: Models beside the usage breakdown,
+  // then the activity heatmap beside Highlights. Each pair shares its line,
+  // half the width each and the same height, when half the width holds both
+  // cards; otherwise they stack in the same order.
+  // The left column takes the odd column, so the Models card keeps room for
+  // its Mix bars.
+  const rightWidth = Math.floor((panelWidth - 1) / 2);
+  const leftWidth = panelWidth - 1 - rightWidth;
+  const pair = (left, right) => {
+    const rows = Math.max(left(0).length, right(0).length) - 2;
+    return joinColumns([left(rows), right(rows)]);
+  };
 
   if (!hasAnyUsage) {
     lines.push("");
@@ -972,18 +959,29 @@ function formatUsageBodyLines(summary, options = {}) {
         { colors, ascii, plain }
       )
     );
-  } else if (view === "heatmap") {
-    lines.push("");
-    lines.push(
-      ...renderHeatmapCard(summary.daily, {
+  } else {
+    // The heatmap: the fixed window, or the breakdown's own window when the
+    // CLI asks for the heatmap view in its place.
+    const heatRows = view === "heatmap" ? summary.daily : summary.heatmap;
+    const heatDays = view === "heatmap" ? summary.days : summary.heatmapDays;
+    const heatWeeks = Math.ceil(((heatDays || 0) + 6) / 7);
+    const showHeatmap = Array.isArray(heatRows);
+    const heatmapCard = (cardWidth, minRows = 0) =>
+      renderHeatmapCard(heatRows, {
         colors,
         ascii,
         plain,
-        panelWidth,
-        days: summary.days,
-      })
-    );
-  } else {
+        panelWidth: cardWidth,
+        days: heatDays,
+        minRows,
+      });
+
+    // The breakdown table needs 48 columns with Input and Output.
+    const showBreakdown = view !== "heatmap";
+    const modelsBeside = modelRows.length > 0 && showBreakdown && rightWidth - 4 >= 48;
+    const tableWidth = modelsBeside ? rightWidth : panelWidth;
+    const highlightsBeside = showHeatmap && leftWidth >= Math.max(46, 9 + heatWeeks * 2);
+
     const isRollup = view === "weekly" || view === "monthly";
     const periodRows = isRollup
       ? rollupDaily(summary.daily, view)
@@ -994,10 +992,6 @@ function formatUsageBodyLines(summary, options = {}) {
     const activeRows = periodRows.filter((row) => row.total > 0);
     const shownRows =
       !isRollup && summary.days === 7 && activeRows.length ? periodRows : activeRows;
-    // The table needs 48 columns with Input and Output. When half the width
-    // holds it, a Highlights card shares the line, each half the width.
-    const highlightsBeside = Math.floor((panelWidth - 1) / 2) - 4 >= 48;
-    const tableWidth = highlightsBeside ? Math.floor((panelWidth - 1) / 2) : panelWidth;
     const showIO = tableWidth - 4 >= 48;
     const tableRule = paint((ascii ? "-" : "─").repeat(tableWidth - 4), fg(colors.track), plain);
     // The same window as the Models card, whatever the rows are grouped by.
@@ -1035,16 +1029,23 @@ function formatUsageBodyLines(summary, options = {}) {
         dailyBody.push(`${row.period.padEnd(11)} ${valueText(totalCol)}${ioCols} ${costPart}`);
       }
     }
+    const breakdownCard = (cardWidth, minRows = 0) =>
+      drawCard(cardTitle, dailyBody, cardWidth, { colors, ascii, plain, minRows });
 
     // Budgets first, when the user set any on the usage widgets, then the
     // window's pace. Values sit in fixed columns so the card reads like a table.
     const stats = computeActivityStats(summary.daily);
     const highlightsBody = [];
-    const hlInner = (highlightsBeside ? panelWidth - 1 - tableWidth : panelWidth) - 4;
+    const hlInner = (highlightsBeside ? rightWidth : panelWidth) - 4;
     const heading = (text) => {
       const rule = (ascii ? "-" : "─").repeat(Math.max(0, hlInner - text.length - 1));
       return `${paint(text, `${fg(colors.context)}${BOLD}`, plain)} ${paint(rule, fg(colors.track), plain)}`;
     };
+    // Every row sits on one grid: a 12-column label, two right-aligned value
+    // columns as wide as the widest value in them (tokens or what a budget
+    // used, then cost or the budget's cap), then a note.
+    const cell = (text, seq = "") => ({ text, seq });
+    const dataRow = (label, a, b, note = null, faded = false) => ({ label, a, b, note, faded });
     const sections = [];
 
     const budgets = usageBudgets(summary, options.config);
@@ -1053,35 +1054,23 @@ function formatUsageBodyLines(summary, options = {}) {
         kind === "usd" ? formatCost({ totalUsd: value, estimated }) : formatTokens(value);
       const levelColor = (level) =>
         level === "crit" ? colors.warn : level === "warn" ? colors.caution : colors.fiveHour;
-      const valueOf = (b) => ({
-        used: amount(b.kind, b.used, b.kind === "usd"),
-        cap: `/ ${amount(b.kind, b.budget, false)}`,
-      });
-      const valueWidth = Math.max(
-        ...budgets.map((b) => {
-          const v = valueOf(b);
-          return v.used.length + 1 + v.cap.length;
-        })
-      );
-      const barWidth = Math.max(4, Math.min(12, hlInner - 12 - valueWidth - 2 - 6));
       sections.push([
         heading("Budget"),
         ...budgets.map((b) => {
-          const v = valueOf(b);
           const color = levelColor(b.level);
-          const value = `${paint(v.used, `${fg(color)}${BOLD}`, plain)} ${muted(v.cap)}`;
-          const bar = renderBar(Math.min(100, b.pct), 100, barWidth, { colors, ascii, color });
-          const pct = paint(`${Math.round(b.pct)}%`.padStart(5), fg(color), plain);
-          return `${muted(b.label.padEnd(12))}${padRightVisible(value, valueWidth)}  ${bar} ${pct}`;
+          return dataRow(
+            b.label,
+            cell(amount(b.kind, b.used, b.kind === "usd"), `${fg(color)}${BOLD}`),
+            cell(`/ ${amount(b.kind, b.budget, false)}`, fg(colors.meta)),
+            (barWidth) =>
+              `${renderBar(Math.min(100, b.pct), 100, barWidth, { colors, ascii, color })} ${paint(`${Math.round(b.pct)}%`.padStart(4), fg(color), plain)}`
+          );
         }),
       ]);
     } else {
       // No budget yet: the section stays, faded, and a hint at the card's
       // bottom says where to set one.
-      sections.push([
-        heading("Budget"),
-        paint(`${"None set".padEnd(12)}${ascii ? "-" : "—"}`, fg(colors.track), plain),
-      ]);
+      sections.push([heading("Budget"), dataRow("None set", cell(""), cell(""), null, true)]);
     }
     const arrow = ascii ? ">" : "›";
     const hint = budgets.length
@@ -1096,68 +1085,106 @@ function formatUsageBodyLines(summary, options = {}) {
       const busiest = active.reduce((top, row) => (row.total > top.total ? row : top));
       const windowTokens = active.reduce((acc, row) => acc + row.total, 0);
       const windowUsd = active.reduce((acc, row) => acc + (row.estimatedUsd || 0), 0);
-      const row = (label, tokens, usd, note = "") => {
-        const tokCol = tokens === null ? " ".repeat(8) : valueText(tokens.padStart(8));
-        const rawCost = (usd > 0 ? estimate(roundUsd(usd)) : "").padStart(10);
-        const costCol = rawCost.trim() ? costText(rawCost) : rawCost;
-        return `${muted(label.padEnd(12))}${tokCol}${costCol}${note ? `  ${muted(note)}` : ""}`;
-      };
+      const tokens = (value) => cell(formatTokens(value), `${fg(colors.fiveHour)}${BOLD}`);
+      const usd = (value) =>
+        cell(value > 0 ? estimate(roundUsd(value)) : "", `${fg(colors.caution)}${BOLD}`);
       sections.push([
         heading("Pace"),
-        row("Daily avg", formatTokens(stats.avgTokens), stats.avgUsd, "per active day"),
+        dataRow("Daily avg", tokens(stats.avgTokens), usd(stats.avgUsd), muted("per active day")),
         ...(windowTokens > 0 && windowUsd > 0
-          ? [row("Cost per 1M", null, (windowUsd / windowTokens) * 1e6)]
+          ? [dataRow("Cost per 1M", cell(""), usd((windowUsd / windowTokens) * 1e6))]
           : []),
-        row("Busiest", formatTokens(busiest.total), busiest.estimatedUsd, dayLabel(busiest.date)),
-        `${muted("Active days".padEnd(12))}${valueText(`${stats.activeDays}/${stats.totalDays}`.padStart(8))}${" ".repeat(10)}  ${muted(`${Math.round((stats.activeDays / stats.totalDays) * 100)}% of days`)}`,
+        dataRow(
+          "Busiest",
+          tokens(busiest.total),
+          usd(busiest.estimatedUsd),
+          muted(dayLabel(busiest.date))
+        ),
+        dataRow(
+          "Active days",
+          cell(`${stats.activeDays}/${stats.totalDays}`, `${fg(colors.fiveHour)}${BOLD}`),
+          cell(""),
+          muted(`${Math.round((stats.activeDays / stats.totalDays) * 100)}% of days`)
+        ),
       ]);
     }
 
-    // Breathing room between sections when the card beside it is taller.
+    const rowsOf = sections.flat().filter((row) => typeof row === "object");
+    const widthA = Math.max(8, ...rowsOf.map((row) => row.a.text.length));
+    const widthB = Math.max(8, ...rowsOf.map((row) => row.b.text.length));
+    const barWidth = Math.max(4, Math.min(12, hlInner - 12 - widthA - 2 - widthB - 2 - 5));
+    const renderRow = (row) => {
+      const show = (c, width) =>
+        " ".repeat(Math.max(0, width - c.text.length)) + paint(c.text, c.seq, plain || !c.text);
+      const label = paint(row.label.padEnd(12), fg(row.faded ? colors.track : colors.meta), plain);
+      const note = typeof row.note === "function" ? row.note(barWidth) : row.note;
+      const values = `${show(row.a, widthA)}  ${show(row.b, widthB)}`;
+      return note ? `${label}${values}  ${note}` : `${label}${values}`.trimEnd();
+    };
+    for (const section of sections) {
+      section.forEach((row, idx) => {
+        if (typeof row === "object") {
+          section[idx] = renderRow(row);
+        }
+      });
+    }
+
+    // Breathing room between sections when the heatmap beside it is taller,
+    // and the hint on the card's last rows, level with the heatmap's footer.
+    const besideRows = highlightsBeside ? heatmapCard(leftWidth).length - 2 : 0;
     const hintRows = hint.length ? hint.length + 1 : 0;
     const contentRows = sections.reduce((acc, s) => acc + s.length, 0) + hintRows;
-    const spare = highlightsBeside ? dailyBody.length - contentRows : 0;
+    const spare = besideRows - contentRows;
     sections.forEach((section, idx) => {
       if (idx > 0 && spare >= idx) {
         highlightsBody.push("");
       }
       highlightsBody.push(...section);
     });
-    // The hint sits on the card's last rows, level with the bottom of the
-    // breakdown beside it.
     if (hint.length) {
-      const target = highlightsBeside ? dailyBody.length : 0;
-      const gap = Math.max(1, target - highlightsBody.length - hint.length);
+      const gap = Math.max(1, besideRows - highlightsBody.length - hint.length);
       highlightsBody.push(...Array(gap).fill(""), ...hint);
     }
+    const highlightsCard = (cardWidth, minRows = 0) =>
+      drawCard("Highlights", highlightsBody, cardWidth, { colors, ascii, plain, minRows });
 
+    // Models and the usage breakdown.
     lines.push("");
-    if (highlightsBeside && highlightsBody.length) {
-      const rightWidth = panelWidth - 1 - tableWidth;
-      const rows = Math.max(dailyBody.length, highlightsBody.length);
+    if (modelsBeside) {
       lines.push(
-        ...joinColumns([
-          drawCard(cardTitle, dailyBody, tableWidth, { colors, ascii, plain, minRows: rows }),
-          drawCard("Highlights", highlightsBody, rightWidth, {
-            colors,
-            ascii,
-            plain,
-            minRows: rows,
-          }),
-        ])
+        ...pair(
+          (rows) => modelsCard(leftWidth, rows),
+          (rows) => breakdownCard(rightWidth, rows)
+        )
       );
     } else {
-      lines.push(...drawCard(cardTitle, dailyBody, panelWidth, { colors, ascii, plain }));
-      if (highlightsBody.length) {
-        lines.push("");
-        lines.push(...drawCard("Highlights", highlightsBody, panelWidth, { colors, ascii, plain }));
+      if (modelRows.length) {
+        lines.push(...modelsCard(panelWidth));
+      }
+      if (showBreakdown) {
+        if (modelRows.length) {
+          lines.push("");
+        }
+        lines.push(...breakdownCard(panelWidth));
       }
     }
-  }
 
-  if (modelRows.length && !modelsBesideHeatmap) {
+    // The activity heatmap and Highlights.
     lines.push("");
-    lines.push(...modelsCard(panelWidth));
+    if (highlightsBeside) {
+      lines.push(
+        ...pair(
+          (rows) => heatmapCard(leftWidth, rows),
+          (rows) => highlightsCard(rightWidth, rows)
+        )
+      );
+    } else {
+      if (showHeatmap) {
+        lines.push(...heatmapCard(panelWidth));
+        lines.push("");
+      }
+      lines.push(...highlightsCard(panelWidth));
+    }
   }
 
   const { skipped, truncated } = summary.meta;
