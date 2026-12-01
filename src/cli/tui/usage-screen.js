@@ -5,22 +5,12 @@
 
 const { themeColors } = require("../../lib/shared");
 const { resolveInstallDir, isTrustedInstallDir } = require("../../lib/paths");
-const {
-  USAGE_VIEWS,
-  DEFAULT_DAYS_BY_VIEW,
-  collectUsageSummary,
-  formatUsageBodyLines,
-} = require("../usage");
+const { USAGE_WINDOWS, collectUsageSummary, formatUsageBodyLines } = require("../usage");
 const { backToMain } = require("./state");
-const { frameWidth, dim, tabKeys, screenFrame } = require("./frame");
+const { frameWidth, tabKeys, screenFrame } = require("./frame");
 
-const USAGE_WINDOWS = [7, 14, 30, 90];
-const VIEW_LABELS = {
-  daily: "Daily",
-  weekly: "Weekly",
-  monthly: "Monthly",
-  heatmap: "Heatmap",
-};
+// The tab always shows the heatmap under the breakdown, over a fixed window.
+const HEATMAP_DAYS = 150;
 
 // Deterministic sample summary for renderFrame() tests so TUI layout tests
 // never touch the user's real ~/.gemini/antigravity-cli/conversations folder.
@@ -28,6 +18,11 @@ function sampleUsageSummary(days = 7) {
   const count = Math.max(1, Math.min(90, Number(days) || 7));
   const endUtc = Date.UTC(2026, 11, 1); // 2026-12-01
   const pattern = [310000, 500000, 160000, 0, 420000, 240000, 90000];
+  const heatmap = [];
+  for (let i = HEATMAP_DAYS - 1; i >= 0; i--) {
+    const date = new Date(endUtc - i * 86400000).toISOString().slice(0, 10);
+    heatmap.push({ date, total: pattern[i % pattern.length] });
+  }
   const daily = [];
   for (let i = count - 1; i >= 0; i--) {
     const date = new Date(endUtc - i * 86400000).toISOString().slice(0, 10);
@@ -80,6 +75,8 @@ function sampleUsageSummary(days = 7) {
       },
     },
     daily,
+    heatmapDays: HEATMAP_DAYS,
+    heatmap,
     models: [
       {
         model: "claude-opus-5.5",
@@ -122,6 +119,7 @@ function resolveUsageSummary(state, { forceRefresh = false } = {}) {
   const installDir = resolveInstallDir();
   const summary = collectUsageSummary(state.config, {
     days,
+    heatmapDays: HEATMAP_DAYS,
     forceRefresh,
     save: isTrustedInstallDir(installDir),
   });
@@ -129,41 +127,23 @@ function resolveUsageSummary(state, { forceRefresh = false } = {}) {
   return summary;
 }
 
-function setUsageView(state, nextView) {
-  state.usageView = nextView;
-  if (nextView !== "daily" && (state.usageDays || 7) < 30) {
-    state.usageDays = DEFAULT_DAYS_BY_VIEW[nextView] || 90;
-  }
-  state.scrollTop = 0;
-  state.flashMessage = `Usage view: ${VIEW_LABELS[nextView]} (last ${state.usageDays || 7} days)`;
-}
-
 function drawUsage(state) {
   const summary = resolveUsageSummary(state);
-  const view = USAGE_VIEWS.includes(state.usageView) ? state.usageView : "daily";
   const width = frameWidth(state);
   const innerWidth = Math.max(46, width - 4);
   const colors = themeColors(state.config.theme, state.config.customTheme);
   const bodyLines = formatUsageBodyLines(summary, {
     colors,
     ascii: state.config.ascii === true,
-    view,
     width: innerWidth,
     maxWidth: Math.min(innerWidth, 112),
   });
-  const { dot, upDown } = state.ui.glyph;
-  const days = summary.days || state.usageDays || 7;
-  const zone = summary.timeZone || "local";
-
   return screenFrame(state, {
-    title: `Usage ${dim(state, `${dot} ${VIEW_LABELS[view]} ${dot} last ${days} days ${dot} ${zone} ${dot} read-only`)}`,
+    title: "",
     items: bodyLines,
     selected: -1,
     showPreview: false,
     keys: tabKeys(state, [
-      [upDown, "scroll"],
-      ["v", "view"],
-      ["h", "heatmap"],
       ["enter", "7/14/30/90d"],
       ["r", "refresh"],
     ]),
@@ -173,7 +153,6 @@ function drawUsage(state) {
 function openUsage(state) {
   state.screen = "usage";
   state.cursor = 0;
-  state.scrollTop = 0;
 }
 
 function onUsage(state, key) {
@@ -181,38 +160,10 @@ function onUsage(state, key) {
     backToMain(state);
     return;
   }
-  if (key.name === "up") {
-    state.scrollTop = Math.max(0, state.scrollTop - 1);
-    return;
-  }
-  if (key.name === "down") {
-    state.scrollTop += 1;
-    return;
-  }
-  if (key.name === "pageup") {
-    state.scrollTop = Math.max(0, state.scrollTop - 6);
-    return;
-  }
-  if (key.name === "pagedown") {
-    state.scrollTop += 6;
-    return;
-  }
-  if (key.name === "v") {
-    const cur = USAGE_VIEWS.includes(state.usageView) ? state.usageView : "daily";
-    const next = USAGE_VIEWS[(USAGE_VIEWS.indexOf(cur) + 1) % USAGE_VIEWS.length];
-    setUsageView(state, next);
-    return;
-  }
-  if (key.name === "h") {
-    const next = state.usageView === "heatmap" ? "daily" : "heatmap";
-    setUsageView(state, next);
-    return;
-  }
   if (key.name === "return" || key.name === "space" || key.name === "d") {
     const cur = state.usageDays || 7;
     const idx = USAGE_WINDOWS.indexOf(cur);
     state.usageDays = idx >= 0 ? USAGE_WINDOWS[(idx + 1) % USAGE_WINDOWS.length] : 7;
-    state.scrollTop = 0;
     state.flashMessage = `Usage window: last ${state.usageDays} days`;
     return;
   }
@@ -220,15 +171,13 @@ function onUsage(state, key) {
     if (!state.usageSummary) {
       resolveUsageSummary(state, { forceRefresh: true });
     }
-    state.scrollTop = 0;
     state.flashMessage = "Refreshed local usage";
   }
 }
 
 module.exports = {
   USAGE_WINDOWS,
-  USAGE_VIEWS,
-  VIEW_LABELS,
+  HEATMAP_DAYS,
   sampleUsageSummary,
   resolveUsageSummary,
   drawUsage,

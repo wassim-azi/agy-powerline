@@ -40,7 +40,7 @@ const {
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { setActiveDepth, getActiveDepth } = require("../../src/lib/colors");
 const {
-  parseDaysOption,
+  parseUsageWindow,
   rollupDaily,
   computeActivityStats,
   formatUsageModelName,
@@ -629,12 +629,15 @@ async function run() {
       !RUNTIME_FILES.some((file) => /cli[\\/]usage\.js/.test(file))
     );
     record(
-      "parseDaysOption accepts 1-90 and defaults undefined to 7 while rejecting invalid values",
-      parseDaysOption(undefined) === 7 &&
-        parseDaysOption("1") === 1 &&
-        parseDaysOption("30") === 30 &&
-        parseDaysOption("90") === 90 &&
-        ["0", "-1", "91", "abc", "7.5", ""].every((v) => parseDaysOption(v) === null)
+      "parseUsageWindow accepts only 7d, 14d, 30d and 90d and defaults to 90 days",
+      parseUsageWindow(undefined) === 90 &&
+        parseUsageWindow("7d") === 7 &&
+        parseUsageWindow("14d") === 14 &&
+        parseUsageWindow("30d") === 30 &&
+        parseUsageWindow("90d") === 90 &&
+        ["7", "3d", "60d", "91d", "007d", "7D", " 7d", "7d ", "d", "", "7.5d"].every(
+          (v) => parseUsageWindow(v) === null
+        )
     );
 
     // Build a clean sandbox with a known filename to check both accuracy and privacy.
@@ -714,8 +717,8 @@ async function run() {
         plainText.includes("15.0K") &&
         plainText.includes("2026-10-18") &&
         !/[^\x00-\x7f]/.test(asciiText) &&
-        asciiText.includes("#") &&
-        !narrowText.includes("Activity") &&
+        /^\+-/m.test(asciiText) &&
+        narrowText.includes("2026-10-18") &&
         longWindowText.includes("Showing 3 active days of 30.") &&
         ![plainText, asciiText, jsonText].some(
           (out) =>
@@ -1141,6 +1144,31 @@ async function run() {
         { days: 30, now: NOW }
       )
     );
+    const heatSummary = inHome(costHome, () =>
+      collectUsageSummary(cfgUtc, { days: 7, heatmapDays: 90, now: NOW })
+    );
+    let heatSummaryText;
+    try {
+      setActiveDepth("none");
+      heatSummaryText = formatUsageSummary(heatSummary, { width: 84 });
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    record(
+      "collectUsageSummary adds a fixed 90-day heatmap apart from the breakdown window",
+      heatSummary.daily.length === 7 &&
+        heatSummary.heatmapDays === 90 &&
+        heatSummary.heatmap.length === 90 &&
+        heatSummary.heatmap.reduce((acc, row) => acc + row.total, 0) ===
+          heatSummary.totals.month.total &&
+        /─ Activity heatmap ─/.test(heatSummaryText) &&
+        !/Less|More|across \d+ active/.test(heatSummaryText) &&
+        /Usage breakdown \(7 days\)/.test(heatSummaryText) &&
+        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].every((d) =>
+          new RegExp(`\\b${d} `).test(heatSummaryText)
+        ),
+      `${heatSummary.heatmap?.length}\n${heatSummaryText}`
+    );
     const weeklyRollup = rollupDaily(multiDaySummary.daily, "weekly");
     const monthlyRollup = rollupDaily(multiDaySummary.daily, "monthly");
     const actStats = computeActivityStats([
@@ -1179,7 +1207,7 @@ async function run() {
       "usage computes cache savings, ISO weekly/monthly rollups, streaks, heatmap, and CSV",
       // 100K cached tokens on gemini-4-hydrogen: 50K base ($1.50 - $0.075) + 50K >200K ($3.00 - $0.15) = $0.21375
       cliCostSummary.totals.today.cacheSavingsUsd > 0 &&
-        cliCostText.includes("saved ~$") &&
+        !cliCostText.includes("saved ~$") &&
         weeklyRollup.length >= 4 &&
         weeklyRollup.every((r) => /^\d{4}-W\d{2}$/.test(r.period)) &&
         monthlyRollup.length >= 2 &&
@@ -1188,8 +1216,9 @@ async function run() {
         actStats.avgTokens === 200 &&
         actStats.longestStreak === 2 &&
         actStats.currentStreak === 1 &&
-        /Weekly breakdown/.test(weeklyText) &&
-        /Monthly breakdown/.test(monthlyText) &&
+        /Usage breakdown \(30 days\)/.test(weeklyText) &&
+        /Usage breakdown \(30 days\)/.test(monthlyText) &&
+        /Models \(30 days\)/.test(weeklyText) &&
         /Activity heatmap/.test(heatmapAsciiText) &&
         !/[^\x00-\x7f]/.test(heatmapAsciiText) &&
         dailyCsv.startsWith(

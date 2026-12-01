@@ -67,7 +67,6 @@ function renderFrame(options = {}) {
     previewScenario: options.scenario || "default",
     previewWidthOverride: options.previewWidth ?? null,
     usageDays,
-    usageView: options.usageView || "daily",
     usageSummary:
       options.usageSummary !== undefined ? options.usageSummary : sampleUsageSummary(usageDays),
     columnsOverride: options.columns || 100,

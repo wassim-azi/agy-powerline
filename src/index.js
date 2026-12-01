@@ -182,14 +182,10 @@ const COMMANDS = [
   },
   {
     name: "usage",
+    arg: "[7d|14d|30d|90d]",
     description:
-      "Show local token & estimated USD usage dashboard (daily, weekly, monthly, heatmap)",
+      "Show local token & estimated USD usage dashboard for the last 7, 14, 30 or 90 days (default: 90d)",
     options: {
-      days: {
-        type: "string",
-        value: "<n>",
-        help: "number of days to include (1-90; default: 7 daily, 56 weekly, 90 monthly, 84 heatmap)",
-      },
       weekly: {
         type: "boolean",
         help: "group breakdown by ISO week instead of day",
@@ -216,7 +212,7 @@ const COMMANDS = [
         help: "print period breakdown as CSV to stdout",
       },
     },
-    run: (_arg, opts) => usageCommand(opts),
+    run: (arg, opts) => usageCommand(arg, opts),
   },
   {
     name: "doctor",

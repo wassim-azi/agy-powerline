@@ -206,7 +206,7 @@ A widget with nothing to show hides itself. Widgets can be recolored, renamed, g
 | `npx agy-powerline caps <style>`                   | Switch the pill shape: `round`, `angled`, `slanted`, `flat`                        |
 | `npx agy-powerline export [file]`                  | Save your config to a file, to back it up or share it                              |
 | `npx agy-powerline import <file>`                  | Load a config, after showing what changes (`--merge`)                              |
-| `npx agy-powerline usage [--days N]`               | Show local token & estimated USD dashboard (today, 7d, 30d), daily & per-model mix |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Show local token & estimated USD dashboard (today, 7d, 30d), daily & per-model mix |
 | `npx agy-powerline doctor`                         | Check the install and explain what's wrong                                         |
 | `npx agy-powerline report`                         | Write a privacy-safe bug report                                                    |
 | `npx agy-powerline uninstall [--delete]`           | Remove it from agy (`--delete` also removes its files)                             |

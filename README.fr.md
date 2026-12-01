@@ -218,7 +218,7 @@ Un widget qui n’a rien à afficher se masque automatiquement. Vous pouvez pers
 | `npx agy-powerline caps <style>`                   | Changer la forme des capsules : `round`, `angled`, `slanted`, `flat`                               |
 | `npx agy-powerline export [file]`                  | Enregistrer la configuration dans un fichier, pour la sauvegarder ou la partager                   |
 | `npx agy-powerline import <file>`                  | Charger une configuration, après avoir montré ce qui change (`--merge`)                            |
-| `npx agy-powerline usage [--days N]`               | Afficher le tableau local de tokens et coût estimé (jour, 7j, 30j), détail quotidien et par modèle |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Afficher le tableau local de tokens et coût estimé (jour, 7j, 30j), détail quotidien et par modèle |
 | `npx agy-powerline doctor`                         | Vérifier l’installation et expliquer les éventuels problèmes                                       |
 | `npx agy-powerline report`                         | Générer un rapport de bogue respectueux de la vie privée                                           |
 | `npx agy-powerline uninstall [--delete]`           | Retirer la barre d’état d’agy (`--delete` supprime aussi ses fichiers)                             |

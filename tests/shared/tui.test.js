@@ -1216,76 +1216,71 @@ async function testModernUiPolish() {
     "\x1b[<0;145;20M", // click Width on preview top border (row 20)
   ]);
   const usageView = strip(
+    renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 60 })
+  );
+  // The tab doesn't scroll: the heatmap sits right under the cards so a
+  // common terminal height still shows it whole.
+  const usageShort = strip(
     renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 36 })
   );
   const usage14 = strip(
     renderFrame({ config: defaultConfig(), screen: "usage", usageDays: 14, columns: 120, rows: 36 })
   );
-  const usageWeekly = strip(
-    renderFrame({
-      config: defaultConfig(),
-      screen: "usage",
-      usageView: "weekly",
-      usageDays: 56,
-      columns: 120,
-      rows: 36,
-    })
+  const usage90 = strip(
+    renderFrame({ config: defaultConfig(), screen: "usage", usageDays: 90, columns: 120, rows: 60 })
   );
-  const usageMonthly = strip(
-    renderFrame({
-      config: defaultConfig(),
-      screen: "usage",
-      usageView: "monthly",
-      usageDays: 90,
-      columns: 120,
-      rows: 36,
-    })
-  );
-  const usageHeatmap = strip(
-    renderFrame({
-      config: defaultConfig(),
-      screen: "usage",
-      usageView: "heatmap",
-      usageDays: 84,
-      columns: 120,
-      rows: 36,
-    })
-  );
+  const usageHeatmap = usageView;
   const usageHeatmapAscii = strip(
     renderFrame({
       config: { ...defaultConfig(), ascii: true },
       screen: "usage",
-      usageView: "heatmap",
-      usageDays: 84,
       columns: 120,
-      rows: 36,
+      rows: 60,
       color: "none",
     })
   );
   record(
-    "z and Ctrl+Z undo saved TUI edits, clicking preview controls works, and Usage tab renders Daily/Weekly/Monthly/Heatmap dashboard",
+    "z and Ctrl+Z undo saved TUI edits, clicking preview controls works, and Usage tab renders its heatmap, models and usage breakdown",
     undoFlow.saved.widgets.length === 2 &&
       undoFlow.saved.widgets[0].id === "model" &&
       /Undid last change/.test(undoFlow.frames[1] || "") &&
       /Undid last change/.test(undoFlow.frames[3] || "") &&
       /Preview scenario: Near limits/.test(clickPreview.frames[0] || "") &&
       /Preview width: 120 cols/.test(clickPreview.frames[1] || "") &&
-      /Usage · Daily · last 7 days · UTC · read-only/.test(usageView) &&
+      // The tab's panel has no title: no window, time zone or read-only label.
+      !/last \d+ days|UTC|read-only/.test(usageView) &&
+      /^╭─+╮$/m.test(usageView) &&
       /Today/.test(usageView) &&
-      /saved ~\$/.test(usageView) &&
+      !/saved ~\$/.test(usageView) &&
       /Active: /.test(usageView) &&
-      /Daily breakdown \(7 days\)/.test(usageView) &&
+      /Usage breakdown \(7 days\)/.test(usageView) &&
       /Models \(7 days\)/.test(usageView) &&
+      // No view switching: one breakdown, no `v` key.
+      !/Daily|Weekly|Monthly|v view/.test(usageView) &&
+      /enter\W* 7\/14\/30\/90d/.test(usageView) &&
+      /Activity heatmap/.test(usageShort) &&
+      // The Models card shares the heatmap's line, half the width each.
+      /╭─ Activity heatmap ─+╮ ╭─ Models \(7 days\) ─+╮/.test(usageShort) &&
+      // A fixed 150 days up to 2026-12-01: July through November, whatever
+      // the Enter window.
+      /│ │ +Jul .*Nov/.test(usageShort) &&
+      /│ │ +Jul .*Nov/.test(usage14) &&
+      /│ +\d+d streak \(best \d+d\)/.test(usageShort) &&
       !/Live preview/.test(usageView) &&
-      /Usage · Daily · last 14 days/.test(usage14) &&
-      /Usage · Weekly · last 56 days/.test(usageWeekly) &&
-      /Weekly breakdown/.test(usageWeekly) &&
-      /Usage · Monthly · last 90 days/.test(usageMonthly) &&
-      /Monthly breakdown/.test(usageMonthly) &&
-      /Usage · Heatmap · last 84 days/.test(usageHeatmap) &&
-      /Activity heatmap/.test(usageHeatmap) &&
-      /Less .* More/.test(usageHeatmap) &&
-      /streak/.test(usageHeatmap) &&
+      // The breakdown and Models titles follow the Enter window together.
+      /Usage breakdown \(14 days\)/.test(usage14) &&
+      /Models \(14 days\)/.test(usage14) &&
+      /Usage breakdown \(90 days\)/.test(usage90) &&
+      /Models \(90 days\)/.test(usage90) &&
+      /─ Activity heatmap ─/.test(usageHeatmap) &&
+      ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].every((d) =>
+        new RegExp(`│ +${d} `).test(usageHeatmap)
+      ) &&
+      // Only the card title says heatmap: no `h` key, no Heatmap view.
+      (usageHeatmap.match(/heatmap/gi) || []).length === 1 &&
+      // No legend and no window total: the streak alone, on the left.
+      !/Less|More|across \d+ active/.test(usageHeatmap) &&
+      /│ │ \d+d streak \(best \d+d\) +│/.test(usageHeatmap) &&
       /Activity heatmap/.test(usageHeatmapAscii) &&
       !/[^\x00-\x7f]/.test(usageHeatmapAscii)
   );
