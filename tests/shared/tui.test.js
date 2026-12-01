@@ -1310,6 +1310,13 @@ async function testModernUiPolish() {
     rows: 60,
   });
   const usageBudgets = strip(usageBudgetsRaw);
+  // A token budget under 1,000 is a bare number: only a ".00" is trimmed
+  // from a cap, never its last digits.
+  const smallBudgetConfig = defaultConfig();
+  smallBudgetConfig.widgets = [...smallBudgetConfig.widgets, { id: "tokensToday", budget: 500 }];
+  const usageSmallBudget = strip(
+    renderFrame({ config: smallBudgetConfig, screen: "usage", columns: 120, rows: 60 })
+  );
   // Highlights is one grid: every row's first value ends on the same column,
   // its second value on the next, and the budget bars start together.
   const hlLines = usageBudgets.split("\n");
@@ -1437,6 +1444,7 @@ async function testModernUiPolish() {
       /Last 7d +~\$19\.42 +\/ \$20 +━+ +97%/.test(usageBudgets) &&
       /Last 30d +8\.0M +\/ 6\.0M +━+ +133%/.test(usageBudgets) &&
       /Last 30d +~\$74\.18 +\/ \$60 +━+ +124%/.test(usageBudgets) &&
+      /Today +310\.0K +\/ 500 +━+ +62000%/.test(usageSmallBudget) &&
       usageHighlightsAligned &&
       usageBudgetsRaw.includes(
         `\x1b[38;2;${themeColors("dark-aurora").fiveHour.join(";")}m\x1b[1m310.0K`

@@ -1101,7 +1101,7 @@ function formatUsageBodyLines(summary, options = {}) {
           return dataRow(
             b.label,
             cell(amount(b.kind, b.used, b.kind === "usd"), `${fg(color)}${BOLD}`),
-            cell(`/ ${amount(b.kind, b.budget, false).replace(/.00$/, "")}`, fg(colors.meta)),
+            cell(`/ ${amount(b.kind, b.budget, false).replace(/\.00$/, "")}`, fg(colors.meta)),
             (barWidth) =>
               `${renderBar(Math.min(100, b.pct), 100, barWidth, { colors, ascii, color })} ${paint(`${Math.round(b.pct)}%`.padStart(4), fg(color), plain)}`
           );
