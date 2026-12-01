@@ -33,6 +33,7 @@ const {
   sumCostByDay,
   machineZone,
 } = require("../lib/usage");
+const { canonicalModelName, isResolvedModel } = require("../lib/pricing");
 const { makeUi } = require("./tui-style");
 
 const DEFAULT_DAYS = 7;
@@ -124,27 +125,45 @@ function periodTotals(cache, dayKeys, pricing) {
 }
 
 // Per-model tokens, share of the window's tokens and estimated cost, most
-// used first. Model names come from agy's databases: sanitized when cached,
-// and again here before they're printed or written as JSON.
+// used first, one row per base model (effort and trial variants folded in;
+// each raw name is still priced on its own). Usage agy recorded without a
+// model name gets no row, but still counts toward every share, so the shares
+// never claim more of the window than a model used. Model names come from
+// agy's databases: sanitized when cached, and again here before they're
+// printed or written as JSON.
 function modelBreakdown(cache, dayKeys, pricing) {
   const { models } = sumModels(cache, dayKeys);
   const { byModelUsd, byModelSavingsUsd } = sumCostByDay(cache, dayKeys, pricing);
-  const rows = Object.entries(models)
-    .map(([name, bucket]) => {
-      const tokens = bucketTokens(bucket);
-      return {
-        model: stripControl(name) || "unknown",
-        input: tokens.input,
-        output: tokens.output,
-        total: tokens.input + tokens.output,
-        cached: tokens.cached,
-        estimatedUsd: roundUsd(byModelUsd[name] ?? 0),
-        cacheSavingsUsd: roundUsd(byModelSavingsUsd?.[name] ?? 0),
-      };
-    })
+  const merged = new Map();
+  for (const [name, bucket] of Object.entries(models)) {
+    const model = stripControl(canonicalModelName(name)) || "unknown";
+    const tokens = bucketTokens(bucket);
+    const row = merged.get(model) ?? {
+      model,
+      input: 0,
+      output: 0,
+      cached: 0,
+      usd: 0,
+      saved: 0,
+    };
+    row.input += tokens.input;
+    row.output += tokens.output;
+    row.cached += tokens.cached;
+    row.usd += byModelUsd[name] ?? 0;
+    row.saved += byModelSavingsUsd?.[name] ?? 0;
+    merged.set(model, row);
+  }
+  const rows = [...merged.values()]
+    .map(({ usd, saved, ...row }) => ({
+      ...row,
+      total: row.input + row.output,
+      estimatedUsd: roundUsd(usd),
+      cacheSavingsUsd: roundUsd(saved),
+    }))
     .filter((row) => row.total + row.cached > 0);
   const windowTotal = rows.reduce((acc, row) => acc + row.total, 0);
   return rows
+    .filter((row) => isResolvedModel(row.model))
     .map((row) => ({ ...row, share: percent(row.total, windowTotal) }))
     .sort((a, b) => b.total - a.total || a.model.localeCompare(b.model));
 }
@@ -303,6 +322,23 @@ function modelDotColor(name, colors) {
     return colors.model;
   }
   return colors.meta;
+}
+
+// Readable label for a Models card row. Rows are already named base models
+// (`canonicalModelName`, unnamed ones left out), so a Gemini/Claude id only
+// needs title case: `gemini-4-hydrogen` -> `Gemini 4 Hydrogen`. Custom pricing
+// keys stay as the user wrote them.
+function formatUsageModelName(name) {
+  const raw = String(name || "").trim();
+  if (!/^(gemini|claude)-/i.test(raw)) {
+    return raw;
+  }
+  return raw
+    .toLowerCase()
+    .split("-")
+    .filter(Boolean)
+    .map((word) => (/^\d/.test(word) ? word : word[0].toUpperCase() + word.slice(1)))
+    .join(" ");
 }
 
 const SPARK_UNICODE = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
@@ -888,7 +924,11 @@ function formatUsageBodyLines(summary, options = {}) {
 
   const modelRows = summary.models ?? [];
   if (modelRows.length) {
-    const longest = Math.max(...modelRows.map((row) => row.model.length));
+    const formattedModels = modelRows.map((row) => ({
+      ...row,
+      label: formatUsageModelName(row.model),
+    }));
+    const longest = Math.max(...formattedModels.map((row) => row.label.length));
     const showMix = innerWidth >= 62;
     const prefixW = ascii ? 0 : 2;
     const maxNameRoom = Math.max(8, innerWidth - (showMix ? 40 : 27) - prefixW);
@@ -900,10 +940,10 @@ function formatUsageBodyLines(summary, options = {}) {
       (mixWidth ? "   Mix" : "");
     const modelBody = [muted(modelHeader), ruleLine];
 
-    for (const row of modelRows) {
+    for (const row of formattedModels) {
       const dotColor = modelDotColor(row.model, colors);
       const prefix = ascii ? "" : `${paint("●", fg(dotColor), plain)} `;
-      const name = padRightVisible(clipText(row.model, nameWidth, ascii), nameWidth);
+      const name = padRightVisible(clipText(row.label, nameWidth, ascii), nameWidth);
       const share = `${row.share > 0 && row.share < 1 ? "<1" : Math.round(row.share)}%`;
       const total = valueText(formatTokens(row.total).padStart(8));
       const rawCost = estimate(row.estimatedUsd).padStart(9);
@@ -1068,6 +1108,7 @@ module.exports = {
   rollupDaily,
   computeActivityStats,
   renderSparkline,
+  formatUsageModelName,
   formatUsageCsv,
   collectUsageSummary,
   formatUsageBodyLines,

@@ -456,6 +456,33 @@ function estimateModelsCacheSavings(models, rawOverrides, dateKey) {
   return Number.isFinite(total) && total > 0 ? total : 0;
 }
 
+const VARIANT_SUFFIX = /(?:-(?:tiered|trial|minimal|low|medium|high|xhigh|max))+$/;
+
+// The base model a raw name stands for, so the usage report shows one row per
+// model: agy records the effort level in the name only when it knows it (a
+// placeholder id resolves without it), so the same usage could otherwise land
+// on either row. A trial is the same model too. Unresolved placeholders and
+// custom names stay as they are.
+function canonicalModelName(raw) {
+  const norm = normalizeModelName(raw);
+  if (!norm) {
+    return "";
+  }
+  if (Object.hasOwn(DEFAULT_PRICING, norm) && norm !== "default_fallback") {
+    return norm;
+  }
+  const dotted = norm.replace(/-(\d+)-(\d+)(?=$|-)/g, "-$1.$2");
+  for (const [pattern, target] of BUILTIN_MATCHERS) {
+    if (pattern.test(norm) || pattern.test(dotted)) {
+      return target;
+    }
+  }
+  if (dotted.startsWith("gemini-") || dotted.startsWith("claude-")) {
+    return dotted.replace(VARIANT_SUFFIX, "") || dotted;
+  }
+  return norm;
+}
+
 module.exports = {
   CONTEXT_TIER_THRESHOLD,
   MAX_MODEL_KEY_LEN,
@@ -465,6 +492,7 @@ module.exports = {
   MODEL_ALIASES,
   sanitizeModelKey,
   normalizeModelName,
+  canonicalModelName,
   modelFromId,
   isResolvedModel,
   resolveEntryModel,

@@ -31,6 +31,7 @@ const {
   normalizePricingOverrides,
   pricingIssues,
   matchModelPricing,
+  canonicalModelName,
   promptTokens,
   isLongContextRequest,
   estimateBucketCost,
@@ -43,6 +44,7 @@ const {
   rollupDaily,
   computeActivityStats,
   renderSparkline,
+  formatUsageModelName,
   formatUsageCsv,
   collectUsageSummary,
   formatUsageSummary,
@@ -1023,12 +1025,110 @@ async function run() {
         approx(cliCostSummary.totals.today.cachedShare, 7.1) &&
         /Models \(7 days\)/.test(cliCostText) &&
         /evil-model\s+1\.1M\s+49%\s+~\$16\.00/.test(cliCostText) &&
+        /Claude Opus 5\.5\s+700\.0K/.test(cliCostText) &&
+        /Gemini 4 Hydrogen\s+450\.0K/.test(cliCostText) &&
         /2026-10-18 .*~\$19\.43/.test(cliCostText) &&
         /7% cache hit/.test(cliCostText) &&
         !cliCostText.includes("skipped") &&
         /2 conversations skipped: locked, busy or not in agy's format/.test(skippedText) &&
         !/\x1b|\x07/.test(JSON.stringify(cliCostSummary)),
       `${JSON.stringify(cliModels)}\n${cliCostText}`
+    );
+
+    const canonical = {
+      "gemini-4-hydrogen": canonicalModelName("gemini-4-hydrogen"),
+      "gemini-4-hydrogen-tiered-high": canonicalModelName("gemini-4-hydrogen-tiered-high"),
+      "Gemini 4 Neon (Low)": canonicalModelName("Gemini 4 Neon (Low)"),
+      "claude-sonnet-5-5-low": canonicalModelName("claude-sonnet-5-5-low"),
+      "claude-opus-5-5-xhigh": canonicalModelName("claude-opus-5-5-xhigh"),
+      "gemini-4-argon-trial": canonicalModelName("gemini-4-argon-trial"),
+      "gemini-9-xenon-tiered-medium": canonicalModelName("gemini-9-xenon-tiered-medium"),
+      "claude-haiku-4-5-high": canonicalModelName("claude-haiku-4-5-high"),
+      model_placeholder_m417: canonicalModelName("model_placeholder_m417"),
+      "evil-model": canonicalModelName("evil-model"),
+    };
+    record(
+      "canonicalModelName folds effort and trial variants into the base model and keeps other names",
+      canonical["gemini-4-hydrogen"] === "gemini-4-hydrogen" &&
+        canonical["gemini-4-hydrogen-tiered-high"] === "gemini-4-hydrogen" &&
+        canonical["Gemini 4 Neon (Low)"] === "gemini-4-neon" &&
+        canonical["claude-sonnet-5-5-low"] === "claude-sonnet-5.5" &&
+        canonical["claude-opus-5-5-xhigh"] === "claude-opus-5.5" &&
+        canonical["gemini-4-argon-trial"] === "gemini-4-argon" &&
+        canonical["gemini-9-xenon-tiered-medium"] === "gemini-9-xenon" &&
+        canonical["claude-haiku-4-5-high"] === "claude-haiku-4.5" &&
+        canonical.model_placeholder_m417 === "model_placeholder_m417" &&
+        canonical["evil-model"] === "evil-model",
+      JSON.stringify(canonical)
+    );
+
+    record(
+      "formatUsageModelName title-cases Gemini/Claude IDs and keeps custom keys",
+      formatUsageModelName("gemini-4-hydrogen") === "Gemini 4 Hydrogen" &&
+        formatUsageModelName("gemini-4-argon") === "Gemini 4 Argon" &&
+        formatUsageModelName("claude-opus-5.5") === "Claude Opus 5.5" &&
+        formatUsageModelName("claude-sonnet-5.5") === "Claude Sonnet 5.5" &&
+        formatUsageModelName("evil-model") === "evil-model"
+    );
+
+    // Effort and trial variants of one model share a row in the Models card,
+    // each priced on its own; usage without a model name gets no row but still
+    // counts toward the shares.
+    const variantHome = path.join(root, "variant-home");
+    const variantInstall = path.join(root, "variant-install");
+    fs.mkdirSync(variantInstall, { recursive: true });
+    fs.writeFileSync(path.join(variantInstall, "statusline.config.json"), "{}");
+    setConfigDir(variantInstall);
+    clearUsageCache();
+    makeConversationDb(path.join(conversations(variantHome), "variants.db"), {
+      gens: [
+        // gemini-4-hydrogen (m525 -> 1525), no effort in the name: $0.225
+        generator({ input: 100_000, output: 10_000, id: "v1", modelId: 1525 }, at(1)),
+        // The same model with the effort agy recorded in the name: $0.225
+        generator({ input: 100_000, output: 10_000, id: "v2" }, at(1), [], {
+          model: "gemini-4-hydrogen-tiered-high",
+        }),
+        // claude-sonnet-5.5 at low effort: $0.30
+        generator({ input: 100_000, output: 10_000, id: "v3" }, at(1), [], {
+          model: "claude-sonnet-5-5-low",
+        }),
+        // A trial of a model with no built-in rates: fallback rates
+        generator({ input: 20_000, output: 2_000, id: "v4" }, at(1), [], {
+          model: "gemini-4-argon-trial",
+        }),
+        // An id agy-powerline has no name for (1417 -> m417): no row
+        generator({ input: 10_000, output: 1_000, id: "v5", modelId: 1417 }, at(1)),
+      ],
+      mtime: at(1),
+    });
+    const variantSummary = inHome(variantHome, () =>
+      collectUsageSummary(cfgUtc, { days: 7, now: NOW })
+    );
+    setConfigDir(costInstall);
+    clearUsageCache();
+    let variantText;
+    try {
+      setActiveDepth("none");
+      variantText = formatUsageSummary(variantSummary, { ascii: true, width: 80 });
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    const variantRows = Object.fromEntries(variantSummary.models.map((row) => [row.model, row]));
+    record(
+      "usage Models card merges effort and trial variants into one row per base model and hides unnamed models",
+      variantSummary.models.map((row) => row.model).join(",") ===
+        "gemini-4-hydrogen,claude-sonnet-5.5,gemini-4-argon" &&
+        variantSummary.totals.today.total === 363_000 &&
+        // 220K of the window's 363K tokens: unnamed usage still counts.
+        approx(variantRows["gemini-4-hydrogen"].share, 60.6) &&
+        variantRows["gemini-4-hydrogen"].total === 220_000 &&
+        approx(variantRows["gemini-4-hydrogen"].estimatedUsd, 0.45) &&
+        approx(variantRows["claude-sonnet-5.5"].estimatedUsd, 0.3) &&
+        /Gemini 4 Hydrogen\s+220\.0K/.test(variantText) &&
+        /Claude Sonnet 5\.5\s+110\.0K/.test(variantText) &&
+        /Gemini 4 Argon\s+22\.0K/.test(variantText) &&
+        !/tiered|trial|placeholder|unknown|m417|\b(low|high)\b/i.test(variantText),
+      `${JSON.stringify(variantSummary.models)}\n${variantText}`
     );
 
     // Cache savings, weekly/monthly rollups, sparkline, activity stats/streaks,
