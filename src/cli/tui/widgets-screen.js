@@ -167,12 +167,14 @@ function widgetDetails(state, widget) {
 }
 
 function rowDivider(state, rowNum) {
-  const text = state.config.ascii ? `-- Row ${rowNum} --` : `── Row ${rowNum} ──`;
-  return { divider: dim(state, text) };
+  if (state.config.ascii) {
+    return { divider: dim(state, `-- Row ${rowNum} --`) };
+  }
+  return { divider: state.ui.tag(`ROW ${rowNum}`) };
 }
 
 function drawMain(state) {
-  const { upDown, shift, dot } = state.ui.glyph;
+  const { upDown, shift, dot, flex, newline } = state.ui.glyph;
   // Flex spaces and new rows are layout, not widgets: they get no number, so
   // the numbers match the widget count in the title. Row headers sit above each
   // lineBreak group without changing widget indices.
@@ -199,12 +201,9 @@ function drawMain(state) {
         if (widget.blink) parts.push("blink");
         extra = parts.join(", ");
       }
-      // Layout items read as quiet dividers, not as widgets.
+      // Layout items read as quiet structural tokens, not as numbered widgets.
       if (widget.id === "separator" || widget.id === "lineBreak") {
-        const divider =
-          widget.id === "separator"
-            ? `${state.config.ascii ? "..." : "╌╌"} flex space`
-            : `${state.config.ascii ? "--" : "↵"} new row`;
+        const divider = widget.id === "separator" ? `${flex} flex space` : `${newline} new row`;
         items.push({ text: dim(state, divider), number: "" });
         itemMap.push(i);
         if (widget.id === "lineBreak" && i < state.config.widgets.length - 1) {
@@ -274,13 +273,16 @@ function drawEdit(state) {
   const field = fields[state.cursor];
   const typing = state.textInput !== null;
   const caret = state.config.ascii ? "_" : "▏";
-  const items = fields.map((item) => ({
-    text: item.label,
-    value:
+  const items = fields.map((item) => {
+    const shown = stripControl(item.show(widget[item.key]));
+    const value =
       typing && item === field
         ? `${BOLD}${state.textInput}${RESET}${caret}`
-        : stripControl(item.show(widget[item.key])),
-  }));
+        : shown === "on" || shown === "off"
+          ? state.ui.toggle(shown === "on")
+          : shown;
+    return { text: item.label, value };
+  });
   const label = [widgetIcon(state.config, widget.id), widgetLabel(widget.id)]
     .filter(Boolean)
     .join(" ");

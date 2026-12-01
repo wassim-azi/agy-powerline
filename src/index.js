@@ -182,12 +182,21 @@ const COMMANDS = [
   },
   {
     name: "usage",
-    description: "Show local token usage totals (today, 7d, 30d) and daily breakdown",
+    arg: "[7d|14d|30d|90d]",
+    description:
+      "Show local token & estimated USD usage dashboard for the last 7, 14, 30 or 90 days (default: 90d)",
     options: {
-      days: {
-        type: "string",
-        value: "<n>",
-        help: "number of days in the daily breakdown (1-90, default: 7)",
+      weekly: {
+        type: "boolean",
+        help: "group breakdown by ISO week instead of day",
+      },
+      monthly: {
+        type: "boolean",
+        help: "group breakdown by calendar month instead of day",
+      },
+      heatmap: {
+        type: "boolean",
+        help: "render a GitHub-style weekday activity heatmap",
       },
       refresh: {
         type: "boolean",
@@ -198,8 +207,12 @@ const COMMANDS = [
         type: "boolean",
         help: "print machine-readable JSON summary to stdout",
       },
+      csv: {
+        type: "boolean",
+        help: "print period breakdown as CSV to stdout",
+      },
     },
-    run: (_arg, opts) => usageCommand(opts),
+    run: (arg, opts) => usageCommand(arg, opts),
   },
   {
     name: "doctor",
@@ -473,7 +486,8 @@ function renderFromStdin(options = {}) {
     // Node's message quotes the bad input; only say where it broke.
     process.stderr.write(`[agy-powerline] ${jsonErrorMessage(err.message)} on stdin\n`);
     process.stdout.write("\x1b[31m[agy-powerline: invalid JSON]\x1b[0m\n");
-    process.exit(0);
+    // Return rather than exit, so both lines are written before Node exits.
+    return;
   }
 
   const exec = isTrustedInstallDir(installDir) ? "run" : "blocked";

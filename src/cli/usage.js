@@ -15,12 +15,18 @@ const {
   setActiveDepth,
   getActiveDepth,
   fg,
+  mix,
   BOLD,
   RESET,
 } = require("../lib/colors");
-const { formatTokens, formatCost, stripControl } = require("../lib/formatters");
+const {
+  budgetLevel,
+  formatTokens,
+  formatCost,
+  stripControl,
+  visibleWidth,
+} = require("../lib/formatters");
 const { clipText } = require("../lib/text-width");
-const { estimateModelsCost } = require("../lib/pricing");
 const {
   usageAvailable,
   recentDays,
@@ -30,25 +36,37 @@ const {
   refresh,
   sum,
   sumModels,
+  sumCostByDay,
   machineZone,
 } = require("../lib/usage");
-const { makeUi } = require("./tui-style");
+const {
+  DEFAULT_PRICING,
+  canonicalModelName,
+  isResolvedModel,
+  isRetiredModel,
+} = require("../lib/pricing");
 
 const DEFAULT_DAYS = 7;
-const MAX_DAYS = 90;
+// The only windows `usage [window]` and the editor's Usage tab (Enter) offer.
+const USAGE_WINDOWS = [7, 14, 30, 90];
+const CLI_DEFAULT_DAYS = 90;
+// The heatmap's fixed window, in the editor's Usage tab and the CLI alike.
+const HEATMAP_DAYS = 155;
+// The widest the dashboard grows, in the tab and the CLI alike.
+const USAGE_MAX_WIDTH = 112;
+const USAGE_VIEWS = ["daily", "weekly", "monthly", "heatmap"];
 const CLI_READ_BUDGET_MS = 5000;
 const CLI_MAX_CONVERSATION_FILES = 2000;
 
-function parseDaysOption(raw) {
+// `7d`, `14d`, `30d` or `90d` to a day count; no argument is the default
+// window and anything else is null.
+function parseUsageWindow(raw) {
   if (raw === undefined) {
-    return DEFAULT_DAYS;
+    return CLI_DEFAULT_DAYS;
   }
-  const str = String(raw).trim();
-  if (!/^\d+$/.test(str)) {
-    return null;
-  }
-  const n = Number.parseInt(str, 10);
-  return n >= 1 && n <= MAX_DAYS ? n : null;
+  const match = /^([1-9]\d*)d$/.exec(String(raw));
+  const days = match ? Number(match[1]) : NaN;
+  return USAGE_WINDOWS.includes(days) ? days : null;
 }
 
 function validTimeZone(tz) {
@@ -88,7 +106,7 @@ function bucketTokens(bucket) {
 // Input and output (what the bar's token widgets count), plus cache reads and
 // their share of the prompt: input, cache reads and cache writes add up to
 // the whole prompt.
-function withTotal(entry, models, pricing, hasUsage) {
+function withTotal(entry, models, totalUsd, hasUsage, cacheSavingsUsd = 0) {
   const input = Number(entry?.input) || 0;
   const output = Number(entry?.output) || 0;
   let cached = 0;
@@ -104,41 +122,68 @@ function withTotal(entry, models, pricing, hasUsage) {
     total: input + output,
     cached,
     cachedShare: percent(cached, input + cached + cacheCreate),
-    estimatedUsd: hasUsage ? roundUsd(estimateModelsCost(models, pricing)) : 0,
+    estimatedUsd: hasUsage ? roundUsd(totalUsd) : 0,
+    cacheSavingsUsd: hasUsage ? roundUsd(cacheSavingsUsd) : 0,
   };
 }
 
 function periodTotals(cache, dayKeys, pricing) {
-  const { models, hasUsage } = sumModels(cache, dayKeys);
-  return withTotal(sum(cache, dayKeys), models, pricing, hasUsage);
+  const { models } = sumModels(cache, dayKeys);
+  const { hasUsage, totalUsd, cacheSavingsUsd } = sumCostByDay(cache, dayKeys, pricing);
+  return withTotal(sum(cache, dayKeys), models, totalUsd, hasUsage, cacheSavingsUsd);
 }
 
 // Per-model tokens, share of the window's tokens and estimated cost, most
-// used first. Model names come from agy's databases: sanitized when cached,
-// and again here before they're printed or written as JSON.
+// used first, one row per base model (effort and trial variants folded in;
+// each raw name is still priced on its own). Usage agy recorded without a
+// model name gets no row, but still counts toward every share, so the shares
+// never claim more of the window than a model used. Model names come from
+// agy's databases: sanitized when cached, and again here before they're
+// printed or written as JSON.
 function modelBreakdown(cache, dayKeys, pricing) {
   const { models } = sumModels(cache, dayKeys);
-  const rows = Object.entries(models)
-    .map(([name, bucket]) => {
-      const tokens = bucketTokens(bucket);
-      return {
-        model: stripControl(name) || "unknown",
-        input: tokens.input,
-        output: tokens.output,
-        total: tokens.input + tokens.output,
-        cached: tokens.cached,
-        estimatedUsd: roundUsd(estimateModelsCost({ [name]: bucket }, pricing)),
-      };
-    })
-    .filter((row) => row.total + row.cached > 0);
+  const { byModelUsd, byModelSavingsUsd } = sumCostByDay(cache, dayKeys, pricing);
+  const merged = new Map();
+  for (const [name, bucket] of Object.entries(models)) {
+    const model = stripControl(canonicalModelName(name)) || "unknown";
+    const tokens = bucketTokens(bucket);
+    const row = merged.get(model) ?? {
+      model,
+      input: 0,
+      output: 0,
+      cached: 0,
+      usd: 0,
+      saved: 0,
+    };
+    row.input += tokens.input;
+    row.output += tokens.output;
+    row.cached += tokens.cached;
+    row.usd += byModelUsd[name] ?? 0;
+    row.saved += byModelSavingsUsd?.[name] ?? 0;
+    merged.set(model, row);
+  }
+  const rows = [...merged.values()]
+    .map(({ usd, saved, ...row }) => ({
+      ...row,
+      total: row.input + row.output,
+      estimatedUsd: roundUsd(usd),
+      cacheSavingsUsd: roundUsd(saved),
+    }))
+    // A model Google retired gets no row and no share; its tokens still
+    // count in the window totals, the breakdown and the budgets.
+    .filter((row) => row.total + row.cached > 0 && !isRetiredModel(row.model));
   const windowTotal = rows.reduce((acc, row) => acc + row.total, 0);
   return rows
+    .filter((row) => isResolvedModel(row.model))
     .map((row) => ({ ...row, share: percent(row.total, windowTotal) }))
     .sort((a, b) => b.total - a.total || a.model.localeCompare(b.model));
 }
 
 function collectUsageSummary(config, options = {}) {
   const days = options.days ?? DEFAULT_DAYS;
+  // A heatmap with its own fixed window, apart from the breakdown's `days`
+  // (the editor's Usage tab always shows the last 155 days).
+  const heatmapDays = Number.isInteger(options.heatmapDays) ? options.heatmapDays : 0;
   const forceRefresh = options.forceRefresh === true;
   const now = Number.isFinite(options.now) ? options.now : Date.now();
   const save = options.save !== false;
@@ -171,10 +216,12 @@ function collectUsageSummary(config, options = {}) {
     cache = { tz: timeZone || machineZone(), files: {} };
   }
 
-  // Always scan at least 30 days so Today / 7d / 30d totals are complete and
-  // tokensMonth cache entries are never evicted by a shorter --days query.
+  // Always scan at least 90 days: Today / 7d / 30d totals stay complete,
+  // tokensMonth cache entries are never evicted by a shorter window, and
+  // every window lists the same models.
+  const scanDays = Math.max(90, days, heatmapDays);
   const scanStats = { conversations: 0, scanned: 0, cached: 0, skipped: 0, truncated: false };
-  const changed = refresh(cache, Math.max(30, days), timeZone, {
+  const changed = refresh(cache, scanDays, timeZone, {
     budgetMs,
     force: forceRefresh,
     maxFiles,
@@ -198,6 +245,19 @@ function collectUsageSummary(config, options = {}) {
   const dayKeys = recentDays(now, days, timeZone).reverse();
   const daily = dayKeys.map((date) => ({ date, ...periodTotals(cache, [date], pricing) }));
   const models = modelBreakdown(cache, dayKeys, pricing);
+  // Every named model with usage anywhere in the scanned days, so a model
+  // the window didn't use still gets its (faded) row in the Models card.
+  const knownModels = modelBreakdown(cache, recentDays(now, scanDays, timeZone), pricing).map(
+    (row) => row.model
+  );
+  const heatmap = heatmapDays
+    ? recentDays(now, heatmapDays, timeZone)
+        .reverse()
+        .map((date) => {
+          const { input, output } = sum(cache, [date]);
+          return { date, total: input + output };
+        })
+    : undefined;
 
   return {
     available: true,
@@ -205,50 +265,564 @@ function collectUsageSummary(config, options = {}) {
     days,
     totals,
     daily,
+    ...(heatmap ? { heatmapDays, heatmap } : {}),
     models,
+    knownModels,
     meta: scanStats,
   };
 }
 
-function renderBar(total, maxTotal, width, { colors, ascii }) {
+const BOX_ROUND = { tl: "╭", tr: "╮", bl: "╰", br: "╯", h: "─", v: "│" };
+const BOX_ASCII = { tl: "+", tr: "+", bl: "+", br: "+", h: "-", v: "|" };
+
+function paint(text, seq, plain) {
+  return plain || !seq ? text : `${seq}${text}${RESET}`;
+}
+
+function visibleLen(text) {
+  return visibleWidth(text);
+}
+
+function padRightVisible(text, target) {
+  const gap = target - visibleLen(text);
+  return gap > 0 ? text + " ".repeat(gap) : text;
+}
+
+function spreadLine(left, right, totalWidth) {
+  const gap = totalWidth - visibleLen(left) - visibleLen(right);
+  return gap >= 2 ? left + " ".repeat(gap) + right : `${left}  ${right}`;
+}
+
+// `minRows` pads the body with blank rows, so cards side by side end level.
+function drawCard(title, rawBody, cardWidth, { colors, ascii, plain, minRows = 0 }) {
+  const body =
+    rawBody.length < minRows ? [...rawBody, ...Array(minRows - rawBody.length).fill("")] : rawBody;
+  const box = ascii ? BOX_ASCII : BOX_ROUND;
+  const inner = Math.max(8, cardWidth - 4);
+  const borderSeq = plain ? "" : fg(colors.track);
+  const titleSeq = plain ? "" : `${BOLD}${fg(colors.context)}`;
+  const edge = (s) => paint(s, borderSeq, plain);
+  const maxTitle = Math.max(1, cardWidth - 5);
+  const labelText = title ? ` ${clipText(title, maxTitle, ascii)} ` : "";
+  const label = title ? paint(labelText, titleSeq, plain) : "";
+  const fillCount = Math.max(0, cardWidth - 3 - visibleLen(labelText));
+  const top = edge(box.tl + box.h) + label + edge(box.h.repeat(fillCount) + box.tr);
+  const rows = body.map((line) => {
+    const len = visibleLen(line);
+    const trimmed = len > inner ? clipText(line, inner, ascii) : line;
+    const pad = " ".repeat(Math.max(0, inner - visibleLen(trimmed)));
+    return `${edge(box.v)} ${trimmed}${pad} ${edge(box.v)}`;
+  });
+  const bottom = edge(box.bl + box.h.repeat(Math.max(0, cardWidth - 2)) + box.br);
+  return [top, ...rows, bottom];
+}
+
+function joinColumns(columns) {
+  const height = Math.max(...columns.map((col) => col.length));
+  return Array.from({ length: height }, (_, i) =>
+    columns
+      .map((col) => {
+        if (i < col.length) {
+          return col[i];
+        }
+        return " ".repeat(col.length ? visibleLen(col[0]) : 0);
+      })
+      .join(" ")
+  );
+}
+
+function renderBar(total, maxTotal, width, { colors, ascii, color = null }) {
   const plain = getActiveDepth() === "none";
   const filled =
     total > 0 && maxTotal > 0 ? Math.max(1, Math.round((total / maxTotal) * width)) : 0;
   const empty = Math.max(0, width - filled);
-  const fillChar = ascii ? "#" : "█";
-  const emptyChar = ascii ? "." : "░";
+  const fillChar = ascii ? "#" : "━";
+  const emptyChar = ascii ? "." : "─";
   if (plain) {
     return fillChar.repeat(filled) + emptyChar.repeat(empty);
   }
-  const fillPart = filled > 0 ? `${fg(colors.context)}${fillChar.repeat(filled)}${RESET}` : "";
+  const barColor = color || colors.context;
+  const fillPart = filled > 0 ? `${fg(barColor)}${fillChar.repeat(filled)}${RESET}` : "";
   const emptyPart = empty > 0 ? `${fg(colors.track)}${emptyChar.repeat(empty)}${RESET}` : "";
   return fillPart + emptyPart;
 }
 
-function formatUsageSummary(summary, options = {}) {
+function modelProvider(name) {
+  const lower = String(name || "").toLowerCase();
+  if (lower.includes("claude")) {
+    return "claude";
+  }
+  return lower.includes("gemini") ? "gemini" : "other";
+}
+
+function modelDotColor(name, colors) {
+  const provider = modelProvider(name);
+  if (provider === "claude") {
+    return colors.thirdParty || colors.caution;
+  }
+  return provider === "gemini" ? colors.model : colors.meta;
+}
+
+// Each provider has its own mark as well as its own color, so they stay apart
+// in a single-color theme (dark-mono) or without color.
+const PROVIDER_GLYPHS = {
+  gemini: { unicode: "◆", ascii: "*" },
+  claude: { unicode: "●", ascii: "o" },
+  other: { unicode: "○", ascii: "-" },
+};
+
+function providerGlyph(name, ascii) {
+  return PROVIDER_GLYPHS[modelProvider(name)][ascii ? "ascii" : "unicode"];
+}
+
+// `2026-11-21` -> `Sat 21 Nov`.
+function dayLabel(dateStr) {
+  const d = parseIsoDateUtc(dateStr);
+  if (!d) {
+    return String(dateStr || "");
+  }
+  const weekday = HEAT_WEEKDAYS[(d.getUTCDay() + 6) % 7];
+  return `${weekday} ${String(d.getUTCDate()).padStart(2, "0")} ${HEAT_MONTHS[d.getUTCMonth()]}`;
+}
+
+// Readable label for a Models card row. Rows are already named base models
+// (`canonicalModelName`, unnamed ones left out), so a Gemini/Claude id only
+// needs title case: `gemini-4-hydrogen` -> `Gemini 4 Hydrogen`. Custom pricing
+// keys stay as the user wrote them.
+function formatUsageModelName(name) {
+  const raw = String(name || "").trim();
+  if (!/^(gemini|claude)-/i.test(raw)) {
+    return raw;
+  }
+  return raw
+    .toLowerCase()
+    .split("-")
+    .filter(Boolean)
+    .map((word) => (/^\d/.test(word) ? word : word[0].toUpperCase() + word.slice(1)))
+    .join(" ");
+}
+
+const HEAT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const HEAT_WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const HEAT_PLAIN_UNICODE = ["·", "░", "▒", "▓", "█"];
+const HEAT_PLAIN_ASCII = [".", ":", "+", "#", "@"];
+
+function parseIsoDateUtc(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+  if (!m) {
+    return null;
+  }
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function isoDateUtc(d) {
+  return d.toISOString().slice(0, 10);
+}
+
+// ISO-8601 week key ("YYYY-Www") computed strictly in UTC so calendar-day
+// rollups never shift across local DST boundaries.
+// The days a grouped breakdown row covers: "18–22 Nov", "30 Nov–6 Dec", or
+// "1 Dec" for a single day.
+function periodLabel(startDate, endDate, ascii) {
+  const start = parseIsoDateUtc(startDate);
+  const end = parseIsoDateUtc(endDate);
+  if (!start || !end) {
+    return String(startDate || "");
+  }
+  const day = (d) => `${d.getUTCDate()} ${HEAT_MONTHS[d.getUTCMonth()]}`;
+  const dash = ascii ? "-" : "–";
+  if (startDate === endDate) {
+    return day(end);
+  }
+  return start.getUTCMonth() === end.getUTCMonth()
+    ? `${start.getUTCDate()}${dash}${day(end)}`
+    : `${day(start)}${dash}${day(end)}`;
+}
+
+function isoWeekKey(dateStr) {
+  const d = parseIsoDateUtc(dateStr);
+  if (!d) {
+    return String(dateStr || "");
+  }
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+// Daily rows summed into spans of `span` days counted back from the newest,
+// oldest first; the oldest span is shorter when the days don't divide evenly.
+function spanRows(daily, span) {
+  const rows = daily || [];
+  const spans = [];
+  for (let end = rows.length; end > 0; end -= span) {
+    const chunk = rows.slice(Math.max(0, end - span), end);
+    const add = (key) => chunk.reduce((acc, row) => acc + (Number(row[key]) || 0), 0);
+    spans.unshift({
+      startDate: chunk[0].date,
+      endDate: chunk[chunk.length - 1].date,
+      input: add("input"),
+      output: add("output"),
+      total: add("total"),
+      cached: add("cached"),
+      estimatedUsd: roundUsd(add("estimatedUsd")),
+    });
+  }
+  return spans;
+}
+
+function rollupDaily(daily, mode) {
+  const groups = new Map();
+  for (const row of daily || []) {
+    const key = mode === "weekly" ? isoWeekKey(row.date) : String(row.date || "").slice(0, 7);
+    if (!key) {
+      continue;
+    }
+    let agg = groups.get(key);
+    if (!agg) {
+      agg = {
+        period: key,
+        startDate: row.date,
+        endDate: row.date,
+        activeDays: 0,
+        input: 0,
+        output: 0,
+        total: 0,
+        cached: 0,
+        estimatedUsd: 0,
+        cacheSavingsUsd: 0,
+      };
+      groups.set(key, agg);
+    }
+    agg.endDate = row.date;
+    agg.input += Number(row.input) || 0;
+    agg.output += Number(row.output) || 0;
+    agg.total += Number(row.total) || 0;
+    agg.cached += Number(row.cached) || 0;
+    agg.estimatedUsd += Number(row.estimatedUsd) || 0;
+    agg.cacheSavingsUsd += Number(row.cacheSavingsUsd) || 0;
+    if ((Number(row.total) || 0) > 0) {
+      agg.activeDays += 1;
+    }
+  }
+  return [...groups.values()].map((agg) => ({
+    ...agg,
+    cachedShare: percent(agg.cached, agg.input + agg.cached),
+    estimatedUsd: roundUsd(agg.estimatedUsd),
+    cacheSavingsUsd: roundUsd(agg.cacheSavingsUsd),
+  }));
+}
+
+function computeActivityStats(daily) {
+  const rows = Array.isArray(daily) ? daily : [];
+  let activeDays = 0;
+  let totalTokens = 0;
+  let totalUsd = 0;
+  let longestStreak = 0;
+  let run = 0;
+
+  for (const row of rows) {
+    const tok = Number(row?.total) || 0;
+    if (tok > 0) {
+      activeDays += 1;
+      totalTokens += tok;
+      totalUsd += Number(row?.estimatedUsd) || 0;
+      run += 1;
+      if (run > longestStreak) {
+        longestStreak = run;
+      }
+    } else {
+      run = 0;
+    }
+  }
+
+  // Current streak counts consecutive active days ending at the latest day,
+  // or ending yesterday if today has no usage yet.
+  let currentStreak = 0;
+  let idx = rows.length - 1;
+  if (idx >= 0 && (Number(rows[idx]?.total) || 0) === 0) {
+    idx -= 1;
+  }
+  while (idx >= 0 && (Number(rows[idx]?.total) || 0) > 0) {
+    currentStreak += 1;
+    idx -= 1;
+  }
+
+  return {
+    activeDays,
+    totalDays: rows.length,
+    avgTokens: activeDays > 0 ? Math.round(totalTokens / activeDays) : 0,
+    avgUsd: activeDays > 0 ? roundUsd(totalUsd / activeDays) : 0,
+    currentStreak,
+    longestStreak,
+  };
+}
+
+// The token totals that split the active days into four equal groups, like
+// GitHub's contribution graph: one busy day no longer pushes every other day
+// into the faintest shade.
+function heatmapThresholds(values) {
+  const active = values.filter((val) => val > 0).sort((a, b) => a - b);
+  if (!active.length) {
+    return [];
+  }
+  const at = (q) => active[Math.min(active.length - 1, Math.floor(active.length * q))];
+  return [at(0.25), at(0.5), at(0.75)];
+}
+
+function heatmapLevel(val, thresholds) {
+  if (!(val > 0) || !thresholds.length) {
+    return 0;
+  }
+  return 1 + thresholds.filter((cut) => val >= cut).length;
+}
+
+// Five clearly apart shades, like GitHub's: the empty day sits nearest the
+// background and each level is the theme's green at a stronger strength,
+// blended from black on a dark theme and from white on a light one (light
+// text means a dark background).
+function heatmapPalette(colors) {
+  const [r, g, b] = colors.meta;
+  const darkTheme = 0.2126 * r + 0.7152 * g + 0.0722 * b > 128;
+  const ground = darkTheme ? [0, 0, 0] : [255, 255, 255];
+  return [
+    mix(ground, colors.track, 0.6),
+    ...[0.42, 0.62, 0.82, 1].map((weight) => mix(ground, colors.fiveHour, weight)),
+  ];
+}
+
+function renderHeatmapCell(level, { colors, ascii, plain }) {
+  const lvl = Math.max(0, Math.min(4, level));
+  const ch = ascii || plain ? HEAT_PLAIN_ASCII[lvl] : "■";
+  if (plain) {
+    return (ascii ? HEAT_PLAIN_ASCII : HEAT_PLAIN_UNICODE)[lvl];
+  }
+  return paint(ch, fg(heatmapPalette(colors)[lvl]), false);
+}
+
+function renderHeatmapCard(daily, { colors, ascii, plain, panelWidth, days, minRows = 0 }) {
+  const innerWidth = Math.max(20, panelWidth - 4);
+  const muted = (text) => paint(text, fg(colors.meta), plain);
+  const accentText = (text) => paint(text, `${fg(colors.context)}${BOLD}`, plain);
+  const rows = Array.isArray(daily) ? daily : [];
+
+  const endDate =
+    (rows.length && parseIsoDateUtc(rows[rows.length - 1].date)) ||
+    parseIsoDateUtc(isoDateUtc(new Date()));
+  const byDate = new Map(rows.map((r) => [r.date, Number(r.total) || 0]));
+
+  // Align the grid to full ISO weeks (Mon..Sun) ending on endDate's Sunday.
+  const endWeekday = (endDate.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+  const endSunday = new Date(endDate.getTime() + (6 - endWeekday) * 86400000);
+  const neededWeeks = Math.max(4, Math.ceil((Math.max(days || rows.length, 7) + endWeekday) / 7));
+  const maxFitWeeks = Math.max(4, Math.floor((innerWidth - 5) / 2));
+  const numWeeks = Math.min(neededWeeks, maxFitWeeks);
+  const startMonday = new Date(endSunday.getTime() - (numWeeks * 7 - 1) * 86400000);
+
+  const matrix = Array.from({ length: 7 }, () => []);
+  for (let w = 0; w < numWeeks; w++) {
+    for (let d = 0; d < 7; d++) {
+      const cellDate = new Date(startMonday.getTime() + (w * 7 + d) * 86400000);
+      const key = isoDateUtc(cellDate);
+      const isFuture = cellDate.getTime() > endDate.getTime();
+      const val = isFuture ? -1 : (byDate.get(key) ?? 0);
+      matrix[d].push({ date: cellDate, val });
+    }
+  }
+  const thresholds = heatmapThresholds(matrix.flat().map((cell) => cell.val));
+
+  // Month labels above week columns where a new month starts.
+  const monthPos = new Map();
+  let prevMonth = -1;
+  for (let w = 0; w < numWeeks; w++) {
+    const m = matrix[0][w].date.getUTCMonth();
+    if (m !== prevMonth) {
+      monthPos.set(w, HEAT_MONTHS[m]);
+      prevMonth = m;
+    }
+  }
+  if (monthPos.has(0) && monthPos.has(1)) {
+    monthPos.delete(0);
+  }
+  let monthLine = "    ";
+  for (let w = 0; w < numWeeks;) {
+    const label = monthPos.get(w);
+    if (label && w + 1 < numWeeks) {
+      monthLine += label.padEnd(4);
+      w += 2;
+    } else if (label) {
+      monthLine += label.slice(0, 2);
+      w += 1;
+    } else {
+      monthLine += "  ";
+      w += 1;
+    }
+  }
+
+  const body = [muted(monthLine.trimEnd())];
+  for (let d = 0; d < 7; d++) {
+    // The days still to come this week keep their place as hollow, faded
+    // cells, so the last column is a whole week like the others.
+    const future = paint(ascii ? "-" : "□", fg(colors.track), plain);
+    const cells = matrix[d]
+      .map(({ val }) =>
+        val < 0
+          ? `${future} `
+          : `${renderHeatmapCell(heatmapLevel(val, thresholds), { colors, ascii, plain })} `
+      )
+      .join("");
+    body.push(`${muted(HEAT_WEEKDAYS[d])} ${cells.trimEnd()}`);
+  }
+
+  const stats = computeActivityStats(rows);
+  if (stats.longestStreak > 0) {
+    // The weekday with the most tokens over the whole window, beside the streak.
+    const byWeekday = Array(7).fill(0);
+    for (const row of rows) {
+      const d = parseIsoDateUtc(row.date);
+      if (d) {
+        byWeekday[(d.getUTCDay() + 6) % 7] += Number(row.total) || 0;
+      }
+    }
+    const top = byWeekday.indexOf(Math.max(...byWeekday));
+    const streak = `${accentText(`${stats.currentStreak}d`)} ${muted(`streak (best ${stats.longestStreak}d)`)}`;
+    const busiest = `${muted("busiest")} ${accentText(HEAT_WEEKDAYS[top])}`;
+    // Padding goes above the footer so it sits on the card's last row, level
+    // with the bottom of the card beside it.
+    const gap = Math.max(1, minRows - body.length - 1);
+    body.push(...Array(gap).fill(""));
+    body.push(spreadLine(streak, busiest, innerWidth));
+  }
+
+  return drawCard("Activity heatmap", body, panelWidth, { colors, ascii, plain, minRows });
+}
+
+function csvCell(value) {
+  const s = String(value ?? "");
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function formatUsageCsv(summary, options = {}) {
+  const view = USAGE_VIEWS.includes(options.view) ? options.view : "daily";
+  const periodHeader = view === "weekly" ? "week" : view === "monthly" ? "month" : "date";
+  const rows =
+    view === "weekly" || view === "monthly"
+      ? rollupDaily(summary?.daily || [], view).map((r) => [
+          r.period,
+          r.total,
+          r.input,
+          r.output,
+          r.cached,
+          r.cachedShare,
+          r.estimatedUsd,
+          r.cacheSavingsUsd,
+        ])
+      : (summary?.daily || []).map((r) => [
+          r.date,
+          r.total,
+          r.input,
+          r.output,
+          r.cached,
+          r.cachedShare,
+          r.estimatedUsd,
+          r.cacheSavingsUsd ?? 0,
+        ]);
+  const header = [
+    periodHeader,
+    "total",
+    "input",
+    "output",
+    "cached",
+    "cache_hit_pct",
+    "estimated_usd",
+    "cache_savings_usd",
+  ];
+  return [header, ...rows].map((cols) => cols.map(csvCell).join(",")).join("\n") + "\n";
+}
+
+// Shared dashboard body lines used by both `agy-powerline usage` CLI and the
+// interactive TUI Usage tab (zero duplicated formatting logic).
+// The usage widgets whose budget the dashboard can check: the rolling windows
+// it has totals for. The quota-cycle ones need agy's live reset time, which
+// only the bar gets.
+const BUDGET_ROWS = [
+  ["tokensToday", "today", "tokens", "Today"],
+  ["costToday", "today", "usd", "Today"],
+  ["tokensWeek", "week", "tokens", "Last 7d"],
+  ["costWeek", "week", "usd", "Last 7d"],
+  ["tokensMonth", "month", "tokens", "Last 30d"],
+  ["costMonth", "month", "usd", "Last 30d"],
+];
+
+// Each budget set on those widgets in `config.widgets`, with what it used and
+// the alert level the bar would show for it (`budgetLevel`).
+function usageBudgets(summary, config) {
+  const widgets = Array.isArray(config?.widgets) ? config.widgets : [];
+  const positive = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
+  const rows = [];
+  for (const [id, period, kind, label] of BUDGET_ROWS) {
+    const widget = widgets.find((entry) => entry?.id === id && positive(entry.budget));
+    const bucket = summary?.totals?.[period];
+    if (!widget || !bucket) {
+      continue;
+    }
+    const used = kind === "usd" ? Number(bucket.estimatedUsd) || 0 : Number(bucket.total) || 0;
+    rows.push({
+      id,
+      label,
+      kind,
+      used,
+      budget: widget.budget,
+      pct: (used * 100) / widget.budget,
+      level: budgetLevel(used, widget, config),
+    });
+  }
+  return rows;
+}
+
+function formatUsageBodyLines(summary, options = {}) {
   const colors = options.colors || themeColors(defaultConfig().theme);
   const ascii = options.ascii === true;
-  const width = Number.isFinite(options.width) && options.width > 0 ? options.width : 80;
-  const ui = makeUi(colors, { ascii, width });
-  const sep = ascii ? " - " : " · ";
+  const view = USAGE_VIEWS.includes(options.view) ? options.view : "daily";
+  const rawWidth = Number.isFinite(options.width) && options.width > 0 ? options.width : 80;
+  const cap = Number.isFinite(options.maxWidth) && options.maxWidth > 0 ? options.maxWidth : 92;
+  const panelWidth = Math.max(46, Math.min(rawWidth, cap));
+  const innerWidth = panelWidth - 4;
   const splitSep = ascii ? ", " : " · ";
   const plain = getActiveDepth() === "none";
-  const muted = (text) => (plain ? text : ui.muted(text));
-  const heading = (text) => (plain ? text : ui.accentText(text));
-  const title = (text) => (plain ? text : ui.wordmark(text));
-  const valueText = (text) => (plain ? text : `${fg(colors.fiveHour)}${BOLD}${text}${RESET}`);
-
-  const windowLabel = summary.days === 1 ? "today" : `last ${summary.days} days`;
-  const lines = [
-    `${title("agy-powerline usage")}${muted(`${sep}${windowLabel}${sep}${summary.timeZone}`)}`,
-    "",
-  ];
+  const muted = (text) => paint(text, fg(colors.meta), plain);
+  const valueText = (text) => paint(text, `${fg(colors.fiveHour)}${BOLD}`, plain);
+  const costText = (text) => paint(text, `${fg(colors.caution)}${BOLD}`, plain);
+  const lines = [];
 
   if (!summary.available) {
     lines.push(
-      `Local usage history requires Node.js 22.13+ (built-in node:sqlite). Current runtime: ${summary.nodeVersion}.`
+      ...drawCard(
+        "Unavailable",
+        [
+          "Local usage history requires Node.js 22.13+ (built-in node:sqlite).",
+          muted(`Current runtime: ${summary.nodeVersion}.`),
+        ],
+        panelWidth,
+        { colors, ascii, plain }
+      )
     );
-    return lines.join("\n") + "\n";
+    return lines;
   }
 
   const { today, week, month } = summary.totals;
@@ -257,139 +831,472 @@ function formatUsageSummary(summary, options = {}) {
     ["Last 7d", week],
     ["Last 30d", month],
   ];
-
   const estimate = (usd) => (usd > 0 ? formatCost({ totalUsd: usd, estimated: true }) : "");
+  const dotOn = ascii ? "*" : "●";
+  const dotOff = ascii ? "-" : "○";
 
-  lines.push(heading("Summary"));
-  for (const [label, bucket] of summaryRows) {
-    const totalStr = formatTokens(bucket.total).padStart(7);
-    const estCost =
-      bucket.total > 0 && Number.isFinite(bucket.estimatedUsd)
-        ? formatCost({ totalUsd: bucket.estimatedUsd, estimated: true })
-        : "";
-    const costPart = estCost ? `  ${estCost.padStart(8)}` : "";
-    const cacheHit =
-      bucket.cached > 0 ? `${splitSep}${Math.round(bucket.cachedShare)}% cache hit` : "";
-    const detail = `(${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out${cacheHit})`;
-    lines.push(`  ${label.padEnd(10)} ${valueText(totalStr)}${costPart}   ${muted(detail)}`);
+  if (panelWidth >= 74) {
+    const gapTotal = 2;
+    const baseW = Math.floor((panelWidth - gapTotal) / 3);
+    const rem = panelWidth - gapTotal - baseW * 3;
+    const cardWidths = [baseW + (rem > 0 ? 1 : 0), baseW + (rem > 1 ? 1 : 0), baseW];
+    const cards = summaryRows.map(([label, bucket], idx) => {
+      const cw = cardWidths[idx];
+      const ci = cw - 4;
+      const totalStr = valueText(formatTokens(bucket.total));
+      const est =
+        bucket.total > 0 && Number.isFinite(bucket.estimatedUsd)
+          ? costText(estimate(bucket.estimatedUsd))
+          : muted(ascii ? "-" : "—");
+      const topRow = spreadLine(totalStr, est, ci);
+      const ioRow = muted(
+        `${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out`
+      );
+      const cacheRow =
+        bucket.cached > 0
+          ? paint(
+              `${dotOn} ${Math.round(bucket.cachedShare)}% cache hit`,
+              fg(bucket.cachedShare >= 50 ? colors.fiveHour : colors.context),
+              plain
+            )
+          : muted(`${dotOff} no cache hits`);
+      return drawCard(label, [topRow, ioRow, cacheRow], cw, {
+        colors,
+        ascii,
+        plain,
+      });
+    });
+    lines.push(...joinColumns(cards));
+  } else {
+    const compactRows = [];
+    for (let i = 0; i < summaryRows.length; i++) {
+      const [label, bucket] = summaryRows[i];
+      const totalStr = formatTokens(bucket.total).padStart(7);
+      const estCost =
+        bucket.total > 0 && Number.isFinite(bucket.estimatedUsd)
+          ? estimate(bucket.estimatedUsd)
+          : "";
+      const costPart = estCost ? `  ${costText(estCost.padStart(8))}` : "";
+      const cacheHit =
+        bucket.cached > 0 ? `${splitSep}${Math.round(bucket.cachedShare)}% cache hit` : "";
+      const detail = `${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out${cacheHit}`;
+      if (innerWidth >= 56) {
+        compactRows.push(
+          `${label.padEnd(9)} ${valueText(totalStr)}${costPart}  ${muted(`(${detail})`)}`
+        );
+      } else {
+        if (i > 0) {
+          compactRows.push("");
+        }
+        compactRows.push(
+          spreadLine(`${label.padEnd(9)} ${valueText(totalStr)}`, costPart.trim(), innerWidth)
+        );
+        compactRows.push(muted(`  ${detail}`));
+      }
+    }
+    lines.push(...drawCard("Summary", compactRows, panelWidth, { colors, ascii, plain }));
   }
 
   const activeDaily = summary.daily.filter((row) => row.total > 0);
-  const hasAnyUsage = month.total > 0 || activeDaily.length > 0;
+  const hasAnyUsage =
+    month.total > 0 ||
+    activeDaily.length > 0 ||
+    (summary.heatmap ?? []).some((row) => row.total > 0);
+
+  const modelRows = summary.models ?? [];
+  const modelsCard = (cardWidth, minRows = 0) => {
+    const inner = cardWidth - 4;
+    const formattedModels = modelRows.map((row) => ({
+      ...row,
+      label: formatUsageModelName(row.model),
+    }));
+    // Every model agy offers, and any other the scanned days used, gets a row
+    // in every window: the ones unused in this window follow the used ones,
+    // faded to the border color.
+    const usedModels = new Set(modelRows.map((row) => row.model));
+    const offered = Object.keys(DEFAULT_PRICING).filter((model) => model !== "default_fallback");
+    const idleModels = [...new Set([...offered, ...(summary.knownModels ?? [])])]
+      .filter((model) => !usedModels.has(model) && !isRetiredModel(model))
+      .map((model) => ({ model, label: formatUsageModelName(model) }));
+    const longest = Math.max(...[...formattedModels, ...idleModels].map((row) => row.label.length));
+    const prefixW = ascii ? 0 : 2;
+    // The name column takes the card's spare width (up to 10 columns past the
+    // longest name), so the numbers sit at the right like the breakdown's.
+    const nameWidth = Math.max(5, Math.min(Math.max(8, inner - 27 - prefixW), longest + 10));
+    const modelsTitle = `Models (${summary.days === 1 ? "1 day" : `${summary.days} days`})`;
+    const modelHeader = `${" ".repeat(prefixW)}${"Model".padEnd(nameWidth)} ${"Total".padStart(8)} ${"Share".padStart(6)} ${"Cost".padStart(9)}`;
+    const rule = paint((ascii ? "-" : "─").repeat(inner), fg(colors.track), plain);
+    const modelBody = [muted(modelHeader), rule];
+
+    const shareText = (row) => `${row.total > 0 && row.share < 1 ? "<1" : Math.round(row.share)}%`;
+    for (const row of formattedModels) {
+      const dotColor = modelDotColor(row.model, colors);
+      const prefix = ascii ? "" : `${paint(providerGlyph(row.model, ascii), fg(dotColor), plain)} `;
+      const name = padRightVisible(clipText(row.label, nameWidth, ascii), nameWidth);
+      const total = valueText(formatTokens(row.total).padStart(8));
+      const rawCost = estimate(row.estimatedUsd).padStart(9);
+      const costPart = rawCost.trim() ? costText(rawCost) : rawCost;
+      modelBody.push(`${prefix}${name} ${total} ${muted(shareText(row).padStart(6))} ${costPart}`);
+    }
+    const none = ascii ? "-" : "—";
+    for (const row of idleModels) {
+      const prefix = ascii ? "" : `${providerGlyph(row.model, ascii)} `;
+      const name = padRightVisible(clipText(row.label, nameWidth, ascii), nameWidth);
+      modelBody.push(
+        paint(
+          `${prefix}${name} ${none.padStart(8)} ${none.padStart(6)} ${none.padStart(9)}`,
+          fg(colors.track),
+          plain
+        )
+      );
+    }
+
+    // What the listed models add up to.
+    if (formattedModels.length > 0) {
+      const sumOf = (key) => formattedModels.reduce((acc, row) => acc + (row[key] || 0), 0);
+      const totalUsd = estimate(roundUsd(sumOf("estimatedUsd"))).padStart(9);
+      modelBody.push(rule);
+      modelBody.push(
+        `${" ".repeat(prefixW)}${paint("Total".padEnd(nameWidth), BOLD, plain)} ${valueText(formatTokens(sumOf("total")).padStart(8))} ${" ".repeat(6)} ${totalUsd.trim() ? costText(totalUsd) : totalUsd}`
+      );
+    }
+    return drawCard(modelsTitle, modelBody, cardWidth, { colors, ascii, plain, minRows });
+  };
+
+  // Two rows of cards under the KPI cards: Models beside the usage breakdown,
+  // then the activity heatmap beside Highlights. Each pair shares its line,
+  // half the width each and the same height, when half the width holds both
+  // cards; otherwise they stack in the same order.
+  // The left column takes the odd column, for the Models card's long names.
+  const rightWidth = Math.floor((panelWidth - 1) / 2);
+  const leftWidth = panelWidth - 1 - rightWidth;
+  const pair = (left, right) => {
+    const rows = Math.max(left(0).length, right(0).length) - 2;
+    return joinColumns([left(rows), right(rows)]);
+  };
 
   if (!hasAnyUsage) {
     lines.push("");
     lines.push(
-      muted(
-        "No token usage found in local Antigravity conversations (~/.gemini/antigravity-cli/conversations)."
+      ...drawCard(
+        "Activity",
+        [
+          muted(
+            "No token usage found in local Antigravity conversations (~/.gemini/antigravity-cli/conversations)."
+          ),
+        ],
+        panelWidth,
+        { colors, ascii, plain }
       )
     );
   } else {
-    const shownRows = summary.days <= 14 ? summary.daily : activeDaily;
-    const maxTotal = Math.max(0, ...shownRows.map((row) => row.total));
-    const barWidth = width >= 66 ? Math.max(8, Math.min(20, width - 58)) : 0;
+    // The heatmap: the fixed window, or the breakdown's own window when the
+    // CLI asks for the heatmap view in its place.
+    const heatRows = view === "heatmap" ? summary.daily : summary.heatmap;
+    const heatDays = view === "heatmap" ? summary.days : summary.heatmapDays;
+    const heatWeeks = Math.ceil(((heatDays || 0) + 6) / 7);
+    const showHeatmap = Array.isArray(heatRows);
+    const heatmapCard = (cardWidth, minRows = 0) =>
+      renderHeatmapCard(heatRows, {
+        colors,
+        ascii,
+        plain,
+        panelWidth: cardWidth,
+        days: heatDays,
+        minRows,
+      });
 
-    lines.push("");
-    lines.push(
-      heading(`Daily breakdown (${summary.days === 1 ? "1 day" : `${summary.days} days`})`)
-    );
+    // The breakdown table needs 48 columns with Input and Output.
+    const showBreakdown = view !== "heatmap";
+    const modelsBeside = modelRows.length > 0 && showBreakdown && rightWidth - 4 >= 48;
+    const tableWidth = modelsBeside ? rightWidth : panelWidth;
+    const highlightsBeside = showHeatmap && leftWidth >= Math.max(46, 9 + heatWeeks * 2);
 
-    if (!shownRows.length) {
-      lines.push(muted(`  No token usage recorded in the last ${summary.days} days.`));
+    // Rows grouped so the card holds 7 or 8 of them, about as tall as the
+    // Models card beside it: one day each up to 8 days, else equal spans of
+    // ceil(days / 8) days ending today (14d: 2 days, 30d: 4, 90d: 12), the
+    // oldest one shorter when the window doesn't divide evenly. --weekly and
+    // --monthly keep calendar weeks and months. Every row is shown, the
+    // empty ones faded like unused models.
+    const BREAKDOWN_ROWS = 8;
+    const rollup = view === "weekly" || view === "monthly" ? view : null;
+    const span = rollup ? 0 : Math.ceil(summary.days / BREAKDOWN_ROWS);
+    const labeled = (row) => ({ ...row, period: periodLabel(row.startDate, row.endDate, ascii) });
+    const shownRows = rollup
+      ? rollupDaily(summary.daily, rollup).map(labeled)
+      : span > 1
+        ? spanRows(summary.daily, span).map(labeled)
+        : summary.daily.map((row) => ({ ...row, period: row.date }));
+    const activeRows = shownRows.filter((row) => row.total > 0);
+    const labelWidth = Math.max(11, ...shownRows.map((row) => row.period.length));
+    const showIO = tableWidth - 4 >= labelWidth + 37;
+    const tableRule = paint((ascii ? "-" : "─").repeat(tableWidth - 4), fg(colors.track), plain);
+    // The same window as the Models card, whatever the rows are grouped by.
+    const cardTitle = `Usage breakdown (${summary.days === 1 ? "1 day" : `${summary.days} days`})`;
+    const colLabel =
+      rollup === "weekly" ? "Week" : rollup === "monthly" ? "Month" : span > 1 ? "Dates" : "Date";
+    const dailyBody = [];
+
+    if (!activeRows.length) {
+      dailyBody.push(muted(`No token usage recorded in the last ${summary.days} days.`));
     } else {
-      const header =
-        `  ${"Date".padEnd(11)} ${"Total".padStart(8)} ${"Input".padStart(9)} ${"Output".padStart(9)} ${"Cost".padStart(9)}` +
-        (barWidth ? "   Activity" : "");
-      lines.push(muted(header));
+      const ioHeader = showIO ? ` ${"Input".padStart(8)} ${"Output".padStart(8)}` : "";
+      const header = `${colLabel.padEnd(labelWidth)} ${"Total".padStart(8)}${ioHeader} ${"Cost".padStart(9)}`;
+      dailyBody.push(muted(header));
+      dailyBody.push(tableRule);
 
+      const none = ascii ? "-" : "—";
       for (const row of shownRows) {
-        const totalCol = formatTokens(row.total).padStart(8);
-        const inputCol = formatTokens(row.input).padStart(9);
-        const outputCol = formatTokens(row.output).padStart(9);
-        const costCol = estimate(row.estimatedUsd).padStart(9);
-        const barCol = barWidth
-          ? `   ${renderBar(row.total, maxTotal, barWidth, { colors, ascii })}`
-          : "";
         if (row.total === 0) {
-          lines.push(
-            muted(`  ${row.date.padEnd(11)} ${totalCol} ${inputCol} ${outputCol} ${costCol}`) +
-              barCol
+          const ioCols = showIO ? ` ${none.padStart(8)} ${none.padStart(8)}` : "";
+          dailyBody.push(
+            paint(
+              `${row.period.padEnd(labelWidth)} ${none.padStart(8)}${ioCols} ${none.padStart(9)}`,
+              fg(colors.track),
+              plain
+            )
           );
-        } else {
-          lines.push(
-            `  ${row.date.padEnd(11)} ${valueText(totalCol)} ${inputCol} ${outputCol} ${costCol}${barCol}`
-          );
+          continue;
         }
-      }
-
-      if (summary.days > 14 && shownRows.length < summary.daily.length) {
-        lines.push(
-          muted(
-            `  Showing ${shownRows.length} active ${shownRows.length === 1 ? "day" : "days"} of ${summary.days}.`
-          )
+        const totalCol = formatTokens(row.total).padStart(8);
+        const ioCols = showIO
+          ? ` ${muted(formatTokens(row.input).padStart(8))} ${muted(formatTokens(row.output).padStart(8))}`
+          : "";
+        const rawCost = estimate(row.estimatedUsd).padStart(9);
+        const costPart = rawCost.trim() ? costText(rawCost) : rawCost;
+        dailyBody.push(
+          `${row.period.padEnd(labelWidth)} ${valueText(totalCol)}${ioCols} ${costPart}`
         );
       }
     }
-  }
+    const breakdownCard = (cardWidth, minRows = 0) =>
+      drawCard(cardTitle, dailyBody, cardWidth, { colors, ascii, plain, minRows });
 
-  const modelRows = summary.models ?? [];
-  if (modelRows.length) {
-    const longest = Math.max(...modelRows.map((row) => row.model.length));
-    const nameWidth = Math.max(5, Math.min(30, width - 34, longest));
-    lines.push("");
-    lines.push(heading(`Models (${summary.days === 1 ? "1 day" : `${summary.days} days`})`));
-    lines.push(
-      muted(
-        `  ${"Model".padEnd(nameWidth)} ${"Total".padStart(8)} ${"Share".padStart(6)} ${"Cost".padStart(9)}`
-      )
-    );
-    for (const row of modelRows) {
-      const name = clipText(row.model, nameWidth, ascii).padEnd(nameWidth);
-      const share = `${row.share > 0 && row.share < 1 ? "<1" : Math.round(row.share)}%`;
-      const total = valueText(formatTokens(row.total).padStart(8));
-      lines.push(
-        `  ${name} ${total} ${share.padStart(6)} ${estimate(row.estimatedUsd).padStart(9)}`
-      );
+    // Budgets first, when the user set any on the usage widgets, then the
+    // window's pace. Values sit in fixed columns so the card reads like a table.
+    const stats = computeActivityStats(summary.daily);
+    const highlightsBody = [];
+    const hlInner = (highlightsBeside ? rightWidth : panelWidth) - 4;
+    const heading = (text) => {
+      const rule = (ascii ? "-" : "─").repeat(Math.max(0, hlInner - text.length - 1));
+      return `${paint(text, `${fg(colors.context)}${BOLD}`, plain)} ${paint(rule, fg(colors.track), plain)}`;
+    };
+    // Every row sits on one grid: a 12-column label, two right-aligned value
+    // columns as wide as the widest value in them (tokens or what a budget
+    // used, then cost or the budget's cap), then a note.
+    const cell = (text, seq = "") => ({ text, seq });
+    const dataRow = (label, a, b, note = null, faded = false) => ({ label, a, b, note, faded });
+    const sections = [];
+
+    const budgets = usageBudgets(summary, options.config);
+    if (budgets.length) {
+      const amount = (kind, value, estimated) =>
+        kind === "usd" ? formatCost({ totalUsd: value, estimated }) : formatTokens(value);
+      const levelColor = (level) =>
+        level === "crit" ? colors.warn : level === "warn" ? colors.caution : colors.fiveHour;
+      sections.push([
+        heading("Budget"),
+        ...budgets.map((b) => {
+          const color = levelColor(b.level);
+          return dataRow(
+            b.label,
+            cell(amount(b.kind, b.used, b.kind === "usd"), `${fg(color)}${BOLD}`),
+            cell(`/ ${amount(b.kind, b.budget, false).replace(/\.00$/, "")}`, fg(colors.meta)),
+            (barWidth) =>
+              `${renderBar(Math.min(100, b.pct), 100, barWidth, { colors, ascii, color })} ${paint(`${Math.round(b.pct)}%`.padStart(4), fg(color), plain)}`
+          );
+        }),
+      ]);
+    } else {
+      // No budget yet: the section stays, faded, and a hint at the card's
+      // bottom says where to set one.
+      sections.push([heading("Budget"), dataRow("None set", cell(""), cell(""), null, true)]);
     }
-    lines.push(muted('  Costs are estimates from list prices; set your own with "pricing".'));
+    const arrow = ascii ? ">" : "›";
+    const hint = budgets.length
+      ? []
+      : [
+          muted(`Set one in the editor (npx agy-powerline):`),
+          muted(`Widgets ${arrow} a Tokens or Cost widget ${arrow} Budget`),
+        ];
+
+    if (stats.activeDays > 0) {
+      const active = summary.daily.filter((row) => row.total > 0);
+      const busiest = active.reduce((top, row) => (row.total > top.total ? row : top));
+      const windowTokens = active.reduce((acc, row) => acc + row.total, 0);
+      const windowUsd = active.reduce((acc, row) => acc + (row.estimatedUsd || 0), 0);
+      const tokens = (value) => cell(formatTokens(value), `${fg(colors.fiveHour)}${BOLD}`);
+      const usd = (value) =>
+        cell(value > 0 ? estimate(roundUsd(value)) : "", `${fg(colors.caution)}${BOLD}`);
+      sections.push([
+        heading(`Pace (${summary.days === 1 ? "1 day" : `${summary.days} days`})`),
+        dataRow("Daily avg", tokens(stats.avgTokens), usd(stats.avgUsd), muted("per active day")),
+        ...(windowTokens > 0 && windowUsd > 0
+          ? [dataRow("Cost per 1M", cell(""), usd((windowUsd / windowTokens) * 1e6))]
+          : []),
+        dataRow(
+          "Busiest",
+          tokens(busiest.total),
+          usd(busiest.estimatedUsd),
+          muted(dayLabel(busiest.date))
+        ),
+        dataRow(
+          "Active days",
+          cell(`${stats.activeDays}/${stats.totalDays}`, `${fg(colors.fiveHour)}${BOLD}`),
+          cell(""),
+          muted(`${Math.round((stats.activeDays / stats.totalDays) * 100)}% of days`)
+        ),
+      ]);
+    }
+
+    const rowsOf = sections.flat().filter((row) => typeof row === "object");
+    const widthA = Math.max(8, ...rowsOf.map((row) => row.a.text.length));
+    const widthB = Math.max(8, ...rowsOf.map((row) => row.b.text.length));
+    const barWidth = Math.max(4, Math.min(12, hlInner - 12 - widthA - 2 - widthB - 2 - 5));
+    const renderRow = (row) => {
+      const show = (c, width) =>
+        " ".repeat(Math.max(0, width - c.text.length)) + paint(c.text, c.seq, plain || !c.text);
+      const label = paint(row.label.padEnd(12), fg(row.faded ? colors.track : colors.meta), plain);
+      const note = typeof row.note === "function" ? row.note(barWidth) : row.note;
+      const values = `${show(row.a, widthA)}  ${show(row.b, widthB)}`;
+      return note ? `${label}${values}  ${note}` : `${label}${values}`.trimEnd();
+    };
+    for (const section of sections) {
+      section.forEach((row, idx) => {
+        if (typeof row === "object") {
+          section[idx] = renderRow(row);
+        }
+      });
+    }
+
+    // Breathing room between sections when the heatmap beside it is taller,
+    // and the hint on the card's last rows, level with the heatmap's footer.
+    const besideRows = highlightsBeside ? heatmapCard(leftWidth).length - 2 : 0;
+    const hintRows = hint.length ? hint.length + 1 : 0;
+    const contentRows = sections.reduce((acc, s) => acc + s.length, 0) + hintRows;
+    const spare = besideRows - contentRows;
+    sections.forEach((section, idx) => {
+      if (idx > 0 && spare >= idx) {
+        highlightsBody.push("");
+      }
+      highlightsBody.push(...section);
+    });
+    if (hint.length) {
+      const gap = Math.max(1, besideRows - highlightsBody.length - hint.length);
+      highlightsBody.push(...Array(gap).fill(""), ...hint);
+    }
+    const highlightsCard = (cardWidth, minRows = 0) =>
+      drawCard("Highlights", highlightsBody, cardWidth, { colors, ascii, plain, minRows });
+
+    // Models and the usage breakdown.
+    lines.push("");
+    if (modelsBeside) {
+      lines.push(
+        ...pair(
+          (rows) => modelsCard(leftWidth, rows),
+          (rows) => breakdownCard(rightWidth, rows)
+        )
+      );
+    } else {
+      if (modelRows.length) {
+        lines.push(...modelsCard(panelWidth));
+      }
+      if (showBreakdown) {
+        if (modelRows.length) {
+          lines.push("");
+        }
+        lines.push(...breakdownCard(panelWidth));
+      }
+    }
+
+    // The activity heatmap and Highlights.
+    lines.push("");
+    if (highlightsBeside) {
+      lines.push(
+        ...pair(
+          (rows) => heatmapCard(leftWidth, rows),
+          (rows) => highlightsCard(rightWidth, rows)
+        )
+      );
+    } else {
+      if (showHeatmap) {
+        lines.push(...heatmapCard(panelWidth));
+        lines.push("");
+      }
+      lines.push(...highlightsCard(panelWidth));
+    }
   }
 
-  const { conversations, scanned, cached, skipped, truncated } = summary.meta;
-  const convWord = conversations === 1 ? "conversation" : "conversations";
-  const parts = [`${scanned} scanned`, `${cached} cached`];
-  if (skipped > 0) {
-    parts.push(`${skipped} skipped`);
+  const { skipped, truncated } = summary.meta;
+  if (skipped > 0 || truncated) {
+    lines.push("");
   }
-  lines.push("");
-  lines.push(muted(`Read-only local scan${sep}${conversations} ${convWord} (${parts.join(", ")})`));
   if (skipped > 0) {
     const which = skipped === 1 ? "1 conversation" : `${skipped} conversations`;
     const whose = skipped === 1 ? "its" : "their";
     lines.push(
       muted(
-        `${which} skipped: locked, busy or not in agy's format, so ${whose} usage isn't counted and the totals can be low. Re-run later to retry.`
+        ` ${which} skipped: locked, busy or not in agy's format, so ${whose} usage isn't counted and the totals can be low. Re-run later to retry.`
       )
     );
   }
   if (truncated) {
-    lines.push(muted("Scan limit reached; showing partial results. Re-run to finish caching."));
+    lines.push(muted(" Scan limit reached; showing partial results. Re-run to finish caching."));
   }
 
-  return lines.join("\n") + "\n";
+  return lines;
 }
 
+// The CLI prints the editor's Usage panel as it is: the same cards, heatmap
+// and widths, only without the frame around it.
+function formatUsageSummary(summary, options = {}) {
+  const rawWidth = Number.isFinite(options.width) && options.width > 0 ? options.width : 80;
+  const body = formatUsageBodyLines(summary, {
+    colors: options.colors,
+    ascii: options.ascii === true,
+    view: options.view,
+    config: options.config,
+    width: rawWidth - 1,
+    maxWidth: USAGE_MAX_WIDTH,
+  });
+  return `${body.join("\n")}\n`;
+}
+
+// readConfigFile() hands back `{ exists, config, raw, error }`: the merged
+// config is its `config`, already the defaults when the file is missing or bad.
 function loadConfigSafe() {
   try {
-    return readConfigFile();
+    return readConfigFile().config ?? defaultConfig();
   } catch {
     return defaultConfig();
   }
 }
 
-function usageCommand(options = {}) {
-  const days = parseDaysOption(options.days);
+function resolveViewOption(options = {}) {
+  const chosen = ["weekly", "monthly", "heatmap"].filter((flag) => Boolean(options[flag]));
+  if (chosen.length > 1) {
+    return null;
+  }
+  return chosen[0] || "daily";
+}
+
+function usageCommand(windowArg, options = {}) {
+  const view = resolveViewOption(options);
+  if (view === null) {
+    console.error("error: choose at most one of --weekly, --monthly, or --heatmap");
+    process.exitCode = 1;
+    return;
+  }
+  if (options.json && options.csv) {
+    console.error("error: --json and --csv cannot be used together");
+    process.exitCode = 1;
+    return;
+  }
+  const days = parseUsageWindow(windowArg);
   if (days === null) {
-    console.error(`error: --days must be an integer between 1 and ${MAX_DAYS}`);
+    console.error(
+      `error: unknown window '${stripControl(String(windowArg))}'. Use one of: ${USAGE_WINDOWS.map((d) => `${d}d`).join(", ")}`
+    );
     process.exitCode = 1;
     return;
   }
@@ -401,12 +1308,23 @@ function usageCommand(options = {}) {
 
   const summary = collectUsageSummary(config, {
     days,
+    heatmapDays: HEATMAP_DAYS,
     forceRefresh: Boolean(options.refresh),
     save: trusted,
   });
 
   if (options.json) {
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+    return;
+  }
+
+  if (options.csv) {
+    if (!summary.available) {
+      console.error("error: local usage history requires Node.js 22.13+ (built-in node:sqlite)");
+      process.exitCode = 1;
+      return;
+    }
+    process.stdout.write(formatUsageCsv(summary, { view }));
     return;
   }
 
@@ -418,7 +1336,7 @@ function usageCommand(options = {}) {
   setActiveDepth(depth);
   let output;
   try {
-    output = formatUsageSummary(summary, { colors, ascii, width });
+    output = formatUsageSummary(summary, { colors, ascii, width, view, config });
   } finally {
     setActiveDepth(previousDepth);
   }
@@ -427,11 +1345,22 @@ function usageCommand(options = {}) {
 
 module.exports = {
   DEFAULT_DAYS,
-  MAX_DAYS,
+  USAGE_WINDOWS,
+  CLI_DEFAULT_DAYS,
+  HEATMAP_DAYS,
+  USAGE_MAX_WIDTH,
+  USAGE_VIEWS,
   CLI_READ_BUDGET_MS,
   CLI_MAX_CONVERSATION_FILES,
-  parseDaysOption,
+  parseUsageWindow,
+  resolveViewOption,
+  isoWeekKey,
+  rollupDaily,
+  computeActivityStats,
+  formatUsageModelName,
+  formatUsageCsv,
   collectUsageSummary,
+  formatUsageBodyLines,
   formatUsageSummary,
   usageCommand,
 };

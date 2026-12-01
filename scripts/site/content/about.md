@@ -2,6 +2,22 @@
 
 agy-powerline is a free, open-source status line for Google Antigravity CLI (`agy`). It shows the model, your quotas and how fast you're using them, the context window, git and more in agy's status bar, and lets you pick widgets, themes and layouts from an editor or from this site.
 
+## What it works with
+
+| Area               | Supported                                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Antigravity CLI    | Built and tested against agy 1.5.20                                                                                  |
+| Systems            | Windows (cmd and PowerShell), macOS, Linux and WSL; Windows, macOS and Linux are tested in CI                        |
+| Node.js            | 20 or newer, tested on 20, 22 and 24; the widgets that total tokens or cost across conversations need 22.13 or newer |
+| Install            | `npx agy-powerline`, as an agy plugin, or from a release archive without npm ([Install](../../../docs/install.md))   |
+| Terminals          | Truecolor, 256 colors or no color; powerline symbols with a Nerd Font, ASCII mode without one                        |
+| Bar languages      | English, French, Spanish, Japanese, Simplified Chinese, Korean and German                                            |
+| Layouts and themes | Pills, Lines and Classic; 22 themes for dark and light terminals, two of them color-blind safe                       |
+
+agy-powerline only reads what agy sends and what's on your disk. It needs no account and no API key, and works the same on every Antigravity plan: it shows the quotas agy reports for yours.
+
+How it compares with agy's own status bar: [built-in bar or a custom status line?](../../../docs/guides/antigravity-vs-native-statusline.md)
+
 ## Who makes it
 
 agy-powerline is built and maintained by [Wassim AZI](https://github.com/wassim-azi), with help from the contributors below. It started as a way to keep an eye on Antigravity's 5-hour and weekly quotas without leaving the terminal, and grew into a status line with its own themes, layouts and configurator.

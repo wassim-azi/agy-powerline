@@ -27,11 +27,16 @@ const LAYOUT_HELP = {
   ],
 };
 
+const toAsciiText = (text) =>
+  text.replace(/│/g, "|").replace(/█/g, "#").replace(/░/g, "-").replace(/┃/g, "|");
+
 function drawLayout(state) {
+  const ascii = state.config.ascii === true;
   const items = LAYOUT_ORDER.map((id) => {
     const layout = LAYOUTS[id];
     const badge = id === state.config.layout ? state.ui.chip("current", true) : "";
-    return { text: layout.name, badge, extra: layout.description };
+    const extra = ascii ? toAsciiText(layout.description) : layout.description;
+    return { text: layout.name, badge, extra };
   });
   const hovered = LAYOUTS[LAYOUT_ORDER[state.cursor]];
 
@@ -40,7 +45,10 @@ function drawLayout(state) {
     items,
     details: hovered && {
       title: hovered.name,
-      lines: LAYOUT_HELP[hovered.id].flatMap((line, i) => (i ? ["", line] : [line])),
+      lines: LAYOUT_HELP[hovered.id].flatMap((line, i) => {
+        const text = ascii ? toAsciiText(line) : line;
+        return i ? ["", text] : [text];
+      }),
     },
     keys: tabKeys(state, [
       [state.ui.glyph.upDown, "preview"],

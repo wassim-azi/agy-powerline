@@ -14,6 +14,7 @@ const {
   defaultConfig,
   renderStatusline,
   sampleData,
+  themeColors,
 } = require("../../src/lib/shared");
 const { GRADIENT_ORDER } = require("../../src/lib/themes");
 const { SETTINGS_ROWS } = require("../../src/cli/tui/settings-screen");
@@ -34,6 +35,7 @@ const SCREENS = [
   "powerline",
   "glyphs",
   "settings",
+  "usage",
   "edit",
 ];
 
@@ -206,7 +208,7 @@ function testWidgetEditor() {
   record(
     "Enter on a widget opens its options, with the values it has set",
     /Edit · 🤖 Model/.test(model) &&
-      /Short name.? +on/.test(model) &&
+      /Short name.? +● on/.test(model) &&
       /Color.? +theme default/.test(model) &&
       /Caution at.? +25%/.test(bar) &&
       /Danger at.? +default \(10%\)/.test(bar) &&
@@ -344,29 +346,33 @@ function testShortWindows() {
   const tall = strip(renderFrame({ config: defaultConfig(), rows: 50 }));
   const short = strip(renderFrame({ config: defaultConfig(), rows: 24 }));
   record(
-    "a short window drops the tagline and blank lines before the list scrolls",
-    /Make agy feel like yours/.test(tall) &&
-      !/Make agy feel like yours/.test(short) &&
+    "a short window drops the preview prompt cue and blank line before the list scrolls",
+    /│ +› _/.test(tall) &&
+      !/│ +› _/.test(short) &&
       /7d Reset Timer/.test(short) &&
       !/\d+ more/.test(short)
   );
 
-  const header = (columns) =>
-    strip(renderFrame({ config: defaultConfig(), columns }))
+  const header = (columns, screen = "main") =>
+    strip(renderFrame({ config: defaultConfig(), screen, columns, rows: 30 }))
       .split("\n")
-      .slice(0, 6);
-  // At 120 columns the panels are 119 wide; the header ends inside their edge.
-  const [, brand, , rule, tabs] = header(120);
-  const narrowTabs = header(60)[4];
+      .slice(0, 4);
+  // At 120 columns the panels are 119 wide; brand + breathing line + tabs sit
+  // at the same rows across Widgets and Settings, with Star on GitHub (g) and ? Help right-aligned.
+  const [brand, blank, tabs] = header(120, "main");
+  const [settingsBrand, settingsBlank, settingsTabs] = header(120, "settings");
+  const narrowTabs = header(60)[2];
   record(
-    "the header puts the star link and the navigation keys at the right end, under a rule",
-    /Star on GitHub$/.test(brand) &&
+    "the airy header separates brand and tabs with a blank line and aligns Star (g) and ? Help at the right end",
+    /Star on GitHub g.?$/.test(brand) &&
       visibleWidth(brand) === 118 &&
-      /^ ─+$/.test(rule) &&
-      visibleWidth(rule) === 118 &&
-      /navigate {3}q quit$/.test(tabs) &&
+      blank === "" &&
+      /\? Help.?$/.test(tabs) &&
       visibleWidth(tabs) === 118 &&
-      !/navigate/.test(narrowTabs)
+      !/\? Help/.test(narrowTabs) &&
+      /Star on GitHub g.?$/.test(settingsBrand) &&
+      settingsBlank === "" &&
+      /\? Help.?$/.test(settingsTabs)
   );
 
   const first = strip(renderFrame({ config: defaultConfig(), screen: "add", rows: 24 }));
@@ -375,12 +381,13 @@ function testShortWindows() {
   );
   const last = strip(renderFrame({ config: defaultConfig(), screen: "add", rows: 24, cursor: 99 }));
   record(
-    "a long list scrolls inside its panel and counts the rows out of view",
+    "a long list scrolls inside its panel with a scrollbar thumb and counts rows out of view",
     /↓ \d+ more ─╯/.test(first) &&
       !/↑ \d+ more/.test(first) &&
       /↑ \d+ more ─╮/.test(middle) &&
       /↓ \d+ more ─╯/.test(middle) &&
-      /\ue0b1 /.test(middle) &&
+      /▎ /.test(middle) &&
+      /┃/.test(middle) &&
       /New Line/.test(last) &&
       !/↓ \d+ more/.test(last)
   );
@@ -391,8 +398,7 @@ function testShortWindows() {
   record("moving the cursor within the visible rows keeps the scroll", /↑ 5 more/.test(kept));
 }
 
-// The column where each row's description starts, for the given labels. The
-// selected label sits between the pill's round ends instead of spaces.
+// The column where each row's description starts, for the given labels.
 function descriptionColumns(out, labels) {
   const columns = [];
   for (const line of strip(out).split("\n")) {
@@ -415,10 +421,10 @@ function testWidthTiers() {
     medium.join(",")
   );
 
-  const wide = strip(renderFrame({ config: defaultConfig(), columns: 160 }));
-  const narrow = strip(renderFrame({ config: defaultConfig(), columns: 139 }));
+  const wide = strip(renderFrame({ config: defaultConfig(), columns: 112 }));
+  const narrow = strip(renderFrame({ config: defaultConfig(), columns: 107 }));
   record(
-    "from 140 columns a details panel shows the selected item next to the list",
+    "from 108 columns a details panel shows the selected item next to the list",
     /╮ ╭─ 🤖 Model ─/.test(wide) &&
       /The model in use\./.test(wide) &&
       /IN PRESETS/.test(wide) &&
@@ -519,8 +525,8 @@ function testScreenContent() {
   const main = strip(renderFrame({ config: defaultConfig() }));
   record(
     "main screen shows the brand, tabs, widgets, live preview and keys",
-    /agy-powerline \ue0b6v\d/.test(main) &&
-      /Widgets.*Presets.*Themes.*Layout.*Powerline.*Settings/.test(main) &&
+    /agy-powerline {2}v\d/.test(main) &&
+      /Widgets.*Presets.*Themes.*Layout.*Powerline.*Settings.*Usage/.test(main) &&
       /Your widgets · 7 widgets/.test(main) &&
       /flex space/.test(main) &&
       /Live preview/.test(main) &&
@@ -538,14 +544,14 @@ function testScreenContent() {
       /Clock format.? +auto \(locale\)/.test(settings) &&
       /Reset format.? +countdown/.test(settings) &&
       /Bar gradient.? +off/.test(settings) &&
-      /Emojis.? +on/.test(settings) &&
-      /Minimalist mode.? +off/.test(settings) &&
-      /Quota pace marker.? +on/.test(settings) &&
+      /Emojis.? +● on/.test(settings) &&
+      /Minimalist mode.? +○ off/.test(settings) &&
+      /Quota pace marker.? +● on/.test(settings) &&
       /Warning sensitivity.? +default/.test(settings) &&
-      /Alert blink.? +off/.test(settings) &&
-      /Space between rows.? +off/.test(settings) &&
+      /Alert blink.? +○ off/.test(settings) &&
+      /Space between rows.? +○ off/.test(settings) &&
       /Max bar width.? +full/.test(settings) &&
-      /ASCII mode.? +off/.test(settings) &&
+      /ASCII mode.? +○ off/.test(settings) &&
       /English \(en\)/.test(settings) &&
       /toggle \/ cycle/.test(settings)
   );
@@ -686,13 +692,14 @@ function testTabKeys() {
     tabAfter("main", right) === "presets" &&
       tabAfter("presets", { name: "tab" }) === "themes" &&
       tabAfter("powerline", right) === "settings" &&
-      tabAfter("settings", right) === "main"
+      tabAfter("settings", right) === "usage" &&
+      tabAfter("usage", right) === "main"
   );
   record(
     "left arrow and Shift+Tab move to the previous tab, wrapping around",
     tabAfter("themes", left) === "presets" &&
       tabAfter("layout", { name: "tab", shift: true }) === "themes" &&
-      tabAfter("main", left) === "settings"
+      tabAfter("main", left) === "usage"
   );
   record(
     "a tab's letter opens it from any tab, and does nothing on its own tab",
@@ -700,6 +707,7 @@ function testTabKeys() {
       tabAfter("presets", { name: "w" }) === "main" &&
       tabAfter("powerline", { name: "o" }) === "presets" &&
       tabAfter("main", { name: "i" }) === "settings" &&
+      tabAfter("main", { name: "u" }) === "usage" &&
       tabAfter("main", { name: "w" }) === null &&
       tabAfter("main", { name: "p", ctrl: true }) === null
   );
@@ -1062,13 +1070,46 @@ async function testModernUiPolish() {
   );
   record(
     "Your widgets groups rows visually and distinguishes OS and RAM icons",
-    /── Row 1 ──/.test(mainFull) &&
-      /── Row 2 ──/.test(mainFull) &&
-      /── Row 1 ──/.test(mainOsRam) &&
-      /── Row 2 ──/.test(mainOsRam) &&
+    /ROW 1/.test(mainFull) &&
+      /ROW 2/.test(mainFull) &&
+      /ROW 1/.test(mainOsRam) &&
+      /ROW 2/.test(mainOsRam) &&
       /-- Row 1 --/.test(mainAscii) &&
       /💻\s+RAM Usage/.test(mainOsRam) &&
       !/💻\s+Operating System/.test(mainOsRam)
+  );
+
+  // Connected pill-ended theme swatches, live filter match badge, full-row highlight, and modal scrim.
+  const themeFiltered = strip(
+    renderFrame({
+      config: defaultConfig(),
+      screen: "themes",
+      columns: 120,
+      search: "drac",
+      filterActive: true,
+    })
+  );
+  const selectedRowRaw = renderFrame({
+    config: defaultConfig(),
+    columns: 112,
+    color: "truecolor",
+  })
+    .split("\n")
+    .find((line) => strip(line).includes("▎") && strip(line).includes("Model"));
+  const helpScrimRaw = renderFrame({
+    config: defaultConfig(),
+    columns: 112,
+    rows: 28,
+    showHelp: true,
+    color: "truecolor",
+  });
+  record(
+    "themes use connected color swatches and match counts, selected rows tint full width, and help modal dims its backdrop",
+    /\ue0b6███\ue0b4/.test(themeFiltered) &&
+      /1\/\d+/.test(themeFiltered) &&
+      Boolean(selectedRowRaw && /\x1b\[48;2;/.test(selectedRowRaw)) &&
+      /\x1b\[2m/.test(helpScrimRaw) &&
+      /Keyboard & Mouse Shortcuts/.test(strip(helpScrimRaw))
   );
 
   record(
@@ -1146,7 +1187,8 @@ async function testModernUiPolish() {
   const presetFilter = await runConfigureKeys({}, ["o", "/", "q", "u", "o", "\r"]);
   const mouseFlow = await runConfigureKeys({ widgets: [{ id: "model" }, { id: "cwd" }] }, [
     "\x1b[<65;10;12M", // wheel down -> cursor 1 (cwd)
-    "\x1b[<0;18;5M", // left click Presets tab (row 5, col 18)
+    "\x1b[<0;18;3M", // left click Presets tab (row 3, col 18)
+    "\x1b[<0;155;3M", // left click ? Help chip (row 3, right edge)
   ]);
 
   record(
@@ -1159,8 +1201,385 @@ async function testModernUiPolish() {
       themeFilter.saved.theme === "dark-dracula" &&
       presetFilter.saved.widgets.some((w) => w.id === "fiveHourBar") &&
       /Working Directory/.test(mouseFlow.frames[0] || "") &&
-      /Presets/.test(mouseFlow.frames[1] || "")
+      /Presets/.test(mouseFlow.frames[1] || "") &&
+      /Keyboard & Mouse Shortcuts/.test(mouseFlow.frames[2] || "")
   );
+
+  // Undo (z and Ctrl+Z) restores deleted widgets and reverts changes; clickable preview controls cycle scenario and width.
+  const undoFlow = await runConfigureKeys({ widgets: [{ id: "model" }, { id: "cwd" }] }, [
+    "x",
+    "z",
+    "x",
+    "\x1a",
+  ]);
+  const clickPreview = await runConfigureKeys({ widgets: [{ id: "model" }, { id: "cwd" }] }, [
+    "\x1b[<0;120;20M", // click Scenario on preview top border (row 20)
+    "\x1b[<0;145;20M", // click Width on preview top border (row 20)
+  ]);
+  const usageView = strip(
+    renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 60 })
+  );
+  // Unused models are drawn whole in the theme's track (border) color.
+  const usageTrack = themeColors(defaultConfig().theme).track.join(";");
+  const usageIdleFaded = renderFrame({
+    config: defaultConfig(),
+    screen: "usage",
+    columns: 120,
+    rows: 60,
+  }).includes(`\x1b[38;2;${usageTrack}m◆ Gemini 4 Carbon `);
+  // `npx agy-powerline usage` prints the tab's panel line for line, only
+  // without the frame, at a short and a long window.
+  const usageCliMatches = [7, 90].every((days) => {
+    const panel = strip(
+      renderFrame({
+        config: defaultConfig(),
+        screen: "usage",
+        columns: 120,
+        rows: 200,
+        usageDays: days,
+      })
+    )
+      .split("\n")
+      .filter((line) => line.startsWith("│ "))
+      .map((line) =>
+        line
+          .slice(2)
+          .replace(/ *[│┃]$/, "")
+          .trimEnd()
+      );
+    const { formatUsageSummary } = require("../../src/cli/usage");
+    const { setActiveDepth: setDepth, getActiveDepth: getDepth } = require("../../src/lib/colors");
+    const before = getDepth();
+    let cli;
+    try {
+      setDepth("truecolor");
+      cli = strip(
+        formatUsageSummary(
+          require("../../src/cli/tui/usage-screen").sampleUsageSummary(
+            days,
+            Date.UTC(2026, 11, 1, 12)
+          ),
+          { width: 120, config: defaultConfig() }
+        )
+      )
+        .split("\n")
+        .map((line) => line.trimEnd());
+    } finally {
+      setDepth(before);
+    }
+    const trim = (rows) => {
+      while (rows.length && !rows[rows.length - 1]) rows.pop();
+      return rows;
+    };
+    return JSON.stringify(trim(panel)) === JSON.stringify(trim(cli));
+  });
+  // The heatmap uses five clearly apart shades like GitHub's: a dark empty
+  // cell, then the theme's green at four strengths, each used by a quarter
+  // of the active days. A light theme blends from white instead.
+  const heatShades = (theme) => {
+    const raw = renderFrame({
+      config: { ...defaultConfig(), theme },
+      screen: "usage",
+      columns: 120,
+      rows: 60,
+    });
+    return new Set([...raw.matchAll(/\x1b\[38;2;(\d+;\d+;\d+)m■/g)].map((m) => m[1]));
+  };
+  const darkShades = heatShades("dark-aurora");
+  const lightShades = heatShades("light-paper");
+  const usageHeatShades =
+    darkShades.size === 5 &&
+    ["45;45;45", "48;84;61", "71;125;90", "94;165;119", "115;201;145"].every((c) =>
+      darkShades.has(c)
+    ) &&
+    lightShades.size === 5 &&
+    ["222;222;222", "155;200;155", "16;124;16"].every((c) => lightShades.has(c));
+  // Budgets set on four usage widgets, at normal, caution and danger levels.
+  const budgetConfig = defaultConfig();
+  budgetConfig.widgets = [
+    ...budgetConfig.widgets,
+    { id: "tokensToday", budget: 500000 },
+    { id: "costWeek", budget: 20 },
+    { id: "tokensMonth", budget: 6000000 },
+    { id: "costMonth", budget: 60, overage: 50 },
+  ];
+  const usageBudgetsRaw = renderFrame({
+    config: budgetConfig,
+    screen: "usage",
+    columns: 120,
+    rows: 60,
+  });
+  const usageBudgets = strip(usageBudgetsRaw);
+  // A token budget under 1,000 is a bare number: only a ".00" is trimmed
+  // from a cap, never its last digits.
+  const smallBudgetConfig = defaultConfig();
+  smallBudgetConfig.widgets = [...smallBudgetConfig.widgets, { id: "tokensToday", budget: 500 }];
+  const usageSmallBudget = strip(
+    renderFrame({ config: smallBudgetConfig, screen: "usage", columns: 120, rows: 60 })
+  );
+  // Highlights is one grid: every row's first value ends on the same column,
+  // its second value on the next, and the budget bars start together.
+  const hlLines = usageBudgets.split("\n");
+  const endOf = (pattern, value) => {
+    const line = hlLines.find((l) => pattern.test(l)) || "";
+    const at = line.indexOf(value);
+    return at < 0 ? -1 : at + value.length;
+  };
+  const firstEnds = [
+    endOf(/Today +310\.0K/, "310.0K"),
+    endOf(/Last 7d +~\$19\.42/, "~$19.42"),
+    endOf(/Last 30d +8\.0M/, "8.0M"),
+    endOf(/Daily avg/, "286.7K"),
+    endOf(/Busiest/, "500.0K"),
+    endOf(/Active days/, "6/7"),
+  ];
+  const secondEnds = [
+    endOf(/Today +310\.0K/, "/ 500.0K"),
+    endOf(/Last 7d +~\$19\.42/, "/ $20"),
+    endOf(/Daily avg/, "~$2.64"),
+    endOf(/Cost per 1M/, "~$9.20"),
+  ];
+  const usageHighlightsAligned =
+    firstEnds[0] > 0 &&
+    new Set(firstEnds).size === 1 &&
+    secondEnds[0] > 0 &&
+    new Set(secondEnds).size === 1;
+  // One model used: the Total row still shows, and the Claude models stay
+  // listed, faded.
+  const { formatUsageBodyLines } = require("../../src/cli/usage");
+  const { sampleUsageSummary } = require("../../src/cli/tui/usage-screen");
+  const geminiOnly = sampleUsageSummary(7, Date.UTC(2026, 11, 1, 12));
+  geminiOnly.models = [{ ...geminiOnly.models[1], share: 100 }];
+  // renderFrame picks truecolor itself; called directly, the formatter needs it set.
+  const { setActiveDepth, getActiveDepth } = require("../../src/lib/colors");
+  const depthBefore = getActiveDepth();
+  let geminiOnlyRaw;
+  try {
+    setActiveDepth("truecolor");
+    geminiOnlyRaw = formatUsageBodyLines(geminiOnly, { width: 120, maxWidth: 120 }).join("\n");
+  } finally {
+    setActiveDepth(depthBefore);
+  }
+  const geminiOnlyText = strip(geminiOnlyRaw);
+  const withRetired = sampleUsageSummary(7, Date.UTC(2026, 11, 1, 12));
+  withRetired.knownModels = [...withRetired.knownModels, "gemini-4-argon", "gemini-3.8-flash"];
+  const usageRetiredText = strip(
+    formatUsageBodyLines(withRetired, { width: 120, maxWidth: 120 }).join("\n")
+  );
+  const usageSingleModel =
+    /│ +Total +700\.0K +~\$5\.12/.test(geminiOnlyText) &&
+    geminiOnlyRaw.includes(`\x1b[38;2;${usageTrack}m● Claude Opus 5.5 `) &&
+    /● Claude Opus 5\.5 +— +— +— /.test(geminiOnlyText) &&
+    !/Gemini \d+% · /.test(geminiOnlyText);
+  // The tab doesn't scroll: the heatmap sits right under the cards so a
+  // common terminal height still shows it whole.
+  const usageShort = strip(
+    renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 36 })
+  );
+  const usage14 = strip(
+    renderFrame({ config: defaultConfig(), screen: "usage", usageDays: 14, columns: 120, rows: 36 })
+  );
+  const usage90 = strip(
+    renderFrame({ config: defaultConfig(), screen: "usage", usageDays: 90, columns: 120, rows: 60 })
+  );
+  const usageHeatmap = usageView;
+  const usageHeatmapAscii = strip(
+    renderFrame({
+      config: { ...defaultConfig(), ascii: true },
+      screen: "usage",
+      columns: 120,
+      rows: 60,
+      color: "none",
+    })
+  );
+  record(
+    "z and Ctrl+Z undo saved TUI edits, clicking preview controls works, and Usage tab renders its heatmap, models and usage breakdown",
+    undoFlow.saved.widgets.length === 2 &&
+      undoFlow.saved.widgets[0].id === "model" &&
+      /Undid last change/.test(undoFlow.frames[1] || "") &&
+      /Undid last change/.test(undoFlow.frames[3] || "") &&
+      /Preview scenario: Near limits/.test(clickPreview.frames[0] || "") &&
+      /Preview width: 120 cols/.test(clickPreview.frames[1] || "") &&
+      // The tab's panel has no title: no window, time zone or read-only label.
+      !/last \d+ days|UTC|read-only/.test(usageView) &&
+      /^╭─+╮$/m.test(usageView) &&
+      /Today/.test(usageView) &&
+      !/saved ~\$/.test(usageView) &&
+      /Usage breakdown \(7 days\)/.test(usageView) &&
+      /Models \(7 days\)/.test(usageView) &&
+      // The cards carry no change against an earlier period.
+      !/vs yesterday|vs prev|▲|▼/.test(usageView) &&
+      // Models: a mark per provider and a total row, no provider split line.
+      /● Claude Opus 5\.5/.test(usageView) &&
+      /◆ Gemini 4 Hydrogen/.test(usageView) &&
+      /│ +Total +1\.7M +~\$17\.27/.test(usageView) &&
+      !/Claude \d+% · |Gemini \d+% · /.test(usageView) &&
+      // Two rows of cards: Models beside the usage breakdown, then the
+      // heatmap beside Highlights.
+      /╭─ Models \(7 days\) ─+╮ ╭─ Usage breakdown \(7 days\) ─+╮/.test(usageView) &&
+      /╭─ Activity heatmap ─+╮ ╭─ Highlights ─+╮/.test(usageView) &&
+      usageView.indexOf("╭─ Models") < usageView.indexOf("╭─ Activity heatmap") &&
+      // Each pair ends level: the heatmap's footer shares the hint's last row.
+      /streak \(best \d+d\) +busiest [A-Z][a-z]{2} │ │ Widgets › a Tokens or Cost widget › Budget +│/.test(
+        usageView
+      ) &&
+      // Highlights without budgets: the pace rows alone, in aligned columns.
+      /│ Pace \(7 days\) ─+ │/.test(usageView) &&
+      // No budget yet: the section stays, faded, with a hint at the bottom.
+      /│ Budget ─+ │/.test(usageView) &&
+      /│ None set +│/.test(usageView) &&
+      /Set one in the editor \(npx agy-powerline\): +│/.test(usageView) &&
+      /│ Widgets › a Tokens or Cost widget › Budget +│ +│\n│ ╰/.test(usageView) &&
+      !/None set|Set one in the editor/.test(usageBudgets) &&
+      /Daily avg +286\.7K +~\$2\.64 +per active day/.test(usageView) &&
+      /Cost per 1M +~\$9\.20/.test(usageView) &&
+      /Busiest +500\.0K +~\$4\.60 +Mon 30 Nov/.test(usageView) &&
+      /Active days +6\/7 +86% of days/.test(usageView) &&
+      !/30-day pace|Quietest|Last used/.test(usageView) &&
+      // With budgets on the usage widgets: one row each, above the pace,
+      // colored by the bar's alert level (normal, caution, danger).
+      /│ Budget ─+ │/.test(usageBudgets) &&
+      usageBudgets.indexOf("Budget ─") < usageBudgets.indexOf("Pace (7 days) ─") &&
+      /Today +310\.0K +\/ 500\.0K +━+─+ +62%/.test(usageBudgets) &&
+      /Last 7d +~\$19\.42 +\/ \$20 +━+ +97%/.test(usageBudgets) &&
+      /Last 30d +8\.0M +\/ 6\.0M +━+ +133%/.test(usageBudgets) &&
+      /Last 30d +~\$74\.18 +\/ \$60 +━+ +124%/.test(usageBudgets) &&
+      /Today +310\.0K +\/ 500 +━+ +62000%/.test(usageSmallBudget) &&
+      usageHighlightsAligned &&
+      usageBudgetsRaw.includes(
+        `\x1b[38;2;${themeColors("dark-aurora").fiveHour.join(";")}m\x1b[1m310.0K`
+      ) &&
+      usageBudgetsRaw.includes(
+        `\x1b[38;2;${themeColors("dark-aurora").warn.join(";")}m\x1b[1m8.0M`
+      ) &&
+      usageBudgetsRaw.includes(
+        `\x1b[38;2;${themeColors("dark-aurora").caution.join(";")}m\x1b[1m~$19.42`
+      ) &&
+      // $74 against $60 with a $50 overage: over the budget but under the
+      // $110 cap, so caution rather than danger, as on the bar.
+      usageBudgetsRaw.includes(
+        `\x1b[38;2;${themeColors("dark-aurora").caution.join(";")}m\x1b[1m~$74.18`
+      ) &&
+      // The 7-day list keeps every day: Sat 28 Nov has no usage, so its row
+      // is faded with no numbers.
+      /│ 2026-11-28 +— +— +— +— +│/.test(usageView) &&
+      renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 60 }).includes(
+        `\x1b[38;2;${usageTrack}m2026-11-28 `
+      ) &&
+      (usageView.match(/│ 2026-\d\d-\d\d /g) || []).length === 7 &&
+      // Longer windows fill 7 or 8 rows of equal spans ending today, so the
+      // card stays small and has no blank rows: 2 days each over 14 days,
+      // 12 over 90 (the oldest span the 6 days left over).
+      /│ Dates +Total/.test(usage14) &&
+      (usage14.match(/│ │ \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}(–\d{1,2} [A-Z][a-z]{2})? /g) || [])
+        .length === 7 &&
+      /│ │ 18–19 Nov +\d/.test(usage14) &&
+      /│ │ 30 Nov–1 Dec +\d/.test(usage14) &&
+      !/│ 2026-\d\d-\d\d /.test(usage14) &&
+      /│ Dates +Total/.test(usage90) &&
+      (usage90.match(/│ │ \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}(–\d{1,2} [A-Z][a-z]{2})? /g) || [])
+        .length === 8 &&
+      /│ │ 3–8 Sep +/.test(usage90) &&
+      /│ │ 20 Nov–1 Dec +\d/.test(usage90) &&
+      !/│ 2026-\d\d-\d\d /.test(usage90) &&
+      // So the heatmap and Highlights still fit a 36-row terminal at 14 days.
+      /╭─ Activity heatmap ─+╮ ╭─ Highlights ─+╮/.test(usage14) &&
+      /2026-11-27/.test(usageView) &&
+      // No Mix bars: the Share column says it, and Cost ends the row.
+      /Share +Cost {2}│/.test(usageView) &&
+      !/Mix/.test(usageView) &&
+      // Models agy offers but the window didn't use follow, with no numbers.
+      /◆ Gemini 4 Neon +— +— +— /.test(usageView) &&
+      /◆ Gemini 4 Carbon +— +— +— /.test(usageView) &&
+      /● Claude Sonnet 5\.5 +— +— +— /.test(usageView) &&
+      usageView.indexOf("Gemini 4 Hydrogen") < usageView.indexOf("Gemini 4 Neon") &&
+      usageIdleFaded &&
+      usageCliMatches &&
+      usageHeatShades &&
+      // Models Google retired get no row, even when old days used them.
+      !/Argon|Flash/.test(usageView) &&
+      !/Argon|Flash/.test(usageRetiredText) &&
+      /◆ Gemini 4 Neon +— +— +— /.test(usageRetiredText) &&
+      usageSingleModel &&
+      // Every weekday row is a whole set of weeks: Wed to Sun of the current
+      // week (after Tue 1 Dec) are hollow cells, not gaps.
+      new Set(
+        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+          (d) => (usageView.match(new RegExp(`│ │ ${d} ([■□] )+`)) || [""])[0].length
+        )
+      ).size === 1 &&
+      /│ │ Tue (■ )+ /.test(usageView) &&
+      /│ │ Wed (■ )+□ /.test(usageView) &&
+      /│ │ Sun (■ )+□ /.test(usageView) &&
+      // The heatmap's footer: streak on the left, busiest weekday on the right.
+      /│ \d+d streak \(best \d+d\) +busiest (Mon|Tue|Wed|Thu|Fri|Sat|Sun) │/.test(usageView) &&
+      // No view switching: one breakdown, no `v` key.
+      !/Daily breakdown|Weekly|Monthly|v view/.test(usageView) &&
+      /enter\W* 7\/14\/30\/90d/.test(usageView) &&
+      /Activity heatmap/.test(usageShort) &&
+      /╭─ Models \(7 days\) ─+╮ ╭─ Usage breakdown \(7 days\) ─+╮/.test(usageShort) &&
+      // A fixed 155 days up to 2026-12-01: July through November, whatever
+      // the Enter window.
+      /│ │ +Jul .*Nov/.test(usageShort) &&
+      /│ │ +Jul .*Nov/.test(usage14) &&
+      !/Live preview/.test(usageView) &&
+      // The breakdown and Models titles follow the Enter window together.
+      /Usage breakdown \(14 days\)/.test(usage14) &&
+      /Models \(14 days\)/.test(usage14) &&
+      /Usage breakdown \(90 days\)/.test(usage90) &&
+      /Models \(90 days\)/.test(usage90) &&
+      /─ Activity heatmap ─/.test(usageHeatmap) &&
+      ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].every((d) =>
+        new RegExp(`│ +${d} `).test(usageHeatmap)
+      ) &&
+      // Only the card title says heatmap: no `h` key, no Heatmap view.
+      (usageHeatmap.match(/heatmap/gi) || []).length === 1 &&
+      // No legend and no window total: the streak on the left, the busiest
+      // weekday on the right.
+      !/Less|More|across \d+ active/.test(usageHeatmap) &&
+      /│ │ \d+d streak \(best \d+d\) +busiest [A-Z][a-z]{2} │/.test(usageHeatmap) &&
+      /Activity heatmap/.test(usageHeatmapAscii) &&
+      !/[^\x00-\x7f]/.test(usageHeatmapAscii)
+  );
+
+  // Flash toasts (like "⭐ Opened repo in browser") auto-clear after their timeout.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-tui-flash-"));
+  fs.writeFileSync(path.join(dir, "statusline.config.json"), JSON.stringify(defaultConfig()));
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  stdin.isTTY = true;
+  stdin.setRawMode = () => {};
+  stdout.isTTY = true;
+  stdout.columns = 120;
+  stdout.rows = 30;
+  let flashOut = "";
+  stdout.on("data", (chunk) => {
+    flashOut += chunk.toString("utf8");
+  });
+  try {
+    const done = configureCommand({
+      stdin,
+      stdout,
+      configDir: dir,
+      flash: "⭐ Opened repo in browser",
+      flashTtlMs: 25,
+    });
+    await new Promise((r) => setImmediate(r));
+    const beforeClear = strip(flashOut);
+    const offset = flashOut.length;
+    await new Promise((r) => setTimeout(r, 60));
+    const afterClear = strip(flashOut.slice(offset));
+    stdin.write("q");
+    await done;
+    record(
+      "non-warning flash toasts like Opened repo in browser auto-clear after their timeout",
+      /Opened repo in browser/.test(beforeClear) &&
+        afterClear.length > 0 &&
+        !/Opened repo in browser/.test(afterClear)
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 module.exports = { run };

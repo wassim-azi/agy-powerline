@@ -126,7 +126,7 @@ function checkPayload() {
     },
   ];
   const firstPayloadOut = renderStatusline(
-    { ...JSON.parse(PAYLOAD), cwd: process.cwd(), model: { id: "gemini-4-argon" } },
+    { ...JSON.parse(PAYLOAD), cwd: process.cwd(), model: { id: "gemini-4-neon" } },
     { ...defaultConfig(), widgets: cachedPayloadWidget },
     RUN
   );
@@ -137,9 +137,9 @@ function checkPayload() {
   );
   record(
     'cached exec widgets with "payload": true do not collide across different session payloads',
-    firstPayloadOut.includes("gemini-4-argon") &&
+    firstPayloadOut.includes("gemini-4-neon") &&
       secondPayloadOut.includes("gemini-4-hydrogen") &&
-      !secondPayloadOut.includes("gemini-4-argon"),
+      !secondPayloadOut.includes("gemini-4-neon"),
     `${firstPayloadOut} / ${secondPayloadOut}`
   );
 }
@@ -230,11 +230,11 @@ function checkRecipe() {
   } catch {
     // reported below
   }
-  const data = { ...JSON.parse(PAYLOAD), model: { id: "gemini-3.8-flash", display_name: "Flash" } };
+  const data = { ...JSON.parse(PAYLOAD), model: { id: "gemini-4-carbon", display_name: "Carbon" } };
   const out = widget ? render([{ ...widget, timeout: 5000 }], "pills", data) : "";
   record(
     "the session-field recipe in docs/configuration.md prints the model id",
-    out.includes("Model id: gemini-3.8-flash"),
+    out.includes("Model id: gemini-4-carbon"),
     widget ? JSON.stringify(out) : "recipe block not found or not valid JSON"
   );
 }

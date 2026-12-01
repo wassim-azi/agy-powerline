@@ -65,14 +65,21 @@ const PALETTE_ROWS = [
 
 const toHex = (rgb) => `#${rgb.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 
+const CAP_LEFT = "\ue0b6";
+const CAP_RIGHT = "\ue0b4";
+
 function themeSwatch(config, colors) {
   if (!colors || config.ascii) {
     return "";
   }
+  const slots = ["model", "context", "fiveHour", "caution", "warn"];
   return (
-    ["model", "context", "fiveHour", "caution", "warn"]
-      .map((slot) => `${fg(colors[slot])}●`)
-      .join("") + RESET
+    `${fg(colors[slots[0]])}${CAP_LEFT}` +
+    slots
+      .slice(1, -1)
+      .map((slot) => `${fg(colors[slot])}█`)
+      .join("") +
+    `${fg(colors[slots[4]])}${CAP_RIGHT}${RESET}`
   );
 }
 
@@ -140,12 +147,16 @@ function themeDetails(state, id) {
 
 function drawThemes(state) {
   const themes = filteredThemes(state);
+  const totalThemes = Object.keys(THEMES).length + 1;
   const caret = state.config.ascii ? "_" : "▏";
   const showFilter = state.filterActive || Boolean(state.searchQuery);
   const queryText = state.searchQuery
     ? `${BOLD}${state.searchQuery}${RESET}${state.filterActive ? caret : ""}`
     : `${caret}${dim(state, "type to filter")}`;
-  const head = showFilter ? [`${state.config.ascii ? "filter:" : "🔎"} ${queryText}`, ""] : [];
+  const countBadge = state.ui.tag(`${themes.length}/${totalThemes}`);
+  const head = showFilter
+    ? [`${state.config.ascii ? "filter:" : "🔎"} ${queryText}  ${countBadge}`, ""]
+    : [];
   const items = themes.length
     ? themes.map((id) => {
         const theme =

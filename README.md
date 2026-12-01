@@ -18,27 +18,36 @@
 
 **A fast, configurable agy statusline for Google Antigravity CLI.**
 
-See your model, Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash) and Anthropic (Claude, Sonnet) 5h/7d quotas with pace markers and run-out forecasts, context window, tokens and cost, agent state, git branch and more at a glance. Pick widgets, themes, layout and bar-wide settings in an interactive editor. One command to install, no dependencies.
+See your model, Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) 5h/7d quotas with pace markers and run-out forecasts, context window, tokens and cost, agent state, git branch and more at a glance. Pick widgets, themes, layout and bar-wide settings in an interactive editor. One command to install, no dependencies.
+
+<p align="center">
+  <img src="assets/screenshots/hero-dark.png" alt="agy-powerline's three-row Classic bar in the dark-neon theme under agy's prompt: model, context and cache hit, git branch; Gemini 5h and 7d quotas with pace markers, cost, session time, RAM and version; Anthropic 5h and 7d quotas used up, their meters full and ending in red" width="900">
+</p>
+
+<details>
+<summary>Light theme (light-sky)</summary>
+
+<p align="center">
+  <img src="assets/screenshots/hero-light.png" alt="The same bar in the light-sky theme, in a light window" width="900">
+</p>
+
+</details>
 
 </div>
 
-<p align="center">
-  <img src="assets/demo.gif" alt="agy-powerline interactive editor: add the session cost by typing cost, preview presets, browse and filter themes with /, compare Pills, Lines and Classic layouts with a live preview of the bar, and inspect meter styles in Settings" width="850">
-</p>
-
 ## Why agy-powerline?
 
-| Feature                | What you get                                                                                                                                                                                                                                   | Learn more                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Quota pace & forecasts | Pace markers show whether your 5h or 7d quota lasts until its reset, and `forecast` adds when it runs out at your current rate                                                                                                                 | [Quota guide](docs/guides/antigravity-quota.md) · [Calculator](https://agy-powerline.com/quota-calculator/) |
-| Multi-provider quotas  | Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash) and Anthropic (Claude, Sonnet) 5h and 7d quotas side by side, as what's left or what's used                                                                                               | [Payload reference](docs/payload.md#quota-buckets)                                                          |
-| Context, tokens & cost | Context window used, or measured against its compaction limit, session tokens and cache hits, tokens used today, over 7 or 30 days, and estimated spend, with budget alerts                                                                    | [Widgets](docs/configuration.md#widgets)                                                                    |
-| Agent awareness        | What the agent is doing (including a tool waiting for your approval), subagents and background tasks, queued messages, approval mode and sandbox                                                                                               | [Payload reference](docs/payload.md)                                                                        |
-| Git, with links        | Branch, changes, ahead/behind, worktree and stash, with clickable links to the folder, branch and commit pages, and fish-style shortening of long paths                                                                                        | [Widget options](docs/configuration.md#widget-options)                                                      |
-| Themes & layouts       | 22 WCAG AA themes (dark, light and color-blind safe) across `pills`, `lines` and `classic`, with gradients and 9 meter styles                                                                                                                  | [Theme gallery](https://agy-powerline.com/themes/)                                                          |
-| Editor & Settings      | `npx agy-powerline` opens a live-preview editor that switches between sample scenarios and terminal widths, with 16 bar-wide settings: quotas as left or used, reset format, alignment, overflow, max width and more. The same in your browser | [Settings](https://agy-powerline.com/settings/) · [Web configurator](https://agy-powerline.com/configure/)  |
-| Security & privacy     | Zero runtime dependencies, no network calls, no telemetry, automatic `settings.json` backups                                                                                                                                                   | [Security](SECURITY.md)                                                                                     |
-| Cross-platform         | Works on Windows, macOS, Linux, and WSL with built-in diagnostics (`doctor`)                                                                                                                                                                   | [Install](docs/install.md) · [Troubleshooting](docs/troubleshooting.md)                                     |
+| Feature                | What you get                                                                                                                                                                                                                 | Learn more                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Quota pace & forecasts | Pace markers show whether your 5h or 7d quota lasts until its reset, and `forecast` adds when it runs out at your current rate                                                                                               | [Quota guide](docs/guides/antigravity-quota.md) · [Calculator](https://agy-powerline.com/quota-calculator/) |
+| Multi-provider quotas  | Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) 5h and 7d quotas side by side, as what's left or what's used                                                                                           | [Payload reference](docs/payload.md#quota-buckets)                                                          |
+| Context, tokens & cost | Context window used, or measured against its compaction limit, session tokens and cache hits, tokens used today, over 7 or 30 days, and estimated spend, with budget alerts                                                  | [Widgets](docs/configuration.md#widgets) · [Usage & cost guide](docs/guides/antigravity-usage-and-cost.md)  |
+| Agent awareness        | What the agent is doing (including a tool waiting for your approval), subagents and background tasks, queued messages, approval mode and sandbox                                                                             | [Payload reference](docs/payload.md)                                                                        |
+| Git, with links        | Branch, changes, ahead/behind, worktree and stash, with clickable links to the folder, branch and commit pages, and fish-style shortening of long paths                                                                      | [Widget options](docs/configuration.md#widget-options)                                                      |
+| Themes & layouts       | 22 WCAG AA themes (dark, light and color-blind safe) across `pills`, `lines` and `classic`, with gradients and 9 meter styles                                                                                                | [Theme gallery](https://agy-powerline.com/themes/)                                                          |
+| Editor & Settings      | `npx agy-powerline` opens a split-pane live-preview editor with mouse support, undo, sample scenarios, terminal-width previews, a read-only Usage dashboard tab, and 16 bar-wide settings. The same settings in your browser | [Settings](https://agy-powerline.com/settings/) · [Web configurator](https://agy-powerline.com/configure/)  |
+| Security & privacy     | Zero runtime dependencies, no network calls, no telemetry, automatic `settings.json` backups                                                                                                                                 | [Security](SECURITY.md)                                                                                     |
+| Cross-platform         | Works on Windows, macOS, Linux, and WSL with built-in diagnostics (`doctor`)                                                                                                                                                 | [Install](docs/install.md) · [Troubleshooting](docs/troubleshooting.md)                                     |
 
 ## Install
 
@@ -81,13 +90,25 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 
 For a Nerd Font–free terminal, turn on ASCII mode (`Settings` via `i` in `npx agy-powerline`).
 
+<p align="center">
+  <img src="assets/demo.gif" alt="agy-powerline interactive editor: add the session cost by typing cost, preview presets, browse and filter themes with /, compare Pills, Lines and Classic layouts with a live preview of the bar, inspect meter styles in Settings, and step the Usage dashboard from 7 to 90 days" width="850">
+</p>
+
 ## Customize
 
-`npx agy-powerline` opens an editor with a live preview of your bar. Use `←` `→` to switch between Widgets, Presets, Themes, Layout, Powerline and Settings, `↑` `↓` to move, Enter to pick, `q` to save and quit. The keys for each screen are shown at the bottom; the full list is in [Configuration](docs/configuration.md#configurator-keys).
+`npx agy-powerline` opens an editor with a live preview of your bar. Use `←` `→` to switch between Widgets, Presets, Themes, Layout, Powerline, Settings and Usage, `↑` `↓` to move, Enter to pick, `q` to save and quit. The keys for each screen are shown at the bottom; the full list is in [Configuration](docs/configuration.md#configurator-keys).
 
 Prefer a browser? [Build your bar in the browser](https://agy-powerline.com/configure/) with live previews, then download or import it.
 
 Changes apply to a running `agy` on its next refresh.
+
+### Usage dashboard
+
+`npx agy-powerline usage` (or the editor's Usage tab, `u`) shows your token use and estimated spend from local agy conversations: today, 7 and 30 days, per model, a breakdown over 7, 14, 30 or 90 days, a 155-day activity heatmap, and the budgets set on your usage widgets. Nothing leaves your machine.
+
+<p align="center">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card and a 14-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace" width="850">
+</p>
 
 ### Presets
 
@@ -120,7 +141,7 @@ Preview them all in the [theme gallery](https://agy-powerline.com/themes/) or wi
 **Pills** (default): powerline-style capsules. Choose round, angled, slanted or flat shapes, and optionally a blank line between rows.
 
 <p align="center">
-  <img src="assets/screenshots/pills-dark.png" alt="agy-powerline Pills layout with the dark-aurora theme: model, context, cache hit, 30-day tokens, clock, RAM and OS; Gemini 5h quota with pace marker and reset, Anthropic (Claude/Sonnet) 5h quota, project and git; Gemini 7d quota and reset, Anthropic and Argon weekly quotas" width="850">
+  <img src="assets/screenshots/pills-dark.png" alt="agy-powerline Pills layout with the dark-aurora theme: model, context, cache hit, 30-day tokens, clock, RAM and OS; Gemini 5h quota with pace marker and reset, Anthropic (Claude/Sonnet) 5h quota, project and git; Gemini 7d quota and reset, Anthropic weekly quota" width="850">
 </p>
 
 <details>
@@ -194,23 +215,23 @@ A widget with nothing to show hides itself. Widgets can be recolored, renamed, g
 
 ## Commands
 
-| Command                                            | What it does                                                           |
-| -------------------------------------------------- | ---------------------------------------------------------------------- |
-| `npx agy-powerline`                                | Install (if needed), update outdated scripts, and open the editor      |
-| `npx agy-powerline init [--yes]`                   | Install or update the statusline (supports `--preset`, `--yes`, …)     |
-| `npx agy-powerline configure`                      | Open the editor (deprecated; alias `config` — use `npx agy-powerline`) |
-| `npx agy-powerline preset <name>`                  | Apply a preset (`--list` to see them)                                  |
-| `npx agy-powerline theme <name>`                   | Switch theme (`--list`, `--gallery`)                                   |
-| `npx agy-powerline gradient <name>`                | Color each row with a gradient (`--list`, `off`)                       |
-| `npx agy-powerline layout <pills\|lines\|classic>` | Switch layout                                                          |
-| `npx agy-powerline caps <style>`                   | Switch the pill shape: `round`, `angled`, `slanted`, `flat`            |
-| `npx agy-powerline export [file]`                  | Save your config to a file, to back it up or share it                  |
-| `npx agy-powerline import <file>`                  | Load a config, after showing what changes (`--merge`)                  |
-| `npx agy-powerline usage [--days N]`               | Show local token usage totals (today, 7d, 30d), daily and per model    |
-| `npx agy-powerline doctor`                         | Check the install and explain what's wrong                             |
-| `npx agy-powerline report`                         | Write a privacy-safe bug report                                        |
-| `npx agy-powerline uninstall [--delete]`           | Remove it from agy (`--delete` also removes its files)                 |
-| `npx agy-powerline render --demo`                  | Print the bar with sample data                                         |
+| Command                                            | What it does                                                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npx agy-powerline`                                | Install (if needed), update outdated scripts, and open the editor                                  |
+| `npx agy-powerline init [--yes]`                   | Install or update the statusline (supports `--preset`, `--yes`, …)                                 |
+| `npx agy-powerline configure`                      | Open the editor (deprecated; alias `config` — use `npx agy-powerline`)                             |
+| `npx agy-powerline preset <name>`                  | Apply a preset (`--list` to see them)                                                              |
+| `npx agy-powerline theme <name>`                   | Switch theme (`--list`, `--gallery`)                                                               |
+| `npx agy-powerline gradient <name>`                | Color each row with a gradient (`--list`, `off`)                                                   |
+| `npx agy-powerline layout <pills\|lines\|classic>` | Switch layout                                                                                      |
+| `npx agy-powerline caps <style>`                   | Switch the pill shape: `round`, `angled`, `slanted`, `flat`                                        |
+| `npx agy-powerline export [file]`                  | Save your config to a file, to back it up or share it                                              |
+| `npx agy-powerline import <file>`                  | Load a config, after showing what changes (`--merge`)                                              |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Show local token & estimated USD dashboard: today, 7d, 30d, per model, breakdown, heatmap, budgets |
+| `npx agy-powerline doctor`                         | Check the install and explain what's wrong                                                         |
+| `npx agy-powerline report`                         | Write a privacy-safe bug report                                                                    |
+| `npx agy-powerline uninstall [--delete]`           | Remove it from agy (`--delete` also removes its files)                                             |
+| `npx agy-powerline render --demo`                  | Print the bar with sample data                                                                     |
 
 Run any command with `--help` for its options.
 

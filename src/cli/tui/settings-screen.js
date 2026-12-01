@@ -260,7 +260,8 @@ function renderMeterSample(state, styleId) {
   return `${paint(ok, full.repeat(5))}${paint(track, blank.repeat(5))}${end}`;
 }
 
-function settingValue(config, row) {
+function settingValue(state, row) {
+  const { config, ui } = state;
   if (row.id === "language") {
     const code = resolveLanguage(config.language);
     return LANGUAGE_LABELS[code] || code;
@@ -283,15 +284,17 @@ function settingValue(config, row) {
   }
 
   if (row.id === "emojis") {
-    return config.emojis !== false ? (config.ascii ? "on (off in ASCII)" : "on") : "off";
+    const on = config.emojis !== false;
+    return ui.toggle(on, on ? (config.ascii ? "on (off in ASCII)" : "on") : "off");
   }
 
   if (row.id === "minimalist") {
-    return config.minimalist ? "on (values only)" : "off";
+    const on = Boolean(config.minimalist);
+    return ui.toggle(on, on ? "on (values only)" : "off");
   }
 
   if (row.id === "pacing") {
-    return config.pacing !== false ? "on" : "off";
+    return ui.toggle(config.pacing !== false);
   }
 
   if (row.id === "sensitivity") {
@@ -299,11 +302,11 @@ function settingValue(config, row) {
   }
 
   if (row.id === "blink") {
-    return config.thresholds?.blink ? "on" : "off";
+    return ui.toggle(Boolean(config.thresholds?.blink));
   }
 
   if (row.id === "rowGap") {
-    return config.rowGap ? "on" : "off";
+    return ui.toggle(Boolean(config.rowGap));
   }
 
   if (row.id === "maxWidth") {
@@ -319,14 +322,14 @@ function settingValue(config, row) {
   }
 
   if (row.id === "zeroFiveHourWhenWeeklyEmpty") {
-    return config.zeroFiveHourWhenWeeklyEmpty ? "on" : "off";
+    return ui.toggle(Boolean(config.zeroFiveHourWhenWeeklyEmpty));
   }
 
   if (row.id === "overflow") {
     return resolveOverflow(config.overflow);
   }
 
-  return config.ascii ? "on" : "off";
+  return ui.toggle(Boolean(config.ascii));
 }
 
 function settingsDetails(state, row) {
@@ -490,7 +493,7 @@ function settingsDetails(state, row) {
 function drawSettings(state) {
   const items = SETTINGS_ROWS.map((row) => ({
     text: row.label,
-    value: settingValue(state.config, row),
+    value: settingValue(state, row),
   }));
 
   return screenFrame(state, {

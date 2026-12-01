@@ -595,21 +595,46 @@ function testUsageCommand() {
   try {
     const help = runCli(["usage", "--help"], { env });
     record(
-      "usage --help documents --days, --refresh and --json",
+      "usage --help documents the 7d/14d/30d/90d window, --weekly, --monthly, --heatmap, --refresh, --json and --csv",
       help.code === 0 &&
-        ["--days <n>", "--refresh", "--json"].every((flag) => help.stdout.includes(flag)),
+        [
+          "[7d|14d|30d|90d]",
+          "--weekly",
+          "--monthly",
+          "--heatmap",
+          "--refresh",
+          "--json",
+          "--csv",
+        ].every((flag) => help.stdout.includes(flag)) &&
+        !help.stdout.includes("--days"),
       help.stdout
     );
 
-    const badDays = [
-      runCli(["usage", "--days", "0"], { env }),
-      runCli(["usage", "--days", "91"], { env }),
-      runCli(["usage", "--days", "abc"], { env }),
+    // Only the four windows: no other day counts, no bare numbers, no --days.
+    const badWindows = ["0d", "3d", "60d", "91d", "7", "7D", "week", ""].map((arg) =>
+      runCli(["usage", arg], { env })
+    );
+    const daysFlag = runCli(["usage", "--days", "7"], { env });
+    const twoWindows = runCli(["usage", "7d", "14d"], { env });
+    record(
+      "usage accepts only 7d, 14d, 30d or 90d and rejects --days with exit 1",
+      badWindows.every(
+        (res) => res.code === 1 && /Use one of: 7d, 14d, 30d, 90d/.test(res.stderr)
+      ) &&
+        daysFlag.code === 1 &&
+        twoWindows.code === 1,
+      badWindows.map((r) => `${r.code}:${r.stderr.trim()}`).join(" | ")
+    );
+
+    const badCombos = [
+      runCli(["usage", "--weekly", "--monthly"], { env }),
+      runCli(["usage", "--weekly", "--heatmap"], { env }),
+      runCli(["usage", "--json", "--csv"], { env }),
     ];
     record(
-      "usage rejects invalid --days values with exit 1",
-      badDays.every((res) => res.code === 1 && /--days/.test(res.stderr)),
-      badDays.map((r) => r.code).join(",")
+      "usage rejects conflicting view or output format flags with exit 1",
+      badCombos.every((res) => res.code === 1 && /error:/.test(res.stderr)),
+      badCombos.map((r) => `${r.code}:${r.stderr.trim()}`).join(" | ")
     );
 
     const emptyHuman = runCli(["usage"], { env });
@@ -623,8 +648,23 @@ function testUsageCommand() {
         !emptyHuman.stdout.includes(root) &&
         !emptyJsonRes.stdout.includes(root) &&
         typeof emptyJson.available === "boolean" &&
-        emptyJson.days === 7,
+        emptyJson.days === 90,
       `exit ${emptyHuman.code}/${emptyJsonRes.code}`
+    );
+
+    // The CLI reads the user's config file: a time zone no test machine runs
+    // in comes back in the summary.
+    const zoneDir = path.join(root, "zone-install");
+    fs.mkdirSync(zoneDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(zoneDir, "statusline.config.json"),
+      JSON.stringify({ clock: { timeZone: "Pacific/Chatham" } })
+    );
+    const zoneRes = runCli(["usage", "--json"], { env: { ...env, AGY_POWERLINE_HOME: zoneDir } });
+    record(
+      "usage reads statusline.config.json (clock.timeZone reaches the summary)",
+      zoneRes.code === 0 && JSON.parse(zoneRes.stdout).timeZone === "Pacific/Chatham",
+      zoneRes.stdout.slice(0, 200)
     );
 
     if (loadSqlite()?.DatabaseSync) {
@@ -637,27 +677,56 @@ function testUsageCommand() {
         mtime: now - 30_000,
       });
 
-      const jsonRes = runCli(["usage", "--days", "3", "--refresh", "--json"], { env });
+      const jsonRes = runCli(["usage", "7d", "--refresh", "--json"], { env });
       const parsed = JSON.parse(jsonRes.stdout);
-      const humanRes = runCli(["usage", "--days", "3"], { env });
-      const asciiRes = runCli(["usage", "--days", "3"], {
+      const humanRes = runCli(["usage", "7d"], { env });
+      const windowRuns = ["14d", "30d", "90d"].map((arg) =>
+        runCli(["usage", arg, "--json"], { env })
+      );
+      const defaultRes = runCli(["usage", "--json"], { env });
+      const weeklyRes = runCli(["usage", "--weekly"], { env });
+      const monthlyRes = runCli(["usage", "--monthly"], { env });
+      const heatmapRes = runCli(["usage", "--heatmap"], { env });
+      const csvRes = runCli(["usage", "7d", "--csv"], { env });
+      const weeklyCsvRes = runCli(["usage", "--weekly", "--csv"], { env });
+      const asciiRes = runCli(["usage", "7d"], {
         env: { ...env, AGY_POWERLINE_ASCII: "1" },
       });
       const cacheFile = path.join(installDir, USAGE_CACHE_NAME);
 
       record(
-        "usage --days 3 --refresh --json reads local DBs read-only, caches in trusted install, and hides filenames/paths",
+        "usage 7d --refresh --json reads local DBs read-only, caches in trusted install, and hides filenames/paths",
         jsonRes.code === 0 &&
           parsed.available === true &&
-          parsed.days === 3 &&
-          parsed.daily.length === 3 &&
+          parsed.days === 7 &&
+          parsed.daily.length === 7 &&
+          windowRuns.every((res) => res.code === 0) &&
+          windowRuns.map((res) => JSON.parse(res.stdout).days).join(",") === "14,30,90" &&
+          defaultRes.code === 0 &&
+          JSON.parse(defaultRes.stdout).days === 90 &&
           parsed.totals.today.total === 5000 &&
           parsed.totals.week.total === 5000 &&
           parsed.totals.month.total === 5000 &&
+          typeof parsed.totals.today.cacheSavingsUsd === "number" &&
           parsed.meta.scanned === 1 &&
           fs.existsSync(cacheFile) &&
           humanRes.code === 0 &&
           humanRes.stdout.includes("5.0K") &&
+          weeklyRes.code === 0 &&
+          weeklyRes.stdout.includes("Usage breakdown (90 days)") &&
+          /^\W*Week\s/m.test(weeklyRes.stdout) &&
+          monthlyRes.code === 0 &&
+          monthlyRes.stdout.includes("Usage breakdown (90 days)") &&
+          /^\W*Month\s/m.test(monthlyRes.stdout) &&
+          heatmapRes.code === 0 &&
+          heatmapRes.stdout.includes("Activity heatmap") &&
+          csvRes.code === 0 &&
+          csvRes.stdout.startsWith(
+            "date,total,input,output,cached,cache_hit_pct,estimated_usd,cache_savings_usd\n"
+          ) &&
+          csvRes.stdout.trim().split("\n").length === 8 &&
+          weeklyCsvRes.code === 0 &&
+          weeklyCsvRes.stdout.startsWith("week,total,input,output,cached,") &&
           asciiRes.code === 0 &&
           !/[^\x00-\x7f]/.test(asciiRes.stdout) &&
           ![jsonRes.stdout, humanRes.stdout, asciiRes.stdout].some(

@@ -166,7 +166,7 @@ function testFailedWrite() {
 function testLatestPayloadFieldsPreserved() {
   const payload = safePayload({
     email: "user@example.com",
-    model: { id: "Gemini 4 Argon", display_name: "Gemini 4 Argon (Medium)", effort: "medium" },
+    model: { id: "Gemini 4 Neon", display_name: "Gemini 4 Neon (Medium)", effort: "medium" },
     agent: { name: "reviewer", session_id: "secret-session" },
     quota: { "gemini-5h": { remaining_fraction: 0.5, remaining_amount: 42 } },
     cost: { total_usd: 0.4213, subagent_usd: 0.1, estimated: true, conversation_id: "secret-conv" },

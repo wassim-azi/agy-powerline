@@ -15,7 +15,7 @@ const HOME_TEXT = {
     lang: "en",
     title: "agy statusline for Google Antigravity CLI - agy-powerline",
     description:
-      "agy statusline for Google Antigravity CLI: Gemini (Hydrogen, Neon, Argon, Carbon, Flash) and Anthropic (Claude/Sonnet) quotas, pace markers, git.",
+      "agy statusline for Google Antigravity CLI: Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude/Sonnet) quotas, pace markers, tokens, cost and git.",
     imageAlt:
       "agy-powerline: the agy statusline that tells you if your quota will last, with the default bar",
     eyebrow: "Statusline for Google Antigravity CLI",
@@ -103,7 +103,7 @@ const HOME_TEXT = {
       [
         "configure",
         "Configure your way",
-        "A terminal editor with sample scenarios and terminal-width previews, a browser configurator with full Settings parity, presets, or JSON with a schema.",
+        "A split-pane terminal editor with mouse support, undo, sample scenarios, width previews and a read-only Usage tab, a browser configurator, presets, or JSON with a schema.",
         "/configure/",
       ],
       [
@@ -115,11 +115,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "Real screenshots",
     shotsTitle: "In a real terminal",
-    shotsLead: "Taken in agy sessions and in the editor, not mock-ups.",
+    shotsLead: "Taken in agy sessions and in the editor.",
     shots: {
       editor: [
         "Editor",
-        "The agy-powerline editor in a terminal: adding the session cost, previewing presets, filtering themes, switching between Classic, Pills and Lines, and the Settings tab",
+        "The agy-powerline editor in a terminal: adding the session cost, previewing presets, filtering themes, switching between Classic, Pills and Lines, the Settings tab, and the Usage dashboard from 7 to 90 days",
       ],
       windows: [
         "agy session",
@@ -127,7 +127,7 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "agy-powerline Pills layout with the dark-aurora theme: model, context, cache hit, 30-day tokens, clock, RAM and OS; Gemini 5h quota with pace marker and reset, Anthropic (Claude/Sonnet) 5h quota, project and git; Gemini 7d quota and reset, Anthropic and Argon weekly quotas",
+        "agy-powerline Pills layout with the dark-aurora theme: model, context, cache hit, 30-day tokens, clock, RAM and OS; Gemini 5h quota with pace marker and reset, Anthropic (Claude/Sonnet) 5h quota, project and git; Gemini 7d quota and reset, Anthropic weekly quota",
       ],
       "lines-light": [
         "Lines",
@@ -136,6 +136,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "agy-powerline Classic layout with the dark-aurora theme on a dark terminal, with block meters",
+      ],
+      usage: [
+        "Usage",
+        "agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card and a 14-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace",
       ],
     },
     themesEyebrow: "Themes",
@@ -174,7 +178,7 @@ const HOME_TEXT = {
       ],
       [
         "Which quotas does it show?",
-        'The Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash) 5-hour and 7-day quotas, and the Anthropic (Claude and Sonnet) 5-hour and 7-day quotas, each with its reset time. The <a href="/guides/antigravity-quota/">quota guide</a> explains the meters.',
+        'The Google Gemini (Hydrogen, Neon, Carbon) 5-hour and 7-day quotas, and the Anthropic (Claude and Sonnet) 5-hour and 7-day quotas, each with its reset time. The <a href="/guides/antigravity-quota/">quota guide</a> explains the meters.',
       ],
     ],
     allQuestions: "All questions →",
@@ -186,7 +190,7 @@ const HOME_TEXT = {
     lang: "fr",
     title: "Statusline agy pour Google Antigravity CLI - agy-powerline",
     description:
-      "agy-powerline pour Google Antigravity CLI : quotas Gemini (Hydrogen, Neon, Argon, Carbon, Flash) et Anthropic (Claude/Sonnet), rythme, contexte, git.",
+      "agy-powerline pour Google Antigravity CLI : quotas Gemini (Hydrogen, Neon, Carbon) et Anthropic (Claude/Sonnet), rythme, contexte, jetons, coût et git.",
     imageAlt:
       "agy-powerline : la statusline agy qui vous dit si votre quota va tenir, avec la barre par défaut",
     eyebrow: "Statusline pour Google Antigravity CLI",
@@ -290,7 +294,7 @@ const HOME_TEXT = {
       [
         "configure",
         "Configurez à votre façon",
-        "Un éditeur dans le terminal avec aperçu par scénario et largeur, un configurateur web avec tous les réglages, des préréglages ou du JSON avec schéma.",
+        "Un éditeur en terminal à double volet avec souris, annulation, aperçu par scénario et largeur, et onglet Usage en lecture seule, un configurateur web, des préréglages ou du JSON avec schéma.",
         "/configure/",
       ],
       [
@@ -302,11 +306,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "Vraies captures",
     shotsTitle: "Dans un vrai terminal",
-    shotsLead: "Prises dans de vraies sessions agy et dans l'éditeur, pas des maquettes.",
+    shotsLead: "Prises dans de vraies sessions agy et dans l'éditeur.",
     shots: {
       editor: [
         "Éditeur",
-        "L'éditeur d'agy-powerline dans un terminal : ajout du coût de la session, aperçu des préréglages, filtre des thèmes, passage de Classic à Pills et Lines, et l'onglet Settings",
+        "L'éditeur d'agy-powerline dans un terminal : ajout du coût de la session, aperçu des préréglages, filtre des thèmes, passage de Classic à Pills et Lines, l'onglet Settings et le tableau de bord d'utilisation de l'onglet Usage, de 7 à 90 jours",
       ],
       windows: [
         "Session agy",
@@ -314,7 +318,7 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "Disposition Pills d'agy-powerline avec le thème dark-aurora : modèle, contexte, cache, jetons sur 30 jours, heure, RAM et OS ; quota Gemini sur 5h avec repère de rythme et réinitialisation, quota Anthropic (Claude/Sonnet) sur 5h, projet et Git ; quota Gemini sur 7j et réinitialisation, quotas hebdomadaires Anthropic et Argon",
+        "Disposition Pills d'agy-powerline avec le thème dark-aurora : modèle, contexte, cache, jetons sur 30 jours, heure, RAM et OS ; quota Gemini sur 5h avec repère de rythme et réinitialisation, quota Anthropic (Claude/Sonnet) sur 5h, projet et Git ; quota Gemini sur 7j et réinitialisation, quota hebdomadaire Anthropic",
       ],
       "lines-light": [
         "Lines",
@@ -323,6 +327,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "Disposition Classic d'agy-powerline avec le thème dark-aurora sur un terminal sombre, avec des jauges en blocs",
+      ],
+      usage: [
+        "Utilisation",
+        "Tableau de bord d'utilisation d'agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Models à côté d'une répartition sur 14 jours ; une carte d'activité façon GitHub à côté d'une carte Highlights avec budgets et rythme",
       ],
     },
     themesEyebrow: "Thèmes",
@@ -361,7 +369,7 @@ const HOME_TEXT = {
       ],
       [
         "Quels quotas affiche-t-elle ?",
-        'Les quotas Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash) sur 5 heures et 7 jours, et les quotas Anthropic (Claude et Sonnet) sur 5 heures et 7 jours, chacun avec sa remise à zéro. Le <a href="/guides/antigravity-quota/">guide des quotas</a> (en anglais) explique les jauges.',
+        'Les quotas Google Gemini (Hydrogen, Neon, Carbon) sur 5 heures et 7 jours, et les quotas Anthropic (Claude et Sonnet) sur 5 heures et 7 jours, chacun avec sa remise à zéro. Le <a href="/guides/antigravity-quota/">guide des quotas</a> (en anglais) explique les jauges.',
       ],
     ],
     allQuestions: "Toutes les questions (en anglais) →",
@@ -373,7 +381,7 @@ const HOME_TEXT = {
     lang: "es",
     title: "Statusline agy para Google Antigravity CLI - agy-powerline",
     description:
-      "agy-powerline para Google Antigravity CLI: cuotas Gemini (Hydrogen, Neon, Argon, Carbon, Flash) y Anthropic (Claude/Sonnet), ritmo, contexto y git.",
+      "agy-powerline para Google Antigravity CLI: cuotas Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude/Sonnet), ritmo, contexto, tokens, coste y git.",
     imageAlt:
       "agy-powerline: la statusline de agy que te dice si tu cuota va a durar, con la barra por defecto",
     eyebrow: "Statusline para Google Antigravity CLI",
@@ -477,7 +485,7 @@ const HOME_TEXT = {
       [
         "configure",
         "Configúrala a tu manera",
-        "Un editor en el terminal con vista previa por escenario y ancho, un configurador web con todos los ajustes, preajustes o JSON con esquema.",
+        "Un editor en terminal de panel dividido con ratón, deshacer, vista previa por escenario y ancho y pestaña Usage de solo lectura, configurador web, preajustes o JSON con esquema.",
         "/configure/",
       ],
       [
@@ -489,11 +497,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "Capturas reales",
     shotsTitle: "En un terminal real",
-    shotsLead: "Tomadas en sesiones de agy y en el editor, no son maquetas.",
+    shotsLead: "Tomadas en sesiones de agy y en el editor.",
     shots: {
       editor: [
         "Editor",
-        "El editor de agy-powerline en una terminal: añade el coste de la sesión, previsualiza ajustes predefinidos, filtra temas, cambia entre Classic, Pills y Lines, y muestra la pestaña Settings",
+        "El editor de agy-powerline en una terminal: añade el coste de la sesión, previsualiza ajustes predefinidos, filtra temas, cambia entre Classic, Pills y Lines, muestra la pestaña Settings y recorre el panel de uso de la pestaña Usage de 7 a 90 días",
       ],
       windows: [
         "Sesión de agy",
@@ -501,7 +509,7 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "Diseño Pills de agy-powerline con el tema dark-aurora: modelo, contexto, caché, tokens de 30 días, hora, RAM y SO; cuota de Gemini de 5h con marcador de ritmo y reinicio, cuota de Anthropic (Claude/Sonnet) de 5h, proyecto y git; cuota de Gemini de 7d y reinicio, cuotas semanales de Anthropic y Argon",
+        "Diseño Pills de agy-powerline con el tema dark-aurora: modelo, contexto, caché, tokens de 30 días, hora, RAM y SO; cuota de Gemini de 5h con marcador de ritmo y reinicio, cuota de Anthropic (Claude/Sonnet) de 5h, proyecto y git; cuota de Gemini de 7d y reinicio, cuota semanal de Anthropic",
       ],
       "lines-light": [
         "Lines",
@@ -510,6 +518,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "Diseño Classic de agy-powerline con el tema dark-aurora en un terminal oscuro, con medidores de bloques",
+      ],
+      usage: [
+        "Uso",
+        "Panel de uso de agy-powerline: tarjetas Today, Last 7d y Last 30d con tokens, coste estimado y tasa de aciertos de caché; una tarjeta Models junto a un desglose de 14 días; un mapa de calor de actividad al estilo de GitHub junto a una tarjeta Highlights con presupuestos y ritmo",
       ],
     },
     themesEyebrow: "Temas",
@@ -548,7 +560,7 @@ const HOME_TEXT = {
       ],
       [
         "¿Qué cuotas muestra?",
-        'Las cuotas de Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash) de 5 horas y 7 días, y las cuotas de Anthropic (Claude y Sonnet) de 5 horas y 7 días, cada una con su hora de reinicio. La <a href="/guides/antigravity-quota/">guía de cuotas</a> (en inglés) explica los medidores.',
+        'Las cuotas de Google Gemini (Hydrogen, Neon, Carbon) de 5 horas y 7 días, y las cuotas de Anthropic (Claude y Sonnet) de 5 horas y 7 días, cada una con su hora de reinicio. La <a href="/guides/antigravity-quota/">guía de cuotas</a> (en inglés) explica los medidores.',
       ],
     ],
     allQuestions: "Todas las preguntas (en inglés) →",
@@ -560,7 +572,7 @@ const HOME_TEXT = {
     lang: "ja",
     title: "Google Antigravity CLI 向け agy ステータスライン - agy-powerline",
     description:
-      "agy-powerline は Google Antigravity CLI 用ステータスライン。Gemini（Hydrogen、Neon、Argon、Carbon、Flash）や Anthropic（Claude/Sonnet）のクォータ、git を表示。",
+      "agy-powerline は Google Antigravity CLI 用ステータスライン。Gemini（Hydrogen、Neon、Carbon）や Anthropic（Claude/Sonnet）のクォータ、ペースマーカー、トークン、コスト、git を表示。",
     imageAlt:
       "agy-powerline：クォータが最後までもつかがわかる agy のステータスラインと、デフォルトのバー",
     eyebrow: "Google Antigravity CLI 向けステータスライン",
@@ -656,7 +668,7 @@ const HOME_TEXT = {
       [
         "configure",
         "好きな方法で設定",
-        "シナリオや端末幅を切り替えられるターミナルエディター、同じ設定を備えたブラウザコンフィギュレーター、プリセット、スキーマ付き JSON から選べます。",
+        "マウス操作・元に戻す・シナリオと端末幅の切り替え・読み取り専用の Usage タブを備えた分割ペインのターミナルエディター、ブラウザコンフィギュレーター、プリセット、スキーマ付き JSON から選べます。",
         "/configure/",
       ],
       [
@@ -668,11 +680,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "実際のスクリーンショット",
     shotsTitle: "実際のターミナルで",
-    shotsLead: "agy のセッションとエディターで撮影したもので、モックアップではありません。",
+    shotsLead: "agy のセッションとエディターで撮影しました。",
     shots: {
       editor: [
         "エディター",
-        "ターミナルで動く agy-powerline のエディター：セッションのコストを追加し、プリセットをプレビューし、テーマを絞り込み、Classic・Pills・Lines を切り替え、Settings タブを表示",
+        "ターミナルで動く agy-powerline のエディター：セッションのコストを追加し、プリセットをプレビューし、テーマを絞り込み、Classic・Pills・Lines を切り替え、Settings タブと、7 日から 90 日まで切り替える Usage タブの使用量ダッシュボードを表示",
       ],
       windows: [
         "agy のセッション",
@@ -680,7 +692,7 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "dark-aurora テーマの agy-powerline Pills レイアウト：モデル、コンテキスト、キャッシュヒット率、30 日間のトークン、時刻、RAM、OS；ペースマーカーとリセットまでの時間付きの Gemini 5h クォータ、Anthropic（Claude/Sonnet）の 5h クォータ、プロジェクト、git；Gemini 7d クォータとリセット、Anthropic と Argon の週間クォータ",
+        "dark-aurora テーマの agy-powerline Pills レイアウト：モデル、コンテキスト、キャッシュヒット率、30 日間のトークン、時刻、RAM、OS；ペースマーカーとリセットまでの時間付きの Gemini 5h クォータ、Anthropic（Claude/Sonnet）の 5h クォータ、プロジェクト、git；Gemini 7d クォータとリセット、Anthropic の週間クォータ",
       ],
       "lines-light": [
         "Lines",
@@ -689,6 +701,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "暗いターミナルでの dark-aurora テーマの agy-powerline Classic レイアウト、ブロックメーター付き",
+      ],
+      usage: [
+        "使用量",
+        "agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Models カードと 14 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ",
       ],
     },
     themesEyebrow: "テーマ",
@@ -727,7 +743,7 @@ const HOME_TEXT = {
       ],
       [
         "どのクォータを表示しますか？",
-        'Google Gemini（Hydrogen、Neon、Argon、Carbon、Flash）の 5 時間と 7 日間のクォータ、Anthropic（Claude と Sonnet）の 5 時間と 7 日間のクォータを、それぞれのリセット時刻とともに表示します。メーターの見方は<a href="/guides/antigravity-quota/">クォータのガイド</a>（英語）で説明しています。',
+        'Google Gemini（Hydrogen、Neon、Carbon）の 5 時間と 7 日間のクォータ、Anthropic（Claude と Sonnet）の 5 時間と 7 日間のクォータを、それぞれのリセット時刻とともに表示します。メーターの見方は<a href="/guides/antigravity-quota/">クォータのガイド</a>（英語）で説明しています。',
       ],
     ],
     allQuestions: "すべての質問（英語）→",
@@ -739,7 +755,7 @@ const HOME_TEXT = {
     lang: "zh-CN",
     title: "Google Antigravity CLI 的 agy 状态栏 - agy-powerline",
     description:
-      "agy-powerline 是专为 Google Antigravity CLI（agy）打造的状态栏：展示 Gemini（Hydrogen、Neon、Argon、Carbon、Flash）和 Anthropic（Claude/Sonnet）配额、节奏标记与 Git。",
+      "agy-powerline 是专为 Google Antigravity CLI（agy）打造的状态栏：展示 Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude/Sonnet）配额、节奏标记、token、花费与 Git。",
     imageAlt: "agy-powerline：提前预判配额是否够用的 agy 状态栏及默认外观",
     eyebrow: "Google Antigravity CLI 状态栏",
     heroTitle: '提前看出<span class="grad-text">配额是否够用</span>的 agy 状态栏',
@@ -823,7 +839,7 @@ const HOME_TEXT = {
       [
         "configure",
         "自由定制配置",
-        "终端交互编辑器支持切换示例场景与终端宽度预览，网页配置器具备完整 Settings 同步能力，也可直接使用预设或带 Schema 的 JSON。",
+        "分栏终端编辑器支持鼠标点击、撤销、示例场景与终端宽度预览及只读 Usage 用量标签，网页配置器同步全部 Settings，也可直接使用预设或带 Schema 的 JSON。",
         "/configure/",
       ],
       [
@@ -835,11 +851,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "真实截图",
     shotsTitle: "运行在真实终端中",
-    shotsLead: "均截自真实 agy 会话和编辑器，而非设计效果图。",
+    shotsLead: "均截自真实 agy 会话和编辑器。",
     shots: {
       editor: [
         "编辑器",
-        "终端中的 agy-powerline 编辑器：添加会话花费、预览预设、筛选主题、在 Classic、Pills 和 Lines 之间切换，以及 Settings 选项卡",
+        "终端中的 agy-powerline 编辑器：添加会话花费、预览预设、筛选主题、在 Classic、Pills 和 Lines 之间切换、Settings 选项卡，以及在 Usage 标签页中将用量仪表盘从 7 天切换到 90 天",
       ],
       windows: [
         "agy 会话",
@@ -847,12 +863,16 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "agy-powerline 的 Pills 布局，dark-aurora 主题：模型、上下文、缓存命中率、30 天 token、时钟、内存和操作系统；Gemini 5h 配额（带节奏标记和重置时间）、Anthropic（Claude/Sonnet）5h 配额、项目和 git；Gemini 7d 配额和重置时间、Anthropic 和 Argon 每周配额",
+        "agy-powerline 的 Pills 布局，dark-aurora 主题：模型、上下文、缓存命中率、30 天 token、时钟、内存和操作系统；Gemini 5h 配额（带节奏标记和重置时间）、Anthropic（Claude/Sonnet）5h 配额、项目和 git；Gemini 7d 配额和重置时间、Anthropic 每周配额",
       ],
       "lines-light": ["Lines", "浅色终端上搭配 light-paper 主题的 agy-powerline Lines 布局"],
       "classic-dark": [
         "Classic",
         "深色终端上搭配 dark-aurora 主题及方块进度条的 agy-powerline Classic 布局",
+      ],
+      usage: [
+        "用量",
+        "agy-powerline 用量仪表盘：显示 token、预估花费和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片",
       ],
     },
     themesEyebrow: "主题配色",
@@ -890,7 +910,7 @@ const HOME_TEXT = {
       ],
       [
         "会显示哪些配额？",
-        '涵盖 Google Gemini（Hydrogen、Neon、Argon、Carbon、Flash）的 5 小时与 7 天配额、以及 Anthropic（Claude 与 Sonnet）的 5 小时与 7 天配额，每一项都带有重置时间。进度条说明见<a href="/guides/antigravity-quota/">配额指南</a>（英文）。',
+        '涵盖 Google Gemini（Hydrogen、Neon、Carbon）的 5 小时与 7 天配额、以及 Anthropic（Claude 与 Sonnet）的 5 小时与 7 天配额，每一项都带有重置时间。进度条说明见<a href="/guides/antigravity-quota/">配额指南</a>（英文）。',
       ],
     ],
     allQuestions: "查看全部问题（英文）→",
@@ -902,7 +922,7 @@ const HOME_TEXT = {
     lang: "ko",
     title: "Google Antigravity CLI용 agy 상태바 - agy-powerline",
     description:
-      "agy-powerline은 Google Antigravity CLI용 상태바입니다. Gemini(Hydrogen, Neon, Argon, Carbon, Flash) 및 Anthropic(Claude/Sonnet) 할당량과 속도 마커, Git을 표시합니다.",
+      "agy-powerline은 Google Antigravity CLI용 상태바입니다. Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude/Sonnet) 할당량과 속도 마커, 토큰, 비용, Git을 표시합니다.",
     imageAlt: "agy-powerline: 할당량이 리셋 전까지 남을지 미리 알려주는 agy 상태바와 기본 스타일",
     eyebrow: "Google Antigravity CLI 상태바",
     heroTitle: '리셋 전에 <span class="grad-text">할당량이 남는지</span> 미리 보는 agy 상태바',
@@ -992,7 +1012,7 @@ const HOME_TEXT = {
       [
         "configure",
         "원하는 대로 커스터마이즈",
-        "샘플 시나리오와 터미널 너비를 바꿔 보는 터미널 편집기, 모든 설정을 똑같이 제공하는 브라우저 설정기, 프리셋, JSON 스키마를 지원합니다.",
+        "마우스 지원, 실행 취소, 샘플 시나리오·터미널 너비 미리보기 및 읽기 전용 Usage 탭을 갖춘 분할 패널 터미널 편집기, 브라우저 설정기, 프리셋, JSON 스키마를 지원합니다.",
         "/configure/",
       ],
       [
@@ -1004,11 +1024,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "실제 화면",
     shotsTitle: "실제 터미널에서 동작하는 모습",
-    shotsLead: "디자인 시안이 아닌 실제 agy 세션과 에디터에서 촬영한 화면입니다.",
+    shotsLead: "실제 agy 세션과 에디터에서 촬영한 화면입니다.",
     shots: {
       editor: [
         "에디터",
-        "터미널에서 실행되는 agy-powerline 에디터: 세션 비용 추가, 프리셋 미리보기, 테마 필터, Classic·Pills·Lines 전환, Settings 탭",
+        "터미널에서 실행되는 agy-powerline 에디터: 세션 비용 추가, 프리셋 미리보기, 테마 필터, Classic·Pills·Lines 전환, Settings 탭, 7일부터 90일까지 전환하는 Usage 탭의 사용량 대시보드",
       ],
       windows: [
         "agy 세션",
@@ -1016,12 +1036,16 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "dark-aurora 테마의 agy-powerline Pills 레이아웃: 모델, 컨텍스트, 캐시 적중률, 30일 토큰, 시계, RAM, OS; 페이스 마커와 리셋 시간이 있는 Gemini 5시간 할당량, Anthropic(Claude/Sonnet) 5시간 할당량, 프로젝트, git; Gemini 7일 할당량과 리셋 시간, Anthropic 및 Argon 주간 할당량",
+        "dark-aurora 테마의 agy-powerline Pills 레이아웃: 모델, 컨텍스트, 캐시 적중률, 30일 토큰, 시계, RAM, OS; 페이스 마커와 리셋 시간이 있는 Gemini 5시간 할당량, Anthropic(Claude/Sonnet) 5시간 할당량, 프로젝트, git; Gemini 7일 할당량과 리셋 시간, Anthropic 주간 할당량",
       ],
       "lines-light": ["Lines", "밝은 터미널 위의 light-paper 테마 agy-powerline Lines 레이아웃"],
       "classic-dark": [
         "Classic",
         "어두운 터미널 위 dark-aurora 테마와 블록 진행 막대를 사용한 agy-powerline Classic 레이아웃",
+      ],
+      usage: [
+        "사용량",
+        "agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, 나란히 놓인 Models 카드와 14일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵",
       ],
     },
     themesEyebrow: "테마",
@@ -1060,7 +1084,7 @@ const HOME_TEXT = {
       ],
       [
         "어떤 할당량이 표시되나요?",
-        'Google Gemini(Hydrogen, Neon, Argon, Carbon, Flash) 5시간 및 7일 할당량, Anthropic(Claude 및 Sonnet) 5시간 및 7일 할당량을 각각 리셋 시간과 함께 표시합니다. 막대 읽는 법은 <a href="/guides/antigravity-quota/">할당량 가이드</a> (영어)를 참고하세요.',
+        'Google Gemini(Hydrogen, Neon, Carbon) 5시간 및 7일 할당량, Anthropic(Claude 및 Sonnet) 5시간 및 7일 할당량을 각각 리셋 시간과 함께 표시합니다. 막대 읽는 법은 <a href="/guides/antigravity-quota/">할당량 가이드</a> (영어)를 참고하세요.',
       ],
     ],
     allQuestions: "모든 질문 보기 (영어) →",
@@ -1072,7 +1096,7 @@ const HOME_TEXT = {
     lang: "de",
     title: "agy-Statuszeile für Google Antigravity CLI - agy-powerline",
     description:
-      "agy-powerline für Google Antigravity CLI: Gemini (Hydrogen, Neon, Argon, Carbon, Flash) und Anthropic (Claude/Sonnet) Kontingente mit Tempomarkierung.",
+      "agy-powerline für Google Antigravity CLI: Gemini (Hydrogen, Neon, Carbon) und Anthropic (Claude/Sonnet) Kontingente mit Tempomarkierung, Tokens, Kosten und Git.",
     imageAlt:
       "agy-powerline: die agy-Statuszeile, die dir zeigt, ob dein Kontingent bis zum Reset reicht, mit der Standardleiste",
     eyebrow: "Statuszeile für Google Antigravity CLI",
@@ -1176,7 +1200,7 @@ const HOME_TEXT = {
       [
         "configure",
         "Konfiguriere auf deine Weise",
-        "Ein Terminal-Editor mit Beispielszenarien und Terminalbreiten-Vorschau, ein Browser-Konfigurator mit vollem Settings-Umfang, Vorlagen oder JSON mit Schema.",
+        "Ein geteilter Terminal-Editor mit Maussteuerung, Rückgängig, Beispielszenarien, Breiten-Vorschau und schreibgeschütztem Usage-Tab, Browser-Konfigurator, Vorlagen oder JSON mit Schema.",
         "/configure/",
       ],
       [
@@ -1188,11 +1212,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "Echte Screenshots",
     shotsTitle: "In einem echten Terminal",
-    shotsLead: "In echten agy-Sitzungen und im Editor aufgenommen, keine Mock-ups.",
+    shotsLead: "In echten agy-Sitzungen und im Editor aufgenommen.",
     shots: {
       editor: [
         "Editor",
-        "Der agy-powerline-Editor im Terminal: Sitzungskosten hinzufügen, Presets ansehen, Themes filtern, zwischen Classic, Pills und Lines wechseln und der Settings-Tab",
+        "Der agy-powerline-Editor im Terminal: Sitzungskosten hinzufügen, Presets ansehen, Themes filtern, zwischen Classic, Pills und Lines wechseln, der Settings-Tab und das Nutzungs-Dashboard im Usage-Tab von 7 bis 90 Tagen",
       ],
       windows: [
         "agy-Sitzung",
@@ -1200,7 +1224,7 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "agy-powerline Pills-Layout mit dem Theme dark-aurora: Modell, Kontext, Cache-Trefferquote, Tokens der letzten 30 Tage, Uhrzeit, RAM und Betriebssystem; Gemini-5h-Kontingent mit Tempomarkierung und Reset, Anthropic-5h-Kontingent (Claude/Sonnet), Projekt und Git; Gemini-7T-Kontingent mit Reset, wöchentliche Anthropic- und Argon-Kontingente",
+        "agy-powerline Pills-Layout mit dem Theme dark-aurora: Modell, Kontext, Cache-Trefferquote, Tokens der letzten 30 Tage, Uhrzeit, RAM und Betriebssystem; Gemini-5h-Kontingent mit Tempomarkierung und Reset, Anthropic-5h-Kontingent (Claude/Sonnet), Projekt und Git; Gemini-7T-Kontingent mit Reset, wöchentliches Anthropic-Kontingent",
       ],
       "lines-light": [
         "Lines",
@@ -1209,6 +1233,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "agy-powerline Classic-Layout mit dem Theme dark-aurora auf einem dunklen Terminal mit Blockanzeigen",
+      ],
+      usage: [
+        "Nutzung",
+        "agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Models-Karte neben einer 14-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo",
       ],
     },
     themesEyebrow: "Themes",
@@ -1247,7 +1275,7 @@ const HOME_TEXT = {
       ],
       [
         "Welche Kontingente werden angezeigt?",
-        'Die 5-Stunden- und 7-Tage-Kontingente von Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash), und die 5-Stunden- und 7-Tage-Kontingente von Anthropic (Claude und Sonnet), jeweils mit Reset-Zeit. Der <a href="/guides/antigravity-quota/">Kontingent-Guide</a> (auf Englisch) erklärt die Anzeigen.',
+        'Die 5-Stunden- und 7-Tage-Kontingente von Google Gemini (Hydrogen, Neon, Carbon), und die 5-Stunden- und 7-Tage-Kontingente von Anthropic (Claude und Sonnet), jeweils mit Reset-Zeit. Der <a href="/guides/antigravity-quota/">Kontingent-Guide</a> (auf Englisch) erklärt die Anzeigen.',
       ],
     ],
     allQuestions: "Alle Fragen (auf Englisch) →",

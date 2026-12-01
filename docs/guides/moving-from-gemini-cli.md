@@ -33,6 +33,7 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 - `npx agy-powerline` opens an editor with a live preview: add, remove and reorder widgets, and pick presets, themes, layouts and powerline shapes.
 - [Build your bar in the browser](https://agy-powerline.com/configure/), then import it with `npx agy-powerline import statusline.config.json`.
 - Single changes from the command line: `npx agy-powerline theme light-paper`, `npx agy-powerline layout lines`, `npx agy-powerline preset compact`.
+- Start from a [ready-made config](statusline-configs.md) for quota watching, Claude models, git, several agents or a cost budget.
 
 A running agy picks up these changes on its next refresh, without a restart.
 
@@ -40,6 +41,6 @@ A running agy picks up these changes on its next refresh, without a restart.
 
 The default bar has two rows: the model, the context window and the git branch, then your 5-hour and 7-day Gemini quotas with their reset times. Each quota meter has a [pace marker](antigravity-quota.md#read-the-quota-meters) that shows whether you're using it faster than time passes.
 
-Gemini 4 Argon counts toward the same Gemini quotas as Hydrogen, Neon, Carbon, and Flash. If you use Anthropic models (Claude and Sonnet) in agy, `thirdPartyFiveHour` and `thirdPartyWeekly` show their quotas.
+All Google Gemini models (Hydrogen, Neon, and Carbon) share the same Gemini quotas. If you use Anthropic models (Claude and Sonnet) in agy, `thirdPartyFiveHour` and `thirdPartyWeekly` show their quotas.
 
 Browse every theme in the [theme gallery](https://agy-powerline.com/themes/), and see the [full widget list](https://agy-powerline.com/widgets/).

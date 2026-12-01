@@ -20,7 +20,7 @@ const { GRADIENT_ORDER } = require(path.join(repo, "src/lib/themes"));
 const { SUPPORTED_LANGUAGES } = require(path.join(repo, "src/lib/i18n"));
 const { ansiToHtml } = require("./ansi");
 const { styleClasses } = require("./style-classes");
-const { esc, absoluteUrl } = require("./layout");
+const { esc, absoluteUrl, SITE_URL } = require("./layout");
 const {
   GUIDES,
   CRUMB_HOME,
@@ -98,9 +98,13 @@ function docsIndexPage() {
     "agy-powerline documentation for Antigravity CLI: install, configuration, widgets, bar settings, payload reference, troubleshooting, security and guides.";
   return {
     path: "docs/",
-    sources: ["scripts/site/build.js", "scripts/site/generated-pages.js"],
+    sources: [
+      "scripts/site/build.js",
+      "scripts/site/generated-pages.js",
+      "scripts/site/pages-config.js",
+    ],
     card: { title: "Everything about the agy statusline", label: "Docs" },
-    markdown: `# agy-powerline docs\n\nEverything about the agy statusline for Google Antigravity CLI.\n\n- [Install](https://agy-powerline.com/install/)\n- [Configuration](https://agy-powerline.com/docs/configuration/)\n- [Widgets](https://agy-powerline.com/widgets/)\n- [Settings](https://agy-powerline.com/settings/)\n- [Troubleshooting](https://agy-powerline.com/troubleshooting/)\n- [Payload reference](https://agy-powerline.com/docs/payload/)\n- [FAQ](https://agy-powerline.com/faq/)\n- [Guides](https://agy-powerline.com/guides/)\n`,
+    markdown: `# agy-powerline docs\n\nEverything about the agy statusline for Google Antigravity CLI (\`agy\`).\n\n## Start here\n- [Install](https://agy-powerline.com/install/)\n- [Configuration](https://agy-powerline.com/docs/configuration/)\n- [Widgets](https://agy-powerline.com/widgets/)\n- [Settings](https://agy-powerline.com/settings/)\n- [Troubleshooting](https://agy-powerline.com/troubleshooting/)\n\n## Reference\n- [Payload reference](https://agy-powerline.com/docs/payload/)\n- [FAQ](https://agy-powerline.com/faq/)\n- [Security](https://agy-powerline.com/security/)\n- [Changelog](https://agy-powerline.com/changelog/)\n- [Config JSON Schema](https://agy-powerline.com/schema/v1.json)\n- [llms.txt](https://agy-powerline.com/llms.txt)\n- [llms-full.txt](https://agy-powerline.com/llms-full.txt)\n\n## Guides & tools\n- [Guides](https://agy-powerline.com/guides/)\n- [Browser configurator](https://agy-powerline.com/configure/)\n- [Quota pace calculator](https://agy-powerline.com/quota-calculator/)\n- [Theme gallery](https://agy-powerline.com/themes/)\n`,
     html: docPage({
       path: "docs/",
       title: "agy-powerline docs - agy statusline documentation",
@@ -122,12 +126,12 @@ function docsIndexPage() {
 
 function guidesIndexPage() {
   const body = `<h1>Guides</h1>
-        <p class="lede">Step-by-step guides for Antigravity CLI's status bar: reading your quotas, setting up a status line, fixing symbols, and running a workshop.</p>
+        <p class="lede">Step-by-step guides for Antigravity CLI's status bar: reading your quotas, tracking token usage and cost, ready-made bars, setting up a status line, fixing symbols, and running a workshop.</p>
         <h2 id="all-guides">All guides</h2>
         ${cardList(GUIDES.map((g) => [`/${g.path}`, g.name, g.description]))}
         <p>Looking for every setting instead? See the <a href="/docs/">docs</a>.</p>`;
   const description =
-    "Guides for Antigravity CLI's status bar: see your quota while you work, add a status line to agy, fix powerline symbols, move from Gemini CLI, run a workshop.";
+    "Guides for agy's status bar: quotas, token usage and cost, ready-made configs, built-in vs custom bars, setup, powerline symbols, Gemini CLI and a workshop.";
   return {
     path: "guides/",
     sources: GUIDES.map((g) => g.source),
@@ -754,16 +758,17 @@ function calculatorPage() {
   form.addEventListener("submit", (e) => e.preventDefault());
   update();
 })();`;
+  const calcDescription =
+    "Enter how much of your Antigravity CLI 5-hour or 7-day quota is left and when it resets: see whether it lasts until the reset, or when it runs out at your pace.";
   return {
     path: "quota-calculator/",
-    sources: ["scripts/site/quota-pace.js"],
+    sources: ["scripts/site/quota-pace.js", "scripts/site/generated-pages.js"],
     card: { title: "Will your Antigravity quota last until it resets?", label: "Calculator" },
-    markdown: `# Antigravity quota pace calculator\n\nCalculate whether your Antigravity CLI 5-hour or 7-day quota will last until its reset based on remaining percentage and time left.\n\nUse the interactive calculator at [agy-powerline.com/quota-calculator/](https://agy-powerline.com/quota-calculator/).\n`,
+    markdown: `# Antigravity quota pace calculator\n\nCalculate whether your Google Antigravity CLI (\`agy\`) 5-hour or 7-day quota will last until its reset based on remaining percentage and time remaining.\n\n## How the pace calculation works\n- **Elapsed share** = \`(window - timeLeft) / window\`\n- **Used share** = \`100% - leftPct\`\n- **Ahead of pace** (\`used < elapsed\`): quota is projected to last until reset, with \`100% - used / elapsed\` remaining at reset.\n- **Behind pace** (\`used > elapsed\`): at the current burn rate, quota runs out in \`leftPct / (used / elapsedTime)\`.\n\nUse the interactive calculator at [agy-powerline.com/quota-calculator/](https://agy-powerline.com/quota-calculator/) or enable pace markers and \`forecast\` directly in your agy status bar with \`npx agy-powerline\`.\n`,
     html: docPage({
       path: "quota-calculator/",
       title: "Antigravity quota pace calculator - will your quota last?",
-      description:
-        "Enter how much of your Antigravity CLI 5-hour or 7-day quota is left and when it resets: see whether it lasts until the reset, or when it runs out at your pace.",
+      description: calcDescription,
       bodyHtml: body,
       headings: [],
       crumbs: [CRUMB_HOME, { name: "Quota calculator", path: "quota-calculator/" }],
@@ -774,10 +779,16 @@ function calculatorPage() {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         name: "Antigravity quota pace calculator",
+        description: calcDescription,
         url: absoluteUrl("quota-calculator/"),
+        inLanguage: "en",
         applicationCategory: "DeveloperApplication",
         operatingSystem: "Any (runs in the browser)",
+        browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
+        isPartOf: { "@id": `${SITE_URL}#website` },
+        about: { "@id": `${SITE_URL}#app` },
+        author: { "@id": `${SITE_URL}#author` },
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       },
       script,

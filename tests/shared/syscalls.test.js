@@ -216,6 +216,9 @@ async function run() {
   // Warm up lazy module loads before measuring syscalls.
   const baseSample = sampleData();
   loadSqlite();
+  require("../../src/lib/layouts/pills");
+  require("../../src/lib/fit");
+  require("../../src/lib/git-details");
 
   try {
     process.env.HOME = home;

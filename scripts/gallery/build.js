@@ -45,7 +45,7 @@ const { encodeConfig } = require("../configurator/page");
 const FAKE_DIR = "/home/you/projects/agy-powerline";
 const TERM = { dark: [29, 31, 39], light: [251, 251, 248] };
 // Screenshots from assets/screenshots/, served under descriptive names.
-const SCREENSHOTS = ["windows", "pills-dark", "lines-light", "classic-dark"];
+const SCREENSHOTS = ["windows", "pills-dark", "lines-light", "classic-dark", "usage"];
 const screenshotUrl = (name, width) => `/img/agy-statusline-${name}${width ? `-${width}` : ""}.png`;
 // Smaller copies of each screenshot for srcset, so a browser fetches one near
 // the size it shows. A copy is kept only when it is also lighter than the
@@ -262,7 +262,7 @@ function releaseDate() {
 
 function homeStructuredData(
   description,
-  { lang = "en", pagePath = "", faq = [], features = [] } = {}
+  { lang = "en", pagePath = "", faq = [], features = [], steps = [], stepsTitle = "" } = {}
 ) {
   const pageUrl = absoluteUrl(pagePath);
   const released = releaseDate();
@@ -287,19 +287,24 @@ function homeStructuredData(
       "@type": "SoftwareApplication",
       "@id": `${pageUrl}#app`,
       name: "agy-powerline",
+      alternateName: ["agy statusline", "Antigravity CLI statusline", "agy powerline"],
       description,
       url: pageUrl,
+      mainEntityOfPage: pageUrl,
       inLanguage: lang,
       image: absoluteUrl(cardPath(pagePath)),
       screenshot: SCREENSHOTS.map((name) => absoluteUrl(screenshotUrl(name))),
       applicationCategory: "DeveloperApplication",
       applicationSubCategory: "Terminal statusline",
-      operatingSystem: "Windows, macOS, Linux",
+      operatingSystem: "Windows, macOS, Linux, WSL",
       softwareVersion: version,
       ...(released ? { dateModified: released } : {}),
       releaseNotes: `${SITE_URL}changelog/`,
+      softwareHelp: { "@type": "CreativeWork", url: `${SITE_URL}docs/` },
       ...(features.length ? { featureList: features } : {}),
-      softwareRequirements: "Node.js 20+, Antigravity CLI (agy)",
+      keywords:
+        "agy, agy statusline, Antigravity CLI, Google Antigravity CLI, status line, powerline, quota pace, token usage, terminal dashboard",
+      softwareRequirements: "Node.js 20+, Google Antigravity CLI (agy)",
       downloadUrl: NPM_URL,
       installUrl: `${SITE_URL}install/`,
       license: "https://opensource.org/licenses/MIT",
@@ -309,6 +314,27 @@ function homeStructuredData(
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
   ];
+  if (steps.length) {
+    graph.push({
+      "@type": "HowTo",
+      "@id": `${pageUrl}#howto`,
+      name: stepsTitle || "Install agy-powerline for Google Antigravity CLI",
+      description,
+      inLanguage: lang,
+      totalTime: "PT1M",
+      tool: [
+        { "@type": "HowToTool", name: "Node.js 20+" },
+        { "@type": "HowToTool", name: "Google Antigravity CLI (agy)" },
+      ],
+      step: steps.map(([name, body, command], i) => ({
+        "@type": "HowToStep",
+        position: i + 1,
+        name: stripTags(name),
+        text: `${stripTags(body)} (${command})`,
+        url: `${pageUrl}#install`,
+      })),
+    });
+  }
   if (faq.length) {
     graph.push(faqPageData(faq, { url: pageUrl, lang, id: `${pageUrl}#faq`, context: false }));
   }
@@ -515,6 +541,8 @@ function buildHomeHtml({ lang = "en" } = {}) {
       faq: text.faq,
       // The feature tiles' titles, in the page's language.
       features: text.features(counts()).map(([, title]) => stripTags(title)),
+      steps: text.steps,
+      stepsTitle: text.stepsTitle,
     }),
     pageCss: styles.css(),
   });
@@ -544,8 +572,11 @@ function themesStructuredData(themes) {
       name: "agy statusline themes",
       description: THEMES_PAGE.description,
       url: absoluteUrl(THEMES_PAGE.path),
+      inLanguage: "en",
+      isAccessibleForFree: true,
       isPartOf: { "@id": `${SITE_URL}#website` },
       about: { "@id": `${SITE_URL}#app` },
+      publisher: { "@id": `${SITE_URL}#author` },
       mainEntity: {
         "@type": "ItemList",
         numberOfItems: themes.length,

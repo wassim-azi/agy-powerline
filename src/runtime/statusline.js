@@ -5,11 +5,9 @@
 "use strict";
 
 const path = require("path");
-const { parseArgs } = require("util");
 const { isMainThread, workerData } = require("worker_threads");
 const { readConfigFile, renderStatusline, applyRenderOverrides } = require("./shared");
 const { isTrustedInstallDir } = require("./paths");
-const { dumpTarget, writePayloadDump } = require("./payload-dump");
 const {
   isLogEnabled,
   setLogDir,
@@ -28,6 +26,9 @@ const SLOW_RENDER_MS = 750;
 // Antigravity kills the script, and a few kills in a row turn the custom
 // statusline off, so the read gives up after this long.
 const STDIN_TIMEOUT_MS = 1000;
+
+// How long a crash waits for its error line to be written before exiting.
+const CRASH_EXIT_MS = 500;
 
 const RENDER_OPTIONS = {
   preset: { type: "string" },
@@ -61,43 +62,54 @@ function startRuntime() {
   });
 
   // A crash must not leave a stack trace in Antigravity's status bar.
+  let crashed = false;
   process.on("uncaughtException", (err) => {
     logError("RUNTIME_CRASH", err);
+    if (crashed) return;
+    crashed = true;
+    // A write to a pipe can still be queued when it returns, and process.exit()
+    // drops it, so exit once both lines are out. The timer covers a reader that
+    // never drains the pipe.
+    setTimeout(() => process.exit(0), CRASH_EXIT_MS);
     // The message can quote payload text; redact also strips escape sequences.
-    process.stderr.write(`[agy-powerline] ${redact(err?.message || err)}\n`);
-    process.stdout.write("\x1b[31m[agy-powerline: error, see agy-powerline.log]\x1b[0m\n");
-    process.exit(0);
+    process.stderr.write(`[agy-powerline] ${redact(err?.message || err)}\n`, () => {
+      process.stdout.write("\x1b[31m[agy-powerline: error, see agy-powerline.log]\x1b[0m\n", () =>
+        process.exit(0)
+      );
+    });
   });
 
-  readStdin(STDIN_TIMEOUT_MS).then(({ text, complete }) => {
-    render(text.replace(/^\uFEFF/, "").trim(), complete);
+  readStdin(STDIN_TIMEOUT_MS).then(({ text, parsed, complete }) => {
+    render(text.replace(/^\uFEFF/, "").trim(), complete, parsed);
   });
 }
 
-// Resolves with what stdin sent and whether it closed before the deadline.
+// Resolves with what stdin sent, an already-parsed object when available, and
+// whether stdin finished before the deadline.
 function readStdin(timeoutMs) {
   return new Promise((resolve) => {
     const chunks = [];
     let done = false;
-    const finish = (complete) => {
+    const rawText = () =>
+      (chunks.length === 1 ? chunks[0] : Buffer.concat(chunks)).toString("utf8");
+    const finish = (complete, parsed) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
       // An open stdin would keep the process alive after the bar is printed.
       process.stdin.destroy();
-      resolve({ text: Buffer.concat(chunks).toString("utf8"), complete });
+      resolve({ text: chunks.length ? rawText() : "", parsed, complete });
     };
     const timer = setTimeout(() => finish(false), timeoutMs);
     process.stdin.on("data", (chunk) => {
       chunks.push(chunk);
-      const trimmed = Buffer.concat(chunks)
-        .toString("utf8")
+      const trimmed = rawText()
         .replace(/^\uFEFF/, "")
         .trim();
       if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
         try {
-          JSON.parse(trimmed);
-          finish(true);
+          const parsed = JSON.parse(trimmed);
+          finish(true, parsed);
         } catch {
           // Wait for remaining chunks or the deadline.
         }
@@ -114,7 +126,7 @@ if (!isMainThread && workerData?.__agyExecWorker) {
   startRuntime();
 }
 
-function render(input, complete) {
+function render(input, complete, parsedData) {
   if (!input) {
     if (!complete) {
       logWarning("STDIN_TIMEOUT", { ms: STDIN_TIMEOUT_MS });
@@ -123,28 +135,35 @@ function render(input, complete) {
   }
 
   // Debug dumps keep only the fields the bar renders, never personal ones.
-  const dumpPath =
-    dumpTarget(process.env.AGY_POWERLINE_DUMP_PAYLOAD, __dirname) ||
-    (process.env.AGY_POWERLINE_DEBUG ? path.join(__dirname, "last-payload.json") : null);
-  if (dumpPath) {
-    writePayloadDump(dumpPath, input);
+  if (process.env.AGY_POWERLINE_DUMP_PAYLOAD || process.env.AGY_POWERLINE_DEBUG) {
+    const { dumpTarget, writePayloadDump } = require("./payload-dump");
+    const dumpPath =
+      dumpTarget(process.env.AGY_POWERLINE_DUMP_PAYLOAD, __dirname) ||
+      (process.env.AGY_POWERLINE_DEBUG ? path.join(__dirname, "last-payload.json") : null);
+    if (dumpPath) {
+      writePayloadDump(dumpPath, input);
+    }
   }
 
-  let data;
+  let data = parsedData;
 
-  try {
-    data = JSON.parse(input);
-  } catch (err) {
-    // Stdin was cut off by the deadline: nothing worth showing.
-    if (!complete) {
-      logWarning("STDIN_TIMEOUT", { ms: STDIN_TIMEOUT_MS });
-      process.exit(0);
+  if (data === undefined) {
+    try {
+      data = JSON.parse(input);
+    } catch (err) {
+      // Stdin was cut off by the deadline: nothing worth showing.
+      if (!complete) {
+        logWarning("STDIN_TIMEOUT", { ms: STDIN_TIMEOUT_MS });
+        process.exit(0);
+      }
+      logWarning("PAYLOAD_INVALID_JSON", { message: jsonErrorMessage(err.message) });
+      // Node's message quotes the bad input; only say where it broke.
+      process.stderr.write(`[agy-powerline] ${jsonErrorMessage(err.message)} on stdin\n`);
+      process.stdout.write("\x1b[31m[agy-powerline: invalid JSON]\x1b[0m\n");
+      // Return rather than exit: stdin is closed and no timer is left, so Node
+      // exits once both lines are written, and process.exit() could cut them off.
+      return;
     }
-    logWarning("PAYLOAD_INVALID_JSON", { message: jsonErrorMessage(err.message) });
-    // Node's message quotes the bad input; only say where it broke.
-    process.stderr.write(`[agy-powerline] ${jsonErrorMessage(err.message)} on stdin\n`);
-    process.stdout.write("\x1b[31m[agy-powerline: invalid JSON]\x1b[0m\n");
-    process.exit(0);
   }
 
   // The one payload value the log keeps: Antigravity's version number.
@@ -188,7 +207,11 @@ function render(input, complete) {
 }
 
 function parseRenderOptions(args) {
+  if (!args.length) {
+    return { values: {}, invalid: [] };
+  }
   try {
+    const { parseArgs } = require("util");
     const parsed = parseArgs({
       args,
       options: RENDER_OPTIONS,

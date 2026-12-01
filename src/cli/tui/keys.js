@@ -5,7 +5,7 @@
 
 const { themeColors } = require("../../lib/shared");
 const { makeUi } = require("../tui-style");
-const { TABS, backToMain, openRepo } = require("./state");
+const { TABS, backToMain, openRepo, undoChange } = require("./state");
 const { previewConfig, stepScenario, stepPreviewWidth } = require("./preview");
 const { frameWidth } = require("./frame");
 const { drawMain, onMain, drawAdd, onAdd, drawEdit, onEdit } = require("./widgets-screen");
@@ -26,6 +26,7 @@ const {
   onGlyphs,
 } = require("./powerline-screen");
 const { drawSettings, openSettings, onSettings } = require("./settings-screen");
+const { drawUsage, openUsage, onUsage } = require("./usage-screen");
 
 const TAB_OPENERS = {
   main: (state) => {
@@ -37,6 +38,7 @@ const TAB_OPENERS = {
   layout: openLayout,
   powerline: openPowerline,
   settings: openSettings,
+  usage: openUsage,
 };
 
 const SCREEN_DRAWERS = {
@@ -50,6 +52,7 @@ const SCREEN_DRAWERS = {
   glyphs: drawGlyphs,
   layout: drawLayout,
   settings: drawSettings,
+  usage: drawUsage,
 };
 
 const SCREEN_HANDLERS = {
@@ -63,6 +66,7 @@ const SCREEN_HANDLERS = {
   glyphs: onGlyphs,
   layout: onLayout,
   settings: onSettings,
+  usage: onUsage,
 };
 
 // ← → and Tab / Shift+Tab move between the tabs, and each tab's letter opens
@@ -152,7 +156,13 @@ function handleKey(state, key, { draw, quit }) {
 
   state.flashMessage = "";
 
-  if (!typing && !key.ctrl && !key.meta) {
+  if (!typing && ((key.ctrl && key.name === "z") || (!key.ctrl && !key.meta && key.name === "z"))) {
+    undoChange(state);
+    draw();
+    return;
+  }
+
+  if (!typing && !key.ctrl && !key.meta && state.screen !== "usage") {
     if (key.sequence === "-") {
       stepPreviewWidth(state, -1);
       draw();
@@ -216,10 +226,53 @@ function handleMouse(state, event, { draw }) {
     return;
   }
 
+  if (
+    event.row === hit.headerRow &&
+    !typing &&
+    !state.filterActive &&
+    hit.starBounds &&
+    event.col >= hit.starBounds.colStart &&
+    event.col <= hit.starBounds.colEnd
+  ) {
+    openRepo(state);
+    draw();
+    return;
+  }
+
   if (event.row === hit.tabRow && !typing && !state.filterActive) {
+    if (
+      hit.helpBounds &&
+      event.col >= hit.helpBounds.colStart &&
+      event.col <= hit.helpBounds.colEnd
+    ) {
+      state.showHelp = true;
+      draw();
+      return;
+    }
     const tab = hit.tabs?.find((item) => event.col >= item.colStart && event.col <= item.colEnd);
     if (tab && tab.id !== state.screen) {
       TAB_OPENERS[tab.id](state);
+      draw();
+      return;
+    }
+  }
+
+  if (event.row === hit.previewRow && !typing && !state.filterActive) {
+    if (
+      hit.scenarioBounds &&
+      event.col >= hit.scenarioBounds.colStart &&
+      event.col <= hit.scenarioBounds.colEnd
+    ) {
+      stepScenario(state, 1);
+      draw();
+      return;
+    }
+    if (
+      hit.widthBounds &&
+      event.col >= hit.widthBounds.colStart &&
+      event.col <= hit.widthBounds.colEnd
+    ) {
+      stepPreviewWidth(state, -1);
       draw();
       return;
     }

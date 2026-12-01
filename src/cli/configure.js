@@ -29,6 +29,7 @@ const {
   openUrl,
 } = require("./tui/state");
 const { tabAfter, isQuitKey, drawFrameLines, handleKey, handleMouse } = require("./tui/keys");
+const { sampleUsageSummary } = require("./tui/usage-screen");
 
 const DEPRECATED_CONFIGURE_DELAY_MS = 5000;
 
@@ -48,6 +49,7 @@ function renderFrame(options = {}) {
     config.widgets = options.widgets;
   }
   const screen = options.screen || "main";
+  const usageDays = options.usageDays || 7;
   const state = createState({
     config,
     customGradientSpec: config.gradient && !GRADIENTS[config.gradient] ? config.gradient : null,
@@ -64,6 +66,9 @@ function renderFrame(options = {}) {
     previewData: options.data || sampleData(),
     previewScenario: options.scenario || "default",
     previewWidthOverride: options.previewWidth ?? null,
+    usageDays,
+    usageSummary:
+      options.usageSummary !== undefined ? options.usageSummary : sampleUsageSummary(usageDays),
     columnsOverride: options.columns || 100,
     rowsOverride: options.rows || 50,
     scrollTop: options.scroll || 0,
@@ -138,15 +143,46 @@ function start(options = {}) {
   const keyStream = new PassThrough();
   let mousePending = "";
   const onExit = options.onExit || null;
+  const flashTtlMs = options.flashTtlMs ?? 10000;
+  let flashTimer = null;
+  let lastFlash = "";
   let resolvePromise = null;
   let rejectPromise = null;
+
+  function scheduleFlashClear() {
+    const msg = state.flashMessage || "";
+    if (msg === lastFlash) {
+      return;
+    }
+    lastFlash = msg;
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
+    if (msg && !msg.startsWith("⚠") && flashTtlMs > 0) {
+      flashTimer = setTimeout(() => {
+        flashTimer = null;
+        if (state.flashMessage === msg && !state.exiting) {
+          state.flashMessage = "";
+          lastFlash = "";
+          draw();
+        }
+      }, flashTtlMs);
+      flashTimer.unref?.();
+    }
+  }
 
   function draw() {
     const lines = drawFrameLines(state).map((line) => line + ERASE_LINE);
     stdout.write(SYNC_ON + CURSOR_HOME + HIDE + lines.join("\n") + CLEAR_BELOW + SYNC_OFF);
+    scheduleFlashClear();
   }
 
   function cleanupTui() {
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
     stdin.off("data", onData);
     keyStream.off("keypress", onKey);
     keyStream.destroy();

@@ -20,27 +20,36 @@
 
 **Google Antigravity CLI를 위한 빠르고 자유롭게 설정 가능한 agy 스테이터스라인.**
 
-사용 중인 모델, 페이스 마커와 소진 예측이 있는 Google Gemini(Hydrogen, Neon, Argon, Carbon, Flash) 및 Anthropic(Claude, Sonnet) 할당량, 컨텍스트 창, 토큰과 비용, 에이전트 상태, git 브랜치 등을 한눈에 확인하세요. 인터랙티브 에디터에서 위젯, 테마, 레이아웃과 바 전체 설정을 선택하세요. 명령 한 번으로 설치되며, 의존성은 없습니다.
+사용 중인 모델, 페이스 마커와 소진 예측이 있는 Google Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude, Sonnet) 할당량, 컨텍스트 창, 토큰과 비용, 에이전트 상태, git 브랜치 등을 한눈에 확인하세요. 인터랙티브 에디터에서 위젯, 테마, 레이아웃과 바 전체 설정을 선택하세요. 명령 한 번으로 설치되며, 의존성은 없습니다.
+
+<p align="center">
+  <img src="assets/screenshots/hero-dark.png" alt="agy 프롬프트 아래에 dark-neon 테마로 표시된 agy-powerline의 3줄 Classic 바: 모델, 컨텍스트와 캐시 적중률, git 브랜치, 페이스 마커가 있는 Gemini 5h·7d 할당량, 비용, 세션 시간, RAM, 버전, 그리고 모두 소진되어 미터가 가득 차고 끝이 빨간색인 Anthropic 5h·7d 할당량" width="900">
+</p>
+
+<details>
+<summary>라이트 테마 (light-sky)</summary>
+
+<p align="center">
+  <img src="assets/screenshots/hero-light.png" alt="밝은 창에 light-sky 테마로 표시된 같은 바" width="900">
+</p>
+
+</details>
 
 </div>
 
-<p align="center">
-  <img src="assets/demo.gif" alt="agy-powerline 인터랙티브 에디터: cost를 입력해 세션 비용을 추가하고, 프리셋과 / 테마 필터링, Pills·Lines·Classic 레이아웃 실시간 미리보기, Settings의 미터 스타일을 확인하는 모습" width="850">
-</p>
-
 ## 왜 agy-powerline인가요?
 
-| 기능                 | 제공 내용                                                                                                                                                                                                                                               | 자세히 보기                                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| 속도 표시와 예측     | 페이스 마커로 5시간 또는 7일 할당량이 리셋 전까지 유지되는지 확인하고, `forecast`로 현재 속도라면 언제 소진되는지도 표시                                                                                                                                | [할당량 가이드](docs/guides/antigravity-quota.md) · [계산기](https://agy-powerline.com/quota-calculator/) |
-| 다중 모델 할당량     | Google Gemini(Hydrogen, Neon, Argon, Carbon, Flash) 및 Anthropic(Claude, Sonnet)의 5시간/7일 할당량을 남은 양 또는 사용량으로 나란히 표시                                                                                                               | [페이로드 레퍼런스](docs/payload.md#quota-buckets)                                                        |
-| 컨텍스트, 토큰, 비용 | 컨텍스트 창 사용량(압축 한도 기준도 가능), 세션 토큰과 캐시 적중률, 오늘·7일·30일 토큰 사용량, 예상 비용을 예산 알림과 함께 표시                                                                                                                        | [위젯](docs/configuration.md#widgets)                                                                     |
-| 에이전트 상태        | 에이전트가 하는 일(승인을 기다리는 도구 포함), 서브에이전트와 백그라운드 작업, 대기 중인 메시지, 승인 모드, 샌드박스                                                                                                                                    | [페이로드 레퍼런스](docs/payload.md)                                                                      |
-| 링크가 있는 git      | 브랜치, 변경 사항, ahead/behind, worktree, stash를 폴더·브랜치·커밋 페이지로 가는 클릭 가능한 링크, fish 스타일로 줄인 경로와 함께 표시                                                                                                                 | [위젯 옵션](docs/configuration.md#widget-options)                                                         |
-| 테마 & 레이아웃      | `pills`, `lines`, `classic` 전반에서 WCAG AA 대비를 통과한 22개 테마(다크, 라이트, 색약 친화 포함), 그라데이션과 9가지 미터 스타일                                                                                                                      | [테마 갤러리](https://agy-powerline.com/themes/)                                                          |
-| 에디터 & 설정        | `npx agy-powerline`은 샘플 시나리오와 터미널 너비로 시험해 볼 수 있는 실시간 미리보기 에디터를 열고, 바 전체에 적용되는 16가지 설정(할당량 남은 양/사용량, 리셋 형식, 정렬, 넘침 처리, 최대 너비 등)을 제공합니다. 브라우저에서도 똑같이 쓸 수 있습니다 | [설정](https://agy-powerline.com/settings/) · [웹 설정기](https://agy-powerline.com/configure/)           |
-| 보안 & 개인정보      | 런타임 의존성 0, 네트워크 호출 없음, 텔레메트리 없음, `settings.json` 자동 백업                                                                                                                                                                         | [보안](SECURITY.md)                                                                                       |
-| 크로스 플랫폼        | 내장 진단 도구(`doctor`)와 함께 Windows, macOS, Linux, WSL 지원                                                                                                                                                                                         | [설치](docs/install.md) · [문제 해결](docs/troubleshooting.md)                                            |
+| 기능                 | 제공 내용                                                                                                                                                                                                                       | 자세히 보기                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 속도 표시와 예측     | 페이스 마커로 5시간 또는 7일 할당량이 리셋 전까지 유지되는지 확인하고, `forecast`로 현재 속도라면 언제 소진되는지도 표시                                                                                                        | [할당량 가이드](docs/guides/antigravity-quota.md) · [계산기](https://agy-powerline.com/quota-calculator/) |
+| 다중 모델 할당량     | Google Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude, Sonnet)의 5시간/7일 할당량을 남은 양 또는 사용량으로 나란히 표시                                                                                                     | [페이로드 레퍼런스](docs/payload.md#quota-buckets)                                                        |
+| 컨텍스트, 토큰, 비용 | 컨텍스트 창 사용량(압축 한도 기준도 가능), 세션 토큰과 캐시 적중률, 오늘·7일·30일 토큰 사용량, 예상 비용을 예산 알림과 함께 표시                                                                                                | [위젯](docs/configuration.md#widgets) · [사용량과 비용](docs/guides/antigravity-usage-and-cost.md)        |
+| 에이전트 상태        | 에이전트가 하는 일(승인을 기다리는 도구 포함), 서브에이전트와 백그라운드 작업, 대기 중인 메시지, 승인 모드, 샌드박스                                                                                                            | [페이로드 레퍼런스](docs/payload.md)                                                                      |
+| 링크가 있는 git      | 브랜치, 변경 사항, ahead/behind, worktree, stash를 폴더·브랜치·커밋 페이지로 가는 클릭 가능한 링크, fish 스타일로 줄인 경로와 함께 표시                                                                                         | [위젯 옵션](docs/configuration.md#widget-options)                                                         |
+| 테마 & 레이아웃      | `pills`, `lines`, `classic` 전반에서 WCAG AA 대비를 통과한 22개 테마(다크, 라이트, 색약 친화 포함), 그라데이션과 9가지 미터 스타일                                                                                              | [테마 갤러리](https://agy-powerline.com/themes/)                                                          |
+| 에디터 & 설정        | `npx agy-powerline`은 마우스 지원, 실행 취소, 샘플 시나리오, 터미널 너비 미리보기, 읽기 전용 Usage 대시보드 탭, 바 전체 16가지 설정을 갖춘 분할 패널 실시간 미리보기 에디터를 엽니다. 브라우저에서도 같은 설정을 쓸 수 있습니다 | [설정](https://agy-powerline.com/settings/) · [웹 설정기](https://agy-powerline.com/configure/)           |
+| 보안 & 개인정보      | 런타임 의존성 0, 네트워크 호출 없음, 텔레메트리 없음, `settings.json` 자동 백업                                                                                                                                                 | [보안](SECURITY.md)                                                                                       |
+| 크로스 플랫폼        | 내장 진단 도구(`doctor`)와 함께 Windows, macOS, Linux, WSL 지원                                                                                                                                                                 | [설치](docs/install.md) · [문제 해결](docs/troubleshooting.md)                                            |
 
 ## 설치
 
@@ -83,13 +92,25 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 
 Nerd Font가 없는 터미널에서는 ASCII 모드를 켜세요(`npx agy-powerline`에서 `i`로 `Settings` 열기).
 
+<p align="center">
+  <img src="assets/demo.gif" alt="agy-powerline 인터랙티브 에디터: cost를 입력해 세션 비용을 추가하고, 프리셋과 / 테마 필터링, Pills·Lines·Classic 레이아웃 실시간 미리보기, Settings의 미터 스타일, 7일부터 90일까지 전환하는 Usage 탭의 사용량 대시보드를 확인하는 모습" width="850">
+</p>
+
 ## 커스터마이즈
 
-`npx agy-powerline`을 실행하면 바의 실시간 미리보기가 있는 에디터가 열립니다. `←` `→`로 Widgets, Presets, Themes, Layout, Powerline, Settings 탭을 전환하고, `↑` `↓`로 이동, Enter로 선택, `q`로 저장하고 종료합니다. 각 화면의 키는 하단에 표시되며, 전체 목록은 [Configuration](docs/configuration.md#configurator-keys)에 있습니다.
+`npx agy-powerline`을 실행하면 바의 실시간 미리보기가 있는 에디터가 열립니다. `←` `→`로 Widgets, Presets, Themes, Layout, Powerline, Settings, Usage 탭을 전환하고, `↑` `↓`로 이동, Enter로 선택, `q`로 저장하고 종료합니다. 각 화면의 키는 하단에 표시되며, 전체 목록은 [Configuration](docs/configuration.md#configurator-keys)에 있습니다.
 
 브라우저를 선호하나요? [브라우저에서 바 만들기](https://agy-powerline.com/configure/)에서 실시간 미리보기로 구성한 뒤 다운로드하거나 가져올 수 있습니다.
 
 변경 사항은 실행 중인 `agy`의 다음 갱신 시점에 적용됩니다.
+
+### 사용량 대시보드
+
+`npx agy-powerline usage`(또는 에디터의 Usage 탭, `u`)는 로컬 agy 대화의 토큰 사용량과 예상 비용을 보여줍니다. 오늘, 7일, 30일, 모델별 사용량, 7·14·30·90일 단위 내역, 155일간의 활동 히트맵, 사용량 위젯에 설정한 예산을 확인할 수 있습니다. 데이터는 컴퓨터 밖으로 나가지 않습니다.
+
+<p align="center">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, 나란히 놓인 Models 카드와 14일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵" width="850">
+</p>
 
 ### 프리셋
 
@@ -122,7 +143,7 @@ Nerd Font가 없는 터미널에서는 ASCII 모드를 켜세요(`npx agy-powerl
 **Pills** (기본값): 파워라인 스타일 캡슐. 둥근(round), 각진(angled), 기울어진(slanted), 평평한(flat) 모양을 고를 수 있고, 행 사이에 빈 줄을 넣을 수도 있습니다.
 
 <p align="center">
-  <img src="assets/screenshots/pills-dark.png" alt="dark-aurora 테마의 agy-powerline Pills 레이아웃: 모델, 컨텍스트, 캐시 적중률, 30일 토큰, 시계, RAM, OS; 페이스 마커와 리셋 시간이 있는 Gemini 5시간 할당량, Anthropic(Claude/Sonnet) 5시간 할당량, 프로젝트, git; Gemini 7일 할당량과 리셋 시간, Anthropic 및 Argon 주간 할당량" width="850">
+  <img src="assets/screenshots/pills-dark.png" alt="dark-aurora 테마의 agy-powerline Pills 레이아웃: 모델, 컨텍스트, 캐시 적중률, 30일 토큰, 시계, RAM, OS; 페이스 마커와 리셋 시간이 있는 Gemini 5시간 할당량, Anthropic(Claude/Sonnet) 5시간 할당량, 프로젝트, git; Gemini 7일 할당량과 리셋 시간, Anthropic 주간 할당량" width="850">
 </p>
 
 <details>
@@ -206,23 +227,23 @@ npx agy-powerline init --language ko
 
 ## 명령
 
-| 명령                                               | 하는 일                                                                   |
-| -------------------------------------------------- | ------------------------------------------------------------------------- |
-| `npx agy-powerline`                                | 설치(필요 시), 스크립트 업데이트 및 에디터 열기                           |
-| `npx agy-powerline init [--yes]`                   | 스테이터스라인 설치 또는 업데이트(`--preset`, `--yes` 등 지원)            |
-| `npx agy-powerline configure`                      | 에디터 열기(지원 중단 예정; `config` 별칭, `npx agy-powerline` 사용 권장) |
-| `npx agy-powerline preset <name>`                  | 프리셋 적용(`--list`로 목록 확인)                                         |
-| `npx agy-powerline theme <name>`                   | 테마 전환(`--list`, `--gallery`)                                          |
-| `npx agy-powerline gradient <name>`                | 각 행을 그라데이션으로 색칠(`--list`, `off`)                              |
-| `npx agy-powerline layout <pills\|lines\|classic>` | 레이아웃 전환                                                             |
-| `npx agy-powerline caps <style>`                   | 캡슐 모양 전환: `round`, `angled`, `slanted`, `flat`                      |
-| `npx agy-powerline export [file]`                  | 구성을 파일로 저장, 백업하거나 공유할 때 사용                             |
-| `npx agy-powerline import <file>`                  | 변경 내용을 보여준 뒤 구성 불러오기(`--merge`)                            |
-| `npx agy-powerline usage [--days N]`               | 로컬 토큰 사용량(오늘, 7일, 30일)과 일별 내역 표시                        |
-| `npx agy-powerline doctor`                         | 설치 상태 확인과 문제 설명                                                |
-| `npx agy-powerline report`                         | 개인정보를 포함하지 않는 버그 리포트 작성                                 |
-| `npx agy-powerline uninstall [--delete]`           | agy에서 제거(`--delete`는 파일도 삭제)                                    |
-| `npx agy-powerline render --demo`                  | 샘플 데이터로 바 출력                                                     |
+| 명령                                               | 하는 일                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `npx agy-powerline`                                | 설치(필요 시), 스크립트 업데이트 및 에디터 열기                                |
+| `npx agy-powerline init [--yes]`                   | 스테이터스라인 설치 또는 업데이트(`--preset`, `--yes` 등 지원)                 |
+| `npx agy-powerline configure`                      | 에디터 열기(지원 중단 예정; `config` 별칭, `npx agy-powerline` 사용 권장)      |
+| `npx agy-powerline preset <name>`                  | 프리셋 적용(`--list`로 목록 확인)                                              |
+| `npx agy-powerline theme <name>`                   | 테마 전환(`--list`, `--gallery`)                                               |
+| `npx agy-powerline gradient <name>`                | 각 행을 그라데이션으로 색칠(`--list`, `off`)                                   |
+| `npx agy-powerline layout <pills\|lines\|classic>` | 레이아웃 전환                                                                  |
+| `npx agy-powerline caps <style>`                   | 캡슐 모양 전환: `round`, `angled`, `slanted`, `flat`                           |
+| `npx agy-powerline export [file]`                  | 구성을 파일로 저장, 백업하거나 공유할 때 사용                                  |
+| `npx agy-powerline import <file>`                  | 변경 내용을 보여준 뒤 구성 불러오기(`--merge`)                                 |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 로컬 토큰·예상 비용 대시보드(오늘, 7일, 30일, 모델별, 내역, 히트맵, 예산) 표시 |
+| `npx agy-powerline doctor`                         | 설치 상태 확인과 문제 설명                                                     |
+| `npx agy-powerline report`                         | 개인정보를 포함하지 않는 버그 리포트 작성                                      |
+| `npx agy-powerline uninstall [--delete]`           | agy에서 제거(`--delete`는 파일도 삭제)                                         |
+| `npx agy-powerline render --demo`                  | 샘플 데이터로 바 출력                                                          |
 
 모든 명령은 `--help`로 옵션을 확인할 수 있습니다.
 

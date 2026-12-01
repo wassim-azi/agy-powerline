@@ -14,10 +14,13 @@
 # One quick take of configure, the editor with its live preview, tab by
 # tab: add the session cost from the Add list by typing "cost", preview
 # presets, browse and filter themes with "/", step through
-# Classic, Pills, and Lines layouts, and finish on Meter style in Settings.
+# Classic, Pills, and Lines layouts, preview Meter style in Settings, and
+# finish on the Usage dashboard, stepping its window from 7 to 90 days.
 #
 # It starts from demo-config.json in a fresh temporary AGY_POWERLINE_HOME, so
-# it never touches your real ~/.agy-powerline or agy settings. That config
+# it never touches your real ~/.agy-powerline or agy settings, and
+# seed-usage.js writes a fixed 155-day usage history into that temporary
+# home for the Usage tab (Node 22.13+). That config
 # has 15 widgets on 3 rows, in the Classic layout and the dark-mono theme,
 # and no bar-wide meterStyle: one would draw every layout's meters the same
 # way, so the Layout tab couldn't show each layout's own look.
@@ -27,7 +30,7 @@ Output assets/site/demo/editor.mp4
 Output assets/site/demo/editor.webm
 
 # About 178 columns by 42 rows, the size of a maximized terminal: wide
-# enough (140 or more) for configure's details panel beside each list.
+# enough (108 or more) for configure's details panel beside each list.
 Set Shell "pwsh"
 Set FontFamily "JetBrains Mono"
 Set FontSize 18
@@ -51,7 +54,7 @@ Set Framerate 15
 #   GIF shows the next release before it's on npm.
 # - One warm-up run, so configure opens quickly on camera.
 Hide
-Type `$env:npm_config_progress='false'; Set-PSReadLineOption -PredictionSource None; $d = Join-Path ([IO.Path]::GetTempPath()) ('agy-powerline-demo-' + [Guid]::NewGuid()); $env:HOME = $d; $env:USERPROFILE = $d; $env:AGY_POWERLINE_HOME = Join-Path $d '.agy-powerline'; New-Item -ItemType Directory $env:AGY_POWERLINE_HOME | Out-Null; Copy-Item scripts/demo/demo-config.json (Join-Path $env:AGY_POWERLINE_HOME 'statusline.config.json'); function npx { node src/index.js @($args | Select-Object -Skip 1) }; npx agy-powerline --version; function prompt { [Environment]::NewLine + '> ' }; Clear-Host`
+Type `$env:npm_config_progress='false'; Set-PSReadLineOption -PredictionSource None; $d = Join-Path ([IO.Path]::GetTempPath()) ('agy-powerline-demo-' + [Guid]::NewGuid()); $env:HOME = $d; $env:USERPROFILE = $d; $env:AGY_POWERLINE_HOME = Join-Path $d '.agy-powerline'; New-Item -ItemType Directory $env:AGY_POWERLINE_HOME | Out-Null; Copy-Item scripts/demo/demo-config.json (Join-Path $env:AGY_POWERLINE_HOME 'statusline.config.json'); node scripts/demo/seed-usage.js 2>$null | Out-Null; function npx { node src/index.js @($args | Select-Object -Skip 1) }; npx agy-powerline --version; function prompt { [Environment]::NewLine + '> ' }; Clear-Host`
 Enter
 Wait@30s
 Show
@@ -105,9 +108,21 @@ Sleep 900ms
 Down@1s 2
 Sleep 1s
 
-# Settings (i): end on Meter style, previewing the 9 meter styles.
+# Settings (i): Meter style, previewing the 9 meter styles.
 Type "i"
 Sleep 800ms
 Down@400ms 4
-Sleep 2.5s
+Sleep 2s
+
+# Usage (u): the read-only dashboard over the seeded history. Enter steps
+# the window to 14, 30 and 90 days; the breakdown keeps 7 or 8 rows. The
+# take ends here, on 90 days, which is also the poster.
+Type "u"
+Sleep 3s
+Enter
+Sleep 1.8s
+Enter
+Sleep 1.8s
+Enter
+Sleep 3s
 Screenshot assets/site/demo/editor-poster.png

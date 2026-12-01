@@ -24,6 +24,7 @@ If npx can't download the package (a network, proxy or registry error), run the 
 - `theme` also takes `dark`, `light` and `colorblind`. `gradient off` removes a gradient.
 - `preset` replaces the widget list; theme and layout stay.
 - `import` shows what changes before applying. Pass `--merge` to change only the settings in the file.
+- For "how many tokens did I use" or "how much did I spend", run `npx agy-powerline usage 7d` (or `30d`, `90d`; add `--json` for numbers to read) and summarize it. It only reads agy's local conversations and changes nothing; it needs Node.js 22.13+. To keep a total in the bar, add a widget such as `costWeek` with a `budget`: see https://agy-powerline.com/guides/antigravity-usage-and-cost/.
 - For anything the commands don't cover (one widget's color, thresholds, a widget of its own), point the user to `npx agy-powerline` in their own terminal, or to https://agy-powerline.com/docs/configuration/.
 
 ## Rules

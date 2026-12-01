@@ -31,6 +31,7 @@ const {
   normalizePricingOverrides,
   pricingIssues,
   matchModelPricing,
+  canonicalModelName,
   promptTokens,
   isLongContextRequest,
   estimateBucketCost,
@@ -38,7 +39,15 @@ const {
 } = require("../../src/lib/pricing");
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { setActiveDepth, getActiveDepth } = require("../../src/lib/colors");
-const { parseDaysOption, collectUsageSummary, formatUsageSummary } = require("../../src/cli/usage");
+const {
+  parseUsageWindow,
+  rollupDaily,
+  computeActivityStats,
+  formatUsageModelName,
+  formatUsageCsv,
+  collectUsageSummary,
+  formatUsageSummary,
+} = require("../../src/cli/usage");
 const { resolveCycleWindow } = require("../../src/lib/session");
 
 const DAY = 86400000;
@@ -620,12 +629,15 @@ async function run() {
       !RUNTIME_FILES.some((file) => /cli[\\/]usage\.js/.test(file))
     );
     record(
-      "parseDaysOption accepts 1-90 and defaults undefined to 7 while rejecting invalid values",
-      parseDaysOption(undefined) === 7 &&
-        parseDaysOption("1") === 1 &&
-        parseDaysOption("30") === 30 &&
-        parseDaysOption("90") === 90 &&
-        ["0", "-1", "91", "abc", "7.5", ""].every((v) => parseDaysOption(v) === null)
+      "parseUsageWindow accepts only 7d, 14d, 30d and 90d and defaults to 90 days",
+      parseUsageWindow(undefined) === 90 &&
+        parseUsageWindow("7d") === 7 &&
+        parseUsageWindow("14d") === 14 &&
+        parseUsageWindow("30d") === 30 &&
+        parseUsageWindow("90d") === 90 &&
+        ["7", "3d", "60d", "91d", "007d", "7D", " 7d", "7d ", "d", "", "7.5d"].every(
+          (v) => parseUsageWindow(v) === null
+        )
     );
 
     // Build a clean sandbox with a known filename to check both accuracy and privacy.
@@ -699,15 +711,28 @@ async function run() {
     }
     const jsonText = JSON.stringify(first);
     record(
-      "formatUsageSummary supports plain/NO_COLOR, pure ASCII, narrow widths, >14d condensation, and leaks no filenames or paths",
+      "formatUsageSummary supports plain/NO_COLOR, pure ASCII, narrow widths, 4-day rows over 30 days, and leaks no filenames or paths",
       !/\x1b\[/.test(plainText) &&
         plainText.includes("Today") &&
         plainText.includes("15.0K") &&
         plainText.includes("2026-10-18") &&
         !/[^\x00-\x7f]/.test(asciiText) &&
-        asciiText.includes("#") &&
-        !narrowText.includes("Activity") &&
-        longWindowText.includes("Showing 3 active days of 30.") &&
+        /^\+-/m.test(asciiText) &&
+        narrowText.includes("2026-10-18") &&
+        // 30 days in 8 rows of 4 days ending today (19 Sep to 18 Oct), the
+        // oldest holding the 2 days left over, an empty span faded with
+        // dashes; Highlights counts the active days.
+        /│ Dates +Total/.test(longWindowText) &&
+        (
+          longWindowText.match(/^│ \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}(–\d{1,2} [A-Z][a-z]{2})? /gm) ||
+          []
+        ).length === 8 &&
+        /│ 19–20 Sep +— /.test(longWindowText) &&
+        /│ 25–28 Sep +250\.0K /.test(longWindowText) &&
+        /│ 29 Sep–2 Oct +— /.test(longWindowText) &&
+        /│ 15–18 Oct +65\.0K /.test(longWindowText) &&
+        !/^│ \d{4}-\d\d-\d\d /m.test(longWindowText) &&
+        /Active days +3\/30 +10% of days/.test(longWindowText) &&
         ![plainText, asciiText, jsonText].some(
           (out) =>
             out.includes(secretFile) ||
@@ -775,8 +800,6 @@ async function run() {
         approx(overrideCost, 7.2) &&
         modelFromId(246) === "" &&
         modelFromId(1036) === "model_placeholder_m36" &&
-        modelFromId(1318) === "gemini-3.8-flash-high" &&
-        modelFromId(1417) === "gemini-4-argon" &&
         modelFromId(1402) === "claude-opus-5.5" &&
         modelFromId(1525) === "gemini-4-hydrogen" &&
         modelFromId(1532) === "gemini-4-neon" &&
@@ -785,17 +808,53 @@ async function run() {
         matchModelPricing("gemini-4-hydrogen-tiered-high").output === 7.5 &&
         matchModelPricing("Gemini 4 Neon (High)").input === 3.0 &&
         matchModelPricing("gemini-4-carbon").cached === 0.2 &&
-        matchModelPricing("gemini-4-argon").input === 4.0 &&
-        matchModelPricing("gemini-3.8-flash-high").output === 3.75 &&
+        matchModelPricing("gemini-4-carbon").input === 4.0 &&
         matchModelPricing("Claude Sonnet 5.5").input === 2.0 &&
         DEFAULT_PRICING["gemini-3.1-pro"] === undefined &&
         matchModelPricing("gemini-2.5-pro").input === DEFAULT_PRICING.default_fallback.input &&
         Object.values(DEFAULT_PRICING).every((rates) => rates.inputGt === undefined) &&
         matchModelPricing("unknown-future-model").input ===
           DEFAULT_PRICING.default_fallback.input &&
-        normalizeModelName("Gemini\x1b[31m 4 Argon\x07") === "gemini-4-argon" &&
+        normalizeModelName("Gemini\x1b[31m 4 Carbon\x07") === "gemini-4-carbon" &&
         normalizePricingOverrides({ bad: { input: -1, output: 2 } }) === null &&
-        pricingIssues({ pricing: { bad: { input: -1, output: 2 } } }).length === 1,
+        pricingIssues({ pricing: { bad: { input: -1, output: 2 } } }).length === 1 &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("claude-opus-5.5")),
+          5.0
+        ) &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("claude-sonnet-5.5")),
+          2.5
+        ) &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-4-hydrogen")),
+          1.5
+        ) &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-4-neon")),
+          3.0
+        ) &&
+        approx(
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-carbon", null, "2026-12-01")
+          ),
+          4.0
+        ) &&
+        matchModelPricing("gemini-4-carbon", null, "2026-11-30").input === 2.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-11-30").output === 10.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-11-30").cached === 0.1 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-12-01").input === 4.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-12-01").output === 20.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-12-01").cached === 0.2 &&
+        matchModelPricing(
+          "gemini-4-carbon",
+          { "gemini-4-carbon": { input: 9, output: 30, cached: 0.9 } },
+          "2026-11-30"
+        ).input === 9 &&
+        pricingIssues({
+          pricing: { bad: { input: 2, output: 10, cacheWrite: -1, cacheWriteGt: "nope" } },
+        }).length === 2,
       JSON.stringify({ granularPro, tieredPro, blendedFallback, overrideCost })
     );
 
@@ -850,8 +909,10 @@ async function run() {
     });
     makeConversationDb(path.join(costDir, "month-cost.db"), {
       gens: [
-        // gemini-4-argon (m417 -> 1417): $11.20
-        generator({ input: 800_000, output: 400_000, id: "m1", modelId: 1417 }, NOW - 20 * DAY),
+        // gemini-4-carbon on 2026-09-28 (introductory $2/$10 rates before 2026-12-01): $5.60
+        generator({ input: 800_000, output: 400_000, id: "m1" }, NOW - 20 * DAY, [], {
+          model: "Gemini 4 Carbon (Medium)",
+        }),
       ],
       mtime: NOW - 20 * DAY,
     });
@@ -862,7 +923,7 @@ async function run() {
       const text = inHome(costHome, () =>
         render(config({ layout, pricing: tierPricing }, costWidgets))
       );
-      return text.includes("~$4.63") && text.includes("~$10.63") && text.includes("~$21.83");
+      return text.includes("~$4.63") && text.includes("~$10.63") && text.includes("~$16.23");
     });
     const costAscii = inHome(costHome, () =>
       render(config({ ascii: true, pricing: tierPricing }, costWidgets))
@@ -875,13 +936,13 @@ async function run() {
       "costToday, costWeek, and costMonth estimate granular/>200K/fallback USD across layouts, ASCII, i18n, and sanitize model names",
       costOut.includes("💵 Today: ~$4.63") &&
         costOut.includes("💰 7d: ~$10.63") &&
-        costOut.includes("💳 30d: ~$21.83") &&
+        costOut.includes("💳 30d: ~$16.23") &&
         costLayoutsOk &&
         costAscii.includes("Today: ~$4.63") &&
         !/[^\x00-\x7f]/.test(costAscii) &&
         costFrench.includes("Aujourd'hui: ~$4.63") &&
         costFrench.includes("7j: ~$10.63") &&
-        costFrench.includes("30j: ~$21.83") &&
+        costFrench.includes("30j: ~$16.23") &&
         !/\x1b|\x07|today-cost|week-cost|month-cost/.test(costCacheRaw) &&
         JSON.parse(costCacheRaw).v === CACHE_VERSION,
       `${costOut} | ${costFrench}`
@@ -979,12 +1040,215 @@ async function run() {
         approx(cliCostSummary.totals.today.cachedShare, 7.1) &&
         /Models \(7 days\)/.test(cliCostText) &&
         /evil-model\s+1\.1M\s+49%\s+~\$16\.00/.test(cliCostText) &&
+        /Claude Opus 5\.5\s+700\.0K/.test(cliCostText) &&
+        /Gemini 4 Hydrogen\s+450\.0K/.test(cliCostText) &&
         /2026-10-18 .*~\$19\.43/.test(cliCostText) &&
         /7% cache hit/.test(cliCostText) &&
         !cliCostText.includes("skipped") &&
         /2 conversations skipped: locked, busy or not in agy's format/.test(skippedText) &&
         !/\x1b|\x07/.test(JSON.stringify(cliCostSummary)),
       `${JSON.stringify(cliModels)}\n${cliCostText}`
+    );
+
+    const canonical = {
+      "gemini-4-hydrogen": canonicalModelName("gemini-4-hydrogen"),
+      "gemini-4-hydrogen-tiered-high": canonicalModelName("gemini-4-hydrogen-tiered-high"),
+      "Gemini 4 Neon (Low)": canonicalModelName("Gemini 4 Neon (Low)"),
+      "claude-sonnet-5-5-low": canonicalModelName("claude-sonnet-5-5-low"),
+      "claude-opus-5-5-xhigh": canonicalModelName("claude-opus-5-5-xhigh"),
+      "gemini-4-argon-trial": canonicalModelName("gemini-4-argon-trial"),
+      "gemini-9-xenon-tiered-medium": canonicalModelName("gemini-9-xenon-tiered-medium"),
+      "claude-haiku-4-5-high": canonicalModelName("claude-haiku-4-5-high"),
+      model_placeholder_m417: canonicalModelName("model_placeholder_m417"),
+      "evil-model": canonicalModelName("evil-model"),
+    };
+    record(
+      "canonicalModelName folds effort and trial variants into the base model and keeps other names",
+      canonical["gemini-4-hydrogen"] === "gemini-4-hydrogen" &&
+        canonical["gemini-4-hydrogen-tiered-high"] === "gemini-4-hydrogen" &&
+        canonical["Gemini 4 Neon (Low)"] === "gemini-4-neon" &&
+        canonical["claude-sonnet-5-5-low"] === "claude-sonnet-5.5" &&
+        canonical["claude-opus-5-5-xhigh"] === "claude-opus-5.5" &&
+        canonical["gemini-4-argon-trial"] === "gemini-4-argon" &&
+        canonical["gemini-9-xenon-tiered-medium"] === "gemini-9-xenon" &&
+        canonical["claude-haiku-4-5-high"] === "claude-haiku-4.5" &&
+        canonical.model_placeholder_m417 === "model_placeholder_m417" &&
+        canonical["evil-model"] === "evil-model",
+      JSON.stringify(canonical)
+    );
+
+    record(
+      "formatUsageModelName title-cases Gemini/Claude IDs and keeps custom keys",
+      formatUsageModelName("gemini-4-hydrogen") === "Gemini 4 Hydrogen" &&
+        formatUsageModelName("gemini-4-argon") === "Gemini 4 Argon" &&
+        formatUsageModelName("claude-opus-5.5") === "Claude Opus 5.5" &&
+        formatUsageModelName("claude-sonnet-5.5") === "Claude Sonnet 5.5" &&
+        formatUsageModelName("evil-model") === "evil-model"
+    );
+
+    // Effort and trial variants of one model share a row in the Models card,
+    // each priced on its own; usage without a model name gets no row but still
+    // counts toward the shares.
+    const variantHome = path.join(root, "variant-home");
+    const variantInstall = path.join(root, "variant-install");
+    fs.mkdirSync(variantInstall, { recursive: true });
+    fs.writeFileSync(path.join(variantInstall, "statusline.config.json"), "{}");
+    setConfigDir(variantInstall);
+    clearUsageCache();
+    makeConversationDb(path.join(conversations(variantHome), "variants.db"), {
+      gens: [
+        // gemini-4-hydrogen (m525 -> 1525), no effort in the name: $0.225
+        generator({ input: 100_000, output: 10_000, id: "v1", modelId: 1525 }, at(1)),
+        // The same model with the effort agy recorded in the name: $0.225
+        generator({ input: 100_000, output: 10_000, id: "v2" }, at(1), [], {
+          model: "gemini-4-hydrogen-tiered-high",
+        }),
+        // claude-sonnet-5.5 at low effort: $0.30
+        generator({ input: 100_000, output: 10_000, id: "v3" }, at(1), [], {
+          model: "claude-sonnet-5-5-low",
+        }),
+        // A trial of Gemini 4 Argon, which Google retired: no row
+        generator({ input: 20_000, output: 2_000, id: "v4" }, at(1), [], {
+          model: "gemini-4-argon-trial",
+        }),
+        // Gemini 3.8 Flash, retired too: no row
+        generator({ input: 5_000, output: 500, id: "v6" }, at(1), [], {
+          model: "gemini-3-8-flash",
+        }),
+        // An id agy-powerline has no name for (1417 -> m417): no row
+        generator({ input: 10_000, output: 1_000, id: "v5", modelId: 1417 }, at(1)),
+      ],
+      mtime: at(1),
+    });
+    const variantSummary = inHome(variantHome, () =>
+      collectUsageSummary(cfgUtc, { days: 7, now: NOW })
+    );
+    setConfigDir(costInstall);
+    clearUsageCache();
+    let variantText;
+    try {
+      setActiveDepth("none");
+      variantText = formatUsageSummary(variantSummary, { ascii: true, width: 80 });
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    const variantRows = Object.fromEntries(variantSummary.models.map((row) => [row.model, row]));
+    record(
+      "usage Models card merges effort and trial variants into one row per base model and hides unnamed and retired models",
+      variantSummary.models.map((row) => row.model).join(",") ===
+        "gemini-4-hydrogen,claude-sonnet-5.5" &&
+        // Retired models' tokens still count in the totals...
+        variantSummary.totals.today.total === 368_500 &&
+        // ...but not in the shares: 220K of the 341K left, unnamed usage
+        // included.
+        approx(variantRows["gemini-4-hydrogen"].share, 64.5) &&
+        variantRows["gemini-4-hydrogen"].total === 220_000 &&
+        approx(variantRows["gemini-4-hydrogen"].estimatedUsd, 0.45) &&
+        approx(variantRows["claude-sonnet-5.5"].estimatedUsd, 0.3) &&
+        /Gemini 4 Hydrogen\s+220\.0K/.test(variantText) &&
+        /Claude Sonnet 5\.5\s+110\.0K/.test(variantText) &&
+        !/tiered|trial|placeholder|unknown|m417|argon|flash|\b(low|high)\b/i.test(variantText),
+      `${JSON.stringify(variantSummary.models)}\n${variantText}`
+    );
+
+    // Cache savings, weekly/monthly rollups, activity stats/streaks, heatmap,
+    // and CSV export.
+    const multiDaySummary = inHome(costHome, () =>
+      collectUsageSummary(
+        {
+          ...cfgUtc,
+          pricing: { ...tierPricing, "evil-model": { input: 10, output: 50, cached: 1 } },
+        },
+        { days: 30, now: NOW }
+      )
+    );
+    const heatSummary = inHome(costHome, () =>
+      collectUsageSummary(cfgUtc, { days: 7, heatmapDays: 90, now: NOW })
+    );
+    let heatSummaryText;
+    try {
+      setActiveDepth("none");
+      heatSummaryText = formatUsageSummary(heatSummary, { width: 84 });
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    record(
+      "collectUsageSummary adds a fixed 90-day heatmap apart from the breakdown window",
+      heatSummary.daily.length === 7 &&
+        heatSummary.heatmapDays === 90 &&
+        heatSummary.heatmap.length === 90 &&
+        heatSummary.heatmap.reduce((acc, row) => acc + row.total, 0) ===
+          heatSummary.totals.month.total &&
+        /─ Activity heatmap ─/.test(heatSummaryText) &&
+        !/Less|More|across \d+ active/.test(heatSummaryText) &&
+        /Usage breakdown \(7 days\)/.test(heatSummaryText) &&
+        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].every((d) =>
+          new RegExp(`\\b${d} `).test(heatSummaryText)
+        ),
+      `${heatSummary.heatmap?.length}\n${heatSummaryText}`
+    );
+    const weeklyRollup = rollupDaily(multiDaySummary.daily, "weekly");
+    const monthlyRollup = rollupDaily(multiDaySummary.daily, "monthly");
+    const actStats = computeActivityStats([
+      { date: "2026-10-14", total: 100, estimatedUsd: 1 },
+      { date: "2026-10-15", total: 200, estimatedUsd: 2 },
+      { date: "2026-10-16", total: 0, estimatedUsd: 0 },
+      { date: "2026-10-17", total: 300, estimatedUsd: 3 },
+      { date: "2026-10-18", total: 0, estimatedUsd: 0 },
+    ]);
+    let weeklyText;
+    let monthlyText;
+    let heatmapAsciiText;
+    try {
+      setActiveDepth("none");
+      weeklyText = formatUsageSummary(multiDaySummary, {
+        view: "weekly",
+        ascii: true,
+        width: 84,
+      });
+      monthlyText = formatUsageSummary(multiDaySummary, {
+        view: "monthly",
+        ascii: true,
+        width: 84,
+      });
+      heatmapAsciiText = formatUsageSummary(multiDaySummary, {
+        view: "heatmap",
+        ascii: true,
+        width: 84,
+      });
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    const dailyCsv = formatUsageCsv(multiDaySummary, { view: "daily" });
+    const monthlyCsv = formatUsageCsv(multiDaySummary, { view: "monthly" });
+    record(
+      "usage computes cache savings, ISO weekly/monthly rollups, streaks, heatmap, and CSV",
+      // 100K cached tokens on gemini-4-hydrogen: 50K base ($1.50 - $0.075) + 50K >200K ($3.00 - $0.15) = $0.21375
+      cliCostSummary.totals.today.cacheSavingsUsd > 0 &&
+        !cliCostText.includes("saved ~$") &&
+        weeklyRollup.length >= 4 &&
+        weeklyRollup.every((r) => /^\d{4}-W\d{2}$/.test(r.period)) &&
+        monthlyRollup.length >= 2 &&
+        monthlyRollup.every((r) => /^\d{4}-\d{2}$/.test(r.period)) &&
+        actStats.activeDays === 3 &&
+        actStats.avgTokens === 200 &&
+        actStats.longestStreak === 2 &&
+        actStats.currentStreak === 1 &&
+        /Usage breakdown \(30 days\)/.test(weeklyText) &&
+        /Usage breakdown \(30 days\)/.test(monthlyText) &&
+        /Models \(30 days\)/.test(weeklyText) &&
+        /Activity heatmap/.test(heatmapAsciiText) &&
+        !/[^\x00-\x7f]/.test(heatmapAsciiText) &&
+        dailyCsv.startsWith(
+          "date,total,input,output,cached,cache_hit_pct,estimated_usd,cache_savings_usd\n"
+        ) &&
+        monthlyCsv.startsWith("month,total,input,output,cached,"),
+      JSON.stringify({
+        saved: cliCostSummary.totals.today.cacheSavingsUsd,
+        weekly: weeklyRollup.length,
+        monthly: monthlyRollup.length,
+        actStats,
+      })
     );
 
     // Graceful v1 -> v2 cache migration and corrupt model-bucket rejection.
@@ -1198,6 +1462,134 @@ async function run() {
         ) &&
         tierOut.includes(`Today: ~$${expectedTierUsd.toFixed(2)}`),
       JSON.stringify({ tierOut, tierBuckets, expectedTierUsd })
+    );
+
+    // cacheWrite and cacheWriteGt overrides (including >200K scaling).
+    const writeScaled = normalizePricingOverrides({
+      "write-scaled": {
+        input: 2,
+        output: 10,
+        cached: 0.1,
+        cacheWrite: 2.5,
+        inputGt: 4,
+        outputGt: 15,
+      },
+      "write-explicit": {
+        input: 2,
+        output: 10,
+        cached: 0.1,
+        cacheWrite: 2.5,
+        inputGt: 4,
+        outputGt: 15,
+        cacheWriteGt: 6.0,
+      },
+    });
+    const writeScaledCost = estimateBucketCost(
+      { cacheCreate: 1_000_000, cacheCreateGt: 1_000_000 },
+      writeScaled["write-scaled"]
+    );
+    const writeExplicitCost = estimateBucketCost(
+      { cacheCreate: 1_000_000, cacheCreateGt: 1_000_000 },
+      writeScaled["write-explicit"]
+    );
+    record(
+      "cacheWrite overrides bill base and >200K cache writes and scale omitted cacheWriteGt by inputGt / input",
+      approx(writeScaled["write-scaled"].cacheWriteGt, 5.0) &&
+        approx(writeScaledCost, 7.5) &&
+        approx(writeExplicitCost, 8.5),
+      JSON.stringify({ writeScaled, writeScaledCost, writeExplicitCost })
+    );
+
+    // Dated Carbon pricing across Nov 30 ($2/$10/$0.10) and Dec 1 ($4/$20/$0.20) in
+    // statusline cost widgets, quota-cycle cost, and CLI usage summary.
+    const dec1Now = Date.parse("2026-12-01T15:00:00.000Z");
+    const nov30Ts = Date.parse("2026-11-30T12:00:00.000Z");
+    const dec1Ts = Date.parse("2026-12-01T12:00:00.000Z");
+    const carbonHome = path.join(root, "carbon-dated-home");
+    const carbonDir = conversations(carbonHome);
+    const carbonInstall = path.join(root, "carbon-dated-install");
+    fs.mkdirSync(carbonInstall, { recursive: true });
+    fs.writeFileSync(path.join(carbonInstall, "statusline.config.json"), "{}");
+    setConfigDir(carbonInstall);
+    clearUsageCache();
+
+    makeConversationDb(path.join(carbonDir, "nov30.db"), {
+      gens: [
+        generator(
+          { input: 1_000_000, cached: 500_000, output: 100_000, id: "nov30-1" },
+          nov30Ts,
+          [],
+          { model: "Gemini 4 Carbon (Medium)" }
+        ),
+      ],
+      mtime: nov30Ts,
+    });
+    makeConversationDb(path.join(carbonDir, "dec1.db"), {
+      gens: [
+        generator(
+          { input: 1_000_000, cached: 500_000, output: 100_000, id: "dec1-1" },
+          dec1Ts,
+          [],
+          { model: "Gemini 4 Carbon (Medium)" }
+        ),
+      ],
+      mtime: dec1Ts,
+    });
+    const inDec1 = (fn) => {
+      const realNow = Date.now;
+      const env = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+      Date.now = () => dec1Now;
+      process.env.HOME = carbonHome;
+      process.env.USERPROFILE = carbonHome;
+      try {
+        return fn();
+      } finally {
+        Date.now = realNow;
+        for (const [k, v] of Object.entries(env)) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      }
+    };
+    const dec1Config = (widgets) => ({
+      ...cfgUtc,
+      widgets,
+    });
+    const dec1Payload = {
+      ...sampleData(),
+      model: { id: "Gemini 4 Carbon (Medium)", display_name: "Gemini 4 Carbon (Medium)" },
+      quota: {
+        "gemini-weekly": {
+          remaining_fraction: 0.5,
+          reset_time: new Date(dec1Now + 3 * DAY).toISOString(),
+          reset_in_seconds: (3 * DAY) / 1000,
+        },
+      },
+    };
+    const carbonBar = inDec1(() =>
+      renderPayload(
+        dec1Payload,
+        dec1Config([{ id: "costToday" }, { id: "costWeek" }, { id: "costCycle" }])
+      )
+    );
+    const carbonSummary = inDec1(() => collectUsageSummary(cfgUtc, { days: 7, now: dec1Now }));
+    const carbonDays = Object.fromEntries(carbonSummary.daily.map((d) => [d.date, d.estimatedUsd]));
+    record(
+      "dated Carbon pricing bills Nov 30 at $2/$10/$0.10 and Dec 1 at $4/$20/$0.20 across widgets, cycle, and CLI usage",
+      carbonBar.includes("Today: ~$6.10") &&
+        carbonBar.includes("7d: ~$9.15") &&
+        carbonBar.includes("Cycle: ~$9.15") &&
+        approx(carbonSummary.totals.today.estimatedUsd, 6.1) &&
+        approx(carbonSummary.totals.week.estimatedUsd, 9.15) &&
+        approx(carbonDays["2026-11-30"], 3.05) &&
+        approx(carbonDays["2026-12-01"], 6.1) &&
+        approx(carbonSummary.models[0].estimatedUsd, 9.15),
+      JSON.stringify({
+        carbonBar,
+        totals: carbonSummary.totals,
+        carbonDays,
+        models: carbonSummary.models,
+      })
     );
     // Model identifiers are untrusted keys; special property names must not
     // mutate object prototypes or make the v2 cache reject its own 32-bucket output.
