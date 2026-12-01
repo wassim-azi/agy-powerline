@@ -222,6 +222,19 @@ function handleMouse(state, event, { draw }) {
     return;
   }
 
+  if (
+    event.row === hit.headerRow &&
+    !typing &&
+    !state.filterActive &&
+    hit.starBounds &&
+    event.col >= hit.starBounds.colStart &&
+    event.col <= hit.starBounds.colEnd
+  ) {
+    openRepo(state);
+    draw();
+    return;
+  }
+
   if (event.row === hit.tabRow && !typing && !state.filterActive) {
     if (
       hit.helpBounds &&

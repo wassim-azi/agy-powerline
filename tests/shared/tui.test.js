@@ -354,20 +354,22 @@ function testShortWindows() {
   const header = (columns, screen = "main") =>
     strip(renderFrame({ config: defaultConfig(), screen, columns, rows: 30 }))
       .split("\n")
-      .slice(0, 3);
-  // At 120 columns the panels are 119 wide; the pinned 2-line header ends inside their edge
-  // and stays on the same two rows when switching between Widgets and Settings.
-  const [brand, tabs] = header(120, "main");
-  const [settingsBrand, settingsTabs] = header(120, "settings");
-  const narrowTabs = header(60)[1];
+      .slice(0, 4);
+  // At 120 columns the panels are 119 wide; brand + breathing line + tabs sit
+  // at the same rows across Widgets and Settings, with Star on GitHub (g) and ? Help right-aligned.
+  const [brand, blank, tabs] = header(120, "main");
+  const [settingsBrand, settingsBlank, settingsTabs] = header(120, "settings");
+  const narrowTabs = header(60)[2];
   record(
-    "the pinned 2-line header aligns the star link and ? Help chip at the right end without jumping between screens",
-    /Star on GitHub$/.test(brand) &&
+    "the airy header separates brand and tabs with a blank line and aligns Star (g) and ? Help at the right end",
+    /Star on GitHub g.?$/.test(brand) &&
       visibleWidth(brand) === 118 &&
+      blank === "" &&
       /\? Help.?$/.test(tabs) &&
       visibleWidth(tabs) === 118 &&
       !/\? Help/.test(narrowTabs) &&
-      /Star on GitHub$/.test(settingsBrand) &&
+      /Star on GitHub g.?$/.test(settingsBrand) &&
+      settingsBlank === "" &&
       /\? Help.?$/.test(settingsTabs)
   );
 
@@ -521,7 +523,7 @@ function testScreenContent() {
   const main = strip(renderFrame({ config: defaultConfig() }));
   record(
     "main screen shows the brand, tabs, widgets, live preview and keys",
-    /agy-powerline \ue0b6v\d/.test(main) &&
+    /agy-powerline {2}v\d/.test(main) &&
       /Widgets.*Presets.*Themes.*Layout.*Powerline.*Settings/.test(main) &&
       /Your widgets · 7 widgets/.test(main) &&
       /flex space/.test(main) &&
@@ -1181,8 +1183,8 @@ async function testModernUiPolish() {
   const presetFilter = await runConfigureKeys({}, ["o", "/", "q", "u", "o", "\r"]);
   const mouseFlow = await runConfigureKeys({ widgets: [{ id: "model" }, { id: "cwd" }] }, [
     "\x1b[<65;10;12M", // wheel down -> cursor 1 (cwd)
-    "\x1b[<0;18;2M", // left click Presets tab (pinned row 2, col 18)
-    "\x1b[<0;155;2M", // left click ? Help chip (pinned row 2, right edge)
+    "\x1b[<0;18;3M", // left click Presets tab (row 3, col 18)
+    "\x1b[<0;155;3M", // left click ? Help chip (row 3, right edge)
   ]);
 
   record(

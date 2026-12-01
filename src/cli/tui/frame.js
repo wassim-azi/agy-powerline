@@ -221,41 +221,65 @@ function screenFrame(
       )
     : state.ui.panel(title, anchor([...head, ...rows], noteLines(step), tall), width, counts);
 
-  // Brand + version on the left; floating toast pill and GitHub star link on the right.
+  // Brand + quiet version on the left; floating toast pill and warm-gold GitHub
+  // Star CTA button (with its `g` shortcut) on the right.
   const link = (text) => `\x1b]8;;${REPO_URL}\x07${text}\x1b]8;;\x07`;
-  const star = link(`${state.ui.glyph.star} ${dim(state, "Star on GitHub")}`);
-  const starShort = link(state.ui.glyph.star);
-  const brand = ` ${state.ui.wordmark("agy-powerline")} ${state.ui.tag(`v${VERSION}`)}`;
+  const starFull = link(state.ui.warmPill(`${state.ui.glyph.star} Star on GitHub`, "g"));
+  const starCompact = link(state.ui.warmPill(`${state.ui.glyph.star} Star`, "g"));
+  const starShort = link(state.ui.warmPill(state.ui.glyph.star, "g"));
+  const brand = ` ${state.ui.wordmark("agy-powerline")}  ${dim(state, `v${VERSION}`)}`;
   let headerLine = null;
+  let shownStar = null;
   if (state.flashMessage) {
-    const maxToastFull = width - visibleWidth(brand) - visibleWidth(star) - 6;
-    const maxToastShort = width - visibleWidth(brand) - visibleWidth(starShort) - 6;
-    const maxToastOnly = width - visibleWidth(brand) - 4;
-    if (maxToastFull >= 14) {
-      headerLine = state.ui.spread(
-        brand,
-        `${state.ui.toast(state.flashMessage, maxToastFull)}  ${star}`
-      );
-    } else if (maxToastShort >= 12) {
-      headerLine = state.ui.spread(
-        brand,
-        `${state.ui.toast(state.flashMessage, maxToastShort)}  ${starShort}`
-      );
-    } else if (maxToastOnly >= 10) {
-      headerLine = state.ui.spread(brand, state.ui.toast(state.flashMessage, maxToastOnly));
+    for (const candidate of [starFull, starCompact, starShort]) {
+      const maxToast = width - visibleWidth(brand) - visibleWidth(candidate) - 6;
+      if (maxToast >= 14) {
+        headerLine = state.ui.spread(
+          brand,
+          `${state.ui.toast(state.flashMessage, maxToast)}  ${candidate}`
+        );
+        if (headerLine) {
+          shownStar = candidate;
+          break;
+        }
+      }
+    }
+    if (!headerLine) {
+      const maxToastOnly = width - visibleWidth(brand) - 4;
+      if (maxToastOnly >= 10) {
+        headerLine = state.ui.spread(brand, state.ui.toast(state.flashMessage, maxToastOnly));
+      }
     }
   }
   if (!headerLine) {
-    headerLine =
-      state.ui.spread(brand, star) ?? state.ui.spread(brand, starShort) ?? `${brand}  ${starShort}`;
+    for (const candidate of [starFull, starCompact, starShort]) {
+      const lined = state.ui.spread(brand, candidate);
+      if (lined) {
+        headerLine = lined;
+        shownStar = candidate;
+        break;
+      }
+    }
+    if (!headerLine) {
+      headerLine = `${brand}  ${starShort}`;
+      shownStar = starShort;
+    }
+  }
+
+  let starBounds = null;
+  if (shownStar) {
+    const starWidth = visibleWidth(shownStar);
+    const colEnd = visibleWidth(headerLine);
+    starBounds = { colStart: colEnd - starWidth + 1, colEnd };
   }
 
   const gap = step.gaps ? [""] : [];
   const tabsLine = state.ui.tabs(TABS, TAB_OF_SCREEN[state.screen]);
 
-  const tabRow = 2;
-  const listRowStart = tabRow + gap.length + 1 + head.length + 1;
-  const previewRow = 2 + gap.length + body.length + 1;
+  const headerRow = 1;
+  const tabRow = 2 + gap.length;
+  const listRowStart = tabRow + 1 + head.length + 1;
+  const previewRow = tabRow + body.length + 1;
   let scenarioBounds = null;
   let widthBounds = null;
   if (preview.controlLayout) {
@@ -272,6 +296,8 @@ function screenFrame(
     };
   }
   state.hitMap = {
+    headerRow,
+    starBounds,
     tabRow,
     tabs: state.ui.tabBounds(),
     helpBounds: state.ui.helpBounds(),
@@ -294,8 +320,8 @@ function screenFrame(
 
   const frameLines = [
     headerLine,
-    tabsLine,
     ...gap,
+    tabsLine,
     ...body,
     ...state.ui.panel(preview.title, previewBody, width, {
       above: preview.controls,
