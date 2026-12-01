@@ -26,6 +26,7 @@ const {
   onGlyphs,
 } = require("./powerline-screen");
 const { drawSettings, openSettings, onSettings } = require("./settings-screen");
+const { drawUsage, openUsage, onUsage } = require("./usage-screen");
 
 const TAB_OPENERS = {
   main: (state) => {
@@ -37,6 +38,7 @@ const TAB_OPENERS = {
   layout: openLayout,
   powerline: openPowerline,
   settings: openSettings,
+  usage: openUsage,
 };
 
 const SCREEN_DRAWERS = {
@@ -50,6 +52,7 @@ const SCREEN_DRAWERS = {
   glyphs: drawGlyphs,
   layout: drawLayout,
   settings: drawSettings,
+  usage: drawUsage,
 };
 
 const SCREEN_HANDLERS = {
@@ -63,6 +66,7 @@ const SCREEN_HANDLERS = {
   glyphs: onGlyphs,
   layout: onLayout,
   settings: onSettings,
+  usage: onUsage,
 };
 
 // ← → and Tab / Shift+Tab move between the tabs, and each tab's letter opens
@@ -152,13 +156,13 @@ function handleKey(state, key, { draw, quit }) {
 
   state.flashMessage = "";
 
-  if (!typing && ((key.ctrl && key.name === "z") || (!key.ctrl && !key.meta && key.name === "u"))) {
+  if (!typing && ((key.ctrl && key.name === "z") || (!key.ctrl && !key.meta && key.name === "z"))) {
     undoChange(state);
     draw();
     return;
   }
 
-  if (!typing && !key.ctrl && !key.meta) {
+  if (!typing && !key.ctrl && !key.meta && state.screen !== "usage") {
     if (key.sequence === "-") {
       stepPreviewWidth(state, -1);
       draw();

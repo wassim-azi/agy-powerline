@@ -29,6 +29,7 @@ const {
   openUrl,
 } = require("./tui/state");
 const { tabAfter, isQuitKey, drawFrameLines, handleKey, handleMouse } = require("./tui/keys");
+const { sampleUsageSummary } = require("./tui/usage-screen");
 
 const DEPRECATED_CONFIGURE_DELAY_MS = 5000;
 
@@ -48,6 +49,7 @@ function renderFrame(options = {}) {
     config.widgets = options.widgets;
   }
   const screen = options.screen || "main";
+  const usageDays = options.usageDays || 7;
   const state = createState({
     config,
     customGradientSpec: config.gradient && !GRADIENTS[config.gradient] ? config.gradient : null,
@@ -64,6 +66,9 @@ function renderFrame(options = {}) {
     previewData: options.data || sampleData(),
     previewScenario: options.scenario || "default",
     previewWidthOverride: options.previewWidth ?? null,
+    usageDays,
+    usageSummary:
+      options.usageSummary !== undefined ? options.usageSummary : sampleUsageSummary(usageDays),
     columnsOverride: options.columns || 100,
     rowsOverride: options.rows || 50,
     scrollTop: options.scroll || 0,

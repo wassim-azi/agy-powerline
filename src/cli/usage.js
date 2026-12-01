@@ -18,7 +18,7 @@ const {
   BOLD,
   RESET,
 } = require("../lib/colors");
-const { formatTokens, formatCost, stripControl } = require("../lib/formatters");
+const { formatTokens, formatCost, stripControl, visibleWidth } = require("../lib/formatters");
 const { clipText } = require("../lib/text-width");
 const {
   usageAvailable,
@@ -220,7 +220,7 @@ function paint(text, seq, plain) {
 }
 
 function visibleLen(text) {
-  return String(text).replace(/\x1b\[[0-9;]*m/g, "").length;
+  return visibleWidth(text);
 }
 
 function padRightVisible(text, target) {
@@ -295,46 +295,38 @@ function modelDotColor(name, colors) {
   return colors.meta;
 }
 
-function formatUsageSummary(summary, options = {}) {
+// Shared dashboard body lines used by both `agy-powerline usage` CLI and the
+// interactive TUI Usage tab (zero duplicated formatting logic).
+function formatUsageBodyLines(summary, options = {}) {
   const colors = options.colors || themeColors(defaultConfig().theme);
   const ascii = options.ascii === true;
   const rawWidth = Number.isFinite(options.width) && options.width > 0 ? options.width : 80;
-  const panelWidth = Math.max(46, Math.min(rawWidth - 1, 92));
+  const cap = Number.isFinite(options.maxWidth) && options.maxWidth > 0 ? options.maxWidth : 92;
+  const panelWidth = Math.max(46, Math.min(rawWidth, cap));
   const innerWidth = panelWidth - 4;
-  const ui = makeUi(colors, { ascii, width: panelWidth });
   const sep = ascii ? " - " : " · ";
   const splitSep = ascii ? ", " : " · ";
   const plain = getActiveDepth() === "none";
   const muted = (text) => paint(text, fg(colors.meta), plain);
   const ruleLine = paint((ascii ? "-" : "─").repeat(innerWidth), fg(colors.track), plain);
-  const title = (text) => (plain ? text : ui.wordmark(text));
   const valueText = (text) => paint(text, `${fg(colors.fiveHour)}${BOLD}`, plain);
   const costText = (text) => paint(text, `${fg(colors.caution)}${BOLD}`, plain);
   const accentText = (text) => paint(text, `${fg(colors.context)}${BOLD}`, plain);
-
-  const windowLabel = summary.days === 1 ? "today" : `last ${summary.days} days`;
-  const headerLeft = ` ${title("agy-powerline usage")}`;
-  const headerRight = muted(`${windowLabel}${sep}${summary.timeZone}`);
-  const headerLine =
-    panelWidth >= visibleLen(headerLeft) + visibleLen(headerRight) + 3
-      ? spreadLine(headerLeft, headerRight, panelWidth - 1)
-      : `${headerLeft}${muted(`${sep}${windowLabel}${sep}${summary.timeZone}`)}`;
-
-  const lines = [headerLine, ""];
+  const lines = [];
 
   if (!summary.available) {
     lines.push(
       ...drawCard(
         "Unavailable",
         [
-          `Local usage history requires Node.js 22.13+ (built-in node:sqlite).`,
+          "Local usage history requires Node.js 22.13+ (built-in node:sqlite).",
           muted(`Current runtime: ${summary.nodeVersion}.`),
         ],
         panelWidth,
         { colors, ascii, plain }
       )
     );
-    return lines.join("\n") + "\n";
+    return lines;
   }
 
   const { today, week, month } = summary.totals;
@@ -465,7 +457,7 @@ function formatUsageSummary(summary, options = {}) {
         let tagCol = "";
         if (showTag) {
           if (isPeak) {
-            tagCol = `  ${paint(ascii ? "* peak" : "★ peak", fg(colors.caution), plain)}`;
+            tagCol = `  ${paint(ascii ? "* peak" : "▲ peak", fg(colors.caution), plain)}`;
           } else if (isToday) {
             tagCol = `  ${accentText("today")}`;
           }
@@ -553,7 +545,36 @@ function formatUsageSummary(summary, options = {}) {
     lines.push(muted(" Scan limit reached; showing partial results. Re-run to finish caching."));
   }
 
-  return lines.join("\n") + "\n";
+  return lines;
+}
+
+function formatUsageSummary(summary, options = {}) {
+  const colors = options.colors || themeColors(defaultConfig().theme);
+  const ascii = options.ascii === true;
+  const rawWidth = Number.isFinite(options.width) && options.width > 0 ? options.width : 80;
+  const panelWidth = Math.max(46, Math.min(rawWidth - 1, 92));
+  const ui = makeUi(colors, { ascii, width: panelWidth });
+  const sep = ascii ? " - " : " · ";
+  const plain = getActiveDepth() === "none";
+  const muted = (text) => paint(text, fg(colors.meta), plain);
+  const title = (text) => (plain ? text : ui.wordmark(text));
+
+  const windowLabel = summary.days === 1 ? "today" : `last ${summary.days} days`;
+  const headerLeft = ` ${title("agy-powerline usage")}`;
+  const headerRight = muted(`${windowLabel}${sep}${summary.timeZone}`);
+  const headerLine =
+    panelWidth >= visibleLen(headerLeft) + visibleLen(headerRight) + 3
+      ? spreadLine(headerLeft, headerRight, panelWidth - 1)
+      : `${headerLeft}${muted(`${sep}${windowLabel}${sep}${summary.timeZone}`)}`;
+
+  const body = formatUsageBodyLines(summary, {
+    colors,
+    ascii,
+    width: rawWidth - 1,
+    maxWidth: 92,
+  });
+
+  return [headerLine, "", ...body].join("\n") + "\n";
 }
 
 function loadConfigSafe() {
@@ -610,6 +631,7 @@ module.exports = {
   CLI_MAX_CONVERSATION_FILES,
   parseDaysOption,
   collectUsageSummary,
+  formatUsageBodyLines,
   formatUsageSummary,
   usageCommand,
 };

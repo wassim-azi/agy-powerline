@@ -54,8 +54,8 @@ function shortcutGroups(ascii) {
     {
       title: "Navigation",
       rows: [
-        [`${arrowLR} / Tab`, "Switch tabs (w o t l p i jump directly)"],
-        [`${arrowUD} / Wheel`, `Move cursor ${sep} Click selects or activates`],
+        [`${arrowLR} / Tab`, "Switch tabs (w o t l p i u jump directly)"],
+        [`${arrowUD} / Wheel`, `Move cursor / scroll ${sep} Click selects or activates`],
         ["Esc", "Back to Widgets or clear active filter"],
       ],
     },
@@ -71,10 +71,10 @@ function shortcutGroups(ascii) {
     {
       title: "Quick Actions & Preview",
       rows: [
-        ["Enter / Space", "Toggle or cycle option (Settings, Edit, Powerline)"],
-        [`/ ${sep} c / e`, `Filter Themes & Presets ${sep} Custom theme colors`],
+        ["Enter / Space", "Toggle/cycle option (Settings, Edit, Powerline, Usage)"],
+        [`/ ${sep} c / e ${sep} r`, `Filter lists ${sep} Custom colors ${sep} Refresh Usage`],
         [`, / . ${sep} - / +`, `Preview scenario ${sep} Preview bar width (or click)`],
-        [`g ${sep} u / Ctrl+Z`, `Star on GitHub ${sep} Undo last change`],
+        [`g ${sep} z / Ctrl+Z`, `Star on GitHub ${sep} Undo last change`],
         [`? ${sep} q`, `Toggle help ${sep} Save & quit`],
       ],
     },

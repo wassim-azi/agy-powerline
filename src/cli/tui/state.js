@@ -41,6 +41,7 @@ const TABS = [
   { id: "layout", label: "Layout", key: "l" },
   { id: "powerline", label: "Powerline", key: "p" },
   { id: "settings", label: "Settings", key: "i" },
+  { id: "usage", label: "Usage", key: "u" },
 ];
 
 const TAB_OF_SCREEN = {
@@ -54,6 +55,7 @@ const TAB_OF_SCREEN = {
   powerline: "powerline",
   glyphs: "powerline",
   settings: "settings",
+  usage: "usage",
 };
 
 function createState(overrides = {}) {
@@ -79,6 +81,9 @@ function createState(overrides = {}) {
     customGradientSpec: null,
     previewScenario: "default",
     previewWidthOverride: null,
+    usageDays: 7,
+    usageSummary: null,
+    usageCache: null,
     // First visible row of a scrolled list, kept between frames so the list only
     // moves when the cursor leaves the window.
     scrollTop: 0,

@@ -34,6 +34,7 @@ const SCREENS = [
   "powerline",
   "glyphs",
   "settings",
+  "usage",
   "edit",
 ];
 
@@ -524,7 +525,7 @@ function testScreenContent() {
   record(
     "main screen shows the brand, tabs, widgets, live preview and keys",
     /agy-powerline {2}v\d/.test(main) &&
-      /Widgets.*Presets.*Themes.*Layout.*Powerline.*Settings/.test(main) &&
+      /Widgets.*Presets.*Themes.*Layout.*Powerline.*Settings.*Usage/.test(main) &&
       /Your widgets · 7 widgets/.test(main) &&
       /flex space/.test(main) &&
       /Live preview/.test(main) &&
@@ -690,13 +691,14 @@ function testTabKeys() {
     tabAfter("main", right) === "presets" &&
       tabAfter("presets", { name: "tab" }) === "themes" &&
       tabAfter("powerline", right) === "settings" &&
-      tabAfter("settings", right) === "main"
+      tabAfter("settings", right) === "usage" &&
+      tabAfter("usage", right) === "main"
   );
   record(
     "left arrow and Shift+Tab move to the previous tab, wrapping around",
     tabAfter("themes", left) === "presets" &&
       tabAfter("layout", { name: "tab", shift: true }) === "themes" &&
-      tabAfter("main", left) === "settings"
+      tabAfter("main", left) === "usage"
   );
   record(
     "a tab's letter opens it from any tab, and does nothing on its own tab",
@@ -704,6 +706,7 @@ function testTabKeys() {
       tabAfter("presets", { name: "w" }) === "main" &&
       tabAfter("powerline", { name: "o" }) === "presets" &&
       tabAfter("main", { name: "i" }) === "settings" &&
+      tabAfter("main", { name: "u" }) === "usage" &&
       tabAfter("main", { name: "w" }) === null &&
       tabAfter("main", { name: "p", ctrl: true }) === null
   );
@@ -1201,10 +1204,10 @@ async function testModernUiPolish() {
       /Keyboard & Mouse Shortcuts/.test(mouseFlow.frames[2] || "")
   );
 
-  // Undo (u and Ctrl+Z) restores deleted widgets and reverts changes; clickable preview controls cycle scenario and width.
+  // Undo (z and Ctrl+Z) restores deleted widgets and reverts changes; clickable preview controls cycle scenario and width.
   const undoFlow = await runConfigureKeys({ widgets: [{ id: "model" }, { id: "cwd" }] }, [
     "x",
-    "u",
+    "z",
     "x",
     "\x1a",
   ]);
@@ -1212,14 +1215,26 @@ async function testModernUiPolish() {
     "\x1b[<0;120;20M", // click Scenario on preview top border (row 20)
     "\x1b[<0;145;20M", // click Width on preview top border (row 20)
   ]);
+  const usageView = strip(
+    renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 34 })
+  );
+  const usage14 = strip(
+    renderFrame({ config: defaultConfig(), screen: "usage", usageDays: 14, columns: 120, rows: 34 })
+  );
   record(
-    "u and Ctrl+Z undo saved TUI edits and clicking preview controls cycles scenario and width",
+    "z and Ctrl+Z undo saved TUI edits, clicking preview controls works, and Usage tab renders read-only dashboard",
     undoFlow.saved.widgets.length === 2 &&
       undoFlow.saved.widgets[0].id === "model" &&
       /Undid last change/.test(undoFlow.frames[1] || "") &&
       /Undid last change/.test(undoFlow.frames[3] || "") &&
       /Preview scenario: Near limits/.test(clickPreview.frames[0] || "") &&
-      /Preview width: 120 cols/.test(clickPreview.frames[1] || "")
+      /Preview width: 120 cols/.test(clickPreview.frames[1] || "") &&
+      /Usage · last 7 days · UTC · read-only/.test(usageView) &&
+      /Today/.test(usageView) &&
+      /Daily breakdown \(7 days\)/.test(usageView) &&
+      /Models \(7 days\)/.test(usageView) &&
+      !/Live preview/.test(usageView) &&
+      /Usage · last 14 days/.test(usage14)
   );
 
   // Flash toasts (like "⭐ Opened repo in browser") auto-clear after their timeout.

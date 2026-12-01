@@ -149,13 +149,23 @@ function anchor(top, bottom, tall) {
 // before the list scrolls.
 function screenFrame(
   state,
-  { title, head = [], items, selected = state.cursor, itemMap = null, notes = [], keys, details }
+  {
+    title,
+    head = [],
+    items,
+    selected = state.cursor,
+    itemMap = null,
+    notes = [],
+    keys,
+    details,
+    showPreview = true,
+  }
 ) {
   const width = frameWidth(state);
   const height = frameHeight(state);
   const wide = Boolean(details) && width >= WIDE;
   const widths = wide ? splitWidths(width) : { list: width, details: 0 };
-  const preview = previewParts(state, width);
+  const preview = showPreview ? previewParts(state, width) : null;
   const hints = state.ui.hints(keys, width - 1);
   const notesWidth = wide ? widths.details : widths.list;
   const noteLines = (step) =>
@@ -172,24 +182,22 @@ function screenFrame(
   const detailLines = wide ? detailsBody(state, details.lines, widths.details) : [];
 
   // Rows left for the list panel's body once everything else is drawn: the
-  // pinned 2-line header, optional gap, both panels' borders, the preview and
-  // the key hints.
+  // brand + tabs, optional breathing gap, panels' borders, optional preview
+  // and the key hints.
+  const previewHeight = (step) =>
+    preview ? 2 + preview.bar.length + (step.prompt && preview.promptLine ? 1 : 0) : 0;
   const bodySpace = (step) =>
-    height -
-    1 -
-    2 -
-    (step.gaps ? 1 : 0) -
-    2 -
-    (2 + preview.bar.length + (step.prompt && preview.promptLine ? 1 : 0)) -
-    hints.length;
+    height - 1 - 2 - (step.gaps ? 1 : 0) - 2 - previewHeight(step) - hints.length;
   const listSpace = (step) => bodySpace(step) - head.length - (wide ? 0 : noteLines(step).length);
   const fits = (step) =>
     listSpace(step) >= items.length &&
     (!wide || detailLines.length + noteLines(step).length <= bodySpace(step));
-  const step =
-    COMPACT_STEPS.find(fits) ||
-    COMPACT_STEPS.find((s) => listSpace(s) >= MIN_LIST_ROWS) ||
-    COMPACT_STEPS[COMPACT_STEPS.length - 1];
+  const step = !showPreview
+    ? COMPACT_STEPS.find((s) => s.gaps && listSpace(s) >= MIN_LIST_ROWS) ||
+      COMPACT_STEPS[COMPACT_STEPS.length - 1]
+    : COMPACT_STEPS.find(fits) ||
+      COMPACT_STEPS.find((s) => listSpace(s) >= MIN_LIST_ROWS) ||
+      COMPACT_STEPS[COMPACT_STEPS.length - 1];
 
   const selectedDisplay = itemMap && selected >= 0 ? itemMap.indexOf(selected) : selected;
   const content = Math.max(
@@ -221,8 +229,8 @@ function screenFrame(
       )
     : state.ui.panel(title, anchor([...head, ...rows], noteLines(step), tall), width, counts);
 
-  // Brand + quiet version on the left; floating toast pill and warm-gold GitHub
-  // Star CTA button (with its `g` shortcut) on the right.
+  // Brand + quiet version on the left; floating toast pill and GitHub Star CTA
+  // button (with its `g` shortcut) on the right.
   const link = (text) => `\x1b]8;;${REPO_URL}\x07${text}\x1b]8;;\x07`;
   const starFull = link(state.ui.warmPill(`${state.ui.glyph.star} Star on GitHub`, "g"));
   const starCompact = link(state.ui.warmPill(`${state.ui.glyph.star} Star`, "g"));
@@ -279,10 +287,10 @@ function screenFrame(
   const headerRow = 1;
   const tabRow = 2 + gap.length;
   const listRowStart = tabRow + 1 + head.length + 1;
-  const previewRow = tabRow + body.length + 1;
+  const previewRow = preview ? tabRow + body.length + 1 : -1;
   let scenarioBounds = null;
   let widthBounds = null;
-  if (preview.controlLayout) {
+  if (preview?.controlLayout) {
     // panel() places `above` before " ─╮" (3 trailing columns), so it ends at width - 3.
     const controlsEnd = width - 3;
     const controlsStart = controlsEnd - preview.controlLayout.totalWidth + 1;
@@ -311,24 +319,26 @@ function screenFrame(
       if (itemMap) {
         return itemMap[idx] ?? null;
       }
+      if (selected < 0) {
+        return null;
+      }
       return items[idx]?.divider ? null : idx;
     }),
   };
 
-  const previewBody =
-    step.prompt && preview.promptLine ? [preview.promptLine, ...preview.bar] : preview.bar;
+  const previewLines = preview
+    ? state.ui.panel(
+        preview.title,
+        step.prompt && preview.promptLine ? [preview.promptLine, ...preview.bar] : preview.bar,
+        width,
+        {
+          above: preview.controls,
+          fillBg: preview.canvasBg,
+        }
+      )
+    : [];
 
-  const frameLines = [
-    headerLine,
-    ...gap,
-    tabsLine,
-    ...body,
-    ...state.ui.panel(preview.title, previewBody, width, {
-      above: preview.controls,
-      fillBg: preview.canvasBg,
-    }),
-    ...hints,
-  ];
+  const frameLines = [headerLine, ...gap, tabsLine, ...body, ...previewLines, ...hints];
 
   return state.showHelp ? overlayHelpModal(state, frameLines, width, height) : frameLines;
 }
