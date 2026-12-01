@@ -14,6 +14,7 @@ const {
   defaultConfig,
   renderStatusline,
   sampleData,
+  themeColors,
 } = require("../../src/lib/shared");
 const { GRADIENT_ORDER } = require("../../src/lib/themes");
 const { SETTINGS_ROWS } = require("../../src/cli/tui/settings-screen");
@@ -1218,6 +1219,36 @@ async function testModernUiPolish() {
   const usageView = strip(
     renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 60 })
   );
+  // Unused models are drawn whole in the theme's track (border) color.
+  const usageTrack = themeColors(defaultConfig().theme).track.join(";");
+  const usageIdleFaded = renderFrame({
+    config: defaultConfig(),
+    screen: "usage",
+    columns: 120,
+    rows: 60,
+  }).includes(`\x1b[38;2;${usageTrack}m◆ Gemini 4 Carbon `);
+  // One model used: the Total row still shows, and the Claude models stay
+  // listed, faded.
+  const { formatUsageBodyLines } = require("../../src/cli/usage");
+  const { sampleUsageSummary } = require("../../src/cli/tui/usage-screen");
+  const geminiOnly = sampleUsageSummary(7, Date.UTC(2026, 11, 1, 12));
+  geminiOnly.models = [{ ...geminiOnly.models[1], share: 100 }];
+  // renderFrame picks truecolor itself; called directly, the formatter needs it set.
+  const { setActiveDepth, getActiveDepth } = require("../../src/lib/colors");
+  const depthBefore = getActiveDepth();
+  let geminiOnlyRaw;
+  try {
+    setActiveDepth("truecolor");
+    geminiOnlyRaw = formatUsageBodyLines(geminiOnly, { width: 120, maxWidth: 120 }).join("\n");
+  } finally {
+    setActiveDepth(depthBefore);
+  }
+  const geminiOnlyText = strip(geminiOnlyRaw);
+  const usageSingleModel =
+    /│ +Total +700\.0K +~\$5\.12/.test(geminiOnlyText) &&
+    geminiOnlyRaw.includes(`\x1b[38;2;${usageTrack}m● Claude Opus 5.5 `) &&
+    /● Claude Opus 5\.5 +— +— +— /.test(geminiOnlyText) &&
+    !/Gemini \d+% · /.test(geminiOnlyText);
   // The tab doesn't scroll: the heatmap sits right under the cards so a
   // common terminal height still shows it whole.
   const usageShort = strip(
@@ -1252,16 +1283,79 @@ async function testModernUiPolish() {
       /^╭─+╮$/m.test(usageView) &&
       /Today/.test(usageView) &&
       !/saved ~\$/.test(usageView) &&
-      /Active: /.test(usageView) &&
       /Usage breakdown \(7 days\)/.test(usageView) &&
       /Models \(7 days\)/.test(usageView) &&
+      // Each card says how its period moved: down, up, and new.
+      /▼ 38% vs yesterday/.test(usageView) &&
+      /▲ 39% vs prev 7d/.test(usageView) &&
+      /new vs prev 30d/.test(usageView) &&
+      // Models: a mark per provider and a total row, no provider split line.
+      /● Claude Opus 5\.5/.test(usageView) &&
+      /◆ Gemini 4 Hydrogen/.test(usageView) &&
+      /│ +Total +1\.7M +~\$17\.27/.test(usageView) &&
+      !/Claude \d+% · |Gemini \d+% · /.test(usageView) &&
+      // Both cards end level: the heatmap's footer shares the Total row.
+      /streak \(best \d+d\) +busiest [A-Z][a-z]{2} │ │ +Total /.test(usageView) &&
+      // Highlights shares the breakdown's line.
+      /╭─ Usage breakdown \(7 days\) ─+╮ ╭─ Highlights ─+╮/.test(usageView) &&
+      // Highlights: pace, peaks and habits, in aligned columns.
+      /│ Pace ─+ │/.test(usageView) &&
+      /Daily avg +286\.7K +~\$2\.64 +per active day/.test(usageView) &&
+      /30-day pace +7\.4M +~\$67\.80 +at this rate/.test(usageView) &&
+      /Per 1M +~\$9\.20 +blended rate/.test(usageView) &&
+      /Busiest +500\.0K +~\$4\.60 +Mon 30 Nov/.test(usageView) &&
+      /Quietest +90\.0K +~\$0\.83 +Wed 25 Nov/.test(usageView) &&
+      /Active days +6\/7 +86% of days/.test(usageView) &&
+      /Last used +today +Tue 01 Dec/.test(usageView) &&
+      // The 7-day list keeps every day: Sat 28 Nov has no usage, so its row
+      // is faded with no numbers. Longer windows leave such days out.
+      /│ 2026-11-28 +— +— +— +— +│/.test(usageView) &&
+      renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 60 }).includes(
+        `\x1b[38;2;${usageTrack}m2026-11-28 `
+      ) &&
+      (usageView.match(/│ 2026-\d\d-\d\d /g) || []).length === 7 &&
+      !/2026-11-28/.test(
+        strip(
+          renderFrame({
+            config: defaultConfig(),
+            screen: "usage",
+            usageDays: 14,
+            columns: 120,
+            rows: 60,
+          })
+        )
+      ) &&
+      /2026-11-27/.test(usageView) &&
+      // The Models card fills its spare columns with Mix bars.
+      /Cost +Mix/.test(usageView) &&
+      // Models agy offers but the window didn't use follow, with no numbers.
+      /◆ Gemini 4 Neon +— +— +— /.test(usageView) &&
+      /◆ Gemini 4 Carbon +— +— +— /.test(usageView) &&
+      /● Claude Sonnet 5\.5 +— +— +— /.test(usageView) &&
+      usageView.indexOf("Gemini 4 Hydrogen") < usageView.indexOf("Gemini 4 Neon") &&
+      usageIdleFaded &&
+      // A model from the scanned days that this window didn't use.
+      /◆ Gemini 4 Argon +— +— +— /.test(usageView) &&
+      usageSingleModel &&
+      // Every weekday row is a whole set of weeks: Wed to Sun of the current
+      // week (after Tue 1 Dec) are hollow cells, not gaps.
+      new Set(
+        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+          (d) => (usageView.match(new RegExp(`│ │ ${d} ([■□] )+`)) || [""])[0].length
+        )
+      ).size === 1 &&
+      /│ │ Tue (■ )+ /.test(usageView) &&
+      /│ │ Wed (■ )+□ /.test(usageView) &&
+      /│ │ Sun (■ )+□ /.test(usageView) &&
+      // The heatmap's footer: streak on the left, busiest weekday on the right.
+      /│ \d+d streak \(best \d+d\) +busiest (Mon|Tue|Wed|Thu|Fri|Sat|Sun) │/.test(usageView) &&
       // No view switching: one breakdown, no `v` key.
-      !/Daily|Weekly|Monthly|v view/.test(usageView) &&
+      !/Daily breakdown|Weekly|Monthly|v view/.test(usageView) &&
       /enter\W* 7\/14\/30\/90d/.test(usageView) &&
       /Activity heatmap/.test(usageShort) &&
       // The Models card shares the heatmap's line, half the width each.
       /╭─ Activity heatmap ─+╮ ╭─ Models \(7 days\) ─+╮/.test(usageShort) &&
-      // A fixed 150 days up to 2026-12-01: July through November, whatever
+      // A fixed 155 days up to 2026-12-01: July through November, whatever
       // the Enter window.
       /│ │ +Jul .*Nov/.test(usageShort) &&
       /│ │ +Jul .*Nov/.test(usage14) &&
@@ -1278,9 +1372,10 @@ async function testModernUiPolish() {
       ) &&
       // Only the card title says heatmap: no `h` key, no Heatmap view.
       (usageHeatmap.match(/heatmap/gi) || []).length === 1 &&
-      // No legend and no window total: the streak alone, on the left.
+      // No legend and no window total: the streak on the left, the busiest
+      // weekday on the right.
       !/Less|More|across \d+ active/.test(usageHeatmap) &&
-      /│ │ \d+d streak \(best \d+d\) +│/.test(usageHeatmap) &&
+      /│ │ \d+d streak \(best \d+d\) +busiest [A-Z][a-z]{2} │/.test(usageHeatmap) &&
       /Activity heatmap/.test(usageHeatmapAscii) &&
       !/[^\x00-\x7f]/.test(usageHeatmapAscii)
   );

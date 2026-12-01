@@ -10,7 +10,7 @@ const { backToMain } = require("./state");
 const { frameWidth, tabKeys, screenFrame } = require("./frame");
 
 // The tab always shows the heatmap under the breakdown, over a fixed window.
-const HEATMAP_DAYS = 150;
+const HEATMAP_DAYS = 155;
 
 // Deterministic sample summary for renderFrame() tests so TUI layout tests
 // never touch the user's real ~/.gemini/antigravity-cli/conversations folder.
@@ -74,6 +74,12 @@ function sampleUsageSummary(days = 7) {
         cacheSavingsUsd: 187.02,
       },
     },
+    // Yesterday, the 7 and the 30 days before: up, down and new.
+    previous: {
+      today: { total: 500000, estimatedUsd: 4.6 },
+      week: { total: 1420000, estimatedUsd: 13.1 },
+      month: { total: 0, estimatedUsd: 0 },
+    },
     daily,
     heatmapDays: HEATMAP_DAYS,
     heatmap,
@@ -99,6 +105,8 @@ function sampleUsageSummary(days = 7) {
         cacheSavingsUsd: 14.28,
       },
     ],
+    // An older model from the scanned days, unused in the window.
+    knownModels: ["claude-opus-5.5", "gemini-4-hydrogen", "gemini-4-argon"],
     meta: { conversations: 12, scanned: 2, cached: 10, skipped: 0, truncated: false },
   };
 }
