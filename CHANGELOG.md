@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.1.0] - 2026-12-01
 
-agy-powerline 2.1 brings offline USD spend tracking, quota-cycle-aligned usage windows, soft/hard budget buffers, an on-demand `usage` report in the terminal, parallel subagent names, and an Antigravity Marketplace–ready plugin — updated for Google's current Gemini 4 and Anthropic Claude 5.5 lineup.
+agy-powerline 2.1 brings offline USD spend tracking, quota-cycle-aligned usage windows, soft/hard budget buffers, an on-demand `usage` report in the terminal, parallel subagent names, an Antigravity Marketplace–ready plugin, a reworked interactive TUI, and faster runtime startup — updated for Google's current Gemini 4 and Anthropic Claude 5.5 lineup.
 
 ### ✨ Highlights
 
@@ -16,7 +16,7 @@ agy-powerline 2.1 brings offline USD spend tracking, quota-cycle-aligned usage w
 - **🎯 Smarter budgets & presets.** Show remaining balance (`budgetMode: "remaining"`), set a soft-warning `overage` buffer, gate budget widgets with `showAbove`, or switch to the new threshold-gated `minimal` preset (#291, #293, #296).
 - **👥 Subagent visibility.** `"names": true` on `tasks` lists parallel running subagents by name and role (#292).
 - **🧩 Marketplace-ready plugin & guides.** `plugin.json` includes Antigravity Marketplace metadata and logo (#315), alongside new guides on [agy's built-in status bar vs a custom status line](https://agy-powerline.com/guides/antigravity-vs-native-statusline/) and [ready-made configs](https://agy-powerline.com/guides/statusline-configs/).
-- **🎨 Reworked interactive TUI.** Pinned 2-line chrome with segmented pill tabs, a split-pane inspector starting at 108 columns, full-row surface highlights, vertical scrollbars, tactile toggle indicators, pill-ended theme swatches, a simulated preview prompt, and a dimmed help modal scrim (#319).
+- **🎨 Reworked interactive TUI & faster startup.** Pinned 2-line chrome with segmented pill tabs, a split-pane inspector from 108 columns, full-row surface highlights, vertical scrollbars, tactile toggle indicators, pill-ended theme swatches, clickable preview controls with caching, dimmed help scrim, `u` / `Ctrl+Z` undo, and lazy-loaded runtime modules (#319, #320).
 
 ### 🚀 Added
 
