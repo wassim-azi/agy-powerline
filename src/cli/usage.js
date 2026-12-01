@@ -212,43 +212,127 @@ function collectUsageSummary(config, options = {}) {
   };
 }
 
-function renderBar(total, maxTotal, width, { colors, ascii }) {
+const BOX_ROUND = { tl: "╭", tr: "╮", bl: "╰", br: "╯", h: "─", v: "│" };
+const BOX_ASCII = { tl: "+", tr: "+", bl: "+", br: "+", h: "-", v: "|" };
+
+function paint(text, seq, plain) {
+  return plain || !seq ? text : `${seq}${text}${RESET}`;
+}
+
+function visibleLen(text) {
+  return String(text).replace(/\x1b\[[0-9;]*m/g, "").length;
+}
+
+function padRightVisible(text, target) {
+  const gap = target - visibleLen(text);
+  return gap > 0 ? text + " ".repeat(gap) : text;
+}
+
+function spreadLine(left, right, totalWidth) {
+  const gap = totalWidth - visibleLen(left) - visibleLen(right);
+  return gap >= 2 ? left + " ".repeat(gap) + right : `${left}  ${right}`;
+}
+
+function drawCard(title, body, cardWidth, { colors, ascii, plain, accent = false }) {
+  const box = ascii ? BOX_ASCII : BOX_ROUND;
+  const inner = Math.max(8, cardWidth - 4);
+  const borderSeq = plain ? "" : fg(accent ? colors.context : colors.track);
+  const titleSeq = plain ? "" : `${BOLD}${fg(colors.context)}`;
+  const edge = (s) => paint(s, borderSeq, plain);
+  const maxTitle = Math.max(1, cardWidth - 5);
+  const labelText = title ? ` ${clipText(title, maxTitle, ascii)} ` : "";
+  const label = title ? paint(labelText, titleSeq, plain) : "";
+  const fillCount = Math.max(0, cardWidth - 3 - visibleLen(labelText));
+  const top = edge(box.tl + box.h) + label + edge(box.h.repeat(fillCount) + box.tr);
+  const rows = body.map((line) => {
+    const len = visibleLen(line);
+    const trimmed = len > inner ? clipText(line, inner, ascii) : line;
+    const pad = " ".repeat(Math.max(0, inner - visibleLen(trimmed)));
+    return `${edge(box.v)} ${trimmed}${pad} ${edge(box.v)}`;
+  });
+  const bottom = edge(box.bl + box.h.repeat(Math.max(0, cardWidth - 2)) + box.br);
+  return [top, ...rows, bottom];
+}
+
+function joinColumns(columns) {
+  const height = Math.max(...columns.map((col) => col.length));
+  return Array.from({ length: height }, (_, i) =>
+    columns
+      .map((col) => {
+        if (i < col.length) {
+          return col[i];
+        }
+        return " ".repeat(col.length ? visibleLen(col[0]) : 0);
+      })
+      .join(" ")
+  );
+}
+
+function renderBar(total, maxTotal, width, { colors, ascii, color = null }) {
   const plain = getActiveDepth() === "none";
   const filled =
     total > 0 && maxTotal > 0 ? Math.max(1, Math.round((total / maxTotal) * width)) : 0;
   const empty = Math.max(0, width - filled);
-  const fillChar = ascii ? "#" : "█";
-  const emptyChar = ascii ? "." : "░";
+  const fillChar = ascii ? "#" : "━";
+  const emptyChar = ascii ? "." : "─";
   if (plain) {
     return fillChar.repeat(filled) + emptyChar.repeat(empty);
   }
-  const fillPart = filled > 0 ? `${fg(colors.context)}${fillChar.repeat(filled)}${RESET}` : "";
+  const barColor = color || colors.context;
+  const fillPart = filled > 0 ? `${fg(barColor)}${fillChar.repeat(filled)}${RESET}` : "";
   const emptyPart = empty > 0 ? `${fg(colors.track)}${emptyChar.repeat(empty)}${RESET}` : "";
   return fillPart + emptyPart;
+}
+
+function modelDotColor(name, colors) {
+  const lower = String(name || "").toLowerCase();
+  if (lower.includes("claude")) {
+    return colors.thirdParty || colors.caution;
+  }
+  if (lower.includes("gemini")) {
+    return colors.model;
+  }
+  return colors.meta;
 }
 
 function formatUsageSummary(summary, options = {}) {
   const colors = options.colors || themeColors(defaultConfig().theme);
   const ascii = options.ascii === true;
-  const width = Number.isFinite(options.width) && options.width > 0 ? options.width : 80;
-  const ui = makeUi(colors, { ascii, width });
+  const rawWidth = Number.isFinite(options.width) && options.width > 0 ? options.width : 80;
+  const panelWidth = Math.max(46, Math.min(rawWidth - 1, 92));
+  const innerWidth = panelWidth - 4;
+  const ui = makeUi(colors, { ascii, width: panelWidth });
   const sep = ascii ? " - " : " · ";
   const splitSep = ascii ? ", " : " · ";
   const plain = getActiveDepth() === "none";
-  const muted = (text) => (plain ? text : ui.muted(text));
-  const heading = (text) => (plain ? text : ui.accentText(text));
+  const muted = (text) => paint(text, fg(colors.meta), plain);
+  const ruleLine = paint((ascii ? "-" : "─").repeat(innerWidth), fg(colors.track), plain);
   const title = (text) => (plain ? text : ui.wordmark(text));
-  const valueText = (text) => (plain ? text : `${fg(colors.fiveHour)}${BOLD}${text}${RESET}`);
+  const valueText = (text) => paint(text, `${fg(colors.fiveHour)}${BOLD}`, plain);
+  const costText = (text) => paint(text, `${fg(colors.caution)}${BOLD}`, plain);
+  const accentText = (text) => paint(text, `${fg(colors.context)}${BOLD}`, plain);
 
   const windowLabel = summary.days === 1 ? "today" : `last ${summary.days} days`;
-  const lines = [
-    `${title("agy-powerline usage")}${muted(`${sep}${windowLabel}${sep}${summary.timeZone}`)}`,
-    "",
-  ];
+  const headerLeft = ` ${title("agy-powerline usage")}`;
+  const headerRight = muted(`${windowLabel}${sep}${summary.timeZone}`);
+  const headerLine =
+    panelWidth >= visibleLen(headerLeft) + visibleLen(headerRight) + 3
+      ? spreadLine(headerLeft, headerRight, panelWidth - 1)
+      : `${headerLeft}${muted(`${sep}${windowLabel}${sep}${summary.timeZone}`)}`;
+
+  const lines = [headerLine, ""];
 
   if (!summary.available) {
     lines.push(
-      `Local usage history requires Node.js 22.13+ (built-in node:sqlite). Current runtime: ${summary.nodeVersion}.`
+      ...drawCard(
+        "Unavailable",
+        [
+          `Local usage history requires Node.js 22.13+ (built-in node:sqlite).`,
+          muted(`Current runtime: ${summary.nodeVersion}.`),
+        ],
+        panelWidth,
+        { colors, ascii, plain }
+      )
     );
     return lines.join("\n") + "\n";
   }
@@ -259,21 +343,71 @@ function formatUsageSummary(summary, options = {}) {
     ["Last 7d", week],
     ["Last 30d", month],
   ];
-
   const estimate = (usd) => (usd > 0 ? formatCost({ totalUsd: usd, estimated: true }) : "");
+  const dotOn = ascii ? "*" : "●";
+  const dotOff = ascii ? "-" : "○";
 
-  lines.push(heading("Summary"));
-  for (const [label, bucket] of summaryRows) {
-    const totalStr = formatTokens(bucket.total).padStart(7);
-    const estCost =
-      bucket.total > 0 && Number.isFinite(bucket.estimatedUsd)
-        ? formatCost({ totalUsd: bucket.estimatedUsd, estimated: true })
-        : "";
-    const costPart = estCost ? `  ${estCost.padStart(8)}` : "";
-    const cacheHit =
-      bucket.cached > 0 ? `${splitSep}${Math.round(bucket.cachedShare)}% cache hit` : "";
-    const detail = `(${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out${cacheHit})`;
-    lines.push(`  ${label.padEnd(10)} ${valueText(totalStr)}${costPart}   ${muted(detail)}`);
+  if (panelWidth >= 74) {
+    const gapTotal = 2;
+    const baseW = Math.floor((panelWidth - gapTotal) / 3);
+    const rem = panelWidth - gapTotal - baseW * 3;
+    const cardWidths = [baseW + (rem > 0 ? 1 : 0), baseW + (rem > 1 ? 1 : 0), baseW];
+    const cards = summaryRows.map(([label, bucket], idx) => {
+      const cw = cardWidths[idx];
+      const ci = cw - 4;
+      const totalStr = valueText(formatTokens(bucket.total));
+      const est =
+        bucket.total > 0 && Number.isFinite(bucket.estimatedUsd)
+          ? costText(estimate(bucket.estimatedUsd))
+          : muted(ascii ? "-" : "—");
+      const topRow = spreadLine(totalStr, est, ci);
+      const ioRow = muted(
+        `${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out`
+      );
+      const cacheRow =
+        bucket.cached > 0
+          ? paint(
+              `${dotOn} ${Math.round(bucket.cachedShare)}% cache hit`,
+              fg(bucket.cachedShare >= 50 ? colors.fiveHour : colors.context),
+              plain
+            )
+          : muted(`${dotOff} no cache hits`);
+      return drawCard(label, [topRow, ioRow, cacheRow], cw, {
+        colors,
+        ascii,
+        plain,
+        accent: idx === 0,
+      });
+    });
+    lines.push(...joinColumns(cards));
+  } else {
+    const compactRows = [];
+    for (let i = 0; i < summaryRows.length; i++) {
+      const [label, bucket] = summaryRows[i];
+      const totalStr = formatTokens(bucket.total).padStart(7);
+      const estCost =
+        bucket.total > 0 && Number.isFinite(bucket.estimatedUsd)
+          ? estimate(bucket.estimatedUsd)
+          : "";
+      const costPart = estCost ? `  ${costText(estCost.padStart(8))}` : "";
+      const cacheHit =
+        bucket.cached > 0 ? `${splitSep}${Math.round(bucket.cachedShare)}% cache hit` : "";
+      const detail = `${formatTokens(bucket.input)} in${splitSep}${formatTokens(bucket.output)} out${cacheHit}`;
+      if (innerWidth >= 56) {
+        compactRows.push(
+          `${label.padEnd(9)} ${valueText(totalStr)}${costPart}  ${muted(`(${detail})`)}`
+        );
+      } else {
+        if (i > 0) {
+          compactRows.push("");
+        }
+        compactRows.push(
+          spreadLine(`${label.padEnd(9)} ${valueText(totalStr)}`, costPart.trim(), innerWidth)
+        );
+        compactRows.push(muted(`  ${detail}`));
+      }
+    }
+    lines.push(...drawCard("Summary", compactRows, panelWidth, { colors, ascii, plain }));
   }
 
   const activeDaily = summary.daily.filter((row) => row.total > 0);
@@ -282,78 +416,118 @@ function formatUsageSummary(summary, options = {}) {
   if (!hasAnyUsage) {
     lines.push("");
     lines.push(
-      muted(
-        "No token usage found in local Antigravity conversations (~/.gemini/antigravity-cli/conversations)."
+      ...drawCard(
+        "Activity",
+        [
+          muted(
+            "No token usage found in local Antigravity conversations (~/.gemini/antigravity-cli/conversations)."
+          ),
+        ],
+        panelWidth,
+        { colors, ascii, plain }
       )
     );
   } else {
     const shownRows = summary.days <= 14 ? summary.daily : activeDaily;
     const maxTotal = Math.max(0, ...shownRows.map((row) => row.total));
-    const barWidth = width >= 66 ? Math.max(8, Math.min(20, width - 58)) : 0;
-
-    lines.push("");
-    lines.push(
-      heading(`Daily breakdown (${summary.days === 1 ? "1 day" : `${summary.days} days`})`)
-    );
+    const showIO = innerWidth >= 48;
+    const showActivity = rawWidth >= 66 && innerWidth >= 60;
+    const showTag = showActivity && innerWidth >= 78;
+    const barWidth = showActivity ? Math.max(8, Math.min(20, innerWidth - (showTag ? 58 : 49))) : 0;
+    const dailyTitle = `Daily breakdown (${summary.days === 1 ? "1 day" : `${summary.days} days`})`;
+    const dailyBody = [];
 
     if (!shownRows.length) {
-      lines.push(muted(`  No token usage recorded in the last ${summary.days} days.`));
+      dailyBody.push(muted(`No token usage recorded in the last ${summary.days} days.`));
     } else {
+      const ioHeader = showIO ? ` ${"Input".padStart(8)} ${"Output".padStart(8)}` : "";
       const header =
-        `  ${"Date".padEnd(11)} ${"Total".padStart(8)} ${"Input".padStart(9)} ${"Output".padStart(9)} ${"Cost".padStart(9)}` +
+        `${"Date".padEnd(11)} ${"Total".padStart(8)}${ioHeader} ${"Cost".padStart(9)}` +
         (barWidth ? "   Activity" : "");
-      lines.push(muted(header));
+      dailyBody.push(muted(header));
+      dailyBody.push(ruleLine);
 
+      const lastDate = shownRows[shownRows.length - 1]?.date;
       for (const row of shownRows) {
+        const isPeak = row.total > 0 && row.total === maxTotal && activeDaily.length > 1;
+        const isToday = row.date === lastDate && row.total > 0;
         const totalCol = formatTokens(row.total).padStart(8);
-        const inputCol = formatTokens(row.input).padStart(9);
-        const outputCol = formatTokens(row.output).padStart(9);
-        const costCol = estimate(row.estimatedUsd).padStart(9);
+        const inputCol = formatTokens(row.input).padStart(8);
+        const outputCol = formatTokens(row.output).padStart(8);
+        const rawCost = estimate(row.estimatedUsd).padStart(9);
         const barCol = barWidth
-          ? `   ${renderBar(row.total, maxTotal, barWidth, { colors, ascii })}`
+          ? `   ${renderBar(row.total, maxTotal, barWidth, {
+              colors,
+              ascii,
+              color: isPeak ? colors.fiveHour : colors.context,
+            })}`
           : "";
+        let tagCol = "";
+        if (showTag) {
+          if (isPeak) {
+            tagCol = `  ${paint(ascii ? "* peak" : "★ peak", fg(colors.caution), plain)}`;
+          } else if (isToday) {
+            tagCol = `  ${accentText("today")}`;
+          }
+        }
         if (row.total === 0) {
-          lines.push(
-            muted(`  ${row.date.padEnd(11)} ${totalCol} ${inputCol} ${outputCol} ${costCol}`) +
-              barCol
-          );
+          const ioCols = showIO ? ` ${inputCol} ${outputCol}` : "";
+          dailyBody.push(muted(`${row.date.padEnd(11)} ${totalCol}${ioCols} ${rawCost}`) + barCol);
         } else {
-          lines.push(
-            `  ${row.date.padEnd(11)} ${valueText(totalCol)} ${inputCol} ${outputCol} ${costCol}${barCol}`
+          const ioCols = showIO ? ` ${muted(inputCol)} ${muted(outputCol)}` : "";
+          const costPart = rawCost.trim() ? costText(rawCost) : rawCost;
+          dailyBody.push(
+            `${row.date.padEnd(11)} ${valueText(totalCol)}${ioCols} ${costPart}${barCol}${tagCol}`
           );
         }
       }
 
       if (summary.days > 14 && shownRows.length < summary.daily.length) {
-        lines.push(
+        dailyBody.push("");
+        dailyBody.push(
           muted(
-            `  Showing ${shownRows.length} active ${shownRows.length === 1 ? "day" : "days"} of ${summary.days}.`
+            `Showing ${shownRows.length} active ${shownRows.length === 1 ? "day" : "days"} of ${summary.days}.`
           )
         );
       }
     }
+
+    lines.push("");
+    lines.push(...drawCard(dailyTitle, dailyBody, panelWidth, { colors, ascii, plain }));
   }
 
   const modelRows = summary.models ?? [];
   if (modelRows.length) {
     const longest = Math.max(...modelRows.map((row) => row.model.length));
-    const nameWidth = Math.max(5, Math.min(30, width - 34, longest));
-    lines.push("");
-    lines.push(heading(`Models (${summary.days === 1 ? "1 day" : `${summary.days} days`})`));
-    lines.push(
-      muted(
-        `  ${"Model".padEnd(nameWidth)} ${"Total".padStart(8)} ${"Share".padStart(6)} ${"Cost".padStart(9)}`
-      )
-    );
+    const showMix = innerWidth >= 62;
+    const prefixW = ascii ? 0 : 2;
+    const maxNameRoom = Math.max(8, innerWidth - (showMix ? 40 : 27) - prefixW);
+    const nameWidth = Math.max(5, Math.min(28, maxNameRoom, longest));
+    const mixWidth = showMix ? Math.max(8, Math.min(24, innerWidth - nameWidth - prefixW - 29)) : 0;
+    const modelsTitle = `Models (${summary.days === 1 ? "1 day" : `${summary.days} days`})`;
+    const modelHeader =
+      `${" ".repeat(prefixW)}${"Model".padEnd(nameWidth)} ${"Total".padStart(8)} ${"Share".padStart(6)} ${"Cost".padStart(9)}` +
+      (mixWidth ? "   Mix" : "");
+    const modelBody = [muted(modelHeader), ruleLine];
+
     for (const row of modelRows) {
-      const name = clipText(row.model, nameWidth, ascii).padEnd(nameWidth);
+      const dotColor = modelDotColor(row.model, colors);
+      const prefix = ascii ? "" : `${paint("●", fg(dotColor), plain)} `;
+      const name = padRightVisible(clipText(row.model, nameWidth, ascii), nameWidth);
       const share = `${row.share > 0 && row.share < 1 ? "<1" : Math.round(row.share)}%`;
       const total = valueText(formatTokens(row.total).padStart(8));
-      lines.push(
-        `  ${name} ${total} ${share.padStart(6)} ${estimate(row.estimatedUsd).padStart(9)}`
-      );
+      const rawCost = estimate(row.estimatedUsd).padStart(9);
+      const costPart = rawCost.trim() ? costText(rawCost) : rawCost;
+      const mixCol = mixWidth
+        ? `   ${renderBar(row.share, 100, mixWidth, { colors, ascii, color: dotColor })}`
+        : "";
+      modelBody.push(`${prefix}${name} ${total} ${muted(share.padStart(6))} ${costPart}${mixCol}`);
     }
-    lines.push(muted('  Costs are estimates from list prices; set your own with "pricing".'));
+    modelBody.push("");
+    modelBody.push(muted('Costs are estimates from list prices; set your own with "pricing".'));
+
+    lines.push("");
+    lines.push(...drawCard(modelsTitle, modelBody, panelWidth, { colors, ascii, plain }));
   }
 
   const { conversations, scanned, cached, skipped, truncated } = summary.meta;
@@ -363,18 +537,20 @@ function formatUsageSummary(summary, options = {}) {
     parts.push(`${skipped} skipped`);
   }
   lines.push("");
-  lines.push(muted(`Read-only local scan${sep}${conversations} ${convWord} (${parts.join(", ")})`));
+  lines.push(
+    muted(` Read-only local scan${sep}${conversations} ${convWord} (${parts.join(", ")})`)
+  );
   if (skipped > 0) {
     const which = skipped === 1 ? "1 conversation" : `${skipped} conversations`;
     const whose = skipped === 1 ? "its" : "their";
     lines.push(
       muted(
-        `${which} skipped: locked, busy or not in agy's format, so ${whose} usage isn't counted and the totals can be low. Re-run later to retry.`
+        ` ${which} skipped: locked, busy or not in agy's format, so ${whose} usage isn't counted and the totals can be low. Re-run later to retry.`
       )
     );
   }
   if (truncated) {
-    lines.push(muted("Scan limit reached; showing partial results. Re-run to finish caching."));
+    lines.push(muted(" Scan limit reached; showing partial results. Re-run to finish caching."));
   }
 
   return lines.join("\n") + "\n";
