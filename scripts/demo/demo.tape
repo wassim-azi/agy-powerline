@@ -27,7 +27,7 @@ Output assets/site/demo/editor.mp4
 Output assets/site/demo/editor.webm
 
 # About 178 columns by 42 rows, the size of a maximized terminal: wide
-# enough (140 or more) for configure's details panel beside each list.
+# enough (108 or more) for configure's details panel beside each list.
 Set Shell "pwsh"
 Set FontFamily "JetBrains Mono"
 Set FontSize 18
