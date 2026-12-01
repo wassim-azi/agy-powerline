@@ -5,27 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.1.0] - 2026-11-30
+## [2.1.0] - 2026-12-01
 
-### Added
+agy-powerline 2.1 brings offline USD spend tracking, quota-cycle-aligned usage windows, soft/hard budget buffers, an on-demand `usage` report in the terminal, parallel subagent names, and an Antigravity Marketplace–ready plugin — updated for Google's current Gemini 4 and Anthropic Claude 5.5 lineup.
 
-- agy-powerline.com has two new guides, [agy's built-in status bar vs a custom status line](https://agy-powerline.com/guides/antigravity-vs-native-statusline/) and [ready-made status bar configs](https://agy-powerline.com/guides/statusline-configs/) to import, and its About page lists the systems, Node.js versions, terminals and languages agy-powerline works with
-- The agy plugin's `plugin.json` carries the Antigravity Marketplace fields: display name, version, logo, suggested prompts, author, homepage, repository, license and keywords (#315)
-- `tokensCycle` and `costCycle` widgets for usage and estimated USD spend in the active quota-aligned 7-day window, with automatic or explicit weekly-bucket selection and exact sub-day reset boundaries (#295)
-- `costToday`, `costWeek`, and `costMonth` widgets for offline estimated USD spend across local Antigravity conversations (Node 22.13+), priced at the list rates of the models agy offers (Gemini 4 Hydrogen, Neon and Carbon with pre-December introductory Carbon pricing, and Claude Opus and Sonnet 5.5 with 1.25× 5-minute cache writes) and a fallback rate for any other, optional `pricing` overrides (with optional `cacheWrite` and per-request `>200K` tier rates) in `~/.agy-powerline/statusline.config.json`, full `budget`/`overage`/`budgetMode`/`showAbove` support, and estimated USD in `npx agy-powerline usage` (#294)
-- `overage` soft/hard budget buffer and net overage display (`+$1.20 over` / `+$1.20 / $2.00 over`, localized in all bar languages) on `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth`, with `doctor` / `config-check` validation and editor/configurator support (#296)
-- `"budgetMode": "remaining"` on `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth` shows remaining budget (`$1.50 left (30%)` / `800.0K left (40%)`, clamped at `0` when exceeded, localized in all bar languages) alongside existing `warn`/`crit`/`blink` alerts (#293)
-- `npx agy-powerline usage` command for on-demand local token usage totals (today, 7d, 30d) with estimated cost and cache-hit share, a daily table with each day's cost, a per-model breakdown (tokens, share, cost), and a note on skipped conversations, with `--days <n>`, `--refresh`, and `--json` (read-only local SQLite scan on Node 22.13+, zero runtime bundle impact) (#297)
-- `minimal` preset (one row with short model and git; `contextPct` appears at ≥70% used and `quota` at ≤30% left) and `showAbove` visibility thresholds on budget-backed `cost`, `tokensToday`, `tokensWeek`, and `tokensMonth` widgets (#291)
-- `doctor` warns about settings the bar can't use: unknown widgets and settings, an unknown `budgetMode` or `bucket`, and `showAbove` / `showBelow` outside 0–100
-- `"names": true` on `tasks` names subagents running in parallel, `👥 research: List the files · review: Check the tests` instead of `2 subagents`; a narrower terminal keeps their names, then the count (#292)
+### ✨ Highlights
 
-### Fixed
+- **💸 Offline USD spend tracking.** `costToday`, `costWeek`, `costCycle`, and `costMonth` estimate spend locally across conversations with zero network calls, list prices for Gemini 4 and Claude 5.5, and custom `pricing` overrides (#294, #295).
+- **📊 On-demand CLI summary.** `npx agy-powerline usage` prints Today / 7d / 30d totals, cache-hit share, a daily breakdown, and per-model cost & usage tables (#297).
+- **🎯 Smarter budgets & presets.** Show remaining balance (`budgetMode: "remaining"`), set a soft-warning `overage` buffer, gate budget widgets with `showAbove`, or switch to the new threshold-gated `minimal` preset (#291, #293, #296).
+- **👥 Subagent visibility.** `"names": true` on `tasks` lists parallel running subagents by name and role (#292).
+- **🧩 Marketplace-ready plugin & guides.** `plugin.json` includes Antigravity Marketplace metadata and logo (#315), alongside new guides on [agy's built-in status bar vs a custom status line](https://agy-powerline.com/guides/antigravity-vs-native-statusline/) and [ready-made configs](https://agy-powerline.com/guides/statusline-configs/).
 
-- One conversation row agy-powerline can't decode no longer drops the whole conversation from `tokensToday`, `tokensWeek` and `tokensMonth`: only that row is left out
-- `tokensToday`, `tokensWeek` and `tokensMonth` stay hidden until every conversation has been read once, instead of showing a low total for the first refreshes after install
-- `doctor` reports `argonWeekly`, `argonReset` and other unknown widgets, as the 2.0.1 notes say
-- On an invalid payload or a crash, the statusline and `render` exit only after their error line is written, so a pipe can't cut it off
+### 🚀 Added
+
+- 💰 **`costToday`, `costWeek`, and `costMonth`** widgets for offline estimated USD spend across local Antigravity conversations (Node 22.13+), priced at standard list rates for the models agy offers (`Gemini 4 Hydrogen`, `Neon`, and `Carbon` with pre-December introductory Carbon pricing; `Claude Opus 5.5` and `Sonnet 5.5` with `1.25×` 5-minute cache writes) and a fallback rate for any other model, optional `pricing` overrides (with optional `cacheWrite` and per-request `>200K` tier rates) in `~/.agy-powerline/statusline.config.json`, full `budget` / `overage` / `budgetMode` / `showAbove` support, and estimated USD in `npx agy-powerline usage` (#294)
+- 🔁 **`tokensCycle` and `costCycle`** widgets for token usage and estimated USD spend in the active quota-aligned 7-day window, with automatic or explicit weekly-bucket selection (`"auto"`, `"gemini-weekly"`, `"3p-weekly"`) and exact sub-day reset boundaries (#295)
+- 📈 **`npx agy-powerline usage`** command for on-demand local token totals (today, 7d, 30d) with estimated cost and cache-hit share, a daily table with each day's cost, a per-model breakdown (tokens, share, cost), and a note on skipped conversations, with `--days <n>`, `--refresh`, and `--json` (read-only local SQLite scan on Node 22.13+, zero runtime bundle impact) (#297)
+- 🛡️ **`overage`** soft/hard budget buffer and net overage display (`+$1.20 over` / `+$1.20 / $2.00 over`, localized in all bar languages) on `cost`, `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`, `costToday`, `costWeek`, `costCycle`, and `costMonth`, with `doctor` / `config-check` validation and editor/configurator support (#296)
+- ⏳ **`"budgetMode": "remaining"`** on cost and token budget widgets shows remaining balance (`$1.50 left (30%)` / `800.0K left (40%)`, clamped at `0` when exceeded, localized in all bar languages) alongside existing `warn` / `crit` / `blink` alerts (#293)
+- 🪶 **`minimal` preset** (one row with short model and git; `contextPct` appears at ≥70% used and `quota` at ≤30% left) and **`showAbove`** visibility thresholds on budget-backed cost and token widgets (#291)
+- 👥 **`"names": true` on `tasks`** names subagents running in parallel (`👥 research: List the files · review: Check the tests` instead of `2 subagents`); narrower terminals keep their names, then fall back to the count (#292)
+- 🩺 **`doctor` config diagnostics** warn about settings the bar can't use: unknown widgets and settings, an unknown `budgetMode` or `bucket`, and `showAbove` / `showBelow` outside 0–100 (#311)
+- 🧩 **Antigravity Marketplace metadata** in `plugin.json`: display name, version, logo, suggested prompts, author, homepage, repository, license, and keywords (#315)
+- 📚 **New website guides & compatibility info** on agy-powerline.com: [agy's built-in status bar vs a custom status line](https://agy-powerline.com/guides/antigravity-vs-native-statusline/), [ready-made status bar configs](https://agy-powerline.com/guides/statusline-configs/) to import, and supported systems, Node.js versions, terminals, and languages on the About page
+
+### 🔧 Fixed
+
+- 🧱 **Partial conversation resilience:** one conversation row agy-powerline can't decode no longer drops the whole conversation from `tokensToday`, `tokensWeek`, `tokensMonth`, `costToday`, `costWeek`, and `costMonth` — only that row is left out, per-row reads handle messages up to 64 MB, and `logEvent` preserves `USAGE_DB_UNREADABLE` alongside `errorCode` (#311)
+- 🧊 **Cold-cache accuracy:** `tokensToday`, `tokensWeek`, `tokensMonth`, `costToday`, `costWeek`, and `costMonth` stay hidden until every conversation has been read once, instead of showing a low total for the first refreshes after install (#311)
+- 🏷️ **agy 1.5.20 & Neon placeholder:** resolved `model_placeholder_m532` to `gemini-4-neon`, targeted Antigravity CLI 1.5.20, and documented how `agy conversations clean` and `compact` affect usage totals (#313)
+- 💵 **Sub-cent remaining/overage formatting:** `budgetMode: "remaining"` renders `<$0.01 left` / `+<$0.01 over` instead of `+$0.0010 over` (#311)
+- 🩺 **`doctor` unknown-widget checks:** reports `argonWeekly`, `argonReset`, and other unknown widgets as promised in the 2.0.1 notes (#311)
+- 🔌 **Flushed error output:** on an invalid payload or a crash, the statusline and `render` exit only after their error line is written, so a pipe can't cut it off
+
+### 🗑️ Removed
+
+- 🧹 **Decommissioned Gemini models:** removed `Gemini 4 Argon` and `Gemini 3.8 Flash` from built-in pricing, model aliases/placeholders, Gemini quota matching, docs, and the website (#318)
 
 ## [2.0.1] - 2026-11-24
 
