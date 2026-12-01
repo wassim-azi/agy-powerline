@@ -217,6 +217,15 @@ function handleMouse(state, event, { draw }) {
   }
 
   if (event.row === hit.tabRow && !typing && !state.filterActive) {
+    if (
+      hit.helpBounds &&
+      event.col >= hit.helpBounds.colStart &&
+      event.col <= hit.helpBounds.colEnd
+    ) {
+      state.showHelp = true;
+      draw();
+      return;
+    }
     const tab = hit.tabs?.find((item) => event.col >= item.colStart && event.col <= item.colEnd);
     if (tab && tab.id !== state.screen) {
       TAB_OPENERS[tab.id](state);

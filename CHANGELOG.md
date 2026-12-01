@@ -16,6 +16,7 @@ agy-powerline 2.1 brings offline USD spend tracking, quota-cycle-aligned usage w
 - **🎯 Smarter budgets & presets.** Show remaining balance (`budgetMode: "remaining"`), set a soft-warning `overage` buffer, gate budget widgets with `showAbove`, or switch to the new threshold-gated `minimal` preset (#291, #293, #296).
 - **👥 Subagent visibility.** `"names": true` on `tasks` lists parallel running subagents by name and role (#292).
 - **🧩 Marketplace-ready plugin & guides.** `plugin.json` includes Antigravity Marketplace metadata and logo (#315), alongside new guides on [agy's built-in status bar vs a custom status line](https://agy-powerline.com/guides/antigravity-vs-native-statusline/) and [ready-made configs](https://agy-powerline.com/guides/statusline-configs/).
+- **🎨 Reworked interactive TUI.** Pinned 2-line chrome with segmented pill tabs, a split-pane inspector starting at 108 columns, full-row surface highlights, vertical scrollbars, tactile toggle indicators, pill-ended theme swatches, a simulated preview prompt, and a dimmed help modal scrim (#319).
 
 ### 🚀 Added
 
@@ -29,6 +30,10 @@ agy-powerline 2.1 brings offline USD spend tracking, quota-cycle-aligned usage w
 - 🩺 **`doctor` config diagnostics** warn about settings the bar can't use: unknown widgets and settings, an unknown `budgetMode` or `bucket`, and `showAbove` / `showBelow` outside 0–100 (#311)
 - 🧩 **Antigravity Marketplace metadata** in `plugin.json`: display name, version, logo, suggested prompts, author, homepage, repository, license, and keywords (#315)
 - 📚 **New website guides & compatibility info** on agy-powerline.com: [agy's built-in status bar vs a custom status line](https://agy-powerline.com/guides/antigravity-vs-native-statusline/), [ready-made status bar configs](https://agy-powerline.com/guides/statusline-configs/) to import, and supported systems, Node.js versions, terminals, and languages on the About page
+
+### 🎨 Changed
+
+- ✨ **Modern interactive TUI rework:** replaced the jumping multi-line header with pinned 2-line chrome (gradient wordmark, floating top-right toast pill, segmented tab chips, and clickable `? Help` chip), lowered the split-pane inspector breakpoint from 140 to 108 columns, switched list selection to a theme-aware full-row surface tint with a `▎` left accent bar, added a `┃` scrollbar thumb on scrollable panels, upgraded `Settings` booleans to `● on` / `○ off` indicators, `Widgets` row headers to `ROW` chips, `Themes` swatches to pill-ended 5-color bars with live filter counts, `Live preview` with a simulated `› _` prompt cue, and `?` shortcuts with a dimmed backdrop scrim (#319)
 
 ### 🔧 Fixed
 

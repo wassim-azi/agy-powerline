@@ -4,7 +4,46 @@
 "use strict";
 
 const { truncateLines } = require("../../lib/fit");
+const { fg, DIM } = require("../../lib/colors");
+const { visibleWidth, splitGraphemes } = require("../../lib/formatters");
 const { RESET } = require("./state");
+
+const strip = (text) =>
+  String(text)
+    .replace(/\x1b\[[0-9;]*m/g, "")
+    .replace(/\x1b\]8;;[^\x07]*\x07/g, "");
+
+// Extracts a display-column slice [startCol, endCol) from plain text without
+// splitting multi-column graphemes.
+function sliceColumns(text, startCol, endCol) {
+  if (endCol <= startCol) {
+    return "";
+  }
+  let col = 0;
+  let out = "";
+  for (const grapheme of splitGraphemes(text)) {
+    const w = visibleWidth(grapheme);
+    if (col + w <= startCol) {
+      col += w;
+      continue;
+    }
+    if (col >= endCol) {
+      break;
+    }
+    if (col < startCol) {
+      // Wide grapheme straddling startCol: pad the clipped column with a space.
+      const lead = Math.min(endCol - startCol, col + w - startCol);
+      out += " ".repeat(lead);
+    } else if (col + w > endCol) {
+      out += " ".repeat(endCol - col);
+      break;
+    } else {
+      out += grapheme;
+    }
+    col += w;
+  }
+  return out;
+}
 
 function shortcutGroups(ascii) {
   const arrowLR = ascii ? "<- ->" : "← →";
@@ -41,8 +80,9 @@ function shortcutGroups(ascii) {
   ];
 }
 
-// Renders a centered keyboard & mouse shortcut modal constrained to fit inside
-// any window down to 60x16 (and stays pure ASCII / no-color when requested).
+// Renders a centered keyboard & mouse shortcut modal over a dimmed backdrop
+// scrim, constrained to fit inside any window down to 60x16 (and stays pure
+// ASCII / no-color when requested).
 function overlayHelpModal(state, frameLines, width, height) {
   const ui = state.ui;
   const ascii = state.config.ascii === true;
@@ -81,15 +121,20 @@ function overlayHelpModal(state, frameLines, width, height) {
   const modalHeight = modal.length;
   const top = Math.max(0, Math.floor((height - modalHeight) / 2));
   const left = Math.max(0, Math.floor((width - boxWidth) / 2));
-  const out = [...frameLines];
+  const scrim = (text) =>
+    text ? (ui.plain ? `${DIM}${text}${RESET}` : `${fg(ui.borderColor)}${DIM}${text}${RESET}`) : "";
 
+  const out = frameLines.map((line) => scrim(strip(line)));
   while (out.length < top + modalHeight && out.length < height) {
     out.push("");
   }
 
-  const margin = " ".repeat(left);
   for (let i = 0; i < modalHeight && top + i < out.length; i++) {
-    out[top + i] = `${RESET}${margin}${modal[i]}`;
+    const base = strip(frameLines[top + i] || "");
+    const leftRaw = sliceColumns(base, 0, left);
+    const leftPad = " ".repeat(Math.max(0, left - visibleWidth(leftRaw)));
+    const rightRaw = sliceColumns(base, left + boxWidth, width);
+    out[top + i] = `${scrim(leftRaw + leftPad)}${RESET}${modal[i]}${RESET}${scrim(rightRaw)}`;
   }
 
   return out.slice(0, height);

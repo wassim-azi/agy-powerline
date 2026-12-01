@@ -61,12 +61,16 @@ function presetDetails(state, id) {
 function drawPresets(state) {
   const current = currentPreset(state.config);
   const presets = filteredPresets(state);
+  const totalPresets = Object.keys(PRESETS).length;
   const caret = state.config.ascii ? "_" : "▏";
   const showFilter = state.filterActive || Boolean(state.searchQuery);
   const queryText = state.searchQuery
     ? `${BOLD}${state.searchQuery}${RESET}${state.filterActive ? caret : ""}`
     : `${caret}${dim(state, "type to filter")}`;
-  const head = showFilter ? [`${state.config.ascii ? "filter:" : "🔎"} ${queryText}`, ""] : [];
+  const countBadge = state.ui.tag(`${presets.length}/${totalPresets}`);
+  const head = showFilter
+    ? [`${state.config.ascii ? "filter:" : "🔎"} ${queryText}  ${countBadge}`, ""]
+    : [];
   const items = presets.length
     ? presets.map((id) => {
         const preset = PRESETS[id];

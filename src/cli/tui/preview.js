@@ -11,7 +11,7 @@ const {
   themeColors,
 } = require("../../lib/shared");
 const { terminalBackground } = require("../../lib/themes");
-const { getActiveDepth } = require("../../lib/colors");
+const { fg, BOLD, RESET, getActiveDepth } = require("../../lib/colors");
 const { visibleWidth } = require("../../lib/formatters");
 const { detectStyle } = require("../../lib/powerline");
 const { currentPreset, filteredThemes, filteredPresets } = require("./state");
@@ -175,13 +175,11 @@ function previewParts(state, width) {
   const scenario = previewScenarioEntry(state);
   const widthLabel = state.previewWidthOverride ? `${targetWidth} cols` : "full";
   const pending = previewPending(state);
-  const note = pending
-    ? ` ${state.ui.accentText(`${dot} ${pending} preview, enter to apply`)}`
-    : "";
+  const note = pending ? ` ${state.ui.pill(`${pending} preview, enter to apply`)}` : "";
   const baseTitle = `Live preview ${state.ui.muted(`${dot} ${layout} ${dot} ${preview.theme}${style}`)}${note}`;
 
-  const stageFull = `Scenario ${dot} ${scenario.label} (, / .)  Width ${dot} ${widthLabel} (- / +)`;
-  const stageCompact = `${dot} ${scenario.label} (, / .)  ${dot} ${widthLabel} (- / +)`;
+  const stageFull = `${state.ui.muted(`Scenario ${dot}`)} ${state.ui.accentText(scenario.label)} ${state.ui.muted(`(, / .)  Width ${dot}`)} ${state.ui.accentText(widthLabel)} ${state.ui.muted("(- / +)")}`;
+  const stageCompact = `${state.ui.muted(dot)} ${state.ui.accentText(scenario.label)} ${state.ui.muted(`(, / .)  ${dot}`)} ${state.ui.accentText(widthLabel)} ${state.ui.muted("(- / +)")}`;
   const room = width - 9 - visibleWidth(baseTitle);
   let controls;
   let extraTitle = "";
@@ -201,11 +199,15 @@ function previewParts(state, width) {
     getActiveDepth() === "truecolor" && !state.config.ascii
       ? shownColors.terminal || terminalBackground(shownColors)
       : null;
+  const promptLine = state.ui.plain
+    ? ` ${state.ui.glyph.prompt} _`
+    : ` ${fg(shownColors.fiveHour)}${BOLD}${state.ui.glyph.prompt}${RESET} ${state.ui.muted("_")}`;
 
   return {
     title: `${baseTitle}${extraTitle}`,
     controls,
     canvasBg,
+    promptLine,
     bar: String(rendered).split("\n"),
   };
 }

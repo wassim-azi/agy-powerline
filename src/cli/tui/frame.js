@@ -14,16 +14,17 @@ const { version: VERSION } = require("../../../package.json");
 // descriptions line up in a column; from WIDE the list gets a details panel
 // next to it.
 const MEDIUM = 80;
-const WIDE = 140;
+const WIDE = 108;
 // A list taller than the window scrolls, but keeps at least this many rows
-// before the editor gives up its spacing and the preview's toggles.
+// before the editor gives up its spacing and the preview's prompt cue.
 const MIN_LIST_ROWS = 6;
-// Wait for a short window to give up, one step at a time, so the list keeps rows.
+// Wait for a short window to give up, one step at a time, so the list keeps rows
+// while the top 2-line chrome stays pinned without vertical jumping.
 const COMPACT_STEPS = [
-  { tagline: true, gaps: true, notes: true },
-  { tagline: false, gaps: true, notes: true },
-  { tagline: false, gaps: false, notes: true },
-  { tagline: false, gaps: false, notes: false },
+  { prompt: true, gaps: true, notes: true },
+  { prompt: false, gaps: true, notes: true },
+  { prompt: false, gaps: false, notes: true },
+  { prompt: false, gaps: false, notes: false },
 ];
 
 // The editor fills the window, so the live preview has the room the real bar
@@ -102,6 +103,7 @@ function listRows(state, items, selected, rowWidth) {
       pad,
       lead: lead(item),
       badge: item.badge,
+      rowWidth,
     });
   });
 }
@@ -139,12 +141,12 @@ function anchor(top, bottom, tall) {
   return [...top, ...Array(free).fill(""), ...bottom];
 }
 
-// Every screen: brand line and tabs, the screen's list (with a details panel
-// beside it on a wide window, both as tall as the longer one, notes at the
-// bottom), the live preview and the keys. Panels fit their content rather
-// than the window, so a tall window doesn't get rows of empty boxes. A short
-// window gives up blank lines, the tagline and the notes before the list
-// starts to scroll.
+// Every screen: pinned 2-line brand + tab chrome, the screen's list (with a
+// details panel beside it from WIDE columns, both as tall as the longer one,
+// notes at the bottom), the live preview stage and the keycaps. Panels fit
+// their content rather than the window, so a tall window doesn't get empty
+// boxes. A short window drops the preview prompt cue, spacer gap, and notes
+// before the list scrolls.
 function screenFrame(
   state,
   { title, head = [], items, selected = state.cursor, itemMap = null, notes = [], keys, details }
@@ -170,15 +172,15 @@ function screenFrame(
   const detailLines = wide ? detailsBody(state, details.lines, widths.details) : [];
 
   // Rows left for the list panel's body once everything else is drawn: the
-  // brand and tabs, both panels' borders, the preview and the key hints.
+  // pinned 2-line header, optional gap, both panels' borders, the preview and
+  // the key hints.
   const bodySpace = (step) =>
     height -
     1 -
-    (step.gaps ? 3 : 0) -
-    (step.tagline ? 1 : 0) -
     2 -
+    (step.gaps ? 1 : 0) -
     2 -
-    (2 + preview.bar.length) -
+    (2 + preview.bar.length + (step.prompt && preview.promptLine ? 1 : 0)) -
     hints.length;
   const listSpace = (step) => bodySpace(step) - head.length - (wide ? 0 : noteLines(step).length);
   const fits = (step) =>
@@ -209,6 +211,7 @@ function screenFrame(
     above: effectiveStart > 0 ? `${up} ${effectiveStart} more` : "",
     below: effectiveEnd < items.length ? `${down} ${items.length - effectiveEnd} more` : "",
     focused: true,
+    scroll: { total: items.length, start: effectiveStart, visible: rows.length },
   };
 
   const body = wide
@@ -218,21 +221,44 @@ function screenFrame(
       )
     : state.ui.panel(title, anchor([...head, ...rows], noteLines(step), tall), width, counts);
 
-  // The star link sits at the right end of the brand line, shortened to the
-  // star alone when the line is tight.
+  // Brand + version on the left; floating toast pill and GitHub star link on the right.
   const link = (text) => `\x1b]8;;${REPO_URL}\x07${text}\x1b]8;;\x07`;
   const star = link(`${state.ui.glyph.star} ${dim(state, "Star on GitHub")}`);
   const starShort = link(state.ui.glyph.star);
-  const toast = state.flashMessage ? `   ${state.ui.toast(state.flashMessage)}` : "";
-  const brand = ` ${state.ui.wordmark("agy-powerline")} ${state.ui.tag(`v${VERSION}`)}${toast}`;
+  const brand = ` ${state.ui.wordmark("agy-powerline")} ${state.ui.tag(`v${VERSION}`)}`;
+  let headerLine = null;
+  if (state.flashMessage) {
+    const maxToastFull = width - visibleWidth(brand) - visibleWidth(star) - 6;
+    const maxToastShort = width - visibleWidth(brand) - visibleWidth(starShort) - 6;
+    const maxToastOnly = width - visibleWidth(brand) - 4;
+    if (maxToastFull >= 14) {
+      headerLine = state.ui.spread(
+        brand,
+        `${state.ui.toast(state.flashMessage, maxToastFull)}  ${star}`
+      );
+    } else if (maxToastShort >= 12) {
+      headerLine = state.ui.spread(
+        brand,
+        `${state.ui.toast(state.flashMessage, maxToastShort)}  ${starShort}`
+      );
+    } else if (maxToastOnly >= 10) {
+      headerLine = state.ui.spread(brand, state.ui.toast(state.flashMessage, maxToastOnly));
+    }
+  }
+  if (!headerLine) {
+    headerLine =
+      state.ui.spread(brand, star) ?? state.ui.spread(brand, starShort) ?? `${brand}  ${starShort}`;
+  }
+
   const gap = step.gaps ? [""] : [];
   const tabsLine = state.ui.tabs(TABS, TAB_OF_SCREEN[state.screen]);
 
-  const tabRow = gap.length + 1 + (step.tagline ? 1 : 0) + (step.gaps ? 1 : 0) + 1;
+  const tabRow = 2;
   const listRowStart = tabRow + gap.length + 1 + head.length + 1;
   state.hitMap = {
     tabRow,
     tabs: state.ui.tabBounds(),
+    helpBounds: state.ui.helpBounds(),
     listWidth: widths.list,
     listRowStart,
     visibleItems: Array.from({ length: rows.length }, (_, offset) => {
@@ -244,17 +270,15 @@ function screenFrame(
     }),
   };
 
+  const previewBody =
+    step.prompt && preview.promptLine ? [preview.promptLine, ...preview.bar] : preview.bar;
+
   const frameLines = [
-    ...gap,
-    state.ui.spread(brand, star) ?? state.ui.spread(brand, starShort) ?? `${brand}  ${starShort}`,
-    ...(step.tagline
-      ? [` ${dim(state, `${state.ui.glyph.sparkle} Make agy feel like yours`)}`]
-      : []),
-    ...(step.gaps ? [state.ui.rule()] : []),
+    headerLine,
     tabsLine,
     ...gap,
     ...body,
-    ...state.ui.panel(preview.title, preview.bar, width, {
+    ...state.ui.panel(preview.title, previewBody, width, {
       above: preview.controls,
       fillBg: preview.canvasBg,
     }),

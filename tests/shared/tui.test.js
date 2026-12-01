@@ -344,29 +344,31 @@ function testShortWindows() {
   const tall = strip(renderFrame({ config: defaultConfig(), rows: 50 }));
   const short = strip(renderFrame({ config: defaultConfig(), rows: 24 }));
   record(
-    "a short window drops the tagline and blank lines before the list scrolls",
-    /Make agy feel like yours/.test(tall) &&
-      !/Make agy feel like yours/.test(short) &&
+    "a short window drops the preview prompt cue and blank line before the list scrolls",
+    /│ +› _/.test(tall) &&
+      !/│ +› _/.test(short) &&
       /7d Reset Timer/.test(short) &&
       !/\d+ more/.test(short)
   );
 
-  const header = (columns) =>
-    strip(renderFrame({ config: defaultConfig(), columns }))
+  const header = (columns, screen = "main") =>
+    strip(renderFrame({ config: defaultConfig(), screen, columns, rows: 30 }))
       .split("\n")
-      .slice(0, 6);
-  // At 120 columns the panels are 119 wide; the header ends inside their edge.
-  const [, brand, , rule, tabs] = header(120);
-  const narrowTabs = header(60)[4];
+      .slice(0, 3);
+  // At 120 columns the panels are 119 wide; the pinned 2-line header ends inside their edge
+  // and stays on the same two rows when switching between Widgets and Settings.
+  const [brand, tabs] = header(120, "main");
+  const [settingsBrand, settingsTabs] = header(120, "settings");
+  const narrowTabs = header(60)[1];
   record(
-    "the header puts the star link and the navigation keys at the right end, under a rule",
+    "the pinned 2-line header aligns the star link and ? Help chip at the right end without jumping between screens",
     /Star on GitHub$/.test(brand) &&
       visibleWidth(brand) === 118 &&
-      /^ ─+$/.test(rule) &&
-      visibleWidth(rule) === 118 &&
-      /navigate {3}q quit$/.test(tabs) &&
+      /\? Help.?$/.test(tabs) &&
       visibleWidth(tabs) === 118 &&
-      !/navigate/.test(narrowTabs)
+      !/\? Help/.test(narrowTabs) &&
+      /Star on GitHub$/.test(settingsBrand) &&
+      /\? Help.?$/.test(settingsTabs)
   );
 
   const first = strip(renderFrame({ config: defaultConfig(), screen: "add", rows: 24 }));
@@ -375,12 +377,13 @@ function testShortWindows() {
   );
   const last = strip(renderFrame({ config: defaultConfig(), screen: "add", rows: 24, cursor: 99 }));
   record(
-    "a long list scrolls inside its panel and counts the rows out of view",
+    "a long list scrolls inside its panel with a scrollbar thumb and counts rows out of view",
     /↓ \d+ more ─╯/.test(first) &&
       !/↑ \d+ more/.test(first) &&
       /↑ \d+ more ─╮/.test(middle) &&
       /↓ \d+ more ─╯/.test(middle) &&
-      /\ue0b1 /.test(middle) &&
+      /▎ /.test(middle) &&
+      /┃/.test(middle) &&
       /New Line/.test(last) &&
       !/↓ \d+ more/.test(last)
   );
@@ -391,8 +394,7 @@ function testShortWindows() {
   record("moving the cursor within the visible rows keeps the scroll", /↑ 5 more/.test(kept));
 }
 
-// The column where each row's description starts, for the given labels. The
-// selected label sits between the pill's round ends instead of spaces.
+// The column where each row's description starts, for the given labels.
 function descriptionColumns(out, labels) {
   const columns = [];
   for (const line of strip(out).split("\n")) {
@@ -415,10 +417,10 @@ function testWidthTiers() {
     medium.join(",")
   );
 
-  const wide = strip(renderFrame({ config: defaultConfig(), columns: 160 }));
-  const narrow = strip(renderFrame({ config: defaultConfig(), columns: 139 }));
+  const wide = strip(renderFrame({ config: defaultConfig(), columns: 112 }));
+  const narrow = strip(renderFrame({ config: defaultConfig(), columns: 107 }));
   record(
-    "from 140 columns a details panel shows the selected item next to the list",
+    "from 108 columns a details panel shows the selected item next to the list",
     /╮ ╭─ 🤖 Model ─/.test(wide) &&
       /The model in use\./.test(wide) &&
       /IN PRESETS/.test(wide) &&
@@ -538,14 +540,14 @@ function testScreenContent() {
       /Clock format.? +auto \(locale\)/.test(settings) &&
       /Reset format.? +countdown/.test(settings) &&
       /Bar gradient.? +off/.test(settings) &&
-      /Emojis.? +on/.test(settings) &&
-      /Minimalist mode.? +off/.test(settings) &&
-      /Quota pace marker.? +on/.test(settings) &&
+      /Emojis.? +● on/.test(settings) &&
+      /Minimalist mode.? +○ off/.test(settings) &&
+      /Quota pace marker.? +● on/.test(settings) &&
       /Warning sensitivity.? +default/.test(settings) &&
-      /Alert blink.? +off/.test(settings) &&
-      /Space between rows.? +off/.test(settings) &&
+      /Alert blink.? +○ off/.test(settings) &&
+      /Space between rows.? +○ off/.test(settings) &&
       /Max bar width.? +full/.test(settings) &&
-      /ASCII mode.? +off/.test(settings) &&
+      /ASCII mode.? +○ off/.test(settings) &&
       /English \(en\)/.test(settings) &&
       /toggle \/ cycle/.test(settings)
   );
@@ -1062,13 +1064,46 @@ async function testModernUiPolish() {
   );
   record(
     "Your widgets groups rows visually and distinguishes OS and RAM icons",
-    /── Row 1 ──/.test(mainFull) &&
-      /── Row 2 ──/.test(mainFull) &&
-      /── Row 1 ──/.test(mainOsRam) &&
-      /── Row 2 ──/.test(mainOsRam) &&
+    /ROW 1/.test(mainFull) &&
+      /ROW 2/.test(mainFull) &&
+      /ROW 1/.test(mainOsRam) &&
+      /ROW 2/.test(mainOsRam) &&
       /-- Row 1 --/.test(mainAscii) &&
       /💻\s+RAM Usage/.test(mainOsRam) &&
       !/💻\s+Operating System/.test(mainOsRam)
+  );
+
+  // Connected pill-ended theme swatches, live filter match badge, full-row highlight, and modal scrim.
+  const themeFiltered = strip(
+    renderFrame({
+      config: defaultConfig(),
+      screen: "themes",
+      columns: 120,
+      search: "drac",
+      filterActive: true,
+    })
+  );
+  const selectedRowRaw = renderFrame({
+    config: defaultConfig(),
+    columns: 112,
+    color: "truecolor",
+  })
+    .split("\n")
+    .find((line) => strip(line).includes("▎") && strip(line).includes("Model"));
+  const helpScrimRaw = renderFrame({
+    config: defaultConfig(),
+    columns: 112,
+    rows: 28,
+    showHelp: true,
+    color: "truecolor",
+  });
+  record(
+    "themes use connected color swatches and match counts, selected rows tint full width, and help modal dims its backdrop",
+    /\ue0b6███\ue0b4/.test(themeFiltered) &&
+      /1\/\d+/.test(themeFiltered) &&
+      Boolean(selectedRowRaw && /\x1b\[48;2;/.test(selectedRowRaw)) &&
+      /\x1b\[2m/.test(helpScrimRaw) &&
+      /Keyboard & Mouse Shortcuts/.test(strip(helpScrimRaw))
   );
 
   record(
@@ -1146,7 +1181,8 @@ async function testModernUiPolish() {
   const presetFilter = await runConfigureKeys({}, ["o", "/", "q", "u", "o", "\r"]);
   const mouseFlow = await runConfigureKeys({ widgets: [{ id: "model" }, { id: "cwd" }] }, [
     "\x1b[<65;10;12M", // wheel down -> cursor 1 (cwd)
-    "\x1b[<0;18;5M", // left click Presets tab (row 5, col 18)
+    "\x1b[<0;18;2M", // left click Presets tab (pinned row 2, col 18)
+    "\x1b[<0;155;2M", // left click ? Help chip (pinned row 2, right edge)
   ]);
 
   record(
@@ -1159,7 +1195,8 @@ async function testModernUiPolish() {
       themeFilter.saved.theme === "dark-dracula" &&
       presetFilter.saved.widgets.some((w) => w.id === "fiveHourBar") &&
       /Working Directory/.test(mouseFlow.frames[0] || "") &&
-      /Presets/.test(mouseFlow.frames[1] || "")
+      /Presets/.test(mouseFlow.frames[1] || "") &&
+      /Keyboard & Mouse Shortcuts/.test(mouseFlow.frames[2] || "")
   );
 }
 
