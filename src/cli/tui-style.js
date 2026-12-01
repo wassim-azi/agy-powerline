@@ -5,17 +5,7 @@
 
 // Building blocks for the configure TUI: wordmark, tabs, panels, keycaps and
 // chips. Colors come from the active theme, so the editor matches the bar.
-const {
-  fg,
-  bg,
-  mix,
-  luminance,
-  withContrast,
-  RESET,
-  BOLD,
-  DIM,
-  getActiveDepth,
-} = require("../lib/colors");
+const { fg, bg, mix, luminance, RESET, BOLD, DIM, getActiveDepth } = require("../lib/colors");
 const { terminalBackground } = require("../lib/themes");
 const { visibleWidth } = require("../lib/formatters");
 const { truncateLines } = require("../lib/fit");
@@ -91,9 +81,9 @@ function makeUi(colors, { ascii = false, width = 100 } = {}) {
   const selectBg = mix(baseBg, accent, 0.2);
   const selectInk = luminance(selectBg) > 0.45 ? [22, 22, 28] : [245, 248, 255];
   const selectMuted = mix(selectInk, selectBg, 0.32);
-  const warmBg = mix(baseBg, colors.caution, 0.2);
-  const warmFg = withContrast(colors.caution, warmBg, 4.5);
-  const warmHint = mix(warmFg, warmBg, 0.35);
+  const ctaBg = mix(baseBg, colors.track, 0.65);
+  const ctaInk = luminance(ctaBg) > 0.45 ? [22, 22, 28] : [245, 248, 255];
+  const ctaHint = mix(ctaInk, ctaBg, 0.45);
 
   function muted(text) {
     return plain ? `${DIM}${text}${RESET}` : `${fg(mutedColor)}${text}${RESET}`;
@@ -139,17 +129,18 @@ function makeUi(colors, { ascii = false, width = 100 } = {}) {
     return `${fg(surfaceBg)}${CAP_LEFT}${body}${text}${tail}${RESET}${fg(surfaceBg)}${CAP_RIGHT}${RESET}`;
   }
 
-  // Warm gold-tinted pill button for the top-right GitHub Star CTA.
+  // Elevated high-contrast pill button for the top-right GitHub Star CTA:
+  // crisper than muted tabs without flashy yellow glare.
   function warmPill(text, suffix = "") {
     if (plain) {
       return `[${text}${suffix ? ` ${suffix}` : ""}]`;
     }
-    const body = `${bg(warmBg)}${fg(warmFg)}`;
-    const tail = suffix ? `${fg(warmHint)} ${suffix}` : "";
+    const body = `${bg(ctaBg)}${fg(ctaInk)}`;
+    const tail = suffix ? `${fg(ctaHint)} ${suffix}` : "";
     if (ascii) {
       return `${body} ${text}${tail} ${RESET}`;
     }
-    return `${fg(warmBg)}${CAP_LEFT}${body}${text}${tail}${RESET}${fg(warmBg)}${CAP_RIGHT}${RESET}`;
+    return `${fg(ctaBg)}${CAP_LEFT}${body}${text}${tail}${RESET}${fg(ctaBg)}${CAP_RIGHT}${RESET}`;
   }
 
   // A quiet label, like a keycap: preset names, the version.

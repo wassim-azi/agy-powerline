@@ -1221,6 +1221,45 @@ async function testModernUiPolish() {
       /Preview scenario: Near limits/.test(clickPreview.frames[0] || "") &&
       /Preview width: 120 cols/.test(clickPreview.frames[1] || "")
   );
+
+  // Flash toasts (like "⭐ Opened repo in browser") auto-clear after their timeout.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-tui-flash-"));
+  fs.writeFileSync(path.join(dir, "statusline.config.json"), JSON.stringify(defaultConfig()));
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  stdin.isTTY = true;
+  stdin.setRawMode = () => {};
+  stdout.isTTY = true;
+  stdout.columns = 120;
+  stdout.rows = 30;
+  let flashOut = "";
+  stdout.on("data", (chunk) => {
+    flashOut += chunk.toString("utf8");
+  });
+  try {
+    const done = configureCommand({
+      stdin,
+      stdout,
+      configDir: dir,
+      flash: "⭐ Opened repo in browser",
+      flashTtlMs: 25,
+    });
+    await new Promise((r) => setImmediate(r));
+    const beforeClear = strip(flashOut);
+    const offset = flashOut.length;
+    await new Promise((r) => setTimeout(r, 60));
+    const afterClear = strip(flashOut.slice(offset));
+    stdin.write("q");
+    await done;
+    record(
+      "non-warning flash toasts like Opened repo in browser auto-clear after their timeout",
+      /Opened repo in browser/.test(beforeClear) &&
+        afterClear.length > 0 &&
+        !/Opened repo in browser/.test(afterClear)
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 module.exports = { run };

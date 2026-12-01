@@ -138,15 +138,46 @@ function start(options = {}) {
   const keyStream = new PassThrough();
   let mousePending = "";
   const onExit = options.onExit || null;
+  const flashTtlMs = options.flashTtlMs ?? 10000;
+  let flashTimer = null;
+  let lastFlash = "";
   let resolvePromise = null;
   let rejectPromise = null;
+
+  function scheduleFlashClear() {
+    const msg = state.flashMessage || "";
+    if (msg === lastFlash) {
+      return;
+    }
+    lastFlash = msg;
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
+    if (msg && !msg.startsWith("⚠") && flashTtlMs > 0) {
+      flashTimer = setTimeout(() => {
+        flashTimer = null;
+        if (state.flashMessage === msg && !state.exiting) {
+          state.flashMessage = "";
+          lastFlash = "";
+          draw();
+        }
+      }, flashTtlMs);
+      flashTimer.unref?.();
+    }
+  }
 
   function draw() {
     const lines = drawFrameLines(state).map((line) => line + ERASE_LINE);
     stdout.write(SYNC_ON + CURSOR_HOME + HIDE + lines.join("\n") + CLEAR_BELOW + SYNC_OFF);
+    scheduleFlashClear();
   }
 
   function cleanupTui() {
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
     stdin.off("data", onData);
     keyStream.off("keypress", onKey);
     keyStream.destroy();
