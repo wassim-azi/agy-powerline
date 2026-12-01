@@ -30,17 +30,17 @@
 
 ## なぜ agy-powerline？
 
-| 機能                           | できること                                                                                                                                                                                                                                                  | 詳しく見る                                                                                                     |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| ペース表示と予測               | ペースマーカーで 5h または 7d のクォータがリセットまでもつかがわかり、`forecast` で今のペースではいつ尽きるかも表示                                                                                                                                         | [クォータガイド](docs/guides/antigravity-quota.md) · [計算機](https://agy-powerline.com/quota-calculator/)     |
-| マルチプロバイダーのクォータ   | Google Gemini（Hydrogen、Neon、Carbon）と Anthropic（Claude、Sonnet）の 5h・7d クォータを横並びで、残量または使用量として表示                                                                                                                               | [ペイロードリファレンス](docs/payload.md#quota-buckets)                                                        |
-| コンテキスト・トークン・コスト | コンテキストウィンドウの使用量（圧縮される上限に対する表示も可）、セッションのトークンとキャッシュヒット、今日・7 日間・30 日間のトークン、推定コストを予算アラート付きで表示                                                                               | [ウィジェット](docs/configuration.md#widgets)                                                                  |
-| エージェントの状況             | エージェントの動作（承認待ちのツールを含む）、サブエージェントとバックグラウンドタスク、キュー内のメッセージ、承認モード、サンドボックス                                                                                                                    | [ペイロードリファレンス](docs/payload.md)                                                                      |
-| リンク付きの git               | ブランチ、変更、ahead/behind、worktree、stash を、フォルダー・ブランチ・コミットのページへのクリックできるリンクと、fish 風に短縮したパスで表示                                                                                                             | [ウィジェットのオプション](docs/configuration.md#widget-options)                                               |
-| テーマ & レイアウト            | `pills`、`lines`、`classic` の各レイアウトで使える WCAG AA 準拠の 22 テーマ（ダーク、ライト、色覚多様性対応を含む）、グラデーション、9 種類のメータースタイル                                                                                               | [テーマギャラリー](https://agy-powerline.com/themes/)                                                          |
-| エディター & 設定              | `npx agy-powerline` でライブプレビュー付きのエディターが開き、サンプルのシナリオや端末幅で試しながら、バー全体の 16 の設定（クォータの残量/使用量、リセットの表示形式、配置、はみ出し時の動作、最大幅など）を変更できます。ブラウザーでも同じことができます | [設定](https://agy-powerline.com/settings/) · [Web コンフィギュレーター](https://agy-powerline.com/configure/) |
-| セキュリティ & プライバシー    | ランタイム依存パッケージ 0、ネットワーク通信なし、テレメトリなし、`settings.json` の自動バックアップ                                                                                                                                                        | [セキュリティ](SECURITY.md)                                                                                    |
-| クロスプラットフォーム         | 組み込みの診断機能（`doctor`）付きで Windows、macOS、Linux、WSL で動作                                                                                                                                                                                      | [インストール](docs/install.md) · [トラブルシューティング](docs/troubleshooting.md)                            |
+| 機能                           | できること                                                                                                                                                                                                                                        | 詳しく見る                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| ペース表示と予測               | ペースマーカーで 5h または 7d のクォータがリセットまでもつかがわかり、`forecast` で今のペースではいつ尽きるかも表示                                                                                                                               | [クォータガイド](docs/guides/antigravity-quota.md) · [計算機](https://agy-powerline.com/quota-calculator/)     |
+| マルチプロバイダーのクォータ   | Google Gemini（Hydrogen、Neon、Carbon）と Anthropic（Claude、Sonnet）の 5h・7d クォータを横並びで、残量または使用量として表示                                                                                                                     | [ペイロードリファレンス](docs/payload.md#quota-buckets)                                                        |
+| コンテキスト・トークン・コスト | コンテキストウィンドウの使用量（圧縮される上限に対する表示も可）、セッションのトークンとキャッシュヒット、今日・7 日間・30 日間のトークン、推定コストを予算アラート付きで表示                                                                     | [ウィジェット](docs/configuration.md#widgets)                                                                  |
+| エージェントの状況             | エージェントの動作（承認待ちのツールを含む）、サブエージェントとバックグラウンドタスク、キュー内のメッセージ、承認モード、サンドボックス                                                                                                          | [ペイロードリファレンス](docs/payload.md)                                                                      |
+| リンク付きの git               | ブランチ、変更、ahead/behind、worktree、stash を、フォルダー・ブランチ・コミットのページへのクリックできるリンクと、fish 風に短縮したパスで表示                                                                                                   | [ウィジェットのオプション](docs/configuration.md#widget-options)                                               |
+| テーマ & レイアウト            | `pills`、`lines`、`classic` の各レイアウトで使える WCAG AA 準拠の 22 テーマ（ダーク、ライト、色覚多様性対応を含む）、グラデーション、9 種類のメータースタイル                                                                                     | [テーマギャラリー](https://agy-powerline.com/themes/)                                                          |
+| エディター & 設定              | `npx agy-powerline` でマウス操作・元に戻す・サンプルシナリオ・端末幅プレビュー・読み取り専用の Usage ダッシュボードタブを備えた分割ペインのライブプレビューエディターが開き、バー全体の 16 の設定を変更できます。ブラウザーでも同じ設定が使えます | [設定](https://agy-powerline.com/settings/) · [Web コンフィギュレーター](https://agy-powerline.com/configure/) |
+| セキュリティ & プライバシー    | ランタイム依存パッケージ 0、ネットワーク通信なし、テレメトリなし、`settings.json` の自動バックアップ                                                                                                                                              | [セキュリティ](SECURITY.md)                                                                                    |
+| クロスプラットフォーム         | 組み込みの診断機能（`doctor`）付きで Windows、macOS、Linux、WSL で動作                                                                                                                                                                            | [インストール](docs/install.md) · [トラブルシューティング](docs/troubleshooting.md)                            |
 
 ## インストール
 
@@ -206,23 +206,23 @@ npx agy-powerline init --language ja
 
 ## コマンド
 
-| コマンド                                           | 内容                                                                       |
-| -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `npx agy-powerline`                                | インストール（必要時）、スクリプト更新、エディター起動                     |
-| `npx agy-powerline init [--yes]`                   | ステータスラインをインストールまたは更新（`--preset`、`--yes` などに対応） |
-| `npx agy-powerline configure`                      | エディターを開く（非推奨・別名 `config`、`npx agy-powerline` を推奨）      |
-| `npx agy-powerline preset <name>`                  | プリセットを適用（一覧は `--list`）                                        |
-| `npx agy-powerline theme <name>`                   | テーマを切り替え（`--list`、`--gallery`）                                  |
-| `npx agy-powerline gradient <name>`                | 各行にグラデーションを適用（`--list`、`off`）                              |
-| `npx agy-powerline layout <pills\|lines\|classic>` | レイアウトを切り替え                                                       |
-| `npx agy-powerline caps <style>`                   | カプセルの形を切り替え：`round`、`angled`、`slanted`、`flat`               |
-| `npx agy-powerline export [file]`                  | 設定をファイルに保存（バックアップや共有用）                               |
-| `npx agy-powerline import <file>`                  | 変更内容を表示したうえで設定を読み込む（`--merge`）                        |
-| `npx agy-powerline usage [--days N]`               | ローカルのトークン使用量（今日・7日・30日）と日別内訳を表示                |
-| `npx agy-powerline doctor`                         | インストールを確認し、問題を説明                                           |
-| `npx agy-powerline report`                         | プライバシーに配慮したバグレポートを作成                                   |
-| `npx agy-powerline uninstall [--delete]`           | agy から削除（`--delete` でファイルも削除）                                |
-| `npx agy-powerline render --demo`                  | サンプルデータでバーを表示                                                 |
+| コマンド                                           | 内容                                                                                      |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `npx agy-powerline`                                | インストール（必要時）、スクリプト更新、エディター起動                                    |
+| `npx agy-powerline init [--yes]`                   | ステータスラインをインストールまたは更新（`--preset`、`--yes` などに対応）                |
+| `npx agy-powerline configure`                      | エディターを開く（非推奨・別名 `config`、`npx agy-powerline` を推奨）                     |
+| `npx agy-powerline preset <name>`                  | プリセットを適用（一覧は `--list`）                                                       |
+| `npx agy-powerline theme <name>`                   | テーマを切り替え（`--list`、`--gallery`）                                                 |
+| `npx agy-powerline gradient <name>`                | 各行にグラデーションを適用（`--list`、`off`）                                             |
+| `npx agy-powerline layout <pills\|lines\|classic>` | レイアウトを切り替え                                                                      |
+| `npx agy-powerline caps <style>`                   | カプセルの形を切り替え：`round`、`angled`、`slanted`、`flat`                              |
+| `npx agy-powerline export [file]`                  | 設定をファイルに保存（バックアップや共有用）                                              |
+| `npx agy-powerline import <file>`                  | 変更内容を表示したうえで設定を読み込む（`--merge`）                                       |
+| `npx agy-powerline usage [--days N]`               | ローカルのトークン・推定コストダッシュボード（今日・7日・30日、日別・モデル別内訳）を表示 |
+| `npx agy-powerline doctor`                         | インストールを確認し、問題を説明                                                          |
+| `npx agy-powerline report`                         | プライバシーに配慮したバグレポートを作成                                                  |
+| `npx agy-powerline uninstall [--delete]`           | agy から削除（`--delete` でファイルも削除）                                               |
+| `npx agy-powerline render --demo`                  | サンプルデータでバーを表示                                                                |
 
 各コマンドのオプションは `--help` で確認できます。
 
