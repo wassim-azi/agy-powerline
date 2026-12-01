@@ -255,10 +255,29 @@ function screenFrame(
 
   const tabRow = 2;
   const listRowStart = tabRow + gap.length + 1 + head.length + 1;
+  const previewRow = 2 + gap.length + body.length + 1;
+  let scenarioBounds = null;
+  let widthBounds = null;
+  if (preview.controlLayout) {
+    // panel() places `above` before " ─╮" (3 trailing columns), so it ends at width - 3.
+    const controlsEnd = width - 3;
+    const controlsStart = controlsEnd - preview.controlLayout.totalWidth + 1;
+    scenarioBounds = {
+      colStart: controlsStart,
+      colEnd: controlsStart + preview.controlLayout.scenarioWidth - 1,
+    };
+    widthBounds = {
+      colStart: controlsEnd - preview.controlLayout.widthWidth + 1,
+      colEnd: controlsEnd,
+    };
+  }
   state.hitMap = {
     tabRow,
     tabs: state.ui.tabBounds(),
     helpBounds: state.ui.helpBounds(),
+    previewRow,
+    scenarioBounds,
+    widthBounds,
     listWidth: widths.list,
     listRowStart,
     visibleItems: Array.from({ length: rows.length }, (_, offset) => {

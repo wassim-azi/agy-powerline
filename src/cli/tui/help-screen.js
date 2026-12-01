@@ -73,8 +73,8 @@ function shortcutGroups(ascii) {
       rows: [
         ["Enter / Space", "Toggle or cycle option (Settings, Edit, Powerline)"],
         [`/ ${sep} c / e`, `Filter Themes & Presets ${sep} Custom theme colors`],
-        [`, / . ${sep} - / +`, `Preview scenario ${sep} Preview bar width`],
-        [`g ${sep} ? ${sep} q`, `Star on GitHub ${sep} Toggle help ${sep} Save & quit`],
+        [`, / . ${sep} - / +`, `Preview scenario ${sep} Preview bar width (or click)`],
+        [`u / Ctrl+Z ${sep} ? ${sep} q`, `Undo last change ${sep} Help ${sep} Save & quit`],
       ],
     },
   ];

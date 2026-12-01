@@ -5,7 +5,7 @@
 
 const { themeColors } = require("../../lib/shared");
 const { makeUi } = require("../tui-style");
-const { TABS, backToMain, openRepo } = require("./state");
+const { TABS, backToMain, openRepo, undoChange } = require("./state");
 const { previewConfig, stepScenario, stepPreviewWidth } = require("./preview");
 const { frameWidth } = require("./frame");
 const { drawMain, onMain, drawAdd, onAdd, drawEdit, onEdit } = require("./widgets-screen");
@@ -152,6 +152,12 @@ function handleKey(state, key, { draw, quit }) {
 
   state.flashMessage = "";
 
+  if (!typing && ((key.ctrl && key.name === "z") || (!key.ctrl && !key.meta && key.name === "u"))) {
+    undoChange(state);
+    draw();
+    return;
+  }
+
   if (!typing && !key.ctrl && !key.meta) {
     if (key.sequence === "-") {
       stepPreviewWidth(state, -1);
@@ -229,6 +235,27 @@ function handleMouse(state, event, { draw }) {
     const tab = hit.tabs?.find((item) => event.col >= item.colStart && event.col <= item.colEnd);
     if (tab && tab.id !== state.screen) {
       TAB_OPENERS[tab.id](state);
+      draw();
+      return;
+    }
+  }
+
+  if (event.row === hit.previewRow && !typing && !state.filterActive) {
+    if (
+      hit.scenarioBounds &&
+      event.col >= hit.scenarioBounds.colStart &&
+      event.col <= hit.scenarioBounds.colEnd
+    ) {
+      stepScenario(state, 1);
+      draw();
+      return;
+    }
+    if (
+      hit.widthBounds &&
+      event.col >= hit.widthBounds.colStart &&
+      event.col <= hit.widthBounds.colEnd
+    ) {
+      stepPreviewWidth(state, -1);
       draw();
       return;
     }

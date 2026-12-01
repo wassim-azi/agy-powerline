@@ -7,11 +7,21 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { formatReset, resetInSeconds, firstText, stripControl } = require("./formatters");
-const { resolveGit, resolveGitDetails } = require("./git");
-const { resolveUsage, conversationsDir } = require("./usage");
 const { isWsl, resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require("./paths");
 const { logWarning } = require("./log");
 const { resolveLanguage, t } = require("./i18n");
+
+const USAGE_WIDGET_IDS = new Set([
+  "tokensToday",
+  "tokensWeek",
+  "tokensMonth",
+  "tokensCycle",
+  "costToday",
+  "costWeek",
+  "costMonth",
+  "costCycle",
+]);
+const GIT_DETAIL_IDS = new Set(["gitChanges", "gitFiles", "gitSha", "gitStash", "gitWorktree"]);
 
 const FIVE_HOURS = 5 * 3600;
 const SEVEN_DAYS = 7 * 86400;
@@ -74,7 +84,7 @@ function writeSessionCache(file, cache) {
 // scan found nothing to show, so an idle or unusable folder isn't rescanned on
 // every refresh either.
 function scanSessionStart(nowMs) {
-  const directory = conversationsDir();
+  const directory = require("./usage").conversationsDir();
   const listing = fs.readdirSync(directory, { withFileTypes: true });
   const entries = listing.filter((entry) => entry.isFile() && entry.name.endsWith(".db"));
   // Only stat the -wal files the listing has: a failed stat costs as much as a
@@ -449,8 +459,19 @@ function contextUsedPercent(data) {
 function extractSession(data, config, options = {}) {
   // The bar's own words follow config.language; payload text never changes.
   const lang = resolveLanguage(config?.language);
-  const git = resolveGit(data, config);
-  const gitDetails = resolveGitDetails(data, config);
+  const widgets = Array.isArray(config?.widgets) ? config.widgets : [];
+  const uses = (id) => widgets.some((widget) => widget?.id === id);
+  const wantsGit = config?.layout === "lines" || uses("git");
+  const wantsGitDetails = widgets.some(
+    (widget) =>
+      GIT_DETAIL_IDS.has(widget?.id) ||
+      ((widget?.id === "git" || widget?.id === "gitSha") && widget.link === true)
+  );
+  const wantsUsage = widgets.some((widget) => USAGE_WIDGET_IDS.has(widget?.id));
+  const git = wantsGit ? require("./git").resolveGit(data, config) : null;
+  const gitDetails = wantsGitDetails
+    ? require("./git-details").resolveGitDetails(data, config)
+    : null;
   // Once git status has been read for gitFiles, the branch's dirty marker can
   // count uncommitted files too, not only an unfinished merge or rebase.
   const files = gitDetails?.files;
@@ -472,14 +493,16 @@ function extractSession(data, config, options = {}) {
         count(current?.cache_creation_input_tokens);
   const requestTokens = count(current?.input_tokens) + count(current?.output_tokens);
 
-  // RAM is measured here; Antigravity doesn't send it.
+  // RAM is measured here only when the ram widget is on the bar.
   let ramPct = 0;
-  try {
-    const totalMem = os.totalmem();
-    const usedMem = Math.max(0, totalMem - os.freemem());
-    ramPct = totalMem > 0 ? Math.round((usedMem * 100) / totalMem) : 0;
-  } catch {
-    // Leave RAM at 0 when the OS won't say.
+  if (uses("ram")) {
+    try {
+      const totalMem = os.totalmem();
+      const usedMem = Math.max(0, totalMem - os.freemem());
+      ramPct = totalMem > 0 ? Math.round((usedMem * 100) / totalMem) : 0;
+    } catch {
+      // Leave RAM at 0 when the OS won't say.
+    }
   }
 
   const usage = data.context_window?.current_usage;
@@ -498,7 +521,6 @@ function extractSession(data, config, options = {}) {
     ? data.subagents.filter((agent) => agent?.status === "running")
     : [];
   const oneLine = (value) => stripControl(firstText(value).replace(/\s+/g, " ")).trim();
-  const uses = (id) => Boolean(config?.widgets?.some((widget) => widget?.id === id));
   const osName = uses("os") ? currentOsName() : "";
   const { username, hostname } = uses("host") ? currentUserAndHost() : {};
   let sessionStartMs = null;
@@ -578,11 +600,13 @@ function extractSession(data, config, options = {}) {
     sandboxNet: data.sandbox?.allow_network === true,
     git,
     gitDetails,
-    // Only read when tokensToday/Week/Month or costToday/Week/Month is on the bar.
-    usage: resolveUsage(config, {
-      read: options.readUsage === true,
-      cycleWindows: resolveCycleWindows(data, config?.widgets),
-    }),
+    // Only loaded and read when tokensToday/Week/Month/Cycle or costToday/Week/Month/Cycle is on the bar.
+    usage: wantsUsage
+      ? require("./usage").resolveUsage(config, {
+          read: options.readUsage === true,
+          cycleWindows: resolveCycleWindows(data, widgets),
+        })
+      : null,
     terminalWidth: terminalWidth(
       data.terminal_width ?? process.stdout.columns ?? 0,
       config?.maxWidth

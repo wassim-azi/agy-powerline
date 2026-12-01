@@ -206,7 +206,7 @@ function testWidgetEditor() {
   record(
     "Enter on a widget opens its options, with the values it has set",
     /Edit · 🤖 Model/.test(model) &&
-      /Short name.? +on/.test(model) &&
+      /Short name.? +● on/.test(model) &&
       /Color.? +theme default/.test(model) &&
       /Caution at.? +25%/.test(bar) &&
       /Danger at.? +default \(10%\)/.test(bar) &&
@@ -1197,6 +1197,27 @@ async function testModernUiPolish() {
       /Working Directory/.test(mouseFlow.frames[0] || "") &&
       /Presets/.test(mouseFlow.frames[1] || "") &&
       /Keyboard & Mouse Shortcuts/.test(mouseFlow.frames[2] || "")
+  );
+
+  // Undo (u and Ctrl+Z) restores deleted widgets and reverts changes; clickable preview controls cycle scenario and width.
+  const undoFlow = await runConfigureKeys({ widgets: [{ id: "model" }, { id: "cwd" }] }, [
+    "x",
+    "u",
+    "x",
+    "\x1a",
+  ]);
+  const clickPreview = await runConfigureKeys({ widgets: [{ id: "model" }, { id: "cwd" }] }, [
+    "\x1b[<0;120;20M", // click Scenario on preview top border (row 20)
+    "\x1b[<0;145;20M", // click Width on preview top border (row 20)
+  ]);
+  record(
+    "u and Ctrl+Z undo saved TUI edits and clicking preview controls cycles scenario and width",
+    undoFlow.saved.widgets.length === 2 &&
+      undoFlow.saved.widgets[0].id === "model" &&
+      /Undid last change/.test(undoFlow.frames[1] || "") &&
+      /Undid last change/.test(undoFlow.frames[3] || "") &&
+      /Preview scenario: Near limits/.test(clickPreview.frames[0] || "") &&
+      /Preview width: 120 cols/.test(clickPreview.frames[1] || "")
   );
 }
 

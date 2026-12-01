@@ -24,11 +24,12 @@ const ENTRY = path.join(__dirname, "..", "runtime", "statusline.js");
 // (Node built-ins) goes to Node's own require.
 const PRELUDE = `const __files = {};
 const __cache = {};
+const __posix = require("path").posix;
 function __require(from, id) {
   if (!id.startsWith(".")) {
     return require(id);
   }
-  let key = require("path").posix.join(require("path").posix.dirname(from), id);
+  let key = __posix.join(__posix.dirname(from), id);
   if (!key.endsWith(".js")) {
     key += ".js";
   }

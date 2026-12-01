@@ -29,17 +29,6 @@ const {
   syncCachePath,
   readSyncCache,
 } = require("./git-common");
-const {
-  STATUS_CACHE_NAME,
-  STATUS_TTL_MS,
-  STATUS_ARGS,
-  DIFF_ARGS,
-  parseStatus,
-  parseShortstat,
-  getGitDetails,
-  resolveGitDetails,
-  clearGitDetailsCache,
-} = require("./git-details");
 
 const GIT_DIRTY_MARKERS = [
   "MERGE_HEAD",
@@ -422,18 +411,26 @@ module.exports = {
   vcsFromPayload,
   resolveGit,
   SYNC_CACHE_NAME,
-  STATUS_CACHE_NAME,
-  STATUS_TTL_MS,
-  STATUS_ARGS,
-  DIFF_ARGS,
+  get STATUS_CACHE_NAME() {
+    return require("./git-details").STATUS_CACHE_NAME;
+  },
+  get STATUS_TTL_MS() {
+    return require("./git-details").STATUS_TTL_MS;
+  },
+  get STATUS_ARGS() {
+    return require("./git-details").STATUS_ARGS;
+  },
+  get DIFF_ARGS() {
+    return require("./git-details").DIFF_ARGS;
+  },
   hasRiskyRepoConfig,
   hasPlantedGitBinary,
   parseRemoteWebUrl,
   readOriginUrl,
-  parseStatus,
-  parseShortstat,
-  getGitDetails,
-  resolveGitDetails,
-  clearGitDetailsCache,
+  parseStatus: (...args) => require("./git-details").parseStatus(...args),
+  parseShortstat: (...args) => require("./git-details").parseShortstat(...args),
+  getGitDetails: (...args) => require("./git-details").getGitDetails(...args),
+  resolveGitDetails: (...args) => require("./git-details").resolveGitDetails(...args),
+  clearGitDetailsCache: (...args) => require("./git-details").clearGitDetailsCache(...args),
   setGitTimeouts,
 };

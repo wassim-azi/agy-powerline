@@ -89,6 +89,9 @@ function createState(overrides = {}) {
     stdin: process.stdin,
     stdout: process.stdout,
     ui: null,
+    undoStack: [],
+    lastSavedConfig: overrides.config ? JSON.stringify(overrides.config) : null,
+    previewCache: null,
     ...overrides,
   };
 }
@@ -180,11 +183,22 @@ function backToMain(state) {
   clampCursor(state, state.config.widgets.length);
 }
 
+const MAX_UNDO = 20;
+
 // The file can break while the TUI is open (edited by hand); keep the TUI
 // running and say why changes stop being saved instead of crashing.
-function persist(state) {
+function persist(state, { recordUndo = true } = {}) {
   try {
     saveConfig(state.config);
+    const snapshot = JSON.stringify(state.config);
+    if (recordUndo && state.lastSavedConfig && snapshot !== state.lastSavedConfig) {
+      state.undoStack = state.undoStack || [];
+      state.undoStack.push(state.lastSavedConfig);
+      if (state.undoStack.length > MAX_UNDO) {
+        state.undoStack.shift();
+      }
+    }
+    state.lastSavedConfig = snapshot;
     return true;
   } catch (error) {
     if (!(error instanceof InvalidConfigError)) {
@@ -193,6 +207,25 @@ function persist(state) {
     state.flashMessage = `⚠ Not saved: ${error.file} is no longer valid JSON. Fix it or delete it.`;
     return false;
   }
+}
+
+function undoChange(state) {
+  if (!state.undoStack?.length) {
+    state.flashMessage = "Nothing to undo";
+    return false;
+  }
+  const previous = state.undoStack.pop();
+  state.config = JSON.parse(previous);
+  if (state.screen === "main") {
+    clampCursor(state, state.config.widgets.length);
+  } else if (state.screen === "edit" && !state.config.widgets[state.editIndex]) {
+    backToMain(state);
+  }
+  if (persist(state, { recordUndo: false })) {
+    state.flashMessage = "Undid last change";
+    return true;
+  }
+  return false;
 }
 
 // The preset whose widgets are exactly the current ones, if any.
@@ -283,6 +316,7 @@ module.exports = {
   moveCursor,
   backToMain,
   persist,
+  undoChange,
   currentPreset,
   widgetIcon,
   widgetCount,

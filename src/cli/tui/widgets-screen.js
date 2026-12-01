@@ -273,13 +273,16 @@ function drawEdit(state) {
   const field = fields[state.cursor];
   const typing = state.textInput !== null;
   const caret = state.config.ascii ? "_" : "▏";
-  const items = fields.map((item) => ({
-    text: item.label,
-    value:
+  const items = fields.map((item) => {
+    const shown = stripControl(item.show(widget[item.key]));
+    const value =
       typing && item === field
         ? `${BOLD}${state.textInput}${RESET}${caret}`
-        : stripControl(item.show(widget[item.key])),
-  }));
+        : shown === "on" || shown === "off"
+          ? state.ui.toggle(shown === "on")
+          : shown;
+    return { text: item.label, value };
+  });
   const label = [widgetIcon(state.config, widget.id), widgetLabel(widget.id)]
     .filter(Boolean)
     .join(" ");

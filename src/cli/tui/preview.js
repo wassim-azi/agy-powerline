@@ -160,33 +160,55 @@ function previewParts(state, width) {
   const targetWidth = state.previewWidthOverride
     ? Math.min(width - 4, state.previewWidthOverride)
     : width - 4;
-  const statusData = { ...activePreviewData(state), terminal_width: targetWidth };
+  const scenario = previewScenarioEntry(state);
+  const depth = getActiveDepth();
+  const cacheKey = JSON.stringify([preview, scenario.id, targetWidth, depth]);
   let rendered;
 
-  try {
-    rendered = renderStatusline(statusData, preview, { color: getActiveDepth() });
-  } catch (error) {
-    rendered = `Preview failed: ${error.message}`;
+  if (state.previewCache && state.previewCache.key === cacheKey) {
+    rendered = state.previewCache.rendered;
+  } else {
+    const statusData = { ...activePreviewData(state), terminal_width: targetWidth };
+    try {
+      rendered = renderStatusline(statusData, preview, { color: depth });
+    } catch (error) {
+      rendered = `Preview failed: ${error.message}`;
+    }
+    state.previewCache = { key: cacheKey, rendered };
   }
 
   const layout = LAYOUTS[preview.layout]?.name ?? preview.layout;
   const style =
     preview.layout === "pills" ? ` ${dot} ${detectStyle(preview.powerline) ?? "custom"}` : "";
-  const scenario = previewScenarioEntry(state);
   const widthLabel = state.previewWidthOverride ? `${targetWidth} cols` : "full";
   const pending = previewPending(state);
   const note = pending ? ` ${state.ui.pill(`${pending} preview, enter to apply`)}` : "";
   const baseTitle = `Live preview ${state.ui.muted(`${dot} ${layout} ${dot} ${preview.theme}${style}`)}${note}`;
 
-  const stageFull = `${state.ui.muted(`Scenario ${dot}`)} ${state.ui.accentText(scenario.label)} ${state.ui.muted(`(, / .)  Width ${dot}`)} ${state.ui.accentText(widthLabel)} ${state.ui.muted("(- / +)")}`;
-  const stageCompact = `${state.ui.muted(dot)} ${state.ui.accentText(scenario.label)} ${state.ui.muted(`(, / .)  ${dot}`)} ${state.ui.accentText(widthLabel)} ${state.ui.muted("(- / +)")}`;
+  const scenarioFull = `${state.ui.muted(`Scenario ${dot}`)} ${state.ui.accentText(scenario.label)} ${state.ui.muted("(, / .)")}`;
+  const widthFull = `${state.ui.muted(`Width ${dot}`)} ${state.ui.accentText(widthLabel)} ${state.ui.muted("(- / +)")}`;
+  const stageFull = `${scenarioFull}  ${widthFull}`;
+  const scenarioCompact = `${state.ui.muted(dot)} ${state.ui.accentText(scenario.label)} ${state.ui.muted("(, / .)")}`;
+  const widthCompact = `${state.ui.muted(dot)} ${state.ui.accentText(widthLabel)} ${state.ui.muted("(- / +)")}`;
+  const stageCompact = `${scenarioCompact}  ${widthCompact}`;
   const room = width - 9 - visibleWidth(baseTitle);
   let controls;
+  let controlLayout = null;
   let extraTitle = "";
   if (room >= visibleWidth(stageFull)) {
     controls = stageFull;
+    controlLayout = {
+      totalWidth: visibleWidth(stageFull),
+      scenarioWidth: visibleWidth(scenarioFull),
+      widthWidth: visibleWidth(widthFull),
+    };
   } else if (room >= visibleWidth(stageCompact)) {
     controls = stageCompact;
+    controlLayout = {
+      totalWidth: visibleWidth(stageCompact),
+      scenarioWidth: visibleWidth(scenarioCompact),
+      widthWidth: visibleWidth(widthCompact),
+    };
   } else {
     const scenarioTag = scenario.id !== "default" ? ` ${dot} ${scenario.label}` : "";
     const widthTag = state.previewWidthOverride ? ` ${dot} ${widthLabel}` : "";
@@ -196,7 +218,7 @@ function previewParts(state, width) {
 
   const shownColors = themeColors(preview.theme, preview.customTheme);
   const canvasBg =
-    getActiveDepth() === "truecolor" && !state.config.ascii
+    depth === "truecolor" && !state.config.ascii
       ? shownColors.terminal || terminalBackground(shownColors)
       : null;
   const promptLine = state.ui.plain
@@ -206,6 +228,7 @@ function previewParts(state, width) {
   return {
     title: `${baseTitle}${extraTitle}`,
     controls,
+    controlLayout,
     canvasBg,
     promptLine,
     bar: String(rendered).split("\n"),

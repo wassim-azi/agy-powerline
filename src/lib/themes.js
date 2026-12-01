@@ -29,11 +29,21 @@ const { parseColor, parseGradientStops, luminance } = require("./colors");
 const hex = (value) => parseColor(value);
 
 function theme(kind, name, description, colors) {
-  const parsed = {};
-  for (const [key, value] of Object.entries(colors)) {
-    parsed[key] = hex(value);
-  }
-  return { kind, name, description, colors: parsed };
+  let parsed = null;
+  return {
+    kind,
+    name,
+    description,
+    get colors() {
+      if (!parsed) {
+        parsed = {};
+        for (const [key, value] of Object.entries(colors)) {
+          parsed[key] = hex(value);
+        }
+      }
+      return parsed;
+    },
+  };
 }
 
 const DARK_TEXT = "#16161c";

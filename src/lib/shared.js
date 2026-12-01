@@ -58,19 +58,6 @@ const {
 } = require("./formatters");
 
 const { extractSession } = require("./session");
-const { execPayloadJson } = require("./exec");
-const { fitWidgets, wrapWidgets, truncateLines, widestLine } = require("./fit");
-
-const {
-  deriveLinesPalette,
-  colorForRemainingPct,
-  renderDotMeter,
-  buildLinesSegment,
-  buildLinesRows,
-  renderLinesLayout,
-} = require("./layouts/lines");
-
-const { buildRows, renderPillRows } = require("./layouts/pills");
 const { applyStyle, detectStyle } = require("./powerline");
 
 // Silently rendering defaults would leave a broken config unnoticed, so the
@@ -114,7 +101,7 @@ function renderBar(data, config, overrides) {
     session.execMode === "run" &&
     resolved.widgets.some((widget) => widget.id === "exec" && widget.payload === true)
   ) {
-    session.execPayload = execPayloadJson(payload);
+    session.execPayload = require("./exec").execPayloadJson(payload);
   }
 
   const prevDepth = getActiveDepth();
@@ -136,10 +123,13 @@ function renderBar(data, config, overrides) {
     // A bar wider than the terminal wraps into a mess, so overflowing rows
     // either shrink/drop ("fit", default) or break onto continuation lines
     // ("wrap"), and are cut as a last resort.
-    if (width > 0 && widestLine(out) > width) {
-      const fitOrWrap = resolved.overflow === "wrap" ? wrapWidgets : fitWidgets;
-      out = draw(fitOrWrap(resolved.widgets, width, (row) => widestLine(draw(row))));
-      out = truncateLines(out, width, ascii);
+    if (width > 0) {
+      const { fitWidgets, wrapWidgets, truncateLines, widestLine } = require("./fit");
+      if (widestLine(out) > width) {
+        const fitOrWrap = resolved.overflow === "wrap" ? wrapWidgets : fitWidgets;
+        out = draw(fitOrWrap(resolved.widgets, width, (row) => widestLine(draw(row))));
+        out = truncateLines(out, width, ascii);
+      }
     }
 
     return out;
@@ -151,10 +141,11 @@ function renderBar(data, config, overrides) {
 function renderLayout(session, config, emojis, ascii, colors) {
   // Classic is Lines with block meters and | dividers.
   if (config.layout === "lines" || config.layout === "classic") {
-    return renderLinesLayout(session, emojis, ascii, colors, config);
+    return require("./layouts/lines").renderLinesLayout(session, emojis, ascii, colors, config);
   }
 
   // Pills read ascii from the config, so CLI and env overrides must land there.
+  const { buildRows, renderPillRows } = require("./layouts/pills");
   const pillConfig = { ...config, emojis, ascii };
   const rows = buildRows(session, pillConfig, colors);
 
@@ -205,13 +196,13 @@ module.exports = {
   resolveTheme,
   buildCustomTheme,
 
-  // Rendering
+  // Rendering (layouts lazy loaded)
   renderStatusline,
-  deriveLinesPalette,
-  colorForRemainingPct,
-  renderDotMeter,
-  buildLinesSegment,
-  buildLinesRows,
+  deriveLinesPalette: (...args) => require("./layouts/lines").deriveLinesPalette(...args),
+  colorForRemainingPct: (...args) => require("./layouts/lines").colorForRemainingPct(...args),
+  renderDotMeter: (...args) => require("./layouts/lines").renderDotMeter(...args),
+  buildLinesSegment: (...args) => require("./layouts/lines").buildLinesSegment(...args),
+  buildLinesRows: (...args) => require("./layouts/lines").buildLinesRows(...args),
 
   // Mock Data (lazy loaded)
   sampleData: () => require("./mock-data").sampleData(),
