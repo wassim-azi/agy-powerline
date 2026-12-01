@@ -5,19 +5,51 @@
 
 const { themeColors } = require("../../lib/shared");
 const { resolveInstallDir, isTrustedInstallDir } = require("../../lib/paths");
-const { collectUsageSummary, formatUsageBodyLines } = require("../usage");
+const {
+  USAGE_VIEWS,
+  DEFAULT_DAYS_BY_VIEW,
+  collectUsageSummary,
+  formatUsageBodyLines,
+} = require("../usage");
 const { backToMain } = require("./state");
 const { frameWidth, dim, tabKeys, screenFrame } = require("./frame");
 
-const USAGE_WINDOWS = [7, 14, 30];
+const USAGE_WINDOWS = [7, 14, 30, 90];
+const VIEW_LABELS = {
+  daily: "Daily",
+  weekly: "Weekly",
+  monthly: "Monthly",
+  heatmap: "Heatmap",
+};
 
 // Deterministic sample summary for renderFrame() tests so TUI layout tests
 // never touch the user's real ~/.gemini/antigravity-cli/conversations folder.
 function sampleUsageSummary(days = 7) {
+  const count = Math.max(1, Math.min(90, Number(days) || 7));
+  const endUtc = Date.UTC(2026, 11, 1); // 2026-12-01
+  const pattern = [310000, 500000, 160000, 0, 420000, 240000, 90000];
+  const daily = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const date = new Date(endUtc - i * 86400000).toISOString().slice(0, 10);
+    const total = pattern[i % pattern.length];
+    const input = Math.round(total * 0.4);
+    const output = total - input;
+    const cached = total > 0 ? Math.round(total * 12) : 0;
+    daily.push({
+      date,
+      input,
+      output,
+      total,
+      cached,
+      cachedShare: total > 0 ? 94 : 0,
+      estimatedUsd: total > 0 ? Math.round((total / 100000) * 92) / 100 : 0,
+      cacheSavingsUsd: total > 0 ? Math.round((cached / 1000000) * 180) / 100 : 0,
+    });
+  }
   return {
     available: true,
     timeZone: "UTC",
-    days,
+    days: count,
     totals: {
       today: {
         input: 120000,
@@ -26,6 +58,7 @@ function sampleUsageSummary(days = 7) {
         cached: 3820000,
         cachedShare: 95,
         estimatedUsd: 2.84,
+        cacheSavingsUsd: 6.88,
       },
       week: {
         input: 850000,
@@ -34,6 +67,7 @@ function sampleUsageSummary(days = 7) {
         cached: 26300000,
         cachedShare: 95,
         estimatedUsd: 19.42,
+        cacheSavingsUsd: 47.34,
       },
       month: {
         input: 3400000,
@@ -42,37 +76,10 @@ function sampleUsageSummary(days = 7) {
         cached: 103900000,
         cachedShare: 95,
         estimatedUsd: 74.18,
+        cacheSavingsUsd: 187.02,
       },
     },
-    daily: [
-      {
-        date: "2026-11-29",
-        input: 65000,
-        output: 95000,
-        total: 160000,
-        cached: 1940000,
-        cachedShare: 94,
-        estimatedUsd: 1.52,
-      },
-      {
-        date: "2026-11-30",
-        input: 210000,
-        output: 290000,
-        total: 500000,
-        cached: 6180000,
-        cachedShare: 94,
-        estimatedUsd: 4.91,
-      },
-      {
-        date: "2026-12-01",
-        input: 120000,
-        output: 190000,
-        total: 310000,
-        cached: 3820000,
-        cachedShare: 95,
-        estimatedUsd: 2.84,
-      },
-    ],
+    daily,
     models: [
       {
         model: "claude-opus-5.5",
@@ -82,6 +89,7 @@ function sampleUsageSummary(days = 7) {
         cached: 12800000,
         share: 51.3,
         estimatedUsd: 12.15,
+        cacheSavingsUsd: 48.64,
       },
       {
         model: "gemini-4-hydrogen",
@@ -91,6 +99,7 @@ function sampleUsageSummary(days = 7) {
         cached: 10020000,
         share: 35.5,
         estimatedUsd: 5.12,
+        cacheSavingsUsd: 14.28,
       },
     ],
     meta: { conversations: 12, scanned: 2, cached: 10, skipped: 0, truncated: false },
@@ -120,14 +129,25 @@ function resolveUsageSummary(state, { forceRefresh = false } = {}) {
   return summary;
 }
 
+function setUsageView(state, nextView) {
+  state.usageView = nextView;
+  if (nextView !== "daily" && (state.usageDays || 7) < 30) {
+    state.usageDays = DEFAULT_DAYS_BY_VIEW[nextView] || 90;
+  }
+  state.scrollTop = 0;
+  state.flashMessage = `Usage view: ${VIEW_LABELS[nextView]} (last ${state.usageDays || 7} days)`;
+}
+
 function drawUsage(state) {
   const summary = resolveUsageSummary(state);
+  const view = USAGE_VIEWS.includes(state.usageView) ? state.usageView : "daily";
   const width = frameWidth(state);
   const innerWidth = Math.max(46, width - 4);
   const colors = themeColors(state.config.theme, state.config.customTheme);
   const bodyLines = formatUsageBodyLines(summary, {
     colors,
     ascii: state.config.ascii === true,
+    view,
     width: innerWidth,
     maxWidth: Math.min(innerWidth, 112),
   });
@@ -136,13 +156,15 @@ function drawUsage(state) {
   const zone = summary.timeZone || "local";
 
   return screenFrame(state, {
-    title: `Usage ${dim(state, `${dot} last ${days} days ${dot} ${zone} ${dot} read-only`)}`,
+    title: `Usage ${dim(state, `${dot} ${VIEW_LABELS[view]} ${dot} last ${days} days ${dot} ${zone} ${dot} read-only`)}`,
     items: bodyLines,
     selected: -1,
     showPreview: false,
     keys: tabKeys(state, [
       [upDown, "scroll"],
-      ["enter", "7/14/30d"],
+      ["v", "view"],
+      ["h", "heatmap"],
+      ["enter", "7/14/30/90d"],
       ["r", "refresh"],
     ]),
   });
@@ -175,9 +197,21 @@ function onUsage(state, key) {
     state.scrollTop += 6;
     return;
   }
+  if (key.name === "v") {
+    const cur = USAGE_VIEWS.includes(state.usageView) ? state.usageView : "daily";
+    const next = USAGE_VIEWS[(USAGE_VIEWS.indexOf(cur) + 1) % USAGE_VIEWS.length];
+    setUsageView(state, next);
+    return;
+  }
+  if (key.name === "h") {
+    const next = state.usageView === "heatmap" ? "daily" : "heatmap";
+    setUsageView(state, next);
+    return;
+  }
   if (key.name === "return" || key.name === "space" || key.name === "d") {
-    const idx = USAGE_WINDOWS.indexOf(state.usageDays || 7);
-    state.usageDays = USAGE_WINDOWS[(idx + 1) % USAGE_WINDOWS.length];
+    const cur = state.usageDays || 7;
+    const idx = USAGE_WINDOWS.indexOf(cur);
+    state.usageDays = idx >= 0 ? USAGE_WINDOWS[(idx + 1) % USAGE_WINDOWS.length] : 7;
     state.scrollTop = 0;
     state.flashMessage = `Usage window: last ${state.usageDays} days`;
     return;
@@ -193,6 +227,8 @@ function onUsage(state, key) {
 
 module.exports = {
   USAGE_WINDOWS,
+  USAGE_VIEWS,
+  VIEW_LABELS,
   sampleUsageSummary,
   resolveUsageSummary,
   drawUsage,

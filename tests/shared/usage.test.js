@@ -38,7 +38,15 @@ const {
 } = require("../../src/lib/pricing");
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { setActiveDepth, getActiveDepth } = require("../../src/lib/colors");
-const { parseDaysOption, collectUsageSummary, formatUsageSummary } = require("../../src/cli/usage");
+const {
+  parseDaysOption,
+  rollupDaily,
+  computeActivityStats,
+  renderSparkline,
+  formatUsageCsv,
+  collectUsageSummary,
+  formatUsageSummary,
+} = require("../../src/cli/usage");
 const { resolveCycleWindow } = require("../../src/lib/session");
 
 const DAY = 86400000;
@@ -1021,6 +1029,95 @@ async function run() {
         /2 conversations skipped: locked, busy or not in agy's format/.test(skippedText) &&
         !/\x1b|\x07/.test(JSON.stringify(cliCostSummary)),
       `${JSON.stringify(cliModels)}\n${cliCostText}`
+    );
+
+    // Cache savings, weekly/monthly rollups, sparkline, activity stats/streaks,
+    // heatmap, and CSV export.
+    const multiDaySummary = inHome(costHome, () =>
+      collectUsageSummary(
+        {
+          ...cfgUtc,
+          pricing: { ...tierPricing, "evil-model": { input: 10, output: 50, cached: 1 } },
+        },
+        { days: 30, now: NOW }
+      )
+    );
+    const weeklyRollup = rollupDaily(multiDaySummary.daily, "weekly");
+    const monthlyRollup = rollupDaily(multiDaySummary.daily, "monthly");
+    const actStats = computeActivityStats([
+      { date: "2026-10-14", total: 100, estimatedUsd: 1 },
+      { date: "2026-10-15", total: 200, estimatedUsd: 2 },
+      { date: "2026-10-16", total: 0, estimatedUsd: 0 },
+      { date: "2026-10-17", total: 300, estimatedUsd: 3 },
+      { date: "2026-10-18", total: 0, estimatedUsd: 0 },
+    ]);
+    const sparkAscii = renderSparkline([0, 25, 50, 100], {
+      colors: { track: [80, 80, 80], context: [100, 180, 255], fiveHour: [100, 220, 120] },
+      ascii: true,
+      plain: true,
+    });
+    const sparkUni = renderSparkline([0, 25, 50, 100], {
+      colors: { track: [80, 80, 80], context: [100, 180, 255], fiveHour: [100, 220, 120] },
+      ascii: false,
+      plain: true,
+    });
+    let weeklyText;
+    let monthlyText;
+    let heatmapAsciiText;
+    try {
+      setActiveDepth("none");
+      weeklyText = formatUsageSummary(multiDaySummary, {
+        view: "weekly",
+        ascii: true,
+        width: 84,
+      });
+      monthlyText = formatUsageSummary(multiDaySummary, {
+        view: "monthly",
+        ascii: true,
+        width: 84,
+      });
+      heatmapAsciiText = formatUsageSummary(multiDaySummary, {
+        view: "heatmap",
+        ascii: true,
+        width: 84,
+      });
+    } finally {
+      setActiveDepth(prevDepth);
+    }
+    const dailyCsv = formatUsageCsv(multiDaySummary, { view: "daily" });
+    const monthlyCsv = formatUsageCsv(multiDaySummary, { view: "monthly" });
+    record(
+      "usage computes cache savings, ISO weekly/monthly rollups, streaks, sparklines, heatmap, and CSV",
+      // 100K cached tokens on gemini-4-hydrogen: 50K base ($1.50 - $0.075) + 50K >200K ($3.00 - $0.15) = $0.21375
+      cliCostSummary.totals.today.cacheSavingsUsd > 0 &&
+        cliCostText.includes("saved ~$") &&
+        weeklyRollup.length >= 4 &&
+        weeklyRollup.every((r) => /^\d{4}-W\d{2}$/.test(r.period)) &&
+        monthlyRollup.length >= 2 &&
+        monthlyRollup.every((r) => /^\d{4}-\d{2}$/.test(r.period)) &&
+        actStats.activeDays === 3 &&
+        actStats.avgTokens === 200 &&
+        actStats.longestStreak === 2 &&
+        actStats.currentStreak === 1 &&
+        sparkAscii.length === 4 &&
+        !/[^\x00-\x7f]/.test(sparkAscii) &&
+        sparkUni.startsWith("·") &&
+        sparkUni.endsWith("█") &&
+        /Weekly breakdown/.test(weeklyText) &&
+        /Monthly breakdown/.test(monthlyText) &&
+        /Activity heatmap/.test(heatmapAsciiText) &&
+        !/[^\x00-\x7f]/.test(heatmapAsciiText) &&
+        dailyCsv.startsWith(
+          "date,total,input,output,cached,cache_hit_pct,estimated_usd,cache_savings_usd\n"
+        ) &&
+        monthlyCsv.startsWith("month,total,input,output,cached,"),
+      JSON.stringify({
+        saved: cliCostSummary.totals.today.cacheSavingsUsd,
+        weekly: weeklyRollup.length,
+        monthly: monthlyRollup.length,
+        actStats,
+        sparkAscii,
+      })
     );
 
     // Graceful v1 -> v2 cache migration and corrupt model-bucket rejection.

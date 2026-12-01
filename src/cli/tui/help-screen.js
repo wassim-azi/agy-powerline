@@ -72,9 +72,12 @@ function shortcutGroups(ascii) {
       title: "Quick Actions & Preview",
       rows: [
         ["Enter / Space", "Toggle/cycle option (Settings, Edit, Powerline, Usage)"],
-        [`/ ${sep} c / e ${sep} r`, `Filter lists ${sep} Custom colors ${sep} Refresh Usage`],
+        [
+          `/ ${sep} c / e ${sep} v / h`,
+          `Filter lists ${sep} Custom colors ${sep} Usage view / heatmap`,
+        ],
         [`, / . ${sep} - / +`, `Preview scenario ${sep} Preview bar width (or click)`],
-        [`g ${sep} z / Ctrl+Z`, `Star on GitHub ${sep} Undo last change`],
+        [`g ${sep} r ${sep} z`, `Star on GitHub ${sep} Refresh Usage ${sep} Undo (Ctrl+Z)`],
         [`? ${sep} q`, `Toggle help ${sep} Save & quit`],
       ],
     },

@@ -82,6 +82,7 @@ function createState(overrides = {}) {
     previewScenario: "default",
     previewWidthOverride: null,
     usageDays: 7,
+    usageView: "daily",
     usageSummary: null,
     usageCache: null,
     // First visible row of a scrolled list, kept between frames so the list only

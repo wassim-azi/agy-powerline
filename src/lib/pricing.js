@@ -425,6 +425,37 @@ function estimateModelsCost(models, rawOverrides, dateKey) {
   return Number.isFinite(total) && total > 0 ? total : 0;
 }
 
+// Estimates USD saved by prompt caching: what cached tokens would have cost at
+// the model's full input rate minus what they cost at the cached-read rate.
+function estimateBucketCacheSavings(bucket, pricing = DEFAULT_PRICING.default_fallback) {
+  if (!bucket || typeof bucket !== "object") {
+    return 0;
+  }
+  const pIn = nonNeg(pricing.input);
+  const pCache = nonNeg(pricing.cached);
+  const hasTier = hasTierRates(pricing);
+  const pInGt = hasTier && validRate(pricing.inputGt) ? pricing.inputGt : pIn;
+  const pCacheGt =
+    hasTier && validRate(pricing.cachedGt) ? pricing.cachedGt : scaledRateGt(pCache, pIn, pInGt);
+  const cached = nonNeg(bucket.cached);
+  const cachedGt = nonNeg(bucket.cachedGt);
+  const saved =
+    (cached * Math.max(0, pIn - pCache) + cachedGt * Math.max(0, pInGt - pCacheGt)) / 1e6;
+  return Number.isFinite(saved) && saved > 0 ? saved : 0;
+}
+
+function estimateModelsCacheSavings(models, rawOverrides, dateKey) {
+  if (!models || typeof models !== "object") {
+    return 0;
+  }
+  const overrides = normalizePricingOverrides(rawOverrides);
+  let total = 0;
+  for (const [model, bucket] of Object.entries(models)) {
+    total += estimateBucketCacheSavings(bucket, matchModelPricing(model, overrides, dateKey));
+  }
+  return Number.isFinite(total) && total > 0 ? total : 0;
+}
+
 module.exports = {
   CONTEXT_TIER_THRESHOLD,
   MAX_MODEL_KEY_LEN,
@@ -444,4 +475,6 @@ module.exports = {
   isLongContextRequest,
   estimateBucketCost,
   estimateModelsCost,
+  estimateBucketCacheSavings,
+  estimateModelsCacheSavings,
 };

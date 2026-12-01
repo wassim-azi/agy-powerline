@@ -595,9 +595,11 @@ function testUsageCommand() {
   try {
     const help = runCli(["usage", "--help"], { env });
     record(
-      "usage --help documents --days, --refresh and --json",
+      "usage --help documents --days, --weekly, --monthly, --heatmap, --refresh, --json and --csv",
       help.code === 0 &&
-        ["--days <n>", "--refresh", "--json"].every((flag) => help.stdout.includes(flag)),
+        ["--days <n>", "--weekly", "--monthly", "--heatmap", "--refresh", "--json", "--csv"].every(
+          (flag) => help.stdout.includes(flag)
+        ),
       help.stdout
     );
 
@@ -610,6 +612,17 @@ function testUsageCommand() {
       "usage rejects invalid --days values with exit 1",
       badDays.every((res) => res.code === 1 && /--days/.test(res.stderr)),
       badDays.map((r) => r.code).join(",")
+    );
+
+    const badCombos = [
+      runCli(["usage", "--weekly", "--monthly"], { env }),
+      runCli(["usage", "--weekly", "--heatmap"], { env }),
+      runCli(["usage", "--json", "--csv"], { env }),
+    ];
+    record(
+      "usage rejects conflicting view or output format flags with exit 1",
+      badCombos.every((res) => res.code === 1 && /error:/.test(res.stderr)),
+      badCombos.map((r) => `${r.code}:${r.stderr.trim()}`).join(" | ")
     );
 
     const emptyHuman = runCli(["usage"], { env });
@@ -640,6 +653,11 @@ function testUsageCommand() {
       const jsonRes = runCli(["usage", "--days", "3", "--refresh", "--json"], { env });
       const parsed = JSON.parse(jsonRes.stdout);
       const humanRes = runCli(["usage", "--days", "3"], { env });
+      const weeklyRes = runCli(["usage", "--weekly"], { env });
+      const monthlyRes = runCli(["usage", "--monthly"], { env });
+      const heatmapRes = runCli(["usage", "--heatmap"], { env });
+      const csvRes = runCli(["usage", "--days", "3", "--csv"], { env });
+      const weeklyCsvRes = runCli(["usage", "--weekly", "--csv"], { env });
       const asciiRes = runCli(["usage", "--days", "3"], {
         env: { ...env, AGY_POWERLINE_ASCII: "1" },
       });
@@ -654,10 +672,24 @@ function testUsageCommand() {
           parsed.totals.today.total === 5000 &&
           parsed.totals.week.total === 5000 &&
           parsed.totals.month.total === 5000 &&
+          typeof parsed.totals.today.cacheSavingsUsd === "number" &&
           parsed.meta.scanned === 1 &&
           fs.existsSync(cacheFile) &&
           humanRes.code === 0 &&
           humanRes.stdout.includes("5.0K") &&
+          weeklyRes.code === 0 &&
+          weeklyRes.stdout.includes("Weekly breakdown") &&
+          monthlyRes.code === 0 &&
+          monthlyRes.stdout.includes("Monthly breakdown") &&
+          heatmapRes.code === 0 &&
+          heatmapRes.stdout.includes("Activity heatmap") &&
+          csvRes.code === 0 &&
+          csvRes.stdout.startsWith(
+            "date,total,input,output,cached,cache_hit_pct,estimated_usd,cache_savings_usd\n"
+          ) &&
+          csvRes.stdout.trim().split("\n").length === 4 &&
+          weeklyCsvRes.code === 0 &&
+          weeklyCsvRes.stdout.startsWith("week,total,input,output,cached,") &&
           asciiRes.code === 0 &&
           !/[^\x00-\x7f]/.test(asciiRes.stdout) &&
           ![jsonRes.stdout, humanRes.stdout, asciiRes.stdout].some(

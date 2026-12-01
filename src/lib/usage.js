@@ -23,6 +23,7 @@ const {
   resolveEntryModel,
   normalizePricingOverrides,
   estimateModelsCost,
+  estimateModelsCacheSavings,
 } = require("./pricing");
 
 const USAGE_CACHE_NAME = ".usage-cache.json";
@@ -828,19 +829,30 @@ function sumCostByDay(cache, days, pricingOverrides) {
     }
   }
   if (!hasUsage) {
-    return { hasUsage: false, totalUsd: 0, byModelUsd: Object.create(null) };
+    return {
+      hasUsage: false,
+      totalUsd: 0,
+      byModelUsd: Object.create(null),
+      cacheSavingsUsd: 0,
+      byModelSavingsUsd: Object.create(null),
+    };
   }
   const overrides = normalizePricingOverrides(pricingOverrides);
   let totalUsd = 0;
+  let cacheSavingsUsd = 0;
   const byModelUsd = Object.create(null);
+  const byModelSavingsUsd = Object.create(null);
   for (const [day, models] of Object.entries(byDay)) {
     for (const [model, bucket] of Object.entries(models)) {
       const usd = estimateModelsCost({ [model]: bucket }, overrides, day);
+      const saved = estimateModelsCacheSavings({ [model]: bucket }, overrides, day);
       totalUsd += usd;
+      cacheSavingsUsd += saved;
       byModelUsd[model] = (byModelUsd[model] ?? 0) + usd;
+      byModelSavingsUsd[model] = (byModelSavingsUsd[model] ?? 0) + saved;
     }
   }
-  return { hasUsage: true, totalUsd, byModelUsd };
+  return { hasUsage: true, totalUsd, byModelUsd, cacheSavingsUsd, byModelSavingsUsd };
 }
 
 // Returns null until every cached conversation has the UTC request history

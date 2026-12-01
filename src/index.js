@@ -182,12 +182,25 @@ const COMMANDS = [
   },
   {
     name: "usage",
-    description: "Show local token usage totals (today, 7d, 30d) and daily breakdown",
+    description:
+      "Show local token & estimated USD usage dashboard (daily, weekly, monthly, heatmap)",
     options: {
       days: {
         type: "string",
         value: "<n>",
-        help: "number of days in the daily breakdown (1-90, default: 7)",
+        help: "number of days to include (1-90; default: 7 daily, 56 weekly, 90 monthly, 84 heatmap)",
+      },
+      weekly: {
+        type: "boolean",
+        help: "group breakdown by ISO week instead of day",
+      },
+      monthly: {
+        type: "boolean",
+        help: "group breakdown by calendar month instead of day",
+      },
+      heatmap: {
+        type: "boolean",
+        help: "render a GitHub-style weekday activity heatmap",
       },
       refresh: {
         type: "boolean",
@@ -197,6 +210,10 @@ const COMMANDS = [
       json: {
         type: "boolean",
         help: "print machine-readable JSON summary to stdout",
+      },
+      csv: {
+        type: "boolean",
+        help: "print period breakdown as CSV to stdout",
       },
     },
     run: (_arg, opts) => usageCommand(opts),

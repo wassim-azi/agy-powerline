@@ -1216,25 +1216,78 @@ async function testModernUiPolish() {
     "\x1b[<0;145;20M", // click Width on preview top border (row 20)
   ]);
   const usageView = strip(
-    renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 34 })
+    renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 36 })
   );
   const usage14 = strip(
-    renderFrame({ config: defaultConfig(), screen: "usage", usageDays: 14, columns: 120, rows: 34 })
+    renderFrame({ config: defaultConfig(), screen: "usage", usageDays: 14, columns: 120, rows: 36 })
+  );
+  const usageWeekly = strip(
+    renderFrame({
+      config: defaultConfig(),
+      screen: "usage",
+      usageView: "weekly",
+      usageDays: 56,
+      columns: 120,
+      rows: 36,
+    })
+  );
+  const usageMonthly = strip(
+    renderFrame({
+      config: defaultConfig(),
+      screen: "usage",
+      usageView: "monthly",
+      usageDays: 90,
+      columns: 120,
+      rows: 36,
+    })
+  );
+  const usageHeatmap = strip(
+    renderFrame({
+      config: defaultConfig(),
+      screen: "usage",
+      usageView: "heatmap",
+      usageDays: 84,
+      columns: 120,
+      rows: 36,
+    })
+  );
+  const usageHeatmapAscii = strip(
+    renderFrame({
+      config: { ...defaultConfig(), ascii: true },
+      screen: "usage",
+      usageView: "heatmap",
+      usageDays: 84,
+      columns: 120,
+      rows: 36,
+      color: "none",
+    })
   );
   record(
-    "z and Ctrl+Z undo saved TUI edits, clicking preview controls works, and Usage tab renders read-only dashboard",
+    "z and Ctrl+Z undo saved TUI edits, clicking preview controls works, and Usage tab renders Daily/Weekly/Monthly/Heatmap dashboard",
     undoFlow.saved.widgets.length === 2 &&
       undoFlow.saved.widgets[0].id === "model" &&
       /Undid last change/.test(undoFlow.frames[1] || "") &&
       /Undid last change/.test(undoFlow.frames[3] || "") &&
       /Preview scenario: Near limits/.test(clickPreview.frames[0] || "") &&
       /Preview width: 120 cols/.test(clickPreview.frames[1] || "") &&
-      /Usage · last 7 days · UTC · read-only/.test(usageView) &&
+      /Usage · Daily · last 7 days · UTC · read-only/.test(usageView) &&
       /Today/.test(usageView) &&
+      /saved ~\$/.test(usageView) &&
+      /Active: /.test(usageView) &&
       /Daily breakdown \(7 days\)/.test(usageView) &&
       /Models \(7 days\)/.test(usageView) &&
       !/Live preview/.test(usageView) &&
-      /Usage · last 14 days/.test(usage14)
+      /Usage · Daily · last 14 days/.test(usage14) &&
+      /Usage · Weekly · last 56 days/.test(usageWeekly) &&
+      /Weekly breakdown/.test(usageWeekly) &&
+      /Usage · Monthly · last 90 days/.test(usageMonthly) &&
+      /Monthly breakdown/.test(usageMonthly) &&
+      /Usage · Heatmap · last 84 days/.test(usageHeatmap) &&
+      /Activity heatmap/.test(usageHeatmap) &&
+      /Less .* More/.test(usageHeatmap) &&
+      /streak/.test(usageHeatmap) &&
+      /Activity heatmap/.test(usageHeatmapAscii) &&
+      !/[^\x00-\x7f]/.test(usageHeatmapAscii)
   );
 
   // Flash toasts (like "⭐ Opened repo in browser") auto-clear after their timeout.
