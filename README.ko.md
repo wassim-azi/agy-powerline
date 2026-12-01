@@ -22,6 +22,19 @@
 
 사용 중인 모델, 페이스 마커와 소진 예측이 있는 Google Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude, Sonnet) 할당량, 컨텍스트 창, 토큰과 비용, 에이전트 상태, git 브랜치 등을 한눈에 확인하세요. 인터랙티브 에디터에서 위젯, 테마, 레이아웃과 바 전체 설정을 선택하세요. 명령 한 번으로 설치되며, 의존성은 없습니다.
 
+<p align="center">
+  <img src="assets/screenshots/hero-dark.png" alt="agy 프롬프트 아래에 dark-neon 테마로 표시된 agy-powerline의 3줄 Classic 바: 모델, 컨텍스트와 캐시 적중률, git 브랜치, 페이스 마커가 있는 Gemini 5h·7d 할당량, 비용, 세션 시간, RAM, 버전, 그리고 모두 소진되어 미터가 가득 차고 끝이 빨간색인 Anthropic 5h·7d 할당량" width="900">
+</p>
+
+<details>
+<summary>라이트 테마 (light-sky)</summary>
+
+<p align="center">
+  <img src="assets/screenshots/hero-light.png" alt="밝은 창에 light-sky 테마로 표시된 같은 바" width="900">
+</p>
+
+</details>
+
 </div>
 
 ## 왜 agy-powerline인가요?

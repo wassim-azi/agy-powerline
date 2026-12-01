@@ -22,6 +22,19 @@
 
 Behalte Modell, Google-Gemini- (Hydrogen, Neon, Carbon) und Anthropic-Kontingente (Claude, Sonnet) mit Tempomarkierung und Verbrauchsprognose, Kontextfenster, Tokens und Kosten, Agentenstatus, Git-Branch und vieles mehr auf einen Blick im Auge. Wähle Widgets, Themes, Layout und Einstellungen für die ganze Leiste in einem interaktiven Editor. Ein Befehl zur Installation, keine Abhängigkeiten.
 
+<p align="center">
+  <img src="assets/screenshots/hero-dark.png" alt="Die dreizeilige Classic-Leiste von agy-powerline im Theme dark-neon unter agys Eingabezeile: Modell, Kontext und Cache-Trefferquote, Git-Branch; Gemini-5h- und -7d-Kontingente mit Tempomarkern, Kosten, Sitzungsdauer, RAM und Version; aufgebrauchte Anthropic-5h- und -7d-Kontingente, ihre Balken voll und rot auslaufend" width="900">
+</p>
+
+<details>
+<summary>Helles Theme (light-sky)</summary>
+
+<p align="center">
+  <img src="assets/screenshots/hero-light.png" alt="Dieselbe Leiste im Theme light-sky in einem hellen Fenster" width="900">
+</p>
+
+</details>
+
 </div>
 
 ## Warum agy-powerline?

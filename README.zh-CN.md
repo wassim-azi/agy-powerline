@@ -22,6 +22,19 @@
 
 一眼看到当前模型、带节奏标记和耗尽预测的 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）配额、上下文窗口、token 与花费、智能体状态、git 分支等信息。在交互式编辑器中挑选组件、主题、布局和整条状态栏的设置。一条命令即可安装，零依赖。
 
+<p align="center">
+  <img src="assets/screenshots/hero-dark.png" alt="agy 提示符下方 dark-neon 主题的三行 Classic 状态栏：模型、上下文与缓存命中率、git 分支；带节奏标记的 Gemini 5h/7d 配额、费用、会话时长、内存和版本；已用完的 Anthropic 5h/7d 配额，进度条已满并以红色结尾" width="900">
+</p>
+
+<details>
+<summary>浅色主题（light-sky）</summary>
+
+<p align="center">
+  <img src="assets/screenshots/hero-light.png" alt="同一状态栏在浅色窗口中使用 light-sky 主题" width="900">
+</p>
+
+</details>
+
 </div>
 
 ## 为什么选择 agy-powerline？

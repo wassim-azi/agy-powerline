@@ -20,6 +20,19 @@
 
 See your model, Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) 5h/7d quotas with pace markers and run-out forecasts, context window, tokens and cost, agent state, git branch and more at a glance. Pick widgets, themes, layout and bar-wide settings in an interactive editor. One command to install, no dependencies.
 
+<p align="center">
+  <img src="assets/screenshots/hero-dark.png" alt="agy-powerline's three-row Classic bar in the dark-neon theme under agy's prompt: model, context and cache hit, git branch; Gemini 5h and 7d quotas with pace markers, cost, session time, RAM and version; Anthropic 5h and 7d quotas used up, their meters full and ending in red" width="900">
+</p>
+
+<details>
+<summary>Light theme (light-sky)</summary>
+
+<p align="center">
+  <img src="assets/screenshots/hero-light.png" alt="The same bar in the light-sky theme, in a light window" width="900">
+</p>
+
+</details>
+
 </div>
 
 ## Why agy-powerline?

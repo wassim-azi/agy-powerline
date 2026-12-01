@@ -22,6 +22,19 @@
 
 Consultez d’un coup d’œil le modèle utilisé, les quotas Google Gemini (Hydrogen, Neon, Carbon) et Anthropic (Claude, Sonnet) avec repères de rythme et prévisions d’épuisement, la fenêtre de contexte, les jetons et le coût, l’état de l’agent, la branche Git et bien plus encore. Choisissez les widgets, les thèmes, la disposition et les réglages de la barre dans un éditeur interactif. Une seule commande suffit pour l’installation, sans aucune dépendance.
 
+<p align="center">
+  <img src="assets/screenshots/hero-dark.png" alt="La barre Classic d’agy-powerline sur trois lignes, thème dark-neon, sous l’invite d’agy : modèle, contexte et taux de cache, branche git ; quotas Gemini 5h et 7j avec repères de rythme, coût, durée de session, RAM et version ; quotas Anthropic 5h et 7j épuisés, jauges pleines finissant en rouge" width="900">
+</p>
+
+<details>
+<summary>Thème clair (light-sky)</summary>
+
+<p align="center">
+  <img src="assets/screenshots/hero-light.png" alt="La même barre dans le thème light-sky, dans une fenêtre claire" width="900">
+</p>
+
+</details>
+
 </div>
 
 ## Pourquoi agy-powerline ?

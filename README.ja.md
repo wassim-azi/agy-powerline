@@ -22,6 +22,19 @@
 
 使用中のモデル、ペースマーカーと枯渇予測付きの Google Gemini（Hydrogen、Neon、Carbon）および Anthropic（Claude、Sonnet）のクォータ、コンテキストウィンドウ、トークンとコスト、エージェントの状態、git ブランチなどがひと目でわかります。ウィジェット、テーマ、レイアウト、バー全体の設定は対話式のエディターで選べます。インストールはコマンドひとつ、依存パッケージはありません。
 
+<p align="center">
+  <img src="assets/screenshots/hero-dark.png" alt="agy のプロンプトの下に表示された、dark-neon テーマの 3 行の Classic バー：モデル、コンテキストとキャッシュヒット率、git ブランチ。ペースマーカー付きの Gemini 5h／7d クォータ、コスト、セッション時間、RAM、バージョン。使い切った Anthropic 5h／7d クォータは、メーターが満杯で末尾が赤" width="900">
+</p>
+
+<details>
+<summary>ライトテーマ (light-sky)</summary>
+
+<p align="center">
+  <img src="assets/screenshots/hero-light.png" alt="明るいウィンドウに light-sky テーマで表示した同じバー" width="900">
+</p>
+
+</details>
+
 </div>
 
 ## なぜ agy-powerline？
