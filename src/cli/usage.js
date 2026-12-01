@@ -39,7 +39,12 @@ const {
   sumCostByDay,
   machineZone,
 } = require("../lib/usage");
-const { DEFAULT_PRICING, canonicalModelName, isResolvedModel } = require("../lib/pricing");
+const {
+  DEFAULT_PRICING,
+  canonicalModelName,
+  isResolvedModel,
+  isRetiredModel,
+} = require("../lib/pricing");
 
 const DEFAULT_DAYS = 7;
 // The only windows `usage [window]` and the editor's Usage tab (Enter) offer.
@@ -164,7 +169,9 @@ function modelBreakdown(cache, dayKeys, pricing) {
       estimatedUsd: roundUsd(usd),
       cacheSavingsUsd: roundUsd(saved),
     }))
-    .filter((row) => row.total + row.cached > 0);
+    // A model Google retired gets no row and no share; its tokens still
+    // count in the window totals, the breakdown and the budgets.
+    .filter((row) => row.total + row.cached > 0 && !isRetiredModel(row.model));
   const windowTotal = rows.reduce((acc, row) => acc + row.total, 0);
   return rows
     .filter((row) => isResolvedModel(row.model))
@@ -456,6 +463,27 @@ function isoWeekKey(dateStr) {
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
   return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+// Daily rows summed into spans of `span` days counted back from the newest,
+// oldest first; the oldest span is shorter when the days don't divide evenly.
+function spanRows(daily, span) {
+  const rows = daily || [];
+  const spans = [];
+  for (let end = rows.length; end > 0; end -= span) {
+    const chunk = rows.slice(Math.max(0, end - span), end);
+    const add = (key) => chunk.reduce((acc, row) => acc + (Number(row[key]) || 0), 0);
+    spans.unshift({
+      startDate: chunk[0].date,
+      endDate: chunk[chunk.length - 1].date,
+      input: add("input"),
+      output: add("output"),
+      total: add("total"),
+      cached: add("cached"),
+      estimatedUsd: roundUsd(add("estimatedUsd")),
+    });
+  }
+  return spans;
 }
 
 function rollupDaily(daily, mode) {
@@ -888,7 +916,7 @@ function formatUsageBodyLines(summary, options = {}) {
     const usedModels = new Set(modelRows.map((row) => row.model));
     const offered = Object.keys(DEFAULT_PRICING).filter((model) => model !== "default_fallback");
     const idleModels = [...new Set([...offered, ...(summary.knownModels ?? [])])]
-      .filter((model) => !usedModels.has(model))
+      .filter((model) => !usedModels.has(model) && !isRetiredModel(model))
       .map((model) => ({ model, label: formatUsageModelName(model) }));
     const longest = Math.max(...[...formattedModels, ...idleModels].map((row) => row.label.length));
     const prefixW = ascii ? 0 : 2;
@@ -984,32 +1012,29 @@ function formatUsageBodyLines(summary, options = {}) {
     const tableWidth = modelsBeside ? rightWidth : panelWidth;
     const highlightsBeside = showHeatmap && leftWidth >= Math.max(46, 9 + heatWeeks * 2);
 
-    // Rows grouped so the card stays about as tall as the Models card beside
-    // it: days over 7 days, Monday-to-Sunday weeks (the heatmap's columns) up
-    // to 30 days, months beyond; --weekly and --monthly pick their own. Every
-    // period of the window gets a row, the empty ones faded like unused models.
-    const groupBy =
-      view === "weekly" || view === "monthly"
-        ? view
-        : summary.days <= 7
-          ? "daily"
-          : summary.days <= 30
-            ? "weekly"
-            : "monthly";
-    const shownRows =
-      groupBy === "daily"
-        ? summary.daily.map((row) => ({ ...row, period: row.date }))
-        : rollupDaily(summary.daily, groupBy).map((row) => ({
-            ...row,
-            period: periodLabel(row.startDate, row.endDate, ascii),
-          }));
+    // Rows grouped so the card holds 7 or 8 of them, about as tall as the
+    // Models card beside it: one day each up to 8 days, else equal spans of
+    // ceil(days / 8) days ending today (14d: 2 days, 30d: 4, 90d: 12), the
+    // oldest one shorter when the window doesn't divide evenly. --weekly and
+    // --monthly keep calendar weeks and months. Every row is shown, the
+    // empty ones faded like unused models.
+    const BREAKDOWN_ROWS = 8;
+    const rollup = view === "weekly" || view === "monthly" ? view : null;
+    const span = rollup ? 0 : Math.ceil(summary.days / BREAKDOWN_ROWS);
+    const labeled = (row) => ({ ...row, period: periodLabel(row.startDate, row.endDate, ascii) });
+    const shownRows = rollup
+      ? rollupDaily(summary.daily, rollup).map(labeled)
+      : span > 1
+        ? spanRows(summary.daily, span).map(labeled)
+        : summary.daily.map((row) => ({ ...row, period: row.date }));
     const activeRows = shownRows.filter((row) => row.total > 0);
     const labelWidth = Math.max(11, ...shownRows.map((row) => row.period.length));
     const showIO = tableWidth - 4 >= labelWidth + 37;
     const tableRule = paint((ascii ? "-" : "─").repeat(tableWidth - 4), fg(colors.track), plain);
     // The same window as the Models card, whatever the rows are grouped by.
     const cardTitle = `Usage breakdown (${summary.days === 1 ? "1 day" : `${summary.days} days`})`;
-    const colLabel = groupBy === "weekly" ? "Week" : groupBy === "monthly" ? "Month" : "Date";
+    const colLabel =
+      rollup === "weekly" ? "Week" : rollup === "monthly" ? "Month" : span > 1 ? "Dates" : "Date";
     const dailyBody = [];
 
     if (!activeRows.length) {

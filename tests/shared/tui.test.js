@@ -1354,6 +1354,11 @@ async function testModernUiPolish() {
     setActiveDepth(depthBefore);
   }
   const geminiOnlyText = strip(geminiOnlyRaw);
+  const withRetired = sampleUsageSummary(7, Date.UTC(2026, 11, 1, 12));
+  withRetired.knownModels = [...withRetired.knownModels, "gemini-4-argon", "gemini-3.8-flash"];
+  const usageRetiredText = strip(
+    formatUsageBodyLines(withRetired, { width: 120, maxWidth: 120 }).join("\n")
+  );
   const usageSingleModel =
     /│ +Total +700\.0K +~\$5\.12/.test(geminiOnlyText) &&
     geminiOnlyRaw.includes(`\x1b[38;2;${usageTrack}m● Claude Opus 5.5 `) &&
@@ -1454,15 +1459,20 @@ async function testModernUiPolish() {
         `\x1b[38;2;${usageTrack}m2026-11-28 `
       ) &&
       (usageView.match(/│ 2026-\d\d-\d\d /g) || []).length === 7 &&
-      // Longer windows group their rows so the card stays small: Monday-to-
-      // Sunday weeks over 14 days, months over 90, never one row per day.
-      /│ Week +Total/.test(usage14) &&
-      /│ 18–22 Nov +\d/.test(usage14) &&
-      /│ 30 Nov–1 Dec +\d/.test(usage14) &&
+      // Longer windows fill 7 or 8 rows of equal spans ending today, so the
+      // card stays small and has no blank rows: 2 days each over 14 days,
+      // 12 over 90 (the oldest span the 6 days left over).
+      /│ Dates +Total/.test(usage14) &&
+      (usage14.match(/│ │ \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}(–\d{1,2} [A-Z][a-z]{2})? /g) || [])
+        .length === 7 &&
+      /│ │ 18–19 Nov +\d/.test(usage14) &&
+      /│ │ 30 Nov–1 Dec +\d/.test(usage14) &&
       !/│ 2026-\d\d-\d\d /.test(usage14) &&
-      /│ Month +Total/.test(usage90) &&
-      /│ 1–30 Nov +\d/.test(usage90) &&
-      /│ 1 Dec +\d/.test(usage90) &&
+      /│ Dates +Total/.test(usage90) &&
+      (usage90.match(/│ │ \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}(–\d{1,2} [A-Z][a-z]{2})? /g) || [])
+        .length === 8 &&
+      /│ │ 3–8 Sep +/.test(usage90) &&
+      /│ │ 20 Nov–1 Dec +\d/.test(usage90) &&
       !/│ 2026-\d\d-\d\d /.test(usage90) &&
       // So the heatmap and Highlights still fit a 36-row terminal at 14 days.
       /╭─ Activity heatmap ─+╮ ╭─ Highlights ─+╮/.test(usage14) &&
@@ -1478,8 +1488,10 @@ async function testModernUiPolish() {
       usageIdleFaded &&
       usageCliMatches &&
       usageHeatShades &&
-      // A model from the scanned days that this window didn't use.
-      /◆ Gemini 4 Argon +— +— +— /.test(usageView) &&
+      // Models Google retired get no row, even when old days used them.
+      !/Argon|Flash/.test(usageView) &&
+      !/Argon|Flash/.test(usageRetiredText) &&
+      /◆ Gemini 4 Neon +— +— +— /.test(usageRetiredText) &&
       usageSingleModel &&
       // Every weekday row is a whole set of weeks: Wed to Sun of the current
       // week (after Tue 1 Dec) are hollow cells, not gaps.

@@ -463,6 +463,16 @@ const VARIANT_SUFFIX = /(?:-(?:tiered|trial|minimal|low|medium|high|xhigh|max))+
 // placeholder id resolves without it), so the same usage could otherwise land
 // on either row. A trial is the same model too. Unresolved placeholders and
 // custom names stay as they are.
+// Models Google has retired from agy: Gemini 4 Argon (and its trial
+// variants) and the Gemini Flash models. Old conversations still hold their
+// usage; the usage dashboard lists no row for them.
+const RETIRED_MODELS = [/^gemini-4-argon$/, /^gemini-[\d.]+-flash(?:-lite)?$/];
+
+function isRetiredModel(name) {
+  const canonical = canonicalModelName(name);
+  return Boolean(canonical) && RETIRED_MODELS.some((pattern) => pattern.test(canonical));
+}
+
 function canonicalModelName(raw) {
   const norm = normalizeModelName(raw);
   if (!norm) {
@@ -495,6 +505,7 @@ module.exports = {
   canonicalModelName,
   modelFromId,
   isResolvedModel,
+  isRetiredModel,
   resolveEntryModel,
   normalizePricingOverrides,
   pricingIssues,

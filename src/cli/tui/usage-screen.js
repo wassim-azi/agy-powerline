@@ -103,7 +103,7 @@ function sampleUsageSummary(days = 7) {
       },
     ],
     // An older model from the scanned days, unused in the window.
-    knownModels: ["claude-opus-5.5", "gemini-4-hydrogen", "gemini-4-argon"],
+    knownModels: ["claude-opus-5.5", "gemini-4-hydrogen"],
     meta: { conversations: 12, scanned: 2, cached: 10, skipped: 0, truncated: false },
   };
 }

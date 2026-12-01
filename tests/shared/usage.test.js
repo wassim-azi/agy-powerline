@@ -711,7 +711,7 @@ async function run() {
     }
     const jsonText = JSON.stringify(first);
     record(
-      "formatUsageSummary supports plain/NO_COLOR, pure ASCII, narrow widths, weeks over 30 days, and leaks no filenames or paths",
+      "formatUsageSummary supports plain/NO_COLOR, pure ASCII, narrow widths, 4-day rows over 30 days, and leaks no filenames or paths",
       !/\x1b\[/.test(plainText) &&
         plainText.includes("Today") &&
         plainText.includes("15.0K") &&
@@ -719,15 +719,18 @@ async function run() {
         !/[^\x00-\x7f]/.test(asciiText) &&
         /^\+-/m.test(asciiText) &&
         narrowText.includes("2026-10-18") &&
-        // 30 days in Monday-to-Sunday weeks (Sat 19 Sep to Sun 18 Oct), an
-        // empty week faded with dashes; Highlights counts the active days.
-        /│ Week +Total/.test(longWindowText) &&
+        // 30 days in 8 rows of 4 days ending today (19 Sep to 18 Oct), the
+        // oldest holding the 2 days left over, an empty span faded with
+        // dashes; Highlights counts the active days.
+        /│ Dates +Total/.test(longWindowText) &&
         (
           longWindowText.match(/^│ \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}(–\d{1,2} [A-Z][a-z]{2})? /gm) ||
           []
-        ).length === 5 &&
+        ).length === 8 &&
         /│ 19–20 Sep +— /.test(longWindowText) &&
-        /│ 12–18 Oct +65\.0K /.test(longWindowText) &&
+        /│ 25–28 Sep +250\.0K /.test(longWindowText) &&
+        /│ 29 Sep–2 Oct +— /.test(longWindowText) &&
+        /│ 15–18 Oct +65\.0K /.test(longWindowText) &&
         !/^│ \d{4}-\d\d-\d\d /m.test(longWindowText) &&
         /Active days +3\/30 +10% of days/.test(longWindowText) &&
         ![plainText, asciiText, jsonText].some(
@@ -1104,9 +1107,13 @@ async function run() {
         generator({ input: 100_000, output: 10_000, id: "v3" }, at(1), [], {
           model: "claude-sonnet-5-5-low",
         }),
-        // A trial of a model with no built-in rates: fallback rates
+        // A trial of Gemini 4 Argon, which Google retired: no row
         generator({ input: 20_000, output: 2_000, id: "v4" }, at(1), [], {
           model: "gemini-4-argon-trial",
+        }),
+        // Gemini 3.8 Flash, retired too: no row
+        generator({ input: 5_000, output: 500, id: "v6" }, at(1), [], {
+          model: "gemini-3-8-flash",
         }),
         // An id agy-powerline has no name for (1417 -> m417): no row
         generator({ input: 10_000, output: 1_000, id: "v5", modelId: 1417 }, at(1)),
@@ -1127,19 +1134,20 @@ async function run() {
     }
     const variantRows = Object.fromEntries(variantSummary.models.map((row) => [row.model, row]));
     record(
-      "usage Models card merges effort and trial variants into one row per base model and hides unnamed models",
+      "usage Models card merges effort and trial variants into one row per base model and hides unnamed and retired models",
       variantSummary.models.map((row) => row.model).join(",") ===
-        "gemini-4-hydrogen,claude-sonnet-5.5,gemini-4-argon" &&
-        variantSummary.totals.today.total === 363_000 &&
-        // 220K of the window's 363K tokens: unnamed usage still counts.
-        approx(variantRows["gemini-4-hydrogen"].share, 60.6) &&
+        "gemini-4-hydrogen,claude-sonnet-5.5" &&
+        // Retired models' tokens still count in the totals...
+        variantSummary.totals.today.total === 368_500 &&
+        // ...but not in the shares: 220K of the 341K left, unnamed usage
+        // included.
+        approx(variantRows["gemini-4-hydrogen"].share, 64.5) &&
         variantRows["gemini-4-hydrogen"].total === 220_000 &&
         approx(variantRows["gemini-4-hydrogen"].estimatedUsd, 0.45) &&
         approx(variantRows["claude-sonnet-5.5"].estimatedUsd, 0.3) &&
         /Gemini 4 Hydrogen\s+220\.0K/.test(variantText) &&
         /Claude Sonnet 5\.5\s+110\.0K/.test(variantText) &&
-        /Gemini 4 Argon\s+22\.0K/.test(variantText) &&
-        !/tiered|trial|placeholder|unknown|m417|\b(low|high)\b/i.test(variantText),
+        !/tiered|trial|placeholder|unknown|m417|argon|flash|\b(low|high)\b/i.test(variantText),
       `${JSON.stringify(variantSummary.models)}\n${variantText}`
     );
 
