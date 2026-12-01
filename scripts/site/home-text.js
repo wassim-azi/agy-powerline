@@ -15,7 +15,7 @@ const HOME_TEXT = {
     lang: "en",
     title: "agy statusline for Google Antigravity CLI - agy-powerline",
     description:
-      "agy statusline for Google Antigravity CLI: Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude/Sonnet) quotas, pace markers, git.",
+      "agy statusline for Google Antigravity CLI: Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude/Sonnet) quotas, pace markers, tokens, cost and git.",
     imageAlt:
       "agy-powerline: the agy statusline that tells you if your quota will last, with the default bar",
     eyebrow: "Statusline for Google Antigravity CLI",
@@ -115,11 +115,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "Real screenshots",
     shotsTitle: "In a real terminal",
-    shotsLead: "Taken in agy sessions and in the editor, not mock-ups.",
+    shotsLead: "Taken in agy sessions and in the editor.",
     shots: {
       editor: [
         "Editor",
-        "The agy-powerline editor in a terminal: adding the session cost, previewing presets, filtering themes, switching between Classic, Pills and Lines, and the Settings tab",
+        "The agy-powerline editor in a terminal: adding the session cost, previewing presets, filtering themes, switching between Classic, Pills and Lines, the Settings tab, and the Usage dashboard from 7 to 90 days",
       ],
       windows: [
         "agy session",
@@ -190,7 +190,7 @@ const HOME_TEXT = {
     lang: "fr",
     title: "Statusline agy pour Google Antigravity CLI - agy-powerline",
     description:
-      "agy-powerline pour Google Antigravity CLI : quotas Gemini (Hydrogen, Neon, Carbon) et Anthropic (Claude/Sonnet), rythme, contexte, git.",
+      "agy-powerline pour Google Antigravity CLI : quotas Gemini (Hydrogen, Neon, Carbon) et Anthropic (Claude/Sonnet), rythme, contexte, jetons, coût et git.",
     imageAlt:
       "agy-powerline : la statusline agy qui vous dit si votre quota va tenir, avec la barre par défaut",
     eyebrow: "Statusline pour Google Antigravity CLI",
@@ -306,11 +306,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "Vraies captures",
     shotsTitle: "Dans un vrai terminal",
-    shotsLead: "Prises dans de vraies sessions agy et dans l'éditeur, pas des maquettes.",
+    shotsLead: "Prises dans de vraies sessions agy et dans l'éditeur.",
     shots: {
       editor: [
         "Éditeur",
-        "L'éditeur d'agy-powerline dans un terminal : ajout du coût de la session, aperçu des préréglages, filtre des thèmes, passage de Classic à Pills et Lines, et l'onglet Settings",
+        "L'éditeur d'agy-powerline dans un terminal : ajout du coût de la session, aperçu des préréglages, filtre des thèmes, passage de Classic à Pills et Lines, l'onglet Settings et le tableau de bord d'utilisation de l'onglet Usage, de 7 à 90 jours",
       ],
       windows: [
         "Session agy",
@@ -381,7 +381,7 @@ const HOME_TEXT = {
     lang: "es",
     title: "Statusline agy para Google Antigravity CLI - agy-powerline",
     description:
-      "agy-powerline para Google Antigravity CLI: cuotas Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude/Sonnet), ritmo, contexto y git.",
+      "agy-powerline para Google Antigravity CLI: cuotas Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude/Sonnet), ritmo, contexto, tokens, coste y git.",
     imageAlt:
       "agy-powerline: la statusline de agy que te dice si tu cuota va a durar, con la barra por defecto",
     eyebrow: "Statusline para Google Antigravity CLI",
@@ -497,11 +497,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "Capturas reales",
     shotsTitle: "En un terminal real",
-    shotsLead: "Tomadas en sesiones de agy y en el editor, no son maquetas.",
+    shotsLead: "Tomadas en sesiones de agy y en el editor.",
     shots: {
       editor: [
         "Editor",
-        "El editor de agy-powerline en una terminal: añade el coste de la sesión, previsualiza ajustes predefinidos, filtra temas, cambia entre Classic, Pills y Lines, y muestra la pestaña Settings",
+        "El editor de agy-powerline en una terminal: añade el coste de la sesión, previsualiza ajustes predefinidos, filtra temas, cambia entre Classic, Pills y Lines, muestra la pestaña Settings y recorre el panel de uso de la pestaña Usage de 7 a 90 días",
       ],
       windows: [
         "Sesión de agy",
@@ -572,7 +572,7 @@ const HOME_TEXT = {
     lang: "ja",
     title: "Google Antigravity CLI 向け agy ステータスライン - agy-powerline",
     description:
-      "agy-powerline は Google Antigravity CLI 用ステータスライン。Gemini（Hydrogen、Neon、Carbon）や Anthropic（Claude/Sonnet）のクォータ、ペースマーカー、git を表示。",
+      "agy-powerline は Google Antigravity CLI 用ステータスライン。Gemini（Hydrogen、Neon、Carbon）や Anthropic（Claude/Sonnet）のクォータ、ペースマーカー、トークン、コスト、git を表示。",
     imageAlt:
       "agy-powerline：クォータが最後までもつかがわかる agy のステータスラインと、デフォルトのバー",
     eyebrow: "Google Antigravity CLI 向けステータスライン",
@@ -680,11 +680,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "実際のスクリーンショット",
     shotsTitle: "実際のターミナルで",
-    shotsLead: "agy のセッションとエディターで撮影したもので、モックアップではありません。",
+    shotsLead: "agy のセッションとエディターで撮影しました。",
     shots: {
       editor: [
         "エディター",
-        "ターミナルで動く agy-powerline のエディター：セッションのコストを追加し、プリセットをプレビューし、テーマを絞り込み、Classic・Pills・Lines を切り替え、Settings タブを表示",
+        "ターミナルで動く agy-powerline のエディター：セッションのコストを追加し、プリセットをプレビューし、テーマを絞り込み、Classic・Pills・Lines を切り替え、Settings タブと、7 日から 90 日まで切り替える Usage タブの使用量ダッシュボードを表示",
       ],
       windows: [
         "agy のセッション",
@@ -755,7 +755,7 @@ const HOME_TEXT = {
     lang: "zh-CN",
     title: "Google Antigravity CLI 的 agy 状态栏 - agy-powerline",
     description:
-      "agy-powerline 是专为 Google Antigravity CLI（agy）打造的状态栏：展示 Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude/Sonnet）配额、节奏标记与 Git。",
+      "agy-powerline 是专为 Google Antigravity CLI（agy）打造的状态栏：展示 Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude/Sonnet）配额、节奏标记、token、花费与 Git。",
     imageAlt: "agy-powerline：提前预判配额是否够用的 agy 状态栏及默认外观",
     eyebrow: "Google Antigravity CLI 状态栏",
     heroTitle: '提前看出<span class="grad-text">配额是否够用</span>的 agy 状态栏',
@@ -851,11 +851,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "真实截图",
     shotsTitle: "运行在真实终端中",
-    shotsLead: "均截自真实 agy 会话和编辑器，而非设计效果图。",
+    shotsLead: "均截自真实 agy 会话和编辑器。",
     shots: {
       editor: [
         "编辑器",
-        "终端中的 agy-powerline 编辑器：添加会话花费、预览预设、筛选主题、在 Classic、Pills 和 Lines 之间切换，以及 Settings 选项卡",
+        "终端中的 agy-powerline 编辑器：添加会话花费、预览预设、筛选主题、在 Classic、Pills 和 Lines 之间切换、Settings 选项卡，以及在 Usage 标签页中将用量仪表盘从 7 天切换到 90 天",
       ],
       windows: [
         "agy 会话",
@@ -922,7 +922,7 @@ const HOME_TEXT = {
     lang: "ko",
     title: "Google Antigravity CLI용 agy 상태바 - agy-powerline",
     description:
-      "agy-powerline은 Google Antigravity CLI용 상태바입니다. Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude/Sonnet) 할당량과 속도 마커, Git을 표시합니다.",
+      "agy-powerline은 Google Antigravity CLI용 상태바입니다. Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude/Sonnet) 할당량과 속도 마커, 토큰, 비용, Git을 표시합니다.",
     imageAlt: "agy-powerline: 할당량이 리셋 전까지 남을지 미리 알려주는 agy 상태바와 기본 스타일",
     eyebrow: "Google Antigravity CLI 상태바",
     heroTitle: '리셋 전에 <span class="grad-text">할당량이 남는지</span> 미리 보는 agy 상태바',
@@ -1024,11 +1024,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "실제 화면",
     shotsTitle: "실제 터미널에서 동작하는 모습",
-    shotsLead: "디자인 시안이 아닌 실제 agy 세션과 에디터에서 촬영한 화면입니다.",
+    shotsLead: "실제 agy 세션과 에디터에서 촬영한 화면입니다.",
     shots: {
       editor: [
         "에디터",
-        "터미널에서 실행되는 agy-powerline 에디터: 세션 비용 추가, 프리셋 미리보기, 테마 필터, Classic·Pills·Lines 전환, Settings 탭",
+        "터미널에서 실행되는 agy-powerline 에디터: 세션 비용 추가, 프리셋 미리보기, 테마 필터, Classic·Pills·Lines 전환, Settings 탭, 7일부터 90일까지 전환하는 Usage 탭의 사용량 대시보드",
       ],
       windows: [
         "agy 세션",
@@ -1096,7 +1096,7 @@ const HOME_TEXT = {
     lang: "de",
     title: "agy-Statuszeile für Google Antigravity CLI - agy-powerline",
     description:
-      "agy-powerline für Google Antigravity CLI: Gemini (Hydrogen, Neon, Carbon) und Anthropic (Claude/Sonnet) Kontingente mit Tempomarkierung.",
+      "agy-powerline für Google Antigravity CLI: Gemini (Hydrogen, Neon, Carbon) und Anthropic (Claude/Sonnet) Kontingente mit Tempomarkierung, Tokens, Kosten und Git.",
     imageAlt:
       "agy-powerline: die agy-Statuszeile, die dir zeigt, ob dein Kontingent bis zum Reset reicht, mit der Standardleiste",
     eyebrow: "Statuszeile für Google Antigravity CLI",
@@ -1212,11 +1212,11 @@ const HOME_TEXT = {
     ],
     shotsEyebrow: "Echte Screenshots",
     shotsTitle: "In einem echten Terminal",
-    shotsLead: "In echten agy-Sitzungen und im Editor aufgenommen, keine Mock-ups.",
+    shotsLead: "In echten agy-Sitzungen und im Editor aufgenommen.",
     shots: {
       editor: [
         "Editor",
-        "Der agy-powerline-Editor im Terminal: Sitzungskosten hinzufügen, Presets ansehen, Themes filtern, zwischen Classic, Pills und Lines wechseln und der Settings-Tab",
+        "Der agy-powerline-Editor im Terminal: Sitzungskosten hinzufügen, Presets ansehen, Themes filtern, zwischen Classic, Pills und Lines wechseln, der Settings-Tab und das Nutzungs-Dashboard im Usage-Tab von 7 bis 90 Tagen",
       ],
       windows: [
         "agy-Sitzung",

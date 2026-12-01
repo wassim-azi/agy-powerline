@@ -118,6 +118,14 @@ const GUIDES = [
       "Read Antigravity CLI's 5h and 7d quotas in agy's status bar as left or used, with pace markers and run-out forecasts showing if a quota lasts.",
   },
   {
+    source: "docs/guides/antigravity-usage-and-cost.md",
+    path: "guides/antigravity-usage-and-cost/",
+    name: "Track your Antigravity token usage and cost",
+    title: "Track Antigravity token usage and cost - agy-powerline",
+    description:
+      "See how many tokens agy used today, this week and this month, per model, with estimated cost at API prices, budgets, a heatmap and CSV export. Local, offline.",
+  },
+  {
     source: "docs/guides/add-statusline-to-antigravity-cli.md",
     path: "guides/add-statusline-to-antigravity-cli/",
     name: "How to add a status line to Antigravity CLI",
@@ -185,6 +193,7 @@ const LINKS = {
   "quota-calculator/": ["Quota calculator", "Will your quota last until it resets?"],
   "themes/": ["Themes", "Every theme on dark and light terminals."],
   "guides/antigravity-quota/": ["Antigravity quota", "Read your quotas and pace markers."],
+  "guides/antigravity-usage-and-cost/": ["Usage and cost", "Tokens and spend, per day and model."],
   "guides/add-statusline-to-antigravity-cli/": [
     "Add a status line",
     "How agy runs a status line command.",
@@ -205,6 +214,7 @@ const SIDEBAR = [
     "Guides",
     [
       "guides/antigravity-quota/",
+      "guides/antigravity-usage-and-cost/",
       "guides/statusline-configs/",
       "guides/antigravity-vs-native-statusline/",
       "guides/add-statusline-to-antigravity-cli/",
@@ -227,7 +237,16 @@ const NEXT_STEPS = {
   "changelog/": ["install/", "docs/configuration/", "themes/"],
   "about/": ["install/", "security/", "changelog/"],
   "privacy/": ["security/", "about/", "faq/"],
-  "guides/antigravity-quota/": ["quota-calculator/", "docs/configuration/", "install/"],
+  "guides/antigravity-quota/": [
+    "quota-calculator/",
+    "guides/antigravity-usage-and-cost/",
+    "docs/configuration/",
+  ],
+  "guides/antigravity-usage-and-cost/": [
+    "guides/statusline-configs/",
+    "widgets/",
+    "guides/antigravity-quota/",
+  ],
   "guides/add-statusline-to-antigravity-cli/": [
     "guides/antigravity-vs-native-statusline/",
     "docs/payload/",

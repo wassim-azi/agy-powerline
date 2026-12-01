@@ -30,6 +30,10 @@ A refresh takes about 0.1 s of agy-powerline's own work on a Windows 11 laptop. 
 
 The Google Gemini (Hydrogen, Neon, Carbon) 5-hour and 7-day quotas and the Anthropic (Claude and Sonnet) 5-hour and 7-day quotas, each with its reset time. The [quota guide](guides/antigravity-quota.md) explains the meters and the pace marker.
 
+## How do I see my token usage and estimated cost?
+
+Run `npx agy-powerline usage` (or open the Usage tab, `u`, in `npx agy-powerline`): it shows your tokens and estimated cost today, over 7 and 30 days, per model, with a breakdown, an activity heatmap and your budgets. In the bar, the `tokensToday` / `costToday`, `tokensWeek` / `costWeek`, `tokensCycle` / `costCycle` and `tokensMonth` / `costMonth` widgets show the same totals, with an optional budget. The cost is estimated at the Gemini and Claude API list prices; it isn't a bill. Everything is read from agy's local conversation databases, read-only and offline, and needs Node.js 22.13+. See [Track your Antigravity token usage and cost](guides/antigravity-usage-and-cost.md).
+
 ## The bar shows boxes or question marks. How do I fix it?
 
 Your terminal font lacks the powerline glyphs. Install a [Nerd Font](https://www.nerdfonts.com/), or turn on **ASCII mode** in the Settings tab (`i`) in the editor (`npx agy-powerline`). See [Fix broken powerline symbols](guides/nerd-font-symbols.md).

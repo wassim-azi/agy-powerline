@@ -126,12 +126,12 @@ function docsIndexPage() {
 
 function guidesIndexPage() {
   const body = `<h1>Guides</h1>
-        <p class="lede">Step-by-step guides for Antigravity CLI's status bar: reading your quotas, setting up a status line, fixing symbols, and running a workshop.</p>
+        <p class="lede">Step-by-step guides for Antigravity CLI's status bar: reading your quotas, tracking token usage and cost, ready-made bars, setting up a status line, fixing symbols, and running a workshop.</p>
         <h2 id="all-guides">All guides</h2>
         ${cardList(GUIDES.map((g) => [`/${g.path}`, g.name, g.description]))}
         <p>Looking for every setting instead? See the <a href="/docs/">docs</a>.</p>`;
   const description =
-    "Guides for Antigravity CLI's status bar: see your quota while you work, add a status line to agy, fix powerline symbols, move from Gemini CLI, run a workshop.";
+    "Guides for agy's status bar: quotas, token usage and cost, ready-made configs, built-in vs custom bars, setup, powerline symbols, Gemini CLI and a workshop.";
   return {
     path: "guides/",
     sources: GUIDES.map((g) => g.source),
