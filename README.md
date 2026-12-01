@@ -83,7 +83,7 @@ For a Nerd Font–free terminal, turn on ASCII mode (`Settings` via `i` in `npx 
 
 ## Customize
 
-`npx agy-powerline` opens an editor with a live preview of your bar. Use `←` `→` to switch between Widgets, Presets, Themes, Layout, Powerline and Settings, `↑` `↓` to move, Enter to pick, `q` to save and quit. The keys for each screen are shown at the bottom; the full list is in [Configuration](docs/configuration.md#configurator-keys).
+`npx agy-powerline` opens an editor with a live preview of your bar. Use `←` `→` to switch between Widgets, Presets, Themes, Layout, Powerline, Settings and Usage, `↑` `↓` to move, Enter to pick, `q` to save and quit. The keys for each screen are shown at the bottom; the full list is in [Configuration](docs/configuration.md#configurator-keys).
 
 Prefer a browser? [Build your bar in the browser](https://agy-powerline.com/configure/) with live previews, then download or import it.
 

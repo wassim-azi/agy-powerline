@@ -7,7 +7,7 @@
 - **Context, tokens & cost:** Track context window usage against the full window or a soft `compactionLimit` (e.g. `256000`). Monitor session tokens (`totalTokens`, with input/output `split`), prompt cache (`cacheRead`, `cacheCreate`, `cacheHit`), cross-conversation totals (`tokensToday`, rolling `tokensWeek`, quota-aligned `tokensCycle`, `tokensMonth`, read read-only from agy's local SQLite databases on Node 22.13+), and estimated USD spend (`cost`, `costToday`, `costWeek`, quota-aligned `costCycle`, `costMonth`) with `budget` alerts (`warn`/`crit` colors and `blink`).
 - **Git & clickable workspace links:** Show branch, dirty state, ongoing git operations (`REBASE`, `MERGING`, `CHERRY-PICKING`, `REVERTING`, `BISECTING`), ahead/behind counts, line changes (`gitChanges`), file counts (`gitFiles`), commit SHA (`gitSha`), stashes (`gitStash`), and linked worktree (`gitWorktree`). Optional `link` creates clickable OSC 8 hyperlinks to folders (`file`, `vscode`, `cursor`, `zed`) and remote branches/commits; `fish` shortens parent directories (`~/D/r/app`) and branch prefixes (`f/a/oauth-login`).
 - **Agent, tasks & environment:** Show active non-default `agent`, `agentState` (including pending tool confirmation), running `tasks` (subagents and background tasks), `queue` (queued user messages), `mode` (approval and Vim modes), `sandbox`, `artifacts`, `env` variables (zero subprocesses; secret-like names blocked), and `exec` shell commands (global install config only).
-- **Interactive editor & Settings:** `npx agy-powerline` installs or updates the bar and launches a full-screen TUI editor with six tabs — Widgets (`w`), Presets (`o`), Themes (`t`), Layout (`l`), Powerline (`p`), and Settings (`i`) — plus live scenario switching (`,` `.`: Normal, Near limits, Agent & modes), simulated terminal widths (`-` `+`: 60–120 columns or full), `/` search filtering, and mouse support. The [browser configurator](https://agy-powerline.com/configure/) mirrors the editor with full Settings parity and shareable URLs.
+- **Interactive editor, Usage dashboard & Settings:** `npx agy-powerline` installs or updates the bar and launches a full-screen split-pane TUI editor with seven tabs — Widgets (`w`), Presets (`o`), Themes (`t`), Layout (`l`), Powerline (`p`), Settings (`i`), and read-only Usage (`u`) — plus undo (`z` / `Ctrl+Z`, up to 20 steps), live scenario switching (`,` `.`: Normal, Near limits, Agent & modes), simulated terminal widths (`-` `+`: 60–120 columns or full), `/` search filtering, and mouse click/wheel support. The [browser configurator](https://agy-powerline.com/configure/) mirrors the editor with full Settings parity and shareable URLs.
 - **Themes, layouts & localization:** 22 WCAG AA themes (dark, light, color-blind safe) plus `custom`, 8 row gradients (`aurora`, `sunset`, `ocean`, `forest`, `neon`, `candy`, `rainbow`, `mono`) or custom hex stops, 9 meter styles (`pips`, `cells`, `dots`, `blocks`, `shade`, `squares`, `braille`, `rings`, `ramp`), 7 bar languages (`en`, `fr`, `es`, `ja`, `zh-CN`, `ko`, `de`), `ascii` mode, `maxWidth`, `alignment`, and `overflow` (`fit` or `wrap`).
 
 ## Install
@@ -26,7 +26,7 @@
 - `npx agy-powerline caps <style>` — Switch the pill shape: `round`, `angled`, `slanted`, `flat`.
 - `npx agy-powerline export [file]` — Save your config to a file, to back it up or share it.
 - `npx agy-powerline import <file>` — Load a config after showing changes (`--merge`).
-- `npx agy-powerline usage [--days <n>] [--refresh] [--json]` — Show local token usage totals (today, 7d, 30d), estimated cost, and daily and per-model breakdowns (Node 22.13+).
+- `npx agy-powerline usage [--days <n>] [--refresh] [--json]` — Show local token usage & estimated USD dashboard with Today / 7d / 30d KPI cards, daily breakdown with activity bars, and per-model mix (Node 22.13+; also viewable read-only in the editor's `Usage` (`u`) tab).
 - `npx agy-powerline doctor` — Check the install and explain what's wrong.
 - `npx agy-powerline report` — Write a privacy-safe bug report.
 - `npx agy-powerline uninstall [--delete]` — Remove it from agy (`--delete` also removes its files).
@@ -174,17 +174,31 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 - `import` asks before adding shell commands; never pass `--allow-exec` without approval of the exact commands.
 
 ## Docs
-- [Website](https://agy-powerline.com/): what the bar shows, install, docs and the browser configurator
-- [Themes](https://agy-powerline.com/themes/): every theme on dark and light terminals
-- [README](https://github.com/wassim-azi/agy-powerline#readme)
-- [Install](https://agy-powerline.com/install/)
-- [Configuration](https://agy-powerline.com/docs/configuration/)
-- [Widgets, with previews](https://agy-powerline.com/widgets/)
+- [Website](https://agy-powerline.com/): live preview, features, install steps, screenshots and FAQ (also in `/fr/`, `/es/`, `/ja/`, `/zh-cn/`, `/ko/`, `/de/`)
+- [Documentation hub](https://agy-powerline.com/docs/): index of all docs, reference pages, guides and interactive tools
+- [Browser configurator](https://agy-powerline.com/configure/): edit widgets, themes, layouts and all 16 bar settings in the browser with shareable URLs
+- [Themes](https://agy-powerline.com/themes/): all 22 dark, light and color-blind safe themes with WCAG contrast numbers and color-vision simulation
+- [Install](https://agy-powerline.com/install/): one-command setup, agy plugin install, no-npm archive install, WSL, upgrades and removal
+- [Configuration](https://agy-powerline.com/docs/configuration/): every widget option, editor shortcut (7 tabs including Usage), quota pace, budgets, pricing overrides and themes
+- [Widgets, with previews](https://agy-powerline.com/widgets/): every widget rendered by the real statusline code with its config snippet
 - [Settings, with previews](https://agy-powerline.com/settings/): `language`, `clock.hour12`, `resetFormat`, `gradient`, `meterStyle`, `emojis`, `minimalist`, `pacing`, `thresholds`, `rowGap`, `maxWidth`, `alignment`, `quotaMode`, `zeroFiveHourWhenWeeklyEmpty`, `overflow`, `ascii`
-- [Payload reference](https://agy-powerline.com/docs/payload/): what agy sends to the status line
-- [Troubleshooting](https://agy-powerline.com/troubleshooting/)
-- [FAQ](https://agy-powerline.com/faq/)
-- [Guides](https://agy-powerline.com/guides/)
-- [Quota pace calculator](https://agy-powerline.com/quota-calculator/)
-- [Config JSON Schema](https://agy-powerline.com/schema/v1.json)
-- [Security](https://agy-powerline.com/security/)
+- [Payload reference](https://agy-powerline.com/docs/payload/): every JSON field Antigravity CLI sends to a status line
+- [Troubleshooting](https://agy-powerline.com/troubleshooting/): `doctor`, broken glyphs, config errors, Windows paths and privacy-safe bug reports
+- [FAQ](https://agy-powerline.com/faq/): answers on Windows/WSL, privacy, restarts, quotas, symbols and updates
+- [Quota pace calculator](https://agy-powerline.com/quota-calculator/): interactive browser calculator for 5h and 7d quota run-out forecasts
+- [Changelog](https://agy-powerline.com/changelog/): release notes for every version ([Atom feed](https://agy-powerline.com/changelog.xml))
+- [Security](https://agy-powerline.com/security/): exact processes, files read/written and `exec` safeguards
+- [About](https://agy-powerline.com/about/): supported platforms, principles and contributors
+- [Config JSON Schema](https://agy-powerline.com/schema/v1.json): JSON Schema for `statusline.config.json`
+- [Full docs in Markdown](https://agy-powerline.com/llms-full.txt): all documentation concatenated into one Markdown file
+- [README](https://github.com/wassim-azi/agy-powerline#readme): repository overview on GitHub
+
+## Guides
+- [All guides](https://agy-powerline.com/guides/): step-by-step guides for Antigravity CLI's status bar
+- [See your Antigravity quota while you work](https://agy-powerline.com/guides/antigravity-quota/): read 5h and 7d quotas, pace markers and run-out forecasts
+- [Ready-made status bar configs](https://agy-powerline.com/guides/statusline-configs/): eight copy-and-import configs for common workflows
+- [Built-in status bar or a custom status line?](https://agy-powerline.com/guides/antigravity-vs-native-statusline/): compare agy's native bar, custom scripts and agy-powerline
+- [How to add a status line to Antigravity CLI](https://agy-powerline.com/guides/add-statusline-to-antigravity-cli/): `settings.json` wiring, Windows/macOS/Linux commands and minimal script
+- [Fix broken powerline symbols](https://agy-powerline.com/guides/nerd-font-symbols/): Nerd Fonts setup and ASCII mode
+- [Moving from Gemini CLI](https://agy-powerline.com/guides/moving-from-gemini-cli/): customize agy's status bar when switching from Gemini CLI
+- [Workshop: customize agy in 30 minutes](https://agy-powerline.com/guides/workshop/): ready-to-run 30-minute session for groups and meetups

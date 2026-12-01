@@ -15,12 +15,14 @@ const path = require("path");
 
 const repo = path.join(__dirname, "..", "..");
 const { WIDGET_CATALOG } = require(path.join(repo, "src/lib/catalog"));
+const { THEMES, THEME_ORDER } = require(path.join(repo, "src/lib/themes"));
 const { renderMarkdown, stripTags } = require("./markdown");
 const { faqPageData } = require("./doc-page");
 const { buildConfigSchema } = require("./config-schema");
 const {
   REPO_URL,
   SITE_URL,
+  SITE_LANGUAGES,
   esc,
   absoluteUrl,
   build404Html,
@@ -169,16 +171,25 @@ function extractFaqPairs(html) {
 }
 
 function articleStructuredData(page, { published, modified } = {}) {
+  const url = absoluteUrl(page.path);
+  const author = {
+    "@type": "Person",
+    "@id": `${SITE_URL}#author`,
+    name: "Wassim AZI",
+    url: AUTHOR_URL,
+  };
   return {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     headline: page.name,
     description: page.description,
-    url: absoluteUrl(page.path),
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
     image: absoluteUrl(cardPath(page.path)),
     inLanguage: "en",
-    author: { "@type": "Person", name: "Wassim AZI", url: AUTHOR_URL },
-    publisher: { "@type": "Person", name: "Wassim AZI", url: AUTHOR_URL },
+    isAccessibleForFree: true,
+    author,
+    publisher: author,
     isPartOf: { "@id": `${SITE_URL}#website` },
     about: { "@id": `${SITE_URL}#app` },
     ...(published ? { datePublished: published } : {}),
@@ -194,8 +205,10 @@ function webPageStructuredData(page, { published, modified } = {}) {
     description: page.description,
     url: absoluteUrl(page.path),
     inLanguage: "en",
+    isAccessibleForFree: true,
     isPartOf: { "@id": `${SITE_URL}#website` },
     about: { "@id": `${SITE_URL}#app` },
+    publisher: { "@id": `${SITE_URL}#author` },
     ...(published ? { datePublished: published } : {}),
     ...(modified ? { dateModified: modified } : {}),
   };
@@ -360,10 +373,26 @@ const HOME_SOURCES = [
   "src/lib/themes.js",
 ];
 
+const HOME_ALTERNATES = [
+  ...SITE_LANGUAGES.map((l) => ({ hreflang: l.lang, path: l.href.slice(1) })),
+  { hreflang: "x-default", path: "" },
+];
+
+function themesMarkdown() {
+  const list = THEME_ORDER.filter((id) => id !== "custom")
+    .map((id) => `- \`${id}\` (${THEMES[id].name}, ${THEMES[id].kind}): ${THEMES[id].description}`)
+    .join("\n");
+  return `# agy statusline themes\n\nAll ${THEME_ORDER.length - 1} built-in WCAG AA themes for dark, light, and color-blind terminals (plus \`custom\`):\n\n${list}\n\nSwitch themes with \`npx agy-powerline theme <id>\` or browse live contrast and color-vision previews at [agy-powerline.com/themes/](https://agy-powerline.com/themes/).\n`;
+}
+
 // Every page of the site, with what its share card shows.
 function sitePages() {
   const markdownPages = [...MARKDOWN_PAGES.map((p) => markdownPage(p)), ...GUIDES.map(guidePage)];
-  const homeMd = `# agy-powerline\n\n> Statusline for Google Antigravity CLI (\`agy\`). Zero runtime dependencies, no telemetry.\n\nInstall: \`npx agy-powerline\` (or \`npx agy-powerline init --yes\`).\n\n- [Documentation](https://agy-powerline.com/docs/)\n- [Widgets](https://agy-powerline.com/widgets/)\n- [Settings](https://agy-powerline.com/settings/)\n- [Themes](https://agy-powerline.com/themes/)\n- [Browser configurator](https://agy-powerline.com/configure/)\n`;
+  const widgetCount = WIDGET_CATALOG.filter(
+    (w) => w.id !== "separator" && w.id !== "lineBreak"
+  ).length;
+  const themeCount = THEME_ORDER.filter((id) => id !== "custom").length;
+  const homeMd = `# agy-powerline\n\n> Configurable statusline and local usage dashboard for Google Antigravity CLI (\`agy\`). Zero runtime dependencies, no network calls, no telemetry.\n\n## Install\n- Interactive install & 7-tab TUI editor: \`npx agy-powerline\`\n- Non-interactive install: \`npx agy-powerline init --yes\`\n- Local token & spend dashboard: \`npx agy-powerline usage\` (also read-only in the editor's \`Usage\` tab)\n\n## Highlights\n- 5h and 7d quota pace markers and run-out forecasts for Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet)\n- ${widgetCount} widgets, ${themeCount} WCAG AA themes, 3 layouts (Pills, Lines, Classic), 7 bar languages, and 16 bar-wide settings\n- Works on Windows, macOS, Linux, and WSL (Node.js 20+; Node 22.13+ for local SQLite usage totals)\n\n## Pages\n- [Documentation](https://agy-powerline.com/docs/)\n- [Install](https://agy-powerline.com/install/)\n- [Configuration](https://agy-powerline.com/docs/configuration/)\n- [Widgets](https://agy-powerline.com/widgets/)\n- [Settings](https://agy-powerline.com/settings/)\n- [Themes](https://agy-powerline.com/themes/)\n- [Browser configurator](https://agy-powerline.com/configure/)\n- [Quota pace calculator](https://agy-powerline.com/quota-calculator/)\n- [Guides](https://agy-powerline.com/guides/)\n- [llms.txt](https://agy-powerline.com/llms.txt) · [llms-full.txt](https://agy-powerline.com/llms-full.txt)\n`;
   return [
     {
       path: "",
@@ -371,6 +400,7 @@ function sitePages() {
       html: buildHomeHtml({ lang: "en" }),
       markdown: homeMd,
       skipLlmsFull: true,
+      alternates: HOME_ALTERNATES,
       card: { title: stripTags(HOME_TEXT.en.heroTitle), label: "Antigravity CLI" },
       images: SCREENSHOTS.map((name) => screenshotUrl(name)),
     },
@@ -380,6 +410,7 @@ function sitePages() {
       html: buildHomeHtml({ lang: "fr" }),
       markdown: homeMd,
       skipLlmsFull: true,
+      alternates: HOME_ALTERNATES,
       card: { title: stripTags(HOME_TEXT.fr.heroTitle), label: "Antigravity CLI", lang: "fr" },
       images: SCREENSHOTS.map((name) => screenshotUrl(name)),
     },
@@ -389,6 +420,7 @@ function sitePages() {
       html: buildHomeHtml({ lang: "es" }),
       markdown: homeMd,
       skipLlmsFull: true,
+      alternates: HOME_ALTERNATES,
       card: { title: stripTags(HOME_TEXT.es.heroTitle), label: "Antigravity CLI", lang: "es" },
       images: SCREENSHOTS.map((name) => screenshotUrl(name)),
     },
@@ -398,6 +430,7 @@ function sitePages() {
       html: buildHomeHtml({ lang: "ja" }),
       markdown: homeMd,
       skipLlmsFull: true,
+      alternates: HOME_ALTERNATES,
       card: { title: stripTags(HOME_TEXT.ja.heroTitle), label: "Antigravity CLI", lang: "ja" },
       images: SCREENSHOTS.map((name) => screenshotUrl(name)),
     },
@@ -407,6 +440,7 @@ function sitePages() {
       html: buildHomeHtml({ lang: "zh-CN" }),
       markdown: homeMd,
       skipLlmsFull: true,
+      alternates: HOME_ALTERNATES,
       card: {
         title: stripTags(HOME_TEXT["zh-CN"].heroTitle),
         label: "Antigravity CLI",
@@ -420,6 +454,7 @@ function sitePages() {
       html: buildHomeHtml({ lang: "ko" }),
       markdown: homeMd,
       skipLlmsFull: true,
+      alternates: HOME_ALTERNATES,
       card: {
         title: stripTags(HOME_TEXT.ko.heroTitle),
         label: "Antigravity CLI",
@@ -433,6 +468,7 @@ function sitePages() {
       html: buildHomeHtml({ lang: "de" }),
       markdown: homeMd,
       skipLlmsFull: true,
+      alternates: HOME_ALTERNATES,
       card: {
         title: stripTags(HOME_TEXT.de.heroTitle),
         label: "Antigravity CLI",
@@ -444,7 +480,7 @@ function sitePages() {
       path: THEMES_PAGE.path,
       sources: ["scripts/gallery/themes.html", "scripts/gallery/build.js", "src/lib/themes.js"],
       html: buildThemesHtml(),
-      markdown: `# agy statusline themes\n\nBrowse every dark, light, and color-blind safe theme with contrast metrics and simulated previews at [agy-powerline.com/themes/](https://agy-powerline.com/themes/).\n`,
+      markdown: themesMarkdown(),
       card: { title: "Themes for the agy statusline", label: "Themes" },
     },
     configuratorPage(),
@@ -463,7 +499,7 @@ function configuratorPage() {
     path: "configure/",
     sources: ["scripts/configurator/template.html", "scripts/configurator/page.js"],
     html,
-    markdown: `# agy statusline configurator\n\nInteractive browser editor for \`statusline.config.json\` with Widgets, Appearance, Settings tabs, live preview, shareable URL hash, and \`npx agy-powerline import\`. Open [agy-powerline.com/configure/](https://agy-powerline.com/configure/).\n`,
+    markdown: `# agy statusline configurator\n\nInteractive browser editor for \`statusline.config.json\` running 100% client-side with the real statusline renderer.\n\n## Capabilities\n- Add, reorder, and configure widgets across multiple rows\n- Switch themes, row gradients, layouts (Pills, Lines, Classic), powerline caps, and all 16 bar-wide settings\n- Preview under Normal, Caution, and Danger scenarios at configurable terminal widths\n- Share configs via URL hash or download JSON and apply with \`npx agy-powerline import statusline.config.json\`\n\nOpen [agy-powerline.com/configure/](https://agy-powerline.com/configure/).\n`,
     files: { [script.path]: script.code },
     card: { title: "Build your agy statusline in the browser", label: "Configurator" },
   };
@@ -549,6 +585,7 @@ function buildSite(outDir) {
   const sitemap = pages.filter(isIndexable).map((p) => ({
     path: p.path,
     lastmod: lastCommitDate(p.sources),
+    alternates: p.alternates,
     images: [cardPath(p.path), ...(p.images || [])],
   }));
   write("sitemap.xml", buildSitemapXml(sitemap));

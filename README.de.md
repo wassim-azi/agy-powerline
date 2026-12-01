@@ -85,7 +85,7 @@ Für ein Terminal ohne Nerd Font lässt sich der ASCII-Modus aktivieren (`Settin
 
 ## Anpassung
 
-`npx agy-powerline` öffnet einen Editor mit Live-Vorschau deiner Statuszeile. Wechsle mit `←` `→` zwischen Widgets, Presets, Themes, Layout, Powerline und Settings, navigiere mit `↑` `↓`, wähle mit Enter aus und speichere und beende mit `q`. Die Tasten für jeden Bildschirm stehen unten; die vollständige Liste findest du unter [Konfiguration](docs/configuration.md#configurator-keys).
+`npx agy-powerline` öffnet einen Editor mit Live-Vorschau deiner Statuszeile. Wechsle mit `←` `→` zwischen Widgets, Presets, Themes, Layout, Powerline, Settings und Usage, navigiere mit `↑` `↓`, wähle mit Enter aus und speichere und beende mit `q`. Die Tasten für jeden Bildschirm stehen unten; die vollständige Liste findest du unter [Konfiguration](docs/configuration.md#configurator-keys).
 
 Lieber im Browser? [Stelle deine Leiste im Browser zusammen](https://agy-powerline.com/configure/) – mit Live-Vorschau zum Herunterladen oder Importieren.
 

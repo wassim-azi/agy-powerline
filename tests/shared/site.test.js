@@ -506,11 +506,47 @@ async function run() {
       brokenImages.join(", ")
     );
 
+    const homeSitemapBlock =
+      (sitemap.match(new RegExp(`<url><loc>${SITE_URL}</loc>[\\s\\S]*?</url>`)) || [])[0] || "";
+    record(
+      "sitemap.xml includes xhtml:link hreflang clusters for every localized home page",
+      sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"') &&
+        ["en", "fr", "es", "ja", "zh-CN", "ko", "de", "x-default"].every((lang) =>
+          homeSitemapBlock.includes(`<xhtml:link rel="alternate" hreflang="${lang}"`)
+        ) &&
+        (sitemap.match(/<xhtml:link rel="alternate" hreflang="x-default"/g) || []).length === 7,
+      homeSitemapBlock
+    );
+
+    const homeGraph = JSON.parse(
+      (home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) || [])[1] || "{}"
+    )["@graph"];
+    const homeHowTo = Array.isArray(homeGraph)
+      ? homeGraph.find((node) => node["@type"] === "HowTo")
+      : null;
+    const homeApp = Array.isArray(homeGraph)
+      ? homeGraph.find((node) => node["@type"] === "SoftwareApplication")
+      : null;
+    const themesMd = fs.readFileSync(path.join(out, "themes", "index.html.md"), "utf8");
+    const configureMd = fs.readFileSync(path.join(out, "configure", "index.html.md"), "utf8");
+    record(
+      "home JSON-LD includes HowTo steps and SoftwareApplication metadata, and hub Markdown alternates are substantive",
+      Boolean(homeHowTo && Array.isArray(homeHowTo.step) && homeHowTo.step.length === 3) &&
+        Boolean(homeApp && Array.isArray(homeApp.alternateName) && homeApp.softwareHelp) &&
+        themesMd.includes("`dark-aurora`") &&
+        configureMd.includes("npx agy-powerline import"),
+      JSON.stringify({ hasHowTo: Boolean(homeHowTo), hasApp: Boolean(homeApp) })
+    );
+
     const robots = fs.readFileSync(path.join(out, "robots.txt"), "utf8");
     const disallowed = [...robots.matchAll(/^Disallow: (.*)$/gm)].map((m) => m[1]);
     record(
-      "robots.txt allows every page, keeps crawlers off the configurator's script, and points to the sitemap",
+      "robots.txt allows every page, welcomes AI search crawlers, keeps crawlers off the configurator's script, and points to the sitemap",
       /^User-agent: \*$/m.test(robots) &&
+        /^User-agent: OAI-SearchBot$/m.test(robots) &&
+        /^User-agent: Claude-SearchBot$/m.test(robots) &&
+        /^User-agent: PerplexityBot$/m.test(robots) &&
+        /^User-agent: Google-Extended$/m.test(robots) &&
         disallowed.join() === "/configure/*.js$" &&
         robots.includes(`Sitemap: ${SITE_URL}sitemap.xml`),
       disallowed.join(", ")

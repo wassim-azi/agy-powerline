@@ -103,7 +103,7 @@ const HOME_TEXT = {
       [
         "configure",
         "Configure your way",
-        "A terminal editor with sample scenarios and terminal-width previews, a browser configurator with full Settings parity, presets, or JSON with a schema.",
+        "A split-pane terminal editor with mouse support, undo, sample scenarios, width previews and a read-only Usage tab, a browser configurator, presets, or JSON with a schema.",
         "/configure/",
       ],
       [
@@ -290,7 +290,7 @@ const HOME_TEXT = {
       [
         "configure",
         "Configurez à votre façon",
-        "Un éditeur dans le terminal avec aperçu par scénario et largeur, un configurateur web avec tous les réglages, des préréglages ou du JSON avec schéma.",
+        "Un éditeur en terminal à double volet avec souris, annulation, aperçu par scénario et largeur, et onglet Usage en lecture seule, un configurateur web, des préréglages ou du JSON avec schéma.",
         "/configure/",
       ],
       [
@@ -477,7 +477,7 @@ const HOME_TEXT = {
       [
         "configure",
         "Configúrala a tu manera",
-        "Un editor en el terminal con vista previa por escenario y ancho, un configurador web con todos los ajustes, preajustes o JSON con esquema.",
+        "Un editor en terminal de panel dividido con ratón, deshacer, vista previa por escenario y ancho y pestaña Usage de solo lectura, configurador web, preajustes o JSON con esquema.",
         "/configure/",
       ],
       [
@@ -656,7 +656,7 @@ const HOME_TEXT = {
       [
         "configure",
         "好きな方法で設定",
-        "シナリオや端末幅を切り替えられるターミナルエディター、同じ設定を備えたブラウザコンフィギュレーター、プリセット、スキーマ付き JSON から選べます。",
+        "マウス操作・元に戻す・シナリオと端末幅の切り替え・読み取り専用の Usage タブを備えた分割ペインのターミナルエディター、ブラウザコンフィギュレーター、プリセット、スキーマ付き JSON から選べます。",
         "/configure/",
       ],
       [
@@ -823,7 +823,7 @@ const HOME_TEXT = {
       [
         "configure",
         "自由定制配置",
-        "终端交互编辑器支持切换示例场景与终端宽度预览，网页配置器具备完整 Settings 同步能力，也可直接使用预设或带 Schema 的 JSON。",
+        "分栏终端编辑器支持鼠标点击、撤销、示例场景与终端宽度预览及只读 Usage 用量标签，网页配置器同步全部 Settings，也可直接使用预设或带 Schema 的 JSON。",
         "/configure/",
       ],
       [
@@ -992,7 +992,7 @@ const HOME_TEXT = {
       [
         "configure",
         "원하는 대로 커스터마이즈",
-        "샘플 시나리오와 터미널 너비를 바꿔 보는 터미널 편집기, 모든 설정을 똑같이 제공하는 브라우저 설정기, 프리셋, JSON 스키마를 지원합니다.",
+        "마우스 지원, 실행 취소, 샘플 시나리오·터미널 너비 미리보기 및 읽기 전용 Usage 탭을 갖춘 분할 패널 터미널 편집기, 브라우저 설정기, 프리셋, JSON 스키마를 지원합니다.",
         "/configure/",
       ],
       [
@@ -1176,7 +1176,7 @@ const HOME_TEXT = {
       [
         "configure",
         "Konfiguriere auf deine Weise",
-        "Ein Terminal-Editor mit Beispielszenarien und Terminalbreiten-Vorschau, ein Browser-Konfigurator mit vollem Settings-Umfang, Vorlagen oder JSON mit Schema.",
+        "Ein geteilter Terminal-Editor mit Maussteuerung, Rückgängig, Beispielszenarien, Breiten-Vorschau und schreibgeschütztem Usage-Tab, Browser-Konfigurator, Vorlagen oder JSON mit Schema.",
         "/configure/",
       ],
       [

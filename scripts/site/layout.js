@@ -601,23 +601,31 @@ function build404Html() {
   );
 }
 
-// pages: [{ path, lastmod, images }], path relative to SITE_URL. lastmod is the
-// last commit of the page's source files; a page without one (not committed
-// yet) gets none, since search engines learn to ignore a lastmod that isn't
-// accurate, and a build date would change on every deploy. images are the
-// page's main pictures (its share card, screenshots), as site paths.
+// pages: [{ path, lastmod, images, alternates }], path relative to SITE_URL.
+// lastmod is the last commit of the page's source files; a page without one
+// (not committed yet) gets none, since search engines learn to ignore a lastmod
+// that isn't accurate, and a build date would change on every deploy. images
+// are the page's main pictures (its share card, screenshots), as site paths.
+// alternates lists localized copies ({ hreflang, path }) for multilingual
+// hreflang clusters in the sitemap.
 function buildSitemapXml(pages) {
   const urls = pages
     .map((p) => {
       const lastmod = p.lastmod ? `<lastmod>${esc(p.lastmod)}</lastmod>` : "";
+      const alternates = (p.alternates || [])
+        .map(
+          (alt) =>
+            `<xhtml:link rel="alternate" hreflang="${esc(alt.hreflang)}" href="${esc(absoluteUrl(alt.path))}" />`
+        )
+        .join("");
       const images = (p.images || [])
         .map((img) => `<image:image><image:loc>${esc(absoluteUrl(img))}</image:loc></image:image>`)
         .join("");
-      return `  <url><loc>${esc(absoluteUrl(p.path))}</loc>${lastmod}${images}</url>`;
+      return `  <url><loc>${esc(absoluteUrl(p.path))}</loc>${lastmod}${alternates}${images}</url>`;
     })
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${urls}
 </urlset>
 `;
@@ -627,8 +635,24 @@ ${urls}
 // often, which brings new releases in sooner. Crawlers stay off the
 // configurator's script: they would read the paths in it as links to pages
 // that don't exist. The page itself shows its content without it.
+// Major AI search and citation crawlers are grouped with * (RFC 9309) so both
+// search engines and answer engines can index the site cleanly.
 function buildRobotsTxt() {
-  return `User-agent: *
+  return `# Search engines and AI search/citation crawlers are welcome.
+# LLM index: ${SITE_URL}llms.txt
+# Full docs: ${SITE_URL}llms-full.txt
+
+User-agent: *
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
 Allow: /
 Disallow: /configure/*.js$
 
