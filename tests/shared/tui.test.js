@@ -1328,7 +1328,7 @@ async function testModernUiPolish() {
   ];
   const secondEnds = [
     endOf(/Today +310\.0K/, "/ 500.0K"),
-    endOf(/Last 7d +~\$19\.42/, "/ $20.00"),
+    endOf(/Last 7d +~\$19\.42/, "/ $20"),
     endOf(/Daily avg/, "~$2.64"),
     endOf(/Cost per 1M/, "~$9.20"),
   ];
@@ -1412,7 +1412,7 @@ async function testModernUiPolish() {
         usageView
       ) &&
       // Highlights without budgets: the pace rows alone, in aligned columns.
-      /│ Pace ─+ │/.test(usageView) &&
+      /│ Pace \(7 days\) ─+ │/.test(usageView) &&
       // No budget yet: the section stays, faded, with a hint at the bottom.
       /│ Budget ─+ │/.test(usageView) &&
       /│ None set +│/.test(usageView) &&
@@ -1427,11 +1427,11 @@ async function testModernUiPolish() {
       // With budgets on the usage widgets: one row each, above the pace,
       // colored by the bar's alert level (normal, caution, danger).
       /│ Budget ─+ │/.test(usageBudgets) &&
-      usageBudgets.indexOf("Budget ─") < usageBudgets.indexOf("Pace ─") &&
+      usageBudgets.indexOf("Budget ─") < usageBudgets.indexOf("Pace (7 days) ─") &&
       /Today +310\.0K +\/ 500\.0K +━+─+ +62%/.test(usageBudgets) &&
-      /Last 7d +~\$19\.42 +\/ \$20\.00 +━+ +97%/.test(usageBudgets) &&
+      /Last 7d +~\$19\.42 +\/ \$20 +━+ +97%/.test(usageBudgets) &&
       /Last 30d +8\.0M +\/ 6\.0M +━+ +133%/.test(usageBudgets) &&
-      /Last 30d +~\$74\.18 +\/ \$60\.00 +━+ +124%/.test(usageBudgets) &&
+      /Last 30d +~\$74\.18 +\/ \$60 +━+ +124%/.test(usageBudgets) &&
       usageHighlightsAligned &&
       usageBudgetsRaw.includes(
         `\x1b[38;2;${themeColors("dark-aurora").fiveHour.join(";")}m\x1b[1m310.0K`
@@ -1448,26 +1448,28 @@ async function testModernUiPolish() {
         `\x1b[38;2;${themeColors("dark-aurora").caution.join(";")}m\x1b[1m~$74.18`
       ) &&
       // The 7-day list keeps every day: Sat 28 Nov has no usage, so its row
-      // is faded with no numbers. Longer windows leave such days out.
+      // is faded with no numbers.
       /│ 2026-11-28 +— +— +— +— +│/.test(usageView) &&
       renderFrame({ config: defaultConfig(), screen: "usage", columns: 120, rows: 60 }).includes(
         `\x1b[38;2;${usageTrack}m2026-11-28 `
       ) &&
       (usageView.match(/│ 2026-\d\d-\d\d /g) || []).length === 7 &&
-      !/2026-11-28/.test(
-        strip(
-          renderFrame({
-            config: defaultConfig(),
-            screen: "usage",
-            usageDays: 14,
-            columns: 120,
-            rows: 60,
-          })
-        )
-      ) &&
+      // Longer windows group their rows so the card stays small: Monday-to-
+      // Sunday weeks over 14 days, months over 90, never one row per day.
+      /│ Week +Total/.test(usage14) &&
+      /│ 18–22 Nov +\d/.test(usage14) &&
+      /│ 30 Nov–1 Dec +\d/.test(usage14) &&
+      !/│ 2026-\d\d-\d\d /.test(usage14) &&
+      /│ Month +Total/.test(usage90) &&
+      /│ 1–30 Nov +\d/.test(usage90) &&
+      /│ 1 Dec +\d/.test(usage90) &&
+      !/│ 2026-\d\d-\d\d /.test(usage90) &&
+      // So the heatmap and Highlights still fit a 36-row terminal at 14 days.
+      /╭─ Activity heatmap ─+╮ ╭─ Highlights ─+╮/.test(usage14) &&
       /2026-11-27/.test(usageView) &&
-      // The Models card fills its spare columns with Mix bars.
-      /Cost +Mix/.test(usageView) &&
+      // No Mix bars: the Share column says it, and Cost ends the row.
+      /Share +Cost {2}│/.test(usageView) &&
+      !/Mix/.test(usageView) &&
       // Models agy offers but the window didn't use follow, with no numbers.
       /◆ Gemini 4 Neon +— +— +— /.test(usageView) &&
       /◆ Gemini 4 Carbon +— +— +— /.test(usageView) &&

@@ -711,7 +711,7 @@ async function run() {
     }
     const jsonText = JSON.stringify(first);
     record(
-      "formatUsageSummary supports plain/NO_COLOR, pure ASCII, narrow widths, only active days listed, and leaks no filenames or paths",
+      "formatUsageSummary supports plain/NO_COLOR, pure ASCII, narrow widths, weeks over 30 days, and leaks no filenames or paths",
       !/\x1b\[/.test(plainText) &&
         plainText.includes("Today") &&
         plainText.includes("15.0K") &&
@@ -719,8 +719,16 @@ async function run() {
         !/[^\x00-\x7f]/.test(asciiText) &&
         /^\+-/m.test(asciiText) &&
         narrowText.includes("2026-10-18") &&
-        // Only the 3 days with usage get a row; Highlights counts them.
-        (longWindowText.match(/^│ \d{4}-\d\d-\d\d /gm) || []).length === 3 &&
+        // 30 days in Monday-to-Sunday weeks (Sat 19 Sep to Sun 18 Oct), an
+        // empty week faded with dashes; Highlights counts the active days.
+        /│ Week +Total/.test(longWindowText) &&
+        (
+          longWindowText.match(/^│ \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}(–\d{1,2} [A-Z][a-z]{2})? /gm) ||
+          []
+        ).length === 5 &&
+        /│ 19–20 Sep +— /.test(longWindowText) &&
+        /│ 12–18 Oct +65\.0K /.test(longWindowText) &&
+        !/^│ \d{4}-\d\d-\d\d /m.test(longWindowText) &&
         /Active days +3\/30 +10% of days/.test(longWindowText) &&
         ![plainText, asciiText, jsonText].some(
           (out) =>
