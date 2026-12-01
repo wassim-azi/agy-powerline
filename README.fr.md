@@ -24,10 +24,6 @@ Consultez d’un coup d’œil le modèle utilisé, les quotas Google Gemini (Hy
 
 </div>
 
-<p align="center">
-  <img src="assets/demo.gif" alt="éditeur interactif d’agy-powerline : ajout du coût de la session en tapant cost, aperçu des préréglages, filtrage des thèmes avec /, comparaison des dispositions Pills, Lines et Classic en direct et styles de jauge dans Settings" width="850">
-</p>
-
 ## Pourquoi agy-powerline ?
 
 | Fonctionnalité            | Ce que vous obtenez                                                                                                                                                                                                                                  | En savoir plus                                                                                                    |
@@ -82,6 +78,10 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 L’option `--yes` évite les questions auxquelles agy ne peut pas répondre et remplace toute configuration `statusLine` existante, après sauvegarde de `settings.json`.
 
 Pour un terminal sans police Nerd Font, activez le mode ASCII (`Settings` via `i` dans `npx agy-powerline`).
+
+<p align="center">
+  <img src="assets/demo.gif" alt="éditeur interactif d’agy-powerline : ajout du coût de la session en tapant cost, aperçu des préréglages, filtrage des thèmes avec /, comparaison des dispositions Pills, Lines et Classic en direct, styles de jauge dans Settings et tableau de bord d’utilisation de l’onglet Usage, de 7 à 90 jours" width="850">
+</p>
 
 ## Personnalisation
 

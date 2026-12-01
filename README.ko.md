@@ -24,10 +24,6 @@
 
 </div>
 
-<p align="center">
-  <img src="assets/demo.gif" alt="agy-powerline 인터랙티브 에디터: cost를 입력해 세션 비용을 추가하고, 프리셋과 / 테마 필터링, Pills·Lines·Classic 레이아웃 실시간 미리보기, Settings의 미터 스타일을 확인하는 모습" width="850">
-</p>
-
 ## 왜 agy-powerline인가요?
 
 | 기능                 | 제공 내용                                                                                                                                                                                                                       | 자세히 보기                                                                                               |
@@ -82,6 +78,10 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 `--yes`는 agy가 답할 수 없는 프롬프트를 건너뛰고, `settings.json`을 백업한 뒤 기존 `statusLine`을 교체합니다.
 
 Nerd Font가 없는 터미널에서는 ASCII 모드를 켜세요(`npx agy-powerline`에서 `i`로 `Settings` 열기).
+
+<p align="center">
+  <img src="assets/demo.gif" alt="agy-powerline 인터랙티브 에디터: cost를 입력해 세션 비용을 추가하고, 프리셋과 / 테마 필터링, Pills·Lines·Classic 레이아웃 실시간 미리보기, Settings의 미터 스타일, 7일부터 90일까지 전환하는 Usage 탭의 사용량 대시보드를 확인하는 모습" width="850">
+</p>
 
 ## 커스터마이즈
 

@@ -24,10 +24,6 @@ Consulta de un vistazo tu modelo, las cuotas de Google Gemini (Hydrogen, Neon, C
 
 </div>
 
-<p align="center">
-  <img src="assets/demo.gif" alt="editor interactivo de agy-powerline: añade el coste de la sesión escribiendo cost, explora preajustes y filtra temas con /, compara los diseños Pills, Lines y Classic con vista previa en vivo y revisa los estilos de medidor en Settings" width="850">
-</p>
-
 ## ¿Por qué agy-powerline?
 
 | Característica               | Qué obtienes                                                                                                                                                                                                                                 | Más información                                                                                                 |
@@ -82,6 +78,10 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 `--yes` omite las preguntas interactivas, que agy no puede responder, y reemplaza cualquier `statusLine` existente tras respaldar `settings.json`.
 
 Para una terminal sin fuentes Nerd Font, activa el modo ASCII (`Settings` con `i` en `npx agy-powerline`).
+
+<p align="center">
+  <img src="assets/demo.gif" alt="editor interactivo de agy-powerline: añade el coste de la sesión escribiendo cost, explora preajustes y filtra temas con /, compara los diseños Pills, Lines y Classic con vista previa en vivo, revisa los estilos de medidor en Settings y recorre el panel de uso de la pestaña Usage de 7 a 90 días" width="850">
+</p>
 
 ## Personalización
 

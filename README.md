@@ -22,10 +22,6 @@ See your model, Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, So
 
 </div>
 
-<p align="center">
-  <img src="assets/demo.gif" alt="agy-powerline interactive editor: add the session cost by typing cost, preview presets, browse and filter themes with /, compare Pills, Lines and Classic layouts with a live preview of the bar, and inspect meter styles in Settings" width="850">
-</p>
-
 ## Why agy-powerline?
 
 | Feature                | What you get                                                                                                                                                                                                                 | Learn more                                                                                                  |
@@ -80,6 +76,10 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 `--yes` skips the prompts, which agy can't answer, and replaces any existing `statusLine` after backing up `settings.json`.
 
 For a Nerd Font–free terminal, turn on ASCII mode (`Settings` via `i` in `npx agy-powerline`).
+
+<p align="center">
+  <img src="assets/demo.gif" alt="agy-powerline interactive editor: add the session cost by typing cost, preview presets, browse and filter themes with /, compare Pills, Lines and Classic layouts with a live preview of the bar, inspect meter styles in Settings, and step the Usage dashboard from 7 to 90 days" width="850">
+</p>
 
 ## Customize
 
