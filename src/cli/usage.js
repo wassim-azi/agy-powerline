@@ -19,7 +19,13 @@ const {
   BOLD,
   RESET,
 } = require("../lib/colors");
-const { formatTokens, formatCost, stripControl, visibleWidth } = require("../lib/formatters");
+const {
+  budgetLevel,
+  formatTokens,
+  formatCost,
+  stripControl,
+  visibleWidth,
+} = require("../lib/formatters");
 const { clipText } = require("../lib/text-width");
 const {
   usageAvailable,
@@ -34,12 +40,15 @@ const {
   machineZone,
 } = require("../lib/usage");
 const { DEFAULT_PRICING, canonicalModelName, isResolvedModel } = require("../lib/pricing");
-const { makeUi } = require("./tui-style");
 
 const DEFAULT_DAYS = 7;
 // The only windows `usage [window]` and the editor's Usage tab (Enter) offer.
 const USAGE_WINDOWS = [7, 14, 30, 90];
 const CLI_DEFAULT_DAYS = 90;
+// The heatmap's fixed window, in the editor's Usage tab and the CLI alike.
+const HEATMAP_DAYS = 155;
+// The widest the dashboard grows, in the tab and the CLI alike.
+const USAGE_MAX_WIDTH = 112;
 const USAGE_VIEWS = ["daily", "weekly", "monthly", "heatmap"];
 const CLI_READ_BUDGET_MS = 5000;
 const CLI_MAX_CONVERSATION_FILES = 2000;
@@ -200,9 +209,9 @@ function collectUsageSummary(config, options = {}) {
     cache = { tz: timeZone || machineZone(), files: {} };
   }
 
-  // Always scan at least 90 days: Today / 7d / 30d totals and the periods
-  // before them stay complete, tokensMonth cache entries are never evicted by
-  // a shorter window, and every window lists the same models.
+  // Always scan at least 90 days: Today / 7d / 30d totals stay complete,
+  // tokensMonth cache entries are never evicted by a shorter window, and
+  // every window lists the same models.
   const scanDays = Math.max(90, days, heatmapDays);
   const scanStats = { conversations: 0, scanned: 0, cached: 0, skipped: 0, truncated: false };
   const changed = refresh(cache, scanDays, timeZone, {
@@ -224,13 +233,6 @@ function collectUsageSummary(config, options = {}) {
     today: periodTotals(cache, todayDays, pricing),
     week: periodTotals(cache, weekDays, pricing),
     month: periodTotals(cache, monthDays, pricing),
-  };
-  // The same-length period just before each one (yesterday, the 7 and the 30
-  // days before), so the cards can say how usage moved.
-  const previous = {
-    today: periodTotals(cache, recentDays(now, 2, timeZone).slice(1), pricing),
-    week: periodTotals(cache, recentDays(now, 14, timeZone).slice(7), pricing),
-    month: periodTotals(cache, recentDays(now, 60, timeZone).slice(30), pricing),
   };
 
   const dayKeys = recentDays(now, days, timeZone).reverse();
@@ -255,7 +257,6 @@ function collectUsageSummary(config, options = {}) {
     timeZone: zone,
     days,
     totals,
-    previous,
     daily,
     ...(heatmap ? { heatmapDays, heatmap } : {}),
     models,
@@ -370,27 +371,6 @@ const PROVIDER_GLYPHS = {
 
 function providerGlyph(name, ascii) {
   return PROVIDER_GLYPHS[modelProvider(name)][ascii ? "ascii" : "unicode"];
-}
-
-// How a period's tokens moved against the period before it: `▲ 38% vs prev
-// 7d`, `▼ 12% vs yesterday`, `new vs prev 7d` when the earlier one was empty.
-function changeLine(current, previous, label, { colors, ascii, plain }) {
-  const muted = (text) => paint(text, fg(colors.meta), plain);
-  if (!(current > 0) && !(previous > 0)) {
-    return muted(`${ascii ? "-" : "–"} vs ${label}`);
-  }
-  if (!(previous > 0)) {
-    return `${paint("new", `${fg(colors.context)}${BOLD}`, plain)} ${muted(`vs ${label}`)}`;
-  }
-  const pct = Math.round(((current - previous) / previous) * 100);
-  if (pct === 0) {
-    return muted(`${ascii ? "=" : "≈"} same as ${label}`);
-  }
-  const up = pct > 0;
-  const arrow = up ? (ascii ? "^" : "▲") : ascii ? "v" : "▼";
-  const size = Math.abs(pct) > 999 ? ">999" : String(Math.abs(pct));
-  const color = up ? colors.caution : colors.fiveHour;
-  return `${paint(`${arrow} ${size}%`, `${fg(color)}${BOLD}`, plain)} ${muted(`vs ${label}`)}`;
 }
 
 // `2026-11-21` -> `Sat 21 Nov`.
@@ -731,6 +711,44 @@ function formatUsageCsv(summary, options = {}) {
 
 // Shared dashboard body lines used by both `agy-powerline usage` CLI and the
 // interactive TUI Usage tab (zero duplicated formatting logic).
+// The usage widgets whose budget the dashboard can check: the rolling windows
+// it has totals for. The quota-cycle ones need agy's live reset time, which
+// only the bar gets.
+const BUDGET_ROWS = [
+  ["tokensToday", "today", "tokens", "Today"],
+  ["costToday", "today", "usd", "Today"],
+  ["tokensWeek", "week", "tokens", "Last 7d"],
+  ["costWeek", "week", "usd", "Last 7d"],
+  ["tokensMonth", "month", "tokens", "Last 30d"],
+  ["costMonth", "month", "usd", "Last 30d"],
+];
+
+// Each budget set on those widgets in `config.widgets`, with what it used and
+// the alert level the bar would show for it (`budgetLevel`).
+function usageBudgets(summary, config) {
+  const widgets = Array.isArray(config?.widgets) ? config.widgets : [];
+  const positive = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
+  const rows = [];
+  for (const [id, period, kind, label] of BUDGET_ROWS) {
+    const widget = widgets.find((entry) => entry?.id === id && positive(entry.budget));
+    const bucket = summary?.totals?.[period];
+    if (!widget || !bucket) {
+      continue;
+    }
+    const used = kind === "usd" ? Number(bucket.estimatedUsd) || 0 : Number(bucket.total) || 0;
+    rows.push({
+      id,
+      label,
+      kind,
+      used,
+      budget: widget.budget,
+      pct: (used * 100) / widget.budget,
+      level: budgetLevel(used, widget, config),
+    });
+  }
+  return rows;
+}
+
 function formatUsageBodyLines(summary, options = {}) {
   const colors = options.colors || themeColors(defaultConfig().theme);
   const ascii = options.ascii === true;
@@ -762,11 +780,10 @@ function formatUsageBodyLines(summary, options = {}) {
   }
 
   const { today, week, month } = summary.totals;
-  const previous = summary.previous ?? {};
   const summaryRows = [
-    ["Today", today, previous.today, "yesterday"],
-    ["Last 7d", week, previous.week, "prev 7d"],
-    ["Last 30d", month, previous.month, "prev 30d"],
+    ["Today", today],
+    ["Last 7d", week],
+    ["Last 30d", month],
   ];
   const estimate = (usd) => (usd > 0 ? formatCost({ totalUsd: usd, estimated: true }) : "");
   const dotOn = ascii ? "*" : "●";
@@ -777,7 +794,7 @@ function formatUsageBodyLines(summary, options = {}) {
     const baseW = Math.floor((panelWidth - gapTotal) / 3);
     const rem = panelWidth - gapTotal - baseW * 3;
     const cardWidths = [baseW + (rem > 0 ? 1 : 0), baseW + (rem > 1 ? 1 : 0), baseW];
-    const cards = summaryRows.map(([label, bucket, before, beforeLabel], idx) => {
+    const cards = summaryRows.map(([label, bucket], idx) => {
       const cw = cardWidths[idx];
       const ci = cw - 4;
       const totalStr = valueText(formatTokens(bucket.total));
@@ -797,13 +814,7 @@ function formatUsageBodyLines(summary, options = {}) {
               plain
             )
           : muted(`${dotOff} no cache hits`);
-      const cardRows = [topRow, ioRow, cacheRow];
-      if (before) {
-        cardRows.push(
-          changeLine(bucket.total, before.total, beforeLabel, { colors, ascii, plain })
-        );
-      }
-      return drawCard(label, cardRows, cw, {
+      return drawCard(label, [topRow, ioRow, cacheRow], cw, {
         colors,
         ascii,
         plain,
@@ -1025,86 +1036,99 @@ function formatUsageBodyLines(summary, options = {}) {
       }
     }
 
-    // What the window adds up to, in three short sections that no other card
-    // repeats: the pace, the peaks and the habits. Values sit in fixed columns
-    // (tokens, cost, then a muted note) so the card reads like a table.
+    // Budgets first, when the user set any on the usage widgets, then the
+    // window's pace. Values sit in fixed columns so the card reads like a table.
     const stats = computeActivityStats(summary.daily);
     const highlightsBody = [];
+    const hlInner = (highlightsBeside ? panelWidth - 1 - tableWidth : panelWidth) - 4;
+    const heading = (text) => {
+      const rule = (ascii ? "-" : "─").repeat(Math.max(0, hlInner - text.length - 1));
+      return `${paint(text, `${fg(colors.context)}${BOLD}`, plain)} ${paint(rule, fg(colors.track), plain)}`;
+    };
+    const sections = [];
+
+    const budgets = usageBudgets(summary, options.config);
+    if (budgets.length) {
+      const amount = (kind, value, estimated) =>
+        kind === "usd" ? formatCost({ totalUsd: value, estimated }) : formatTokens(value);
+      const levelColor = (level) =>
+        level === "crit" ? colors.warn : level === "warn" ? colors.caution : colors.fiveHour;
+      const valueOf = (b) => ({
+        used: amount(b.kind, b.used, b.kind === "usd"),
+        cap: `/ ${amount(b.kind, b.budget, false)}`,
+      });
+      const valueWidth = Math.max(
+        ...budgets.map((b) => {
+          const v = valueOf(b);
+          return v.used.length + 1 + v.cap.length;
+        })
+      );
+      const barWidth = Math.max(4, Math.min(12, hlInner - 12 - valueWidth - 2 - 6));
+      sections.push([
+        heading("Budget"),
+        ...budgets.map((b) => {
+          const v = valueOf(b);
+          const color = levelColor(b.level);
+          const value = `${paint(v.used, `${fg(color)}${BOLD}`, plain)} ${muted(v.cap)}`;
+          const bar = renderBar(Math.min(100, b.pct), 100, barWidth, { colors, ascii, color });
+          const pct = paint(`${Math.round(b.pct)}%`.padStart(5), fg(color), plain);
+          return `${muted(b.label.padEnd(12))}${padRightVisible(value, valueWidth)}  ${bar} ${pct}`;
+        }),
+      ]);
+    } else {
+      // No budget yet: the section stays, faded, and a hint at the card's
+      // bottom says where to set one.
+      sections.push([
+        heading("Budget"),
+        paint(`${"None set".padEnd(12)}${ascii ? "-" : "—"}`, fg(colors.track), plain),
+      ]);
+    }
+    const arrow = ascii ? ">" : "›";
+    const hint = budgets.length
+      ? []
+      : [
+          muted(`Set one in the editor (npx agy-powerline):`),
+          muted(`Widgets ${arrow} a Tokens or Cost widget ${arrow} Budget`),
+        ];
+
     if (stats.activeDays > 0) {
-      const hlInner = (highlightsBeside ? panelWidth - 1 - tableWidth : panelWidth) - 4;
       const active = summary.daily.filter((row) => row.total > 0);
       const busiest = active.reduce((top, row) => (row.total > top.total ? row : top));
-      const quietest = active.reduce((low, row) => (row.total < low.total ? row : low));
       const windowTokens = active.reduce((acc, row) => acc + row.total, 0);
       const windowUsd = active.reduce((acc, row) => acc + (row.estimatedUsd || 0), 0);
-      const perDay = (value) => (value / summary.daily.length) * 30;
-      const lastIdx = summary.daily.findLastIndex((row) => row.total > 0);
-      const ago = summary.daily.length - 1 - lastIdx;
-      const lastUsed = ago === 0 ? "today" : `${ago}d ago`;
-
-      const heading = (text) => {
-        const rule = (ascii ? "-" : "─").repeat(Math.max(0, hlInner - text.length - 1));
-        return `${paint(text, `${fg(colors.context)}${BOLD}`, plain)} ${paint(rule, fg(colors.track), plain)}`;
-      };
       const row = (label, tokens, usd, note = "") => {
         const tokCol = tokens === null ? " ".repeat(8) : valueText(tokens.padStart(8));
         const rawCost = (usd > 0 ? estimate(roundUsd(usd)) : "").padStart(10);
         const costCol = rawCost.trim() ? costText(rawCost) : rawCost;
         return `${muted(label.padEnd(12))}${tokCol}${costCol}${note ? `  ${muted(note)}` : ""}`;
       };
-      const plainRow = (label, value, note) =>
-        `${muted(label.padEnd(12))}${value}${" ".repeat(10)}  ${muted(note)}`;
-      const sections = [
-        [
-          heading("Pace"),
-          row("Daily avg", formatTokens(stats.avgTokens), stats.avgUsd, "per active day"),
-          row(
-            "30-day pace",
-            formatTokens(Math.round(perDay(windowTokens))),
-            perDay(windowUsd),
-            "at this rate"
-          ),
-          ...(windowTokens > 0 && windowUsd > 0
-            ? [row("Per 1M", null, (windowUsd / windowTokens) * 1e6, "blended rate")]
-            : []),
-        ],
-        [
-          heading("Peaks"),
-          row("Busiest", formatTokens(busiest.total), busiest.estimatedUsd, dayLabel(busiest.date)),
-          ...(active.length > 1
-            ? [
-                row(
-                  "Quietest",
-                  formatTokens(quietest.total),
-                  quietest.estimatedUsd,
-                  dayLabel(quietest.date)
-                ),
-              ]
-            : []),
-        ],
-        [
-          heading("Habits"),
-          plainRow(
-            "Active days",
-            valueText(`${stats.activeDays}/${stats.totalDays}`.padStart(8)),
-            `${Math.round((stats.activeDays / stats.totalDays) * 100)}% of days`
-          ),
-          plainRow(
-            "Last used",
-            paint(lastUsed.padStart(8), BOLD, plain),
-            dayLabel(summary.daily[lastIdx].date)
-          ),
-        ],
-      ];
-      // Breathing room between sections when the card beside it is taller.
-      const contentRows = sections.reduce((acc, s) => acc + s.length, 0);
-      const spare = highlightsBeside ? dailyBody.length - contentRows : 0;
-      sections.forEach((section, idx) => {
-        if (idx > 0 && spare >= idx) {
-          highlightsBody.push("");
-        }
-        highlightsBody.push(...section);
-      });
+      sections.push([
+        heading("Pace"),
+        row("Daily avg", formatTokens(stats.avgTokens), stats.avgUsd, "per active day"),
+        ...(windowTokens > 0 && windowUsd > 0
+          ? [row("Cost per 1M", null, (windowUsd / windowTokens) * 1e6)]
+          : []),
+        row("Busiest", formatTokens(busiest.total), busiest.estimatedUsd, dayLabel(busiest.date)),
+        `${muted("Active days".padEnd(12))}${valueText(`${stats.activeDays}/${stats.totalDays}`.padStart(8))}${" ".repeat(10)}  ${muted(`${Math.round((stats.activeDays / stats.totalDays) * 100)}% of days`)}`,
+      ]);
+    }
+
+    // Breathing room between sections when the card beside it is taller.
+    const hintRows = hint.length ? hint.length + 1 : 0;
+    const contentRows = sections.reduce((acc, s) => acc + s.length, 0) + hintRows;
+    const spare = highlightsBeside ? dailyBody.length - contentRows : 0;
+    sections.forEach((section, idx) => {
+      if (idx > 0 && spare >= idx) {
+        highlightsBody.push("");
+      }
+      highlightsBody.push(...section);
+    });
+    // The hint sits on the card's last rows, level with the bottom of the
+    // breakdown beside it.
+    if (hint.length) {
+      const target = highlightsBeside ? dailyBody.length : 0;
+      const gap = Math.max(1, target - highlightsBody.length - hint.length);
+      highlightsBody.push(...Array(gap).fill(""), ...hint);
     }
 
     lines.push("");
@@ -1156,41 +1180,26 @@ function formatUsageBodyLines(summary, options = {}) {
   return lines;
 }
 
+// The CLI prints the editor's Usage panel as it is: the same cards, heatmap
+// and widths, only without the frame around it.
 function formatUsageSummary(summary, options = {}) {
-  const colors = options.colors || themeColors(defaultConfig().theme);
-  const ascii = options.ascii === true;
-  const view = USAGE_VIEWS.includes(options.view) ? options.view : "daily";
   const rawWidth = Number.isFinite(options.width) && options.width > 0 ? options.width : 80;
-  const panelWidth = Math.max(46, Math.min(rawWidth - 1, 92));
-  const ui = makeUi(colors, { ascii, width: panelWidth });
-  const sep = ascii ? " - " : " · ";
-  const plain = getActiveDepth() === "none";
-  const muted = (text) => paint(text, fg(colors.meta), plain);
-  const title = (text) => (plain ? text : ui.wordmark(text));
-
-  const windowLabel = summary.days === 1 ? "today" : `last ${summary.days} days`;
-  const viewPrefix = view === "daily" ? "" : `${view}${sep}`;
-  const headerLeft = ` ${title("agy-powerline usage")}`;
-  const headerRight = muted(`${viewPrefix}${windowLabel}${sep}${summary.timeZone}`);
-  const headerLine =
-    panelWidth >= visibleLen(headerLeft) + visibleLen(headerRight) + 3
-      ? spreadLine(headerLeft, headerRight, panelWidth - 1)
-      : `${headerLeft}${muted(`${sep}${viewPrefix}${windowLabel}${sep}${summary.timeZone}`)}`;
-
   const body = formatUsageBodyLines(summary, {
-    colors,
-    ascii,
-    view,
+    colors: options.colors,
+    ascii: options.ascii === true,
+    view: options.view,
+    config: options.config,
     width: rawWidth - 1,
-    maxWidth: 92,
+    maxWidth: USAGE_MAX_WIDTH,
   });
-
-  return [headerLine, "", ...body].join("\n") + "\n";
+  return `${body.join("\n")}\n`;
 }
 
+// readConfigFile() hands back `{ exists, config, raw, error }`: the merged
+// config is its `config`, already the defaults when the file is missing or bad.
 function loadConfigSafe() {
   try {
-    return readConfigFile();
+    return readConfigFile().config ?? defaultConfig();
   } catch {
     return defaultConfig();
   }
@@ -1232,6 +1241,7 @@ function usageCommand(windowArg, options = {}) {
 
   const summary = collectUsageSummary(config, {
     days,
+    heatmapDays: HEATMAP_DAYS,
     forceRefresh: Boolean(options.refresh),
     save: trusted,
   });
@@ -1259,7 +1269,7 @@ function usageCommand(windowArg, options = {}) {
   setActiveDepth(depth);
   let output;
   try {
-    output = formatUsageSummary(summary, { colors, ascii, width, view });
+    output = formatUsageSummary(summary, { colors, ascii, width, view, config });
   } finally {
     setActiveDepth(previousDepth);
   }
@@ -1270,6 +1280,8 @@ module.exports = {
   DEFAULT_DAYS,
   USAGE_WINDOWS,
   CLI_DEFAULT_DAYS,
+  HEATMAP_DAYS,
+  USAGE_MAX_WIDTH,
   USAGE_VIEWS,
   CLI_READ_BUDGET_MS,
   CLI_MAX_CONVERSATION_FILES,

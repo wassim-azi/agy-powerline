@@ -5,12 +5,15 @@
 
 const { themeColors } = require("../../lib/shared");
 const { resolveInstallDir, isTrustedInstallDir } = require("../../lib/paths");
-const { USAGE_WINDOWS, collectUsageSummary, formatUsageBodyLines } = require("../usage");
+const {
+  HEATMAP_DAYS,
+  USAGE_MAX_WIDTH,
+  USAGE_WINDOWS,
+  collectUsageSummary,
+  formatUsageBodyLines,
+} = require("../usage");
 const { backToMain } = require("./state");
 const { frameWidth, tabKeys, screenFrame } = require("./frame");
-
-// The tab always shows the heatmap under the breakdown, over a fixed window.
-const HEATMAP_DAYS = 155;
 
 // Deterministic sample summary for renderFrame() tests so TUI layout tests
 // never touch the user's real ~/.gemini/antigravity-cli/conversations folder.
@@ -73,12 +76,6 @@ function sampleUsageSummary(days = 7) {
         estimatedUsd: 74.18,
         cacheSavingsUsd: 187.02,
       },
-    },
-    // Yesterday, the 7 and the 30 days before: up, down and new.
-    previous: {
-      today: { total: 500000, estimatedUsd: 4.6 },
-      week: { total: 1420000, estimatedUsd: 13.1 },
-      month: { total: 0, estimatedUsd: 0 },
     },
     daily,
     heatmapDays: HEATMAP_DAYS,
@@ -143,8 +140,9 @@ function drawUsage(state) {
   const bodyLines = formatUsageBodyLines(summary, {
     colors,
     ascii: state.config.ascii === true,
+    config: state.config,
     width: innerWidth,
-    maxWidth: Math.min(innerWidth, 112),
+    maxWidth: Math.min(innerWidth, USAGE_MAX_WIDTH),
   });
   return screenFrame(state, {
     title: "",

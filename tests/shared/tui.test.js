@@ -1227,6 +1227,68 @@ async function testModernUiPolish() {
     columns: 120,
     rows: 60,
   }).includes(`\x1b[38;2;${usageTrack}m◆ Gemini 4 Carbon `);
+  // `npx agy-powerline usage` prints the tab's panel line for line, only
+  // without the frame, at a short and a long window.
+  const usageCliMatches = [7, 90].every((days) => {
+    const panel = strip(
+      renderFrame({
+        config: defaultConfig(),
+        screen: "usage",
+        columns: 120,
+        rows: 200,
+        usageDays: days,
+      })
+    )
+      .split("\n")
+      .filter((line) => line.startsWith("│ "))
+      .map((line) =>
+        line
+          .slice(2)
+          .replace(/ *[│┃]$/, "")
+          .trimEnd()
+      );
+    const { formatUsageSummary } = require("../../src/cli/usage");
+    const { setActiveDepth: setDepth, getActiveDepth: getDepth } = require("../../src/lib/colors");
+    const before = getDepth();
+    let cli;
+    try {
+      setDepth("truecolor");
+      cli = strip(
+        formatUsageSummary(
+          require("../../src/cli/tui/usage-screen").sampleUsageSummary(
+            days,
+            Date.UTC(2026, 11, 1, 12)
+          ),
+          { width: 120, config: defaultConfig() }
+        )
+      )
+        .split("\n")
+        .map((line) => line.trimEnd());
+    } finally {
+      setDepth(before);
+    }
+    const trim = (rows) => {
+      while (rows.length && !rows[rows.length - 1]) rows.pop();
+      return rows;
+    };
+    return JSON.stringify(trim(panel)) === JSON.stringify(trim(cli));
+  });
+  // Budgets set on four usage widgets, at normal, caution and danger levels.
+  const budgetConfig = defaultConfig();
+  budgetConfig.widgets = [
+    ...budgetConfig.widgets,
+    { id: "tokensToday", budget: 500000 },
+    { id: "costWeek", budget: 20 },
+    { id: "tokensMonth", budget: 6000000 },
+    { id: "costMonth", budget: 60, overage: 50 },
+  ];
+  const usageBudgetsRaw = renderFrame({
+    config: budgetConfig,
+    screen: "usage",
+    columns: 120,
+    rows: 60,
+  });
+  const usageBudgets = strip(usageBudgetsRaw);
   // One model used: the Total row still shows, and the Claude models stay
   // listed, faded.
   const { formatUsageBodyLines } = require("../../src/cli/usage");
@@ -1285,10 +1347,8 @@ async function testModernUiPolish() {
       !/saved ~\$/.test(usageView) &&
       /Usage breakdown \(7 days\)/.test(usageView) &&
       /Models \(7 days\)/.test(usageView) &&
-      // Each card says how its period moved: down, up, and new.
-      /▼ 38% vs yesterday/.test(usageView) &&
-      /▲ 39% vs prev 7d/.test(usageView) &&
-      /new vs prev 30d/.test(usageView) &&
+      // The cards carry no change against an earlier period.
+      !/vs yesterday|vs prev|▲|▼/.test(usageView) &&
       // Models: a mark per provider and a total row, no provider split line.
       /● Claude Opus 5\.5/.test(usageView) &&
       /◆ Gemini 4 Hydrogen/.test(usageView) &&
@@ -1298,15 +1358,41 @@ async function testModernUiPolish() {
       /streak \(best \d+d\) +busiest [A-Z][a-z]{2} │ │ +Total /.test(usageView) &&
       // Highlights shares the breakdown's line.
       /╭─ Usage breakdown \(7 days\) ─+╮ ╭─ Highlights ─+╮/.test(usageView) &&
-      // Highlights: pace, peaks and habits, in aligned columns.
+      // Highlights without budgets: the pace rows alone, in aligned columns.
       /│ Pace ─+ │/.test(usageView) &&
+      // No budget yet: the section stays, faded, with a hint at the bottom.
+      /│ Budget ─+ │/.test(usageView) &&
+      /│ None set +— +│/.test(usageView) &&
+      /Set one in the editor \(npx agy-powerline\): +│/.test(usageView) &&
+      /│ Widgets › a Tokens or Cost widget › Budget +│ +│\n│ ╰/.test(usageView) &&
+      !/None set|Set one in the editor/.test(usageBudgets) &&
       /Daily avg +286\.7K +~\$2\.64 +per active day/.test(usageView) &&
-      /30-day pace +7\.4M +~\$67\.80 +at this rate/.test(usageView) &&
-      /Per 1M +~\$9\.20 +blended rate/.test(usageView) &&
+      /Cost per 1M +~\$9\.20/.test(usageView) &&
       /Busiest +500\.0K +~\$4\.60 +Mon 30 Nov/.test(usageView) &&
-      /Quietest +90\.0K +~\$0\.83 +Wed 25 Nov/.test(usageView) &&
       /Active days +6\/7 +86% of days/.test(usageView) &&
-      /Last used +today +Tue 01 Dec/.test(usageView) &&
+      !/30-day pace|Quietest|Last used/.test(usageView) &&
+      // With budgets on the usage widgets: one row each, above the pace,
+      // colored by the bar's alert level (normal, caution, danger).
+      /│ Budget ─+ │/.test(usageBudgets) &&
+      usageBudgets.indexOf("Budget ─") < usageBudgets.indexOf("Pace ─") &&
+      /Today +310\.0K \/ 500\.0K +━+─+ +62%/.test(usageBudgets) &&
+      /Last 7d +~\$19\.42 \/ \$20\.00 +━+ +97%/.test(usageBudgets) &&
+      /Last 30d +8\.0M \/ 6\.0M +━+ +133%/.test(usageBudgets) &&
+      /Last 30d +~\$74\.18 \/ \$60\.00 +━+ +124%/.test(usageBudgets) &&
+      usageBudgetsRaw.includes(
+        `\x1b[38;2;${themeColors("dark-aurora").fiveHour.join(";")}m\x1b[1m310.0K`
+      ) &&
+      usageBudgetsRaw.includes(
+        `\x1b[38;2;${themeColors("dark-aurora").warn.join(";")}m\x1b[1m8.0M`
+      ) &&
+      usageBudgetsRaw.includes(
+        `\x1b[38;2;${themeColors("dark-aurora").caution.join(";")}m\x1b[1m~$19.42`
+      ) &&
+      // $74 against $60 with a $50 overage: over the budget but under the
+      // $110 cap, so caution rather than danger, as on the bar.
+      usageBudgetsRaw.includes(
+        `\x1b[38;2;${themeColors("dark-aurora").caution.join(";")}m\x1b[1m~$74.18`
+      ) &&
       // The 7-day list keeps every day: Sat 28 Nov has no usage, so its row
       // is faded with no numbers. Longer windows leave such days out.
       /│ 2026-11-28 +— +— +— +— +│/.test(usageView) &&
@@ -1334,6 +1420,7 @@ async function testModernUiPolish() {
       /● Claude Sonnet 5\.5 +— +— +— /.test(usageView) &&
       usageView.indexOf("Gemini 4 Hydrogen") < usageView.indexOf("Gemini 4 Neon") &&
       usageIdleFaded &&
+      usageCliMatches &&
       // A model from the scanned days that this window didn't use.
       /◆ Gemini 4 Argon +— +— +— /.test(usageView) &&
       usageSingleModel &&

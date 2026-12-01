@@ -652,6 +652,21 @@ function testUsageCommand() {
       `exit ${emptyHuman.code}/${emptyJsonRes.code}`
     );
 
+    // The CLI reads the user's config file: a time zone no test machine runs
+    // in comes back in the summary.
+    const zoneDir = path.join(root, "zone-install");
+    fs.mkdirSync(zoneDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(zoneDir, "statusline.config.json"),
+      JSON.stringify({ clock: { timeZone: "Pacific/Chatham" } })
+    );
+    const zoneRes = runCli(["usage", "--json"], { env: { ...env, AGY_POWERLINE_HOME: zoneDir } });
+    record(
+      "usage reads statusline.config.json (clock.timeZone reaches the summary)",
+      zoneRes.code === 0 && JSON.parse(zoneRes.stdout).timeZone === "Pacific/Chatham",
+      zoneRes.stdout.slice(0, 200)
+    );
+
     if (loadSqlite()?.DatabaseSync) {
       const convDir = path.join(home, ".gemini", "antigravity-cli", "conversations");
       fs.mkdirSync(convDir, { recursive: true });
