@@ -8,11 +8,10 @@
 // and zero network calls.
 //
 // Default rates are USD per 1M tokens: list prices of the models agy offers
-// (Gemini 4 Hydrogen, Neon, Carbon and Argon, Gemini 3.8 Flash, Claude Opus 5.5
-// and Sonnet 5.5) on the Gemini API Standard paid tier and the Claude API, from
-// December 2026. None of them has an over-200K tier. Any other model uses
-// default_fallback. Model placeholders map to names as agy's conversation
-// databases record them.
+// (Gemini 4 Hydrogen, Neon and Carbon, Claude Opus 5.5 and Sonnet 5.5) on the
+// Gemini API Standard paid tier and the Claude API, from December 2026. None of
+// them has an over-200K tier. Any other model uses default_fallback. Model
+// placeholders map to names as agy's conversation databases record them.
 
 const { stripControl } = require("./text-width");
 
@@ -31,8 +30,6 @@ const DEFAULT_PRICING = {
   "gemini-4-hydrogen": { input: 1.5, output: 7.5, cached: 0.075, ratios: [0.7, 0.2, 0.1] },
   "gemini-4-neon": { input: 3.0, output: 15.0, cached: 0.15, ratios: [0.7, 0.2, 0.1] },
   "gemini-4-carbon": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.7, 0.2, 0.1] },
-  "gemini-4-argon": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.7, 0.2, 0.1] },
-  "gemini-3.8-flash": { input: 0.75, output: 3.75, cached: 0.075, ratios: [0.8, 0.15, 0.05] },
   "claude-opus-5.5": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.75, 0.2, 0.05] },
   "claude-sonnet-5.5": { input: 2.0, output: 10.0, cached: 0.1, ratios: [0.75, 0.2, 0.05] },
   default_fallback: { input: 0.75, output: 3.75, cached: 0.075, ratios: DEFAULT_RATIOS },
@@ -45,19 +42,10 @@ const MODEL_ALIASES = {
   "gemini 4 hydrogen": "gemini-4-hydrogen",
   "gemini 4 neon": "gemini-4-neon",
   "gemini 4 carbon": "gemini-4-carbon",
-  "gemini 4 argon": "gemini-4-argon",
-  "gemini 3.8 flash": "gemini-3.8-flash",
-  "gemini 3.8 flash thinking": "gemini-3.8-flash",
   "claude opus 5.5": "claude-opus-5.5",
   "claude sonnet 5.5": "claude-sonnet-5.5",
   "claude-opus-5-5": "claude-opus-5.5",
   "claude-sonnet-5-5": "claude-sonnet-5.5",
-  model_placeholder_m318: "gemini-3.8-flash-high",
-  model_placeholder_m319: "gemini-3.8-flash-medium",
-  model_placeholder_m320: "gemini-3.8-flash-low",
-  model_placeholder_m417: "gemini-4-argon",
-  model_placeholder_m418: "gemini-4-argon",
-  model_placeholder_m419: "gemini-4-argon",
   model_placeholder_m525: "gemini-4-hydrogen",
   model_placeholder_m532: "gemini-4-neon",
   model_placeholder_m401: "claude-opus-5.5",
@@ -70,8 +58,6 @@ const BUILTIN_MATCHERS = [
   [/4[-_ ]hydrogen/, "gemini-4-hydrogen"],
   [/4[-_ ]neon/, "gemini-4-neon"],
   [/4[-_ ]carbon/, "gemini-4-carbon"],
-  [/4[-_ ]argon/, "gemini-4-argon"],
-  [/3.8[-_ ]flash/, "gemini-3.8-flash"],
   [/opus[-_ ]?5[.-]5/, "claude-opus-5.5"],
   [/sonnet[-_ ]?5[.-]5/, "claude-sonnet-5.5"],
 ];

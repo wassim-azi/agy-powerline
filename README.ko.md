@@ -20,7 +20,7 @@
 
 **Google Antigravity CLI를 위한 빠르고 자유롭게 설정 가능한 agy 스테이터스라인.**
 
-사용 중인 모델, 페이스 마커와 소진 예측이 있는 Google Gemini(Hydrogen, Neon, Argon, Carbon, Flash) 및 Anthropic(Claude, Sonnet) 할당량, 컨텍스트 창, 토큰과 비용, 에이전트 상태, git 브랜치 등을 한눈에 확인하세요. 인터랙티브 에디터에서 위젯, 테마, 레이아웃과 바 전체 설정을 선택하세요. 명령 한 번으로 설치되며, 의존성은 없습니다.
+사용 중인 모델, 페이스 마커와 소진 예측이 있는 Google Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude, Sonnet) 할당량, 컨텍스트 창, 토큰과 비용, 에이전트 상태, git 브랜치 등을 한눈에 확인하세요. 인터랙티브 에디터에서 위젯, 테마, 레이아웃과 바 전체 설정을 선택하세요. 명령 한 번으로 설치되며, 의존성은 없습니다.
 
 </div>
 
@@ -33,7 +33,7 @@
 | 기능                 | 제공 내용                                                                                                                                                                                                                                               | 자세히 보기                                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | 속도 표시와 예측     | 페이스 마커로 5시간 또는 7일 할당량이 리셋 전까지 유지되는지 확인하고, `forecast`로 현재 속도라면 언제 소진되는지도 표시                                                                                                                                | [할당량 가이드](docs/guides/antigravity-quota.md) · [계산기](https://agy-powerline.com/quota-calculator/) |
-| 다중 모델 할당량     | Google Gemini(Hydrogen, Neon, Argon, Carbon, Flash) 및 Anthropic(Claude, Sonnet)의 5시간/7일 할당량을 남은 양 또는 사용량으로 나란히 표시                                                                                                               | [페이로드 레퍼런스](docs/payload.md#quota-buckets)                                                        |
+| 다중 모델 할당량     | Google Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude, Sonnet)의 5시간/7일 할당량을 남은 양 또는 사용량으로 나란히 표시                                                                                                                             | [페이로드 레퍼런스](docs/payload.md#quota-buckets)                                                        |
 | 컨텍스트, 토큰, 비용 | 컨텍스트 창 사용량(압축 한도 기준도 가능), 세션 토큰과 캐시 적중률, 오늘·7일·30일 토큰 사용량, 예상 비용을 예산 알림과 함께 표시                                                                                                                        | [위젯](docs/configuration.md#widgets)                                                                     |
 | 에이전트 상태        | 에이전트가 하는 일(승인을 기다리는 도구 포함), 서브에이전트와 백그라운드 작업, 대기 중인 메시지, 승인 모드, 샌드박스                                                                                                                                    | [페이로드 레퍼런스](docs/payload.md)                                                                      |
 | 링크가 있는 git      | 브랜치, 변경 사항, ahead/behind, worktree, stash를 폴더·브랜치·커밋 페이지로 가는 클릭 가능한 링크, fish 스타일로 줄인 경로와 함께 표시                                                                                                                 | [위젯 옵션](docs/configuration.md#widget-options)                                                         |
@@ -122,7 +122,7 @@ Nerd Font가 없는 터미널에서는 ASCII 모드를 켜세요(`npx agy-powerl
 **Pills** (기본값): 파워라인 스타일 캡슐. 둥근(round), 각진(angled), 기울어진(slanted), 평평한(flat) 모양을 고를 수 있고, 행 사이에 빈 줄을 넣을 수도 있습니다.
 
 <p align="center">
-  <img src="assets/screenshots/pills-dark.png" alt="dark-aurora 테마의 agy-powerline Pills 레이아웃: 모델, 컨텍스트, 캐시 적중률, 30일 토큰, 시계, RAM, OS; 페이스 마커와 리셋 시간이 있는 Gemini 5시간 할당량, Anthropic(Claude/Sonnet) 5시간 할당량, 프로젝트, git; Gemini 7일 할당량과 리셋 시간, Anthropic 및 Argon 주간 할당량" width="850">
+  <img src="assets/screenshots/pills-dark.png" alt="dark-aurora 테마의 agy-powerline Pills 레이아웃: 모델, 컨텍스트, 캐시 적중률, 30일 토큰, 시계, RAM, OS; 페이스 마커와 리셋 시간이 있는 Gemini 5시간 할당량, Anthropic(Claude/Sonnet) 5시간 할당량, 프로젝트, git; Gemini 7일 할당량과 리셋 시간, Anthropic 주간 할당량" width="850">
 </p>
 
 <details>

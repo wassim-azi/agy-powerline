@@ -41,6 +41,6 @@ A running agy picks up these changes on its next refresh, without a restart.
 
 The default bar has two rows: the model, the context window and the git branch, then your 5-hour and 7-day Gemini quotas with their reset times. Each quota meter has a [pace marker](antigravity-quota.md#read-the-quota-meters) that shows whether you're using it faster than time passes.
 
-Gemini 4 Argon counts toward the same Gemini quotas as Hydrogen, Neon, Carbon, and Flash. If you use Anthropic models (Claude and Sonnet) in agy, `thirdPartyFiveHour` and `thirdPartyWeekly` show their quotas.
+All Google Gemini models (Hydrogen, Neon, and Carbon) share the same Gemini quotas. If you use Anthropic models (Claude and Sonnet) in agy, `thirdPartyFiveHour` and `thirdPartyWeekly` show their quotas.
 
 Browse every theme in the [theme gallery](https://agy-powerline.com/themes/), and see the [full widget list](https://agy-powerline.com/widgets/).

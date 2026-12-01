@@ -20,7 +20,7 @@
 
 **Google Antigravity の CLI（`agy`）向けの、高速でカスタマイズ可能なステータスライン。**
 
-使用中のモデル、ペースマーカーと枯渇予測付きの Google Gemini（Hydrogen、Neon、Argon、Carbon、Flash）および Anthropic（Claude、Sonnet）のクォータ、コンテキストウィンドウ、トークンとコスト、エージェントの状態、git ブランチなどがひと目でわかります。ウィジェット、テーマ、レイアウト、バー全体の設定は対話式のエディターで選べます。インストールはコマンドひとつ、依存パッケージはありません。
+使用中のモデル、ペースマーカーと枯渇予測付きの Google Gemini（Hydrogen、Neon、Carbon）および Anthropic（Claude、Sonnet）のクォータ、コンテキストウィンドウ、トークンとコスト、エージェントの状態、git ブランチなどがひと目でわかります。ウィジェット、テーマ、レイアウト、バー全体の設定は対話式のエディターで選べます。インストールはコマンドひとつ、依存パッケージはありません。
 
 </div>
 
@@ -33,7 +33,7 @@
 | 機能                           | できること                                                                                                                                                                                                                                                  | 詳しく見る                                                                                                     |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | ペース表示と予測               | ペースマーカーで 5h または 7d のクォータがリセットまでもつかがわかり、`forecast` で今のペースではいつ尽きるかも表示                                                                                                                                         | [クォータガイド](docs/guides/antigravity-quota.md) · [計算機](https://agy-powerline.com/quota-calculator/)     |
-| マルチプロバイダーのクォータ   | Google Gemini（Hydrogen、Neon、Argon、Carbon、Flash）と Anthropic（Claude、Sonnet）の 5h・7d クォータを横並びで、残量または使用量として表示                                                                                                                 | [ペイロードリファレンス](docs/payload.md#quota-buckets)                                                        |
+| マルチプロバイダーのクォータ   | Google Gemini（Hydrogen、Neon、Carbon）と Anthropic（Claude、Sonnet）の 5h・7d クォータを横並びで、残量または使用量として表示                                                                                                                               | [ペイロードリファレンス](docs/payload.md#quota-buckets)                                                        |
 | コンテキスト・トークン・コスト | コンテキストウィンドウの使用量（圧縮される上限に対する表示も可）、セッションのトークンとキャッシュヒット、今日・7 日間・30 日間のトークン、推定コストを予算アラート付きで表示                                                                               | [ウィジェット](docs/configuration.md#widgets)                                                                  |
 | エージェントの状況             | エージェントの動作（承認待ちのツールを含む）、サブエージェントとバックグラウンドタスク、キュー内のメッセージ、承認モード、サンドボックス                                                                                                                    | [ペイロードリファレンス](docs/payload.md)                                                                      |
 | リンク付きの git               | ブランチ、変更、ahead/behind、worktree、stash を、フォルダー・ブランチ・コミットのページへのクリックできるリンクと、fish 風に短縮したパスで表示                                                                                                             | [ウィジェットのオプション](docs/configuration.md#widget-options)                                               |
@@ -122,7 +122,7 @@ Nerd Font のないターミナルでは、ASCII モードをオンにしてく�
 **Pills**（デフォルト）：powerline 風のカプセル。形は丸型、山型、斜め、フラットから選べ、行の間に空行を入れることもできます。
 
 <p align="center">
-  <img src="assets/screenshots/pills-dark.png" alt="dark-aurora テーマの agy-powerline Pills レイアウト：モデル、コンテキスト、キャッシュヒット率、30 日間のトークン、時刻、RAM、OS；ペースマーカーとリセットまでの時間付きの Gemini 5h クォータ、Anthropic（Claude/Sonnet）の 5h クォータ、プロジェクト、git；Gemini 7d クォータとリセット、Anthropic と Argon の週間クォータ" width="850">
+  <img src="assets/screenshots/pills-dark.png" alt="dark-aurora テーマの agy-powerline Pills レイアウト：モデル、コンテキスト、キャッシュヒット率、30 日間のトークン、時刻、RAM、OS；ペースマーカーとリセットまでの時間付きの Gemini 5h クォータ、Anthropic（Claude/Sonnet）の 5h クォータ、プロジェクト、git；Gemini 7d クォータとリセット、Anthropic の週間クォータ" width="850">
 </p>
 
 <details>

@@ -1113,7 +1113,7 @@ function testTaskNames(real, withAgents) {
 
   const extracted = extractSession(
     withAgents(
-      { name: "research", role: "List\nfiles", model: "Gemini 3.8 Flash", status: "running" },
+      { name: "research", role: "List\nfiles", model: "Gemini 4 Neon", status: "running" },
       { name: "done", role: "Old work", model: "Gemini 4", status: "completed" },
       { name: "review", role: "Check tests", model: "Claude Sonnet", status: "running" }
     ),
@@ -1124,7 +1124,7 @@ function testTaskNames(real, withAgents) {
     extracted.subagents === 2 &&
       JSON.stringify(extracted.subagentList) ===
         JSON.stringify([
-          { name: "research", role: "List files", model: "Gemini 3.8 Flash" },
+          { name: "research", role: "List files", model: "Gemini 4 Neon" },
           { name: "review", role: "Check tests", model: "Claude Sonnet" },
         ]),
     JSON.stringify(extracted.subagentList)
@@ -1163,23 +1163,23 @@ function testTightestQuota() {
 
   // Unprefixed Gemini codenames or model.id-only Gemini tags still route to
   // the Gemini pool instead of falling into 3p.
-  const unprefixedArgon = render(
-    { ...real, model: { id: "argon-high", display_name: "4 Argon (High)" } },
+  const unprefixedNeon = render(
+    { ...real, model: { id: "neon-medium", display_name: "4 Neon (Medium)" } },
     quota
   );
   const unprefixedHydrogen = render(
     { ...real, model: { id: "hydrogen-high", display_name: "Hydrogen (High)" } },
     quota
   );
-  const unprefixedFlash = render(
-    { ...real, model: { id: "flash-high", display_name: "Flash (High)" } },
+  const unprefixedCarbon = render(
+    { ...real, model: { id: "carbon-medium", display_name: "4 Carbon (Medium)" } },
     quota
   );
   const idOnlyGemini = render(
-    { ...real, model: { id: "gemini-4-flash", display_name: "Custom Flash" } },
+    { ...real, model: { id: "gemini-4-carbon", display_name: "Custom Carbon" } },
     quota
   );
-  const unprefixed = [unprefixedArgon, unprefixedHydrogen, unprefixedFlash, idOnlyGemini];
+  const unprefixed = [unprefixedNeon, unprefixedHydrogen, unprefixedCarbon, idOnlyGemini];
   record(
     "quota matches the Gemini pool across both display_name and id codenames",
     unprefixed.every((bar) => /7d 28\.6% rem/.test(bar) && !/3P/.test(bar)),
@@ -1192,7 +1192,7 @@ function testTightestQuota() {
     render({ ...real, model: { id, display_name } }, quota);
   const planners = [
     orchestrator("gemini-pro-orchestrator", "Orchestrator (Carbon)"),
-    orchestrator("gemini-pro-orchestrator-argon", "Orchestrator (Argon)"),
+    orchestrator("gemini-pro-orchestrator-neon", "Orchestrator (Neon)"),
     render({ ...real, model: { display_name: "Orchestrator" } }, quota),
   ];
   record(
@@ -1203,12 +1203,12 @@ function testTightestQuota() {
   record(
     "short model names keep the Orchestrator planner",
     shortModelName("Orchestrator (Carbon)") === "Orchestrator·Carbon" &&
-      shortModelName("Orchestrator (Argon)", true) === "Orchestrator Argon"
+      shortModelName("Orchestrator (Neon)", true) === "Orchestrator Neon"
   );
 
   const unknown = render(
     {
-      model: { display_name: "Gemini 3.8 Flash" },
+      model: { display_name: "Gemini 4 Hydrogen" },
       quota: { "new-bucket": { remaining_fraction: 0.4 } },
     },
     quota

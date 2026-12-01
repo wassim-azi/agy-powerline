@@ -775,8 +775,6 @@ async function run() {
         approx(overrideCost, 7.2) &&
         modelFromId(246) === "" &&
         modelFromId(1036) === "model_placeholder_m36" &&
-        modelFromId(1318) === "gemini-3.8-flash-high" &&
-        modelFromId(1417) === "gemini-4-argon" &&
         modelFromId(1402) === "claude-opus-5.5" &&
         modelFromId(1525) === "gemini-4-hydrogen" &&
         modelFromId(1532) === "gemini-4-neon" &&
@@ -785,15 +783,14 @@ async function run() {
         matchModelPricing("gemini-4-hydrogen-tiered-high").output === 7.5 &&
         matchModelPricing("Gemini 4 Neon (High)").input === 3.0 &&
         matchModelPricing("gemini-4-carbon").cached === 0.2 &&
-        matchModelPricing("gemini-4-argon").input === 4.0 &&
-        matchModelPricing("gemini-3.8-flash-high").output === 3.75 &&
+        matchModelPricing("gemini-4-carbon").input === 4.0 &&
         matchModelPricing("Claude Sonnet 5.5").input === 2.0 &&
         DEFAULT_PRICING["gemini-3.1-pro"] === undefined &&
         matchModelPricing("gemini-2.5-pro").input === DEFAULT_PRICING.default_fallback.input &&
         Object.values(DEFAULT_PRICING).every((rates) => rates.inputGt === undefined) &&
         matchModelPricing("unknown-future-model").input ===
           DEFAULT_PRICING.default_fallback.input &&
-        normalizeModelName("Gemini\x1b[31m 4 Argon\x07") === "gemini-4-argon" &&
+        normalizeModelName("Gemini\x1b[31m 4 Carbon\x07") === "gemini-4-carbon" &&
         normalizePricingOverrides({ bad: { input: -1, output: 2 } }) === null &&
         pricingIssues({ pricing: { bad: { input: -1, output: 2 } } }).length === 1,
       JSON.stringify({ granularPro, tieredPro, blendedFallback, overrideCost })
@@ -850,8 +847,10 @@ async function run() {
     });
     makeConversationDb(path.join(costDir, "month-cost.db"), {
       gens: [
-        // gemini-4-argon (m417 -> 1417): $11.20
-        generator({ input: 800_000, output: 400_000, id: "m1", modelId: 1417 }, NOW - 20 * DAY),
+        // gemini-4-carbon: $11.20
+        generator({ input: 800_000, output: 400_000, id: "m1" }, NOW - 20 * DAY, [], {
+          model: "Gemini 4 Carbon (Medium)",
+        }),
       ],
       mtime: NOW - 20 * DAY,
     });

@@ -18,7 +18,7 @@
 
 **A fast, configurable agy statusline for Google Antigravity CLI.**
 
-See your model, Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash) and Anthropic (Claude, Sonnet) 5h/7d quotas with pace markers and run-out forecasts, context window, tokens and cost, agent state, git branch and more at a glance. Pick widgets, themes, layout and bar-wide settings in an interactive editor. One command to install, no dependencies.
+See your model, Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) 5h/7d quotas with pace markers and run-out forecasts, context window, tokens and cost, agent state, git branch and more at a glance. Pick widgets, themes, layout and bar-wide settings in an interactive editor. One command to install, no dependencies.
 
 </div>
 
@@ -31,7 +31,7 @@ See your model, Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash) and Anthrop
 | Feature                | What you get                                                                                                                                                                                                                                   | Learn more                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Quota pace & forecasts | Pace markers show whether your 5h or 7d quota lasts until its reset, and `forecast` adds when it runs out at your current rate                                                                                                                 | [Quota guide](docs/guides/antigravity-quota.md) · [Calculator](https://agy-powerline.com/quota-calculator/) |
-| Multi-provider quotas  | Google Gemini (Hydrogen, Neon, Argon, Carbon, Flash) and Anthropic (Claude, Sonnet) 5h and 7d quotas side by side, as what's left or what's used                                                                                               | [Payload reference](docs/payload.md#quota-buckets)                                                          |
+| Multi-provider quotas  | Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) 5h and 7d quotas side by side, as what's left or what's used                                                                                                             | [Payload reference](docs/payload.md#quota-buckets)                                                          |
 | Context, tokens & cost | Context window used, or measured against its compaction limit, session tokens and cache hits, tokens used today, over 7 or 30 days, and estimated spend, with budget alerts                                                                    | [Widgets](docs/configuration.md#widgets)                                                                    |
 | Agent awareness        | What the agent is doing (including a tool waiting for your approval), subagents and background tasks, queued messages, approval mode and sandbox                                                                                               | [Payload reference](docs/payload.md)                                                                        |
 | Git, with links        | Branch, changes, ahead/behind, worktree and stash, with clickable links to the folder, branch and commit pages, and fish-style shortening of long paths                                                                                        | [Widget options](docs/configuration.md#widget-options)                                                      |
@@ -120,7 +120,7 @@ Preview them all in the [theme gallery](https://agy-powerline.com/themes/) or wi
 **Pills** (default): powerline-style capsules. Choose round, angled, slanted or flat shapes, and optionally a blank line between rows.
 
 <p align="center">
-  <img src="assets/screenshots/pills-dark.png" alt="agy-powerline Pills layout with the dark-aurora theme: model, context, cache hit, 30-day tokens, clock, RAM and OS; Gemini 5h quota with pace marker and reset, Anthropic (Claude/Sonnet) 5h quota, project and git; Gemini 7d quota and reset, Anthropic and Argon weekly quotas" width="850">
+  <img src="assets/screenshots/pills-dark.png" alt="agy-powerline Pills layout with the dark-aurora theme: model, context, cache hit, 30-day tokens, clock, RAM and OS; Gemini 5h quota with pace marker and reset, Anthropic (Claude/Sonnet) 5h quota, project and git; Gemini 7d quota and reset, Anthropic weekly quota" width="850">
 </p>
 
 <details>

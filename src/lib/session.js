@@ -334,7 +334,7 @@ function resolveCycleWindow(data, preference = "auto", nowMs = Date.now()) {
       .filter((value) => typeof value === "string")
       .join(" ")
       .toLowerCase();
-    const isGemini = /gemini|orchestrator|hydrogen|neon|argon|carbon|flash/.test(model);
+    const isGemini = /gemini|orchestrator|hydrogen|neon|carbon/.test(model);
     const group = isGemini ? "gemini" : "3p";
     const available = CYCLE_BUCKETS.filter((key) => cycleResetMs(data, key, nowMs) !== null);
     const matching = available.filter((key) => bucketGroup(key) === group);
@@ -390,7 +390,7 @@ function bucketGroup(key) {
 }
 
 // The bucket closest to running out for the model in use: gemini-* buckets
-// for Gemini models (Argon included) and for Orchestrator, whose executor runs
+// for Gemini models and for Orchestrator, whose executor runs
 // on Gemini 4 Hydrogen whatever its planner; 3p-* (third-party) buckets for the
 // others. Without a matching bucket every bucket counts. Disabled buckets
 // never do.
@@ -411,9 +411,7 @@ function tightestQuota(data, lang) {
     .join(" ")
     .toLowerCase();
   const inGroup = (group) => usable.filter((quota) => bucketGroup(quota.key) === group);
-  let pool = inGroup(
-    /gemini|orchestrator|hydrogen|neon|argon|carbon|flash/.test(model) ? "gemini" : "3p"
-  );
+  let pool = inGroup(/gemini|orchestrator|hydrogen|neon|carbon/.test(model) ? "gemini" : "3p");
   pool = pool.length ? pool : usable;
 
   return pool.reduce((low, quota) => (!low || quota.remaining < low.remaining ? quota : low), null);
