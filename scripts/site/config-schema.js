@@ -183,6 +183,11 @@ function buildConfigSchema() {
               minimum: 0,
               description: "Cached input read price in USD per 1M tokens (default 0).",
             },
+            cacheWrite: {
+              type: "number",
+              minimum: 0,
+              description: "Cache-write input price in USD per 1M tokens (default: input).",
+            },
             inputGt: {
               type: "number",
               minimum: 0,
@@ -200,6 +205,12 @@ function buildConfigSchema() {
               minimum: 0,
               description:
                 "Cached input read price in USD per 1M tokens for a request over the 200K prompt tier (default: cached scaled by inputGt / input).",
+            },
+            cacheWriteGt: {
+              type: "number",
+              minimum: 0,
+              description:
+                "Cache-write input price in USD per 1M tokens for a request over the 200K prompt tier (default: cacheWrite scaled by inputGt / input).",
             },
           },
         },

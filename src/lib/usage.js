@@ -763,41 +763,84 @@ function sum(cache, days) {
   return total;
 }
 
+function mergeDayModels(models, dayData) {
+  if (!dayData) {
+    return false;
+  }
+  let hasUsage = false;
+  if (dayData.models) {
+    for (const [model, bucket] of Object.entries(dayData.models)) {
+      if (!Object.hasOwn(models, model)) {
+        models[model] = Object.create(null);
+      }
+      const target = models[model];
+      for (const key of MODEL_BUCKET_KEYS) {
+        const amount = bucket[key] ?? 0;
+        if (amount > 0) {
+          target[key] = (target[key] ?? 0) + amount;
+          hasUsage = true;
+        }
+      }
+    }
+  } else if ((dayData.input ?? 0) + (dayData.output ?? 0) > 0) {
+    // Legacy v1 cache entry before per-model tracking: price with fallback rates.
+    if (!Object.hasOwn(models, "unknown")) {
+      models.unknown = Object.create(null);
+    }
+    addBucket(models.unknown, "input", dayData.input ?? 0);
+    addBucket(models.unknown, "output", dayData.output ?? 0);
+    hasUsage = true;
+  }
+  return hasUsage;
+}
+
 function sumModels(cache, days) {
   const models = Object.create(null);
   let hasUsage = false;
   for (const entry of Object.values(cache.files)) {
     for (const day of days) {
-      const dayData = entry.days[day];
-      if (!dayData) {
-        continue;
-      }
-      if (dayData.models) {
-        for (const [model, bucket] of Object.entries(dayData.models)) {
-          if (!Object.hasOwn(models, model)) {
-            models[model] = Object.create(null);
-          }
-          const target = models[model];
-          for (const key of MODEL_BUCKET_KEYS) {
-            const amount = bucket[key] ?? 0;
-            if (amount > 0) {
-              target[key] = (target[key] ?? 0) + amount;
-              hasUsage = true;
-            }
-          }
-        }
-      } else if ((dayData.input ?? 0) + (dayData.output ?? 0) > 0) {
-        // Legacy v1 cache entry before per-model tracking: price with fallback rates.
-        if (!Object.hasOwn(models, "unknown")) {
-          models.unknown = Object.create(null);
-        }
-        addBucket(models.unknown, "input", dayData.input ?? 0);
-        addBucket(models.unknown, "output", dayData.output ?? 0);
+      if (mergeDayModels(models, entry.days[day])) {
         hasUsage = true;
       }
     }
   }
   return { models, hasUsage };
+}
+
+function sumCostByDay(cache, days, pricingOverrides) {
+  const daySet = new Set(days);
+  const byDay = Object.create(null);
+  let hasUsage = false;
+  for (const entry of Object.values(cache.files)) {
+    if (!entry?.days) {
+      continue;
+    }
+    for (const [day, dayData] of Object.entries(entry.days)) {
+      if (!daySet.has(day)) {
+        continue;
+      }
+      if (!Object.hasOwn(byDay, day)) {
+        byDay[day] = Object.create(null);
+      }
+      if (mergeDayModels(byDay[day], dayData)) {
+        hasUsage = true;
+      }
+    }
+  }
+  if (!hasUsage) {
+    return { hasUsage: false, totalUsd: 0, byModelUsd: Object.create(null) };
+  }
+  const overrides = normalizePricingOverrides(pricingOverrides);
+  let totalUsd = 0;
+  const byModelUsd = Object.create(null);
+  for (const [day, models] of Object.entries(byDay)) {
+    for (const [model, bucket] of Object.entries(models)) {
+      const usd = estimateModelsCost({ [model]: bucket }, overrides, day);
+      totalUsd += usd;
+      byModelUsd[model] = (byModelUsd[model] ?? 0) + usd;
+    }
+  }
+  return { hasUsage: true, totalUsd, byModelUsd };
 }
 
 // Returns null until every cached conversation has the UTC request history
@@ -814,7 +857,7 @@ function sumCycle(cache, startMs, endMs, pricingOverrides) {
   }
 
   const tokens = { input: 0, output: 0 };
-  const models = Object.create(null);
+  const byDay = Object.create(null);
   let hasRequests = false;
 
   for (const entry of Object.values(cache.files)) {
@@ -833,10 +876,14 @@ function sumCycle(cache, startMs, endMs, pricingOverrides) {
         hasRequests = true;
         tokens.input += input;
         tokens.output += output;
-        if (!Object.hasOwn(models, model)) {
-          models[model] = Object.create(null);
+        const utcDay = new Date(ts).toISOString().slice(0, 10);
+        if (!Object.hasOwn(byDay, utcDay)) {
+          byDay[utcDay] = Object.create(null);
         }
-        addRequestToBucket(models[model], { input, output, cached, cacheCreate });
+        if (!Object.hasOwn(byDay[utcDay], model)) {
+          byDay[utcDay][model] = Object.create(null);
+        }
+        addRequestToBucket(byDay[utcDay][model], { input, output, cached, cacheCreate });
       }
     }
   }
@@ -845,22 +892,28 @@ function sumCycle(cache, startMs, endMs, pricingOverrides) {
     return null;
   }
   const hasTokens = tokens.input + tokens.output > 0;
-  const hasCostTokens = Object.keys(models).length > 0;
+  const dayKeys = Object.keys(byDay);
+  const hasCostTokens = dayKeys.length > 0;
+  let totalUsd = 0;
+  if (hasCostTokens) {
+    const overrides = normalizePricingOverrides(pricingOverrides);
+    for (const day of dayKeys) {
+      totalUsd += estimateModelsCost(byDay[day], overrides, day);
+    }
+  }
   return {
     tokens: hasTokens ? tokens : null,
-    cost: hasCostTokens
-      ? { totalUsd: estimateModelsCost(models, pricingOverrides), estimated: true }
-      : null,
+    cost: hasCostTokens ? { totalUsd, estimated: true } : null,
   };
 }
 
 function sumCost(cache, days, pricingOverrides) {
-  const { models, hasUsage } = sumModels(cache, days);
+  const { hasUsage, totalUsd } = sumCostByDay(cache, days, pricingOverrides);
   if (!hasUsage) {
     return null;
   }
   return {
-    totalUsd: estimateModelsCost(models, pricingOverrides),
+    totalUsd,
     estimated: true,
   };
 }
@@ -967,6 +1020,7 @@ module.exports = {
   refresh,
   sum,
   sumModels,
+  sumCostByDay,
   addRequestToBucket,
   sumCost,
   sumCycle,

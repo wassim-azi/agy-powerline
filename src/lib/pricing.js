@@ -10,7 +10,9 @@
 // Default rates are USD per 1M tokens: list prices of the models agy offers
 // (Gemini 4 Hydrogen, Neon and Carbon, Claude Opus 5.5 and Sonnet 5.5) on the
 // Gemini API Standard paid tier and the Claude API, from December 2026. None of
-// them has an over-200K tier. Any other model uses default_fallback. Model
+// them has an over-200K tier. Claude cache writes use the default 5-minute TTL
+// multiplier (1.25x input); Carbon keeps its $2/$10/$0.10 introductory rates
+// for days before 2026-12-01. Any other model uses default_fallback. Model
 // placeholders map to names as agy's conversation databases record them.
 
 const { stripControl } = require("./text-width");
@@ -21,18 +23,41 @@ const MAX_PRICING_OVERRIDES = 100;
 const MAX_RATE_PER_MILLION = 1e6;
 const DEFAULT_RATIOS = [0.8, 0.15, 0.05];
 
-// USD per 1M tokens. A rate set with `inputGt` / `outputGt` / `cachedGt`
-// (only through the "pricing" setting) charges a whole request at those rates
-// once its prompt exceeds 200K tokens (see isLongContextRequest). `ratios`
-// holds the blended [input, output, cached] weights used only when combined
-// fallback counts without a split are priced.
+// USD per 1M tokens. `cacheWrite` defaults to `input` when omitted. A rate set
+// with `inputGt` / `outputGt` / `cachedGt` / `cacheWriteGt` (only through the
+// "pricing" setting) charges a whole request at those rates once its prompt
+// exceeds 200K tokens (see isLongContextRequest). `ratios` holds the blended
+// [input, output, cached] weights used only when combined fallback counts
+// without a split are priced.
 const DEFAULT_PRICING = {
   "gemini-4-hydrogen": { input: 1.5, output: 7.5, cached: 0.075, ratios: [0.7, 0.2, 0.1] },
   "gemini-4-neon": { input: 3.0, output: 15.0, cached: 0.15, ratios: [0.7, 0.2, 0.1] },
   "gemini-4-carbon": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.7, 0.2, 0.1] },
-  "claude-opus-5.5": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.75, 0.2, 0.05] },
-  "claude-sonnet-5.5": { input: 2.0, output: 10.0, cached: 0.1, ratios: [0.75, 0.2, 0.05] },
+  "claude-opus-5.5": {
+    input: 4.0,
+    output: 20.0,
+    cached: 0.2,
+    cacheWrite: 5.0,
+    ratios: [0.75, 0.2, 0.05],
+  },
+  "claude-sonnet-5.5": {
+    input: 2.0,
+    output: 10.0,
+    cached: 0.1,
+    cacheWrite: 2.5,
+    ratios: [0.75, 0.2, 0.05],
+  },
   default_fallback: { input: 0.75, output: 3.75, cached: 0.075, ratios: DEFAULT_RATIOS },
+};
+
+// Historical rates effective strictly before `until` ("YYYY-MM-DD").
+const DATED_PRICING = {
+  "gemini-4-carbon": [
+    {
+      until: "2026-12-01",
+      rates: { input: 2.0, output: 10.0, cached: 0.1, ratios: [0.7, 0.2, 0.1] },
+    },
+  ],
 };
 
 // Display names and model placeholders (model_id - 1000) as agy records them.
@@ -135,7 +160,10 @@ function validRate(value) {
 
 function hasTierRates(pricing) {
   return (
-    validRate(pricing?.inputGt) || validRate(pricing?.outputGt) || validRate(pricing?.cachedGt)
+    validRate(pricing?.inputGt) ||
+    validRate(pricing?.outputGt) ||
+    validRate(pricing?.cachedGt) ||
+    validRate(pricing?.cacheWriteGt)
   );
 }
 
@@ -154,10 +182,10 @@ function isLongContextRequest(request) {
   return promptTokens(request) > CONTEXT_TIER_THRESHOLD;
 }
 
-// Gemini's cached-input rate follows the selected input tier, so an omitted
-// `cachedGt` scales the base cached rate by inputGt / input.
-function scaledCachedGt(cached, input, inputGt) {
-  return input > 0 ? (cached * inputGt) / input : cached;
+// Secondary input rates (`cached`, `cacheWrite`) scale with the >200K input
+// tier when their tier-specific override is omitted.
+function scaledRateGt(rate, input, inputGt) {
+  return input > 0 ? (rate * inputGt) / input : rate;
 }
 
 // Validates and normalizes user `pricing` overrides from statusline.config.json.
@@ -184,8 +212,17 @@ function normalizePricingOverrides(raw) {
       continue;
     }
     const entry = { input: spec.input, output: spec.output, cached };
+    if (spec.cacheWrite !== undefined) {
+      if (!validRate(spec.cacheWrite)) {
+        continue;
+      }
+      entry.cacheWrite = spec.cacheWrite;
+    }
     const hasGt =
-      spec.inputGt !== undefined || spec.outputGt !== undefined || spec.cachedGt !== undefined;
+      spec.inputGt !== undefined ||
+      spec.outputGt !== undefined ||
+      spec.cachedGt !== undefined ||
+      spec.cacheWriteGt !== undefined;
     if (hasGt) {
       const inputGt = spec.inputGt === undefined ? entry.input : spec.inputGt;
       const outputGt = spec.outputGt === undefined ? entry.output : spec.outputGt;
@@ -194,10 +231,20 @@ function normalizePricingOverrides(raw) {
       }
       const cachedGt =
         spec.cachedGt === undefined
-          ? scaledCachedGt(entry.cached, entry.input, inputGt)
+          ? scaledRateGt(entry.cached, entry.input, inputGt)
           : spec.cachedGt;
       if (!validRate(cachedGt)) {
         continue;
+      }
+      if (spec.cacheWriteGt !== undefined || entry.cacheWrite !== undefined) {
+        const cacheWriteGt =
+          spec.cacheWriteGt === undefined
+            ? scaledRateGt(entry.cacheWrite, entry.input, inputGt)
+            : spec.cacheWriteGt;
+        if (!validRate(cacheWriteGt)) {
+          continue;
+        }
+        entry.cacheWriteGt = cacheWriteGt;
       }
       entry.inputGt = inputGt;
       entry.outputGt = outputGt;
@@ -228,10 +275,14 @@ function pricingIssues(raw) {
       issues.push(`pricing["${key}"] (input and output must be finite numbers >= 0)`);
       continue;
     }
-    if (spec.cached !== undefined && !validRate(spec.cached)) {
-      issues.push(`pricing["${key}"].cached (must be a finite number >= 0)`);
-    }
-    for (const field of ["inputGt", "outputGt", "cachedGt"]) {
+    for (const field of [
+      "cached",
+      "cacheWrite",
+      "inputGt",
+      "outputGt",
+      "cachedGt",
+      "cacheWriteGt",
+    ]) {
       if (spec[field] !== undefined && !validRate(spec[field])) {
         issues.push(`pricing["${key}"].${field} (must be a finite number >= 0)`);
       }
@@ -247,7 +298,21 @@ function pricingIssues(raw) {
   return issues;
 }
 
-function matchModelPricing(modelName, rawOverrides) {
+function resolveBuiltinRates(targetKey, dateKey) {
+  if (
+    typeof dateKey === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(dateKey) &&
+    Object.hasOwn(DATED_PRICING, targetKey)
+  ) {
+    const dated = DATED_PRICING[targetKey].find((entry) => dateKey < entry.until);
+    if (dated) {
+      return dated.rates;
+    }
+  }
+  return DEFAULT_PRICING[targetKey];
+}
+
+function matchModelPricing(modelName, rawOverrides, dateKey) {
   const overrides = normalizePricingOverrides(rawOverrides);
   const norm = normalizeModelName(modelName) || sanitizeModelKey(modelName).toLowerCase();
   const dotted = norm.replace(/-(\d+)-(\d+)(?=$|-)/g, "-$1.$2");
@@ -270,15 +335,15 @@ function matchModelPricing(modelName, rawOverrides) {
   }
 
   if (norm && Object.hasOwn(DEFAULT_PRICING, norm)) {
-    return DEFAULT_PRICING[norm];
+    return resolveBuiltinRates(norm, dateKey);
   }
   if (dotted && Object.hasOwn(DEFAULT_PRICING, dotted)) {
-    return DEFAULT_PRICING[dotted];
+    return resolveBuiltinRates(dotted, dateKey);
   }
   if (norm) {
     for (const [pattern, target] of BUILTIN_MATCHERS) {
       if (pattern.test(norm) || pattern.test(dotted)) {
-        return DEFAULT_PRICING[target];
+        return resolveBuiltinRates(target, dateKey);
       }
     }
   }
@@ -304,13 +369,21 @@ function estimateBucketCost(bucket, pricing = DEFAULT_PRICING.default_fallback) 
   const pIn = nonNeg(pricing.input);
   const pOut = nonNeg(pricing.output);
   const pCache = nonNeg(pricing.cached);
+  const hasWrite = validRate(pricing.cacheWrite);
+  const pWrite = hasWrite ? pricing.cacheWrite : pIn;
   // `*Gt` buckets hold whole requests whose own prompt exceeded 200K tokens;
   // models without tier rates bill them at base rates.
   const hasTier = hasTierRates(pricing);
   const pInGt = hasTier && validRate(pricing.inputGt) ? pricing.inputGt : pIn;
   const pOutGt = hasTier && validRate(pricing.outputGt) ? pricing.outputGt : pOut;
   const pCacheGt =
-    hasTier && validRate(pricing.cachedGt) ? pricing.cachedGt : scaledCachedGt(pCache, pIn, pInGt);
+    hasTier && validRate(pricing.cachedGt) ? pricing.cachedGt : scaledRateGt(pCache, pIn, pInGt);
+  const pWriteGt =
+    hasTier && validRate(pricing.cacheWriteGt)
+      ? pricing.cacheWriteGt
+      : hasWrite
+        ? scaledRateGt(pWrite, pIn, pInGt)
+        : pInGt;
 
   const input = nonNeg(bucket.input);
   const output = nonNeg(bucket.output);
@@ -322,9 +395,9 @@ function estimateBucketCost(bucket, pricing = DEFAULT_PRICING.default_fallback) 
   const cacheCreateGt = nonNeg(bucket.cacheCreateGt);
   const fallback = nonNeg(bucket.fallback);
 
-  const baseSpend = ((input + cacheCreate) * pIn + cached * pCache + output * pOut) / 1e6;
+  const baseSpend = (input * pIn + cacheCreate * pWrite + cached * pCache + output * pOut) / 1e6;
   const gtSpend =
-    ((inputGt + cacheCreateGt) * pInGt + cachedGt * pCacheGt + outputGt * pOutGt) / 1e6;
+    (inputGt * pInGt + cacheCreateGt * pWriteGt + cachedGt * pCacheGt + outputGt * pOutGt) / 1e6;
 
   let fallbackSpend = 0;
   if (fallback > 0) {
@@ -340,14 +413,14 @@ function estimateBucketCost(bucket, pricing = DEFAULT_PRICING.default_fallback) 
   return Number.isFinite(total) && total > 0 ? total : 0;
 }
 
-function estimateModelsCost(models, rawOverrides) {
+function estimateModelsCost(models, rawOverrides, dateKey) {
   if (!models || typeof models !== "object") {
     return 0;
   }
   const overrides = normalizePricingOverrides(rawOverrides);
   let total = 0;
   for (const [model, bucket] of Object.entries(models)) {
-    total += estimateBucketCost(bucket, matchModelPricing(model, overrides));
+    total += estimateBucketCost(bucket, matchModelPricing(model, overrides, dateKey));
   }
   return Number.isFinite(total) && total > 0 ? total : 0;
 }
@@ -357,6 +430,7 @@ module.exports = {
   MAX_MODEL_KEY_LEN,
   DEFAULT_RATIOS,
   DEFAULT_PRICING,
+  DATED_PRICING,
   MODEL_ALIASES,
   sanitizeModelKey,
   normalizeModelName,

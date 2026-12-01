@@ -20,7 +20,6 @@ const {
 } = require("../lib/colors");
 const { formatTokens, formatCost, stripControl } = require("../lib/formatters");
 const { clipText } = require("../lib/text-width");
-const { estimateModelsCost } = require("../lib/pricing");
 const {
   usageAvailable,
   recentDays,
@@ -30,6 +29,7 @@ const {
   refresh,
   sum,
   sumModels,
+  sumCostByDay,
   machineZone,
 } = require("../lib/usage");
 const { makeUi } = require("./tui-style");
@@ -88,7 +88,7 @@ function bucketTokens(bucket) {
 // Input and output (what the bar's token widgets count), plus cache reads and
 // their share of the prompt: input, cache reads and cache writes add up to
 // the whole prompt.
-function withTotal(entry, models, pricing, hasUsage) {
+function withTotal(entry, models, totalUsd, hasUsage) {
   const input = Number(entry?.input) || 0;
   const output = Number(entry?.output) || 0;
   let cached = 0;
@@ -104,13 +104,14 @@ function withTotal(entry, models, pricing, hasUsage) {
     total: input + output,
     cached,
     cachedShare: percent(cached, input + cached + cacheCreate),
-    estimatedUsd: hasUsage ? roundUsd(estimateModelsCost(models, pricing)) : 0,
+    estimatedUsd: hasUsage ? roundUsd(totalUsd) : 0,
   };
 }
 
 function periodTotals(cache, dayKeys, pricing) {
-  const { models, hasUsage } = sumModels(cache, dayKeys);
-  return withTotal(sum(cache, dayKeys), models, pricing, hasUsage);
+  const { models } = sumModels(cache, dayKeys);
+  const { hasUsage, totalUsd } = sumCostByDay(cache, dayKeys, pricing);
+  return withTotal(sum(cache, dayKeys), models, totalUsd, hasUsage);
 }
 
 // Per-model tokens, share of the window's tokens and estimated cost, most
@@ -118,6 +119,7 @@ function periodTotals(cache, dayKeys, pricing) {
 // and again here before they're printed or written as JSON.
 function modelBreakdown(cache, dayKeys, pricing) {
   const { models } = sumModels(cache, dayKeys);
+  const { byModelUsd } = sumCostByDay(cache, dayKeys, pricing);
   const rows = Object.entries(models)
     .map(([name, bucket]) => {
       const tokens = bucketTokens(bucket);
@@ -127,7 +129,7 @@ function modelBreakdown(cache, dayKeys, pricing) {
         output: tokens.output,
         total: tokens.input + tokens.output,
         cached: tokens.cached,
-        estimatedUsd: roundUsd(estimateModelsCost({ [name]: bucket }, pricing)),
+        estimatedUsd: roundUsd(byModelUsd[name] ?? 0),
       };
     })
     .filter((row) => row.total + row.cached > 0);

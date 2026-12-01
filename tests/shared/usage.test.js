@@ -792,7 +792,44 @@ async function run() {
           DEFAULT_PRICING.default_fallback.input &&
         normalizeModelName("Gemini\x1b[31m 4 Carbon\x07") === "gemini-4-carbon" &&
         normalizePricingOverrides({ bad: { input: -1, output: 2 } }) === null &&
-        pricingIssues({ pricing: { bad: { input: -1, output: 2 } } }).length === 1,
+        pricingIssues({ pricing: { bad: { input: -1, output: 2 } } }).length === 1 &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("claude-opus-5.5")),
+          5.0
+        ) &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("claude-sonnet-5.5")),
+          2.5
+        ) &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-4-hydrogen")),
+          1.5
+        ) &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-4-neon")),
+          3.0
+        ) &&
+        approx(
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-carbon", null, "2026-12-01")
+          ),
+          4.0
+        ) &&
+        matchModelPricing("gemini-4-carbon", null, "2026-11-30").input === 2.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-11-30").output === 10.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-11-30").cached === 0.1 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-12-01").input === 4.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-12-01").output === 20.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2026-12-01").cached === 0.2 &&
+        matchModelPricing(
+          "gemini-4-carbon",
+          { "gemini-4-carbon": { input: 9, output: 30, cached: 0.9 } },
+          "2026-11-30"
+        ).input === 9 &&
+        pricingIssues({
+          pricing: { bad: { input: 2, output: 10, cacheWrite: -1, cacheWriteGt: "nope" } },
+        }).length === 2,
       JSON.stringify({ granularPro, tieredPro, blendedFallback, overrideCost })
     );
 
@@ -847,7 +884,7 @@ async function run() {
     });
     makeConversationDb(path.join(costDir, "month-cost.db"), {
       gens: [
-        // gemini-4-carbon: $11.20
+        // gemini-4-carbon on 2026-09-28 (introductory $2/$10 rates before 2026-12-01): $5.60
         generator({ input: 800_000, output: 400_000, id: "m1" }, NOW - 20 * DAY, [], {
           model: "Gemini 4 Carbon (Medium)",
         }),
@@ -861,7 +898,7 @@ async function run() {
       const text = inHome(costHome, () =>
         render(config({ layout, pricing: tierPricing }, costWidgets))
       );
-      return text.includes("~$4.63") && text.includes("~$10.63") && text.includes("~$21.83");
+      return text.includes("~$4.63") && text.includes("~$10.63") && text.includes("~$16.23");
     });
     const costAscii = inHome(costHome, () =>
       render(config({ ascii: true, pricing: tierPricing }, costWidgets))
@@ -874,13 +911,13 @@ async function run() {
       "costToday, costWeek, and costMonth estimate granular/>200K/fallback USD across layouts, ASCII, i18n, and sanitize model names",
       costOut.includes("💵 Today: ~$4.63") &&
         costOut.includes("💰 7d: ~$10.63") &&
-        costOut.includes("💳 30d: ~$21.83") &&
+        costOut.includes("💳 30d: ~$16.23") &&
         costLayoutsOk &&
         costAscii.includes("Today: ~$4.63") &&
         !/[^\x00-\x7f]/.test(costAscii) &&
         costFrench.includes("Aujourd'hui: ~$4.63") &&
         costFrench.includes("7j: ~$10.63") &&
-        costFrench.includes("30j: ~$21.83") &&
+        costFrench.includes("30j: ~$16.23") &&
         !/\x1b|\x07|today-cost|week-cost|month-cost/.test(costCacheRaw) &&
         JSON.parse(costCacheRaw).v === CACHE_VERSION,
       `${costOut} | ${costFrench}`
@@ -1197,6 +1234,134 @@ async function run() {
         ) &&
         tierOut.includes(`Today: ~$${expectedTierUsd.toFixed(2)}`),
       JSON.stringify({ tierOut, tierBuckets, expectedTierUsd })
+    );
+
+    // cacheWrite and cacheWriteGt overrides (including >200K scaling).
+    const writeScaled = normalizePricingOverrides({
+      "write-scaled": {
+        input: 2,
+        output: 10,
+        cached: 0.1,
+        cacheWrite: 2.5,
+        inputGt: 4,
+        outputGt: 15,
+      },
+      "write-explicit": {
+        input: 2,
+        output: 10,
+        cached: 0.1,
+        cacheWrite: 2.5,
+        inputGt: 4,
+        outputGt: 15,
+        cacheWriteGt: 6.0,
+      },
+    });
+    const writeScaledCost = estimateBucketCost(
+      { cacheCreate: 1_000_000, cacheCreateGt: 1_000_000 },
+      writeScaled["write-scaled"]
+    );
+    const writeExplicitCost = estimateBucketCost(
+      { cacheCreate: 1_000_000, cacheCreateGt: 1_000_000 },
+      writeScaled["write-explicit"]
+    );
+    record(
+      "cacheWrite overrides bill base and >200K cache writes and scale omitted cacheWriteGt by inputGt / input",
+      approx(writeScaled["write-scaled"].cacheWriteGt, 5.0) &&
+        approx(writeScaledCost, 7.5) &&
+        approx(writeExplicitCost, 8.5),
+      JSON.stringify({ writeScaled, writeScaledCost, writeExplicitCost })
+    );
+
+    // Dated Carbon pricing across Nov 30 ($2/$10/$0.10) and Dec 1 ($4/$20/$0.20) in
+    // statusline cost widgets, quota-cycle cost, and CLI usage summary.
+    const dec1Now = Date.parse("2026-12-01T15:00:00.000Z");
+    const nov30Ts = Date.parse("2026-11-30T12:00:00.000Z");
+    const dec1Ts = Date.parse("2026-12-01T12:00:00.000Z");
+    const carbonHome = path.join(root, "carbon-dated-home");
+    const carbonDir = conversations(carbonHome);
+    const carbonInstall = path.join(root, "carbon-dated-install");
+    fs.mkdirSync(carbonInstall, { recursive: true });
+    fs.writeFileSync(path.join(carbonInstall, "statusline.config.json"), "{}");
+    setConfigDir(carbonInstall);
+    clearUsageCache();
+
+    makeConversationDb(path.join(carbonDir, "nov30.db"), {
+      gens: [
+        generator(
+          { input: 1_000_000, cached: 500_000, output: 100_000, id: "nov30-1" },
+          nov30Ts,
+          [],
+          { model: "Gemini 4 Carbon (Medium)" }
+        ),
+      ],
+      mtime: nov30Ts,
+    });
+    makeConversationDb(path.join(carbonDir, "dec1.db"), {
+      gens: [
+        generator(
+          { input: 1_000_000, cached: 500_000, output: 100_000, id: "dec1-1" },
+          dec1Ts,
+          [],
+          { model: "Gemini 4 Carbon (Medium)" }
+        ),
+      ],
+      mtime: dec1Ts,
+    });
+    const inDec1 = (fn) => {
+      const realNow = Date.now;
+      const env = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+      Date.now = () => dec1Now;
+      process.env.HOME = carbonHome;
+      process.env.USERPROFILE = carbonHome;
+      try {
+        return fn();
+      } finally {
+        Date.now = realNow;
+        for (const [k, v] of Object.entries(env)) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      }
+    };
+    const dec1Config = (widgets) => ({
+      ...cfgUtc,
+      widgets,
+    });
+    const dec1Payload = {
+      ...sampleData(),
+      model: { id: "Gemini 4 Carbon (Medium)", display_name: "Gemini 4 Carbon (Medium)" },
+      quota: {
+        "gemini-weekly": {
+          remaining_fraction: 0.5,
+          reset_time: new Date(dec1Now + 3 * DAY).toISOString(),
+          reset_in_seconds: (3 * DAY) / 1000,
+        },
+      },
+    };
+    const carbonBar = inDec1(() =>
+      renderPayload(
+        dec1Payload,
+        dec1Config([{ id: "costToday" }, { id: "costWeek" }, { id: "costCycle" }])
+      )
+    );
+    const carbonSummary = inDec1(() => collectUsageSummary(cfgUtc, { days: 7, now: dec1Now }));
+    const carbonDays = Object.fromEntries(carbonSummary.daily.map((d) => [d.date, d.estimatedUsd]));
+    record(
+      "dated Carbon pricing bills Nov 30 at $2/$10/$0.10 and Dec 1 at $4/$20/$0.20 across widgets, cycle, and CLI usage",
+      carbonBar.includes("Today: ~$6.10") &&
+        carbonBar.includes("7d: ~$9.15") &&
+        carbonBar.includes("Cycle: ~$9.15") &&
+        approx(carbonSummary.totals.today.estimatedUsd, 6.1) &&
+        approx(carbonSummary.totals.week.estimatedUsd, 9.15) &&
+        approx(carbonDays["2026-11-30"], 3.05) &&
+        approx(carbonDays["2026-12-01"], 6.1) &&
+        approx(carbonSummary.models[0].estimatedUsd, 9.15),
+      JSON.stringify({
+        carbonBar,
+        totals: carbonSummary.totals,
+        carbonDays,
+        models: carbonSummary.models,
+      })
     );
     // Model identifiers are untrusted keys; special property names must not
     // mutate object prototypes or make the v2 cache reject its own 32-bucket output.
