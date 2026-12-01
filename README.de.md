@@ -91,6 +91,14 @@ Lieber im Browser? [Stelle deine Leiste im Browser zusammen](https://agy-powerli
 
 Änderungen werden in einer laufenden `agy`-Sitzung bei der nächsten Aktualisierung übernommen.
 
+### Nutzungs-Dashboard
+
+`npx agy-powerline usage` (oder der Usage-Tab im Editor, `u`) zeigt deinen Token-Verbrauch und die geschätzten Kosten aus deinen lokalen agy-Unterhaltungen: heute, 7 und 30 Tage, pro Modell, eine Aufschlüsselung über 7, 14, 30 oder 90 Tage, eine Aktivitäts-Heatmap über 155 Tage und die Budgets deiner Usage-Widgets. Nichts verlässt deinen Rechner.
+
+<p align="center">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Models-Karte neben einer 14-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo" width="850">
+</p>
+
 ### Vorlagen (Presets)
 
 Starte mit einer Vorlage und passe sie nach Bedarf an:
@@ -206,23 +214,23 @@ Ein Widget ohne anzuzeigende Daten blendet sich automatisch aus. Widgets lassen 
 
 ## Befehle
 
-| Befehl                                             | Funktion                                                                               |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `npx agy-powerline`                                | Installieren (falls nötig), veraltete Skripte aktualisieren und Editor öffnen          |
-| `npx agy-powerline init [--yes]`                   | Statuszeile installieren oder aktualisieren (unterstützt `--preset`, `--yes`, …)       |
-| `npx agy-powerline configure`                      | Den Editor öffnen (veraltet; Alias `config` – nutze `npx agy-powerline`)               |
-| `npx agy-powerline preset <name>`                  | Eine Vorlage anwenden (`--list` zeigt alle an)                                         |
-| `npx agy-powerline theme <name>`                   | Theme wechseln (`--list`, `--gallery`)                                                 |
-| `npx agy-powerline gradient <name>`                | Jede Zeile mit einem Farbverlauf einfärben (`--list`, `off`)                           |
-| `npx agy-powerline layout <pills\|lines\|classic>` | Layout wechseln                                                                        |
-| `npx agy-powerline caps <style>`                   | Kapselform wechseln: `round`, `angled`, `slanted`, `flat`                              |
-| `npx agy-powerline export [file]`                  | Konfiguration in eine Datei speichern, zum Sichern oder Teilen                         |
-| `npx agy-powerline import <file>`                  | Konfiguration nach Anzeige der Änderungen laden (`--merge`)                            |
-| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Lokales Token- & Kostendashboard (heute, 7T, 30T), Tages- und Modellübersicht anzeigen |
-| `npx agy-powerline doctor`                         | Installation prüfen und gefundene Probleme erklären                                    |
-| `npx agy-powerline report`                         | Datenschutzfreundlichen Fehlerbericht erstellen                                        |
-| `npx agy-powerline uninstall [--delete]`           | Aus agy entfernen (`--delete` löscht auch die zugehörigen Dateien)                     |
-| `npx agy-powerline render --demo`                  | Die Leiste mit Beispieldaten ausgeben                                                  |
+| Befehl                                             | Funktion                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npx agy-powerline`                                | Installieren (falls nötig), veraltete Skripte aktualisieren und Editor öffnen                   |
+| `npx agy-powerline init [--yes]`                   | Statuszeile installieren oder aktualisieren (unterstützt `--preset`, `--yes`, …)                |
+| `npx agy-powerline configure`                      | Den Editor öffnen (veraltet; Alias `config` – nutze `npx agy-powerline`)                        |
+| `npx agy-powerline preset <name>`                  | Eine Vorlage anwenden (`--list` zeigt alle an)                                                  |
+| `npx agy-powerline theme <name>`                   | Theme wechseln (`--list`, `--gallery`)                                                          |
+| `npx agy-powerline gradient <name>`                | Jede Zeile mit einem Farbverlauf einfärben (`--list`, `off`)                                    |
+| `npx agy-powerline layout <pills\|lines\|classic>` | Layout wechseln                                                                                 |
+| `npx agy-powerline caps <style>`                   | Kapselform wechseln: `round`, `angled`, `slanted`, `flat`                                       |
+| `npx agy-powerline export [file]`                  | Konfiguration in eine Datei speichern, zum Sichern oder Teilen                                  |
+| `npx agy-powerline import <file>`                  | Konfiguration nach Anzeige der Änderungen laden (`--merge`)                                     |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Lokales Token- & Kostendashboard: heute, 7T, 30T, pro Modell, Aufschlüsselung, Heatmap, Budgets |
+| `npx agy-powerline doctor`                         | Installation prüfen und gefundene Probleme erklären                                             |
+| `npx agy-powerline report`                         | Datenschutzfreundlichen Fehlerbericht erstellen                                                 |
+| `npx agy-powerline uninstall [--delete]`           | Aus agy entfernen (`--delete` löscht auch die zugehörigen Dateien)                              |
+| `npx agy-powerline render --demo`                  | Die Leiste mit Beispieldaten ausgeben                                                           |
 
 Rufe einen beliebigen Befehl mit `--help` auf, um alle Optionen zu sehen.
 

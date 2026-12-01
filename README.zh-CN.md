@@ -91,6 +91,14 @@ Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then t
 
 正在运行的 `agy` 会在下次刷新时应用更改。
 
+### 用量仪表盘
+
+`npx agy-powerline usage`（或编辑器中的 Usage 标签页，`u`）根据本地 agy 对话显示你的 token 用量和预估花费：今天、7 天和 30 天、按模型统计、7、14、30 或 90 天的明细、155 天的活动热力图，以及你在用量小组件上设置的预算。数据不会离开你的电脑。
+
+<p align="center">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline 用量仪表盘：显示 token、预估花费和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片" width="850">
+</p>
+
 ### 预设
 
 从一个预设开始，再按需调整：
@@ -206,23 +214,23 @@ npx agy-powerline init --language zh-CN
 
 ## 命令
 
-| 命令                                               | 作用                                                                 |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| `npx agy-powerline`                                | 安装（如有需要）、更新旧脚本并打开编辑器                             |
-| `npx agy-powerline init [--yes]`                   | 安装或更新状态栏（支持 `--preset`、`--yes` 等）                      |
-| `npx agy-powerline configure`                      | 打开编辑器（已弃用；别名 `config`，请使用 `npx agy-powerline`）      |
-| `npx agy-powerline preset <name>`                  | 应用预设（`--list` 查看全部）                                        |
-| `npx agy-powerline theme <name>`                   | 切换主题（`--list`、`--gallery`）                                    |
-| `npx agy-powerline gradient <name>`                | 为每行应用渐变配色（`--list`、`off`）                                |
-| `npx agy-powerline layout <pills\|lines\|classic>` | 切换布局                                                             |
-| `npx agy-powerline caps <style>`                   | 切换胶囊形状：`round`、`angled`、`slanted`、`flat`                   |
-| `npx agy-powerline export [file]`                  | 将配置保存到文件，方便备份或分享                                     |
-| `npx agy-powerline import <file>`                  | 显示变更内容后加载配置（`--merge`）                                  |
-| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 查看本地 token 与估算费用面板（今日、7 天、30 天）、每日与按模型明细 |
-| `npx agy-powerline doctor`                         | 检查安装并说明问题所在                                               |
-| `npx agy-powerline report`                         | 生成保护隐私的错误报告                                               |
-| `npx agy-powerline uninstall [--delete]`           | 从 agy 中移除（`--delete` 会同时删除其文件）                         |
-| `npx agy-powerline render --demo`                  | 用示例数据打印状态栏                                                 |
+| 命令                                               | 作用                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `npx agy-powerline`                                | 安装（如有需要）、更新旧脚本并打开编辑器                                       |
+| `npx agy-powerline init [--yes]`                   | 安装或更新状态栏（支持 `--preset`、`--yes` 等）                                |
+| `npx agy-powerline configure`                      | 打开编辑器（已弃用；别名 `config`，请使用 `npx agy-powerline`）                |
+| `npx agy-powerline preset <name>`                  | 应用预设（`--list` 查看全部）                                                  |
+| `npx agy-powerline theme <name>`                   | 切换主题（`--list`、`--gallery`）                                              |
+| `npx agy-powerline gradient <name>`                | 为每行应用渐变配色（`--list`、`off`）                                          |
+| `npx agy-powerline layout <pills\|lines\|classic>` | 切换布局                                                                       |
+| `npx agy-powerline caps <style>`                   | 切换胶囊形状：`round`、`angled`、`slanted`、`flat`                             |
+| `npx agy-powerline export [file]`                  | 将配置保存到文件，方便备份或分享                                               |
+| `npx agy-powerline import <file>`                  | 显示变更内容后加载配置（`--merge`）                                            |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 查看本地 token 与估算费用面板（今日、7 天、30 天、按模型、明细、热力图、预算） |
+| `npx agy-powerline doctor`                         | 检查安装并说明问题所在                                                         |
+| `npx agy-powerline report`                         | 生成保护隐私的错误报告                                                         |
+| `npx agy-powerline uninstall [--delete]`           | 从 agy 中移除（`--delete` 会同时删除其文件）                                   |
+| `npx agy-powerline render --demo`                  | 用示例数据打印状态栏                                                           |
 
 任何命令加上 `--help` 即可查看其选项。
 

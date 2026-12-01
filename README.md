@@ -89,6 +89,14 @@ Prefer a browser? [Build your bar in the browser](https://agy-powerline.com/conf
 
 Changes apply to a running `agy` on its next refresh.
 
+### Usage dashboard
+
+`npx agy-powerline usage` (or the editor's Usage tab, `u`) shows your token use and estimated spend from local agy conversations: today, 7 and 30 days, per model, a breakdown over 7, 14, 30 or 90 days, a 155-day activity heatmap, and the budgets set on your usage widgets. Nothing leaves your machine.
+
+<p align="center">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card and a 14-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace" width="850">
+</p>
+
 ### Presets
 
 Start from a preset, then adjust:
@@ -194,23 +202,23 @@ A widget with nothing to show hides itself. Widgets can be recolored, renamed, g
 
 ## Commands
 
-| Command                                            | What it does                                                                       |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `npx agy-powerline`                                | Install (if needed), update outdated scripts, and open the editor                  |
-| `npx agy-powerline init [--yes]`                   | Install or update the statusline (supports `--preset`, `--yes`, …)                 |
-| `npx agy-powerline configure`                      | Open the editor (deprecated; alias `config` — use `npx agy-powerline`)             |
-| `npx agy-powerline preset <name>`                  | Apply a preset (`--list` to see them)                                              |
-| `npx agy-powerline theme <name>`                   | Switch theme (`--list`, `--gallery`)                                               |
-| `npx agy-powerline gradient <name>`                | Color each row with a gradient (`--list`, `off`)                                   |
-| `npx agy-powerline layout <pills\|lines\|classic>` | Switch layout                                                                      |
-| `npx agy-powerline caps <style>`                   | Switch the pill shape: `round`, `angled`, `slanted`, `flat`                        |
-| `npx agy-powerline export [file]`                  | Save your config to a file, to back it up or share it                              |
-| `npx agy-powerline import <file>`                  | Load a config, after showing what changes (`--merge`)                              |
-| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Show local token & estimated USD dashboard (today, 7d, 30d), daily & per-model mix |
-| `npx agy-powerline doctor`                         | Check the install and explain what's wrong                                         |
-| `npx agy-powerline report`                         | Write a privacy-safe bug report                                                    |
-| `npx agy-powerline uninstall [--delete]`           | Remove it from agy (`--delete` also removes its files)                             |
-| `npx agy-powerline render --demo`                  | Print the bar with sample data                                                     |
+| Command                                            | What it does                                                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npx agy-powerline`                                | Install (if needed), update outdated scripts, and open the editor                                  |
+| `npx agy-powerline init [--yes]`                   | Install or update the statusline (supports `--preset`, `--yes`, …)                                 |
+| `npx agy-powerline configure`                      | Open the editor (deprecated; alias `config` — use `npx agy-powerline`)                             |
+| `npx agy-powerline preset <name>`                  | Apply a preset (`--list` to see them)                                                              |
+| `npx agy-powerline theme <name>`                   | Switch theme (`--list`, `--gallery`)                                                               |
+| `npx agy-powerline gradient <name>`                | Color each row with a gradient (`--list`, `off`)                                                   |
+| `npx agy-powerline layout <pills\|lines\|classic>` | Switch layout                                                                                      |
+| `npx agy-powerline caps <style>`                   | Switch the pill shape: `round`, `angled`, `slanted`, `flat`                                        |
+| `npx agy-powerline export [file]`                  | Save your config to a file, to back it up or share it                                              |
+| `npx agy-powerline import <file>`                  | Load a config, after showing what changes (`--merge`)                                              |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Show local token & estimated USD dashboard: today, 7d, 30d, per model, breakdown, heatmap, budgets |
+| `npx agy-powerline doctor`                         | Check the install and explain what's wrong                                                         |
+| `npx agy-powerline report`                         | Write a privacy-safe bug report                                                                    |
+| `npx agy-powerline uninstall [--delete]`           | Remove it from agy (`--delete` also removes its files)                                             |
+| `npx agy-powerline render --demo`                  | Print the bar with sample data                                                                     |
 
 Run any command with `--help` for its options.
 

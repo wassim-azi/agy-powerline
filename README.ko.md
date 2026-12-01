@@ -91,6 +91,14 @@ Nerd Font가 없는 터미널에서는 ASCII 모드를 켜세요(`npx agy-powerl
 
 변경 사항은 실행 중인 `agy`의 다음 갱신 시점에 적용됩니다.
 
+### 사용량 대시보드
+
+`npx agy-powerline usage`(또는 에디터의 Usage 탭, `u`)는 로컬 agy 대화의 토큰 사용량과 예상 비용을 보여줍니다. 오늘, 7일, 30일, 모델별 사용량, 7·14·30·90일 단위 내역, 155일간의 활동 히트맵, 사용량 위젯에 설정한 예산을 확인할 수 있습니다. 데이터는 컴퓨터 밖으로 나가지 않습니다.
+
+<p align="center">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, 나란히 놓인 Models 카드와 14일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵" width="850">
+</p>
+
 ### 프리셋
 
 프리셋에서 시작한 뒤 조정하세요:
@@ -206,23 +214,23 @@ npx agy-powerline init --language ko
 
 ## 명령
 
-| 명령                                               | 하는 일                                                                   |
-| -------------------------------------------------- | ------------------------------------------------------------------------- |
-| `npx agy-powerline`                                | 설치(필요 시), 스크립트 업데이트 및 에디터 열기                           |
-| `npx agy-powerline init [--yes]`                   | 스테이터스라인 설치 또는 업데이트(`--preset`, `--yes` 등 지원)            |
-| `npx agy-powerline configure`                      | 에디터 열기(지원 중단 예정; `config` 별칭, `npx agy-powerline` 사용 권장) |
-| `npx agy-powerline preset <name>`                  | 프리셋 적용(`--list`로 목록 확인)                                         |
-| `npx agy-powerline theme <name>`                   | 테마 전환(`--list`, `--gallery`)                                          |
-| `npx agy-powerline gradient <name>`                | 각 행을 그라데이션으로 색칠(`--list`, `off`)                              |
-| `npx agy-powerline layout <pills\|lines\|classic>` | 레이아웃 전환                                                             |
-| `npx agy-powerline caps <style>`                   | 캡슐 모양 전환: `round`, `angled`, `slanted`, `flat`                      |
-| `npx agy-powerline export [file]`                  | 구성을 파일로 저장, 백업하거나 공유할 때 사용                             |
-| `npx agy-powerline import <file>`                  | 변경 내용을 보여준 뒤 구성 불러오기(`--merge`)                            |
-| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 로컬 토큰·예상 비용 대시보드(오늘, 7일, 30일), 일별 및 모델별 내역 표시   |
-| `npx agy-powerline doctor`                         | 설치 상태 확인과 문제 설명                                                |
-| `npx agy-powerline report`                         | 개인정보를 포함하지 않는 버그 리포트 작성                                 |
-| `npx agy-powerline uninstall [--delete]`           | agy에서 제거(`--delete`는 파일도 삭제)                                    |
-| `npx agy-powerline render --demo`                  | 샘플 데이터로 바 출력                                                     |
+| 명령                                               | 하는 일                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `npx agy-powerline`                                | 설치(필요 시), 스크립트 업데이트 및 에디터 열기                                |
+| `npx agy-powerline init [--yes]`                   | 스테이터스라인 설치 또는 업데이트(`--preset`, `--yes` 등 지원)                 |
+| `npx agy-powerline configure`                      | 에디터 열기(지원 중단 예정; `config` 별칭, `npx agy-powerline` 사용 권장)      |
+| `npx agy-powerline preset <name>`                  | 프리셋 적용(`--list`로 목록 확인)                                              |
+| `npx agy-powerline theme <name>`                   | 테마 전환(`--list`, `--gallery`)                                               |
+| `npx agy-powerline gradient <name>`                | 각 행을 그라데이션으로 색칠(`--list`, `off`)                                   |
+| `npx agy-powerline layout <pills\|lines\|classic>` | 레이아웃 전환                                                                  |
+| `npx agy-powerline caps <style>`                   | 캡슐 모양 전환: `round`, `angled`, `slanted`, `flat`                           |
+| `npx agy-powerline export [file]`                  | 구성을 파일로 저장, 백업하거나 공유할 때 사용                                  |
+| `npx agy-powerline import <file>`                  | 변경 내용을 보여준 뒤 구성 불러오기(`--merge`)                                 |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 로컬 토큰·예상 비용 대시보드(오늘, 7일, 30일, 모델별, 내역, 히트맵, 예산) 표시 |
+| `npx agy-powerline doctor`                         | 설치 상태 확인과 문제 설명                                                     |
+| `npx agy-powerline report`                         | 개인정보를 포함하지 않는 버그 리포트 작성                                      |
+| `npx agy-powerline uninstall [--delete]`           | agy에서 제거(`--delete`는 파일도 삭제)                                         |
+| `npx agy-powerline render --demo`                  | 샘플 데이터로 바 출력                                                          |
 
 모든 명령은 `--help`로 옵션을 확인할 수 있습니다.
 

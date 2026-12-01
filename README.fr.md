@@ -91,6 +91,14 @@ Vous préférez le navigateur ? [Composez votre barre dans le navigateur](https:
 
 Les modifications s’appliquent à une session `agy` en cours lors de l’actualisation suivante.
 
+### Tableau de bord d’utilisation
+
+`npx agy-powerline usage` (ou l’onglet Usage de l’éditeur, `u`) affiche votre consommation de tokens et vos dépenses estimées à partir de vos conversations agy locales : aujourd’hui, 7 et 30 jours, par modèle, une répartition sur 7, 14, 30 ou 90 jours, une carte d’activité sur 155 jours et les budgets de vos widgets d’utilisation. Rien ne quitte votre machine.
+
+<p align="center">
+  <img src="assets/screenshots/usage.png" alt="Tableau de bord d’utilisation d’agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Models à côté d’une répartition sur 14 jours ; une carte d’activité façon GitHub à côté d’une carte Highlights avec budgets et rythme" width="850">
+</p>
+
 ### Préréglages
 
 Choisissez un préréglage comme point de départ, puis personnalisez-le :
@@ -206,23 +214,23 @@ Un widget qui n’a rien à afficher se masque automatiquement. Vous pouvez pers
 
 ## Commandes
 
-| Commande                                           | Fonction                                                                                           |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `npx agy-powerline`                                | Installer (si besoin), mettre à jour les scripts et ouvrir l’éditeur                               |
-| `npx agy-powerline init [--yes]`                   | Installer ou mettre à jour la barre d’état (prend en charge `--preset`, `--yes`, …)                |
-| `npx agy-powerline configure`                      | Ouvrir l’éditeur (obsolète ; alias `config`, utilisez `npx agy-powerline`)                         |
-| `npx agy-powerline preset <name>`                  | Appliquer un préréglage (`--list` pour afficher la liste)                                          |
-| `npx agy-powerline theme <name>`                   | Changer de thème (`--list`, `--gallery`)                                                           |
-| `npx agy-powerline gradient <name>`                | Colorer chaque ligne avec un dégradé (`--list`, `off`)                                             |
-| `npx agy-powerline layout <pills\|lines\|classic>` | Changer de disposition                                                                             |
-| `npx agy-powerline caps <style>`                   | Changer la forme des capsules : `round`, `angled`, `slanted`, `flat`                               |
-| `npx agy-powerline export [file]`                  | Enregistrer la configuration dans un fichier, pour la sauvegarder ou la partager                   |
-| `npx agy-powerline import <file>`                  | Charger une configuration, après avoir montré ce qui change (`--merge`)                            |
-| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Afficher le tableau local de tokens et coût estimé (jour, 7j, 30j), détail quotidien et par modèle |
-| `npx agy-powerline doctor`                         | Vérifier l’installation et expliquer les éventuels problèmes                                       |
-| `npx agy-powerline report`                         | Générer un rapport de bogue respectueux de la vie privée                                           |
-| `npx agy-powerline uninstall [--delete]`           | Retirer la barre d’état d’agy (`--delete` supprime aussi ses fichiers)                             |
-| `npx agy-powerline render --demo`                  | Afficher la barre avec des données d’exemple                                                       |
+| Commande                                           | Fonction                                                                                                               |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `npx agy-powerline`                                | Installer (si besoin), mettre à jour les scripts et ouvrir l’éditeur                                                   |
+| `npx agy-powerline init [--yes]`                   | Installer ou mettre à jour la barre d’état (prend en charge `--preset`, `--yes`, …)                                    |
+| `npx agy-powerline configure`                      | Ouvrir l’éditeur (obsolète ; alias `config`, utilisez `npx agy-powerline`)                                             |
+| `npx agy-powerline preset <name>`                  | Appliquer un préréglage (`--list` pour afficher la liste)                                                              |
+| `npx agy-powerline theme <name>`                   | Changer de thème (`--list`, `--gallery`)                                                                               |
+| `npx agy-powerline gradient <name>`                | Colorer chaque ligne avec un dégradé (`--list`, `off`)                                                                 |
+| `npx agy-powerline layout <pills\|lines\|classic>` | Changer de disposition                                                                                                 |
+| `npx agy-powerline caps <style>`                   | Changer la forme des capsules : `round`, `angled`, `slanted`, `flat`                                                   |
+| `npx agy-powerline export [file]`                  | Enregistrer la configuration dans un fichier, pour la sauvegarder ou la partager                                       |
+| `npx agy-powerline import <file>`                  | Charger une configuration, après avoir montré ce qui change (`--merge`)                                                |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Afficher le tableau local de tokens et coût estimé : jour, 7j, 30j, par modèle, répartition, carte d’activité, budgets |
+| `npx agy-powerline doctor`                         | Vérifier l’installation et expliquer les éventuels problèmes                                                           |
+| `npx agy-powerline report`                         | Générer un rapport de bogue respectueux de la vie privée                                                               |
+| `npx agy-powerline uninstall [--delete]`           | Retirer la barre d’état d’agy (`--delete` supprime aussi ses fichiers)                                                 |
+| `npx agy-powerline render --demo`                  | Afficher la barre avec des données d’exemple                                                                           |
 
 Utilisez l’option `--help` avec n’importe quelle commande pour afficher les options disponibles.
 

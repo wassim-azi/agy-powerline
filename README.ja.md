@@ -91,6 +91,14 @@ Nerd Font のないターミナルでは、ASCII モードをオンにしてく�
 
 変更は、実行中の `agy` の次回の更新時に反映されます。
 
+### 使用量ダッシュボード
+
+`npx agy-powerline usage`（またはエディターの Usage タブ、`u`）は、ローカルの agy の会話からトークン使用量と推定コストを表示します。今日・7 日間・30 日間、モデル別、7・14・30・90 日間の内訳、155 日間のアクティビティヒートマップ、使用量ウィジェットに設定した予算を確認できます。データが外部に送信されることはありません。
+
+<p align="center">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Models カードと 14 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ" width="850">
+</p>
+
 ### プリセット
 
 プリセットから始めて、好みに合わせて調整します：
@@ -206,23 +214,23 @@ npx agy-powerline init --language ja
 
 ## コマンド
 
-| コマンド                                           | 内容                                                                                      |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `npx agy-powerline`                                | インストール（必要時）、スクリプト更新、エディター起動                                    |
-| `npx agy-powerline init [--yes]`                   | ステータスラインをインストールまたは更新（`--preset`、`--yes` などに対応）                |
-| `npx agy-powerline configure`                      | エディターを開く（非推奨・別名 `config`、`npx agy-powerline` を推奨）                     |
-| `npx agy-powerline preset <name>`                  | プリセットを適用（一覧は `--list`）                                                       |
-| `npx agy-powerline theme <name>`                   | テーマを切り替え（`--list`、`--gallery`）                                                 |
-| `npx agy-powerline gradient <name>`                | 各行にグラデーションを適用（`--list`、`off`）                                             |
-| `npx agy-powerline layout <pills\|lines\|classic>` | レイアウトを切り替え                                                                      |
-| `npx agy-powerline caps <style>`                   | カプセルの形を切り替え：`round`、`angled`、`slanted`、`flat`                              |
-| `npx agy-powerline export [file]`                  | 設定をファイルに保存（バックアップや共有用）                                              |
-| `npx agy-powerline import <file>`                  | 変更内容を表示したうえで設定を読み込む（`--merge`）                                       |
-| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | ローカルのトークン・推定コストダッシュボード（今日・7日・30日、日別・モデル別内訳）を表示 |
-| `npx agy-powerline doctor`                         | インストールを確認し、問題を説明                                                          |
-| `npx agy-powerline report`                         | プライバシーに配慮したバグレポートを作成                                                  |
-| `npx agy-powerline uninstall [--delete]`           | agy から削除（`--delete` でファイルも削除）                                               |
-| `npx agy-powerline render --demo`                  | サンプルデータでバーを表示                                                                |
+| コマンド                                           | 内容                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npx agy-powerline`                                | インストール（必要時）、スクリプト更新、エディター起動                                                    |
+| `npx agy-powerline init [--yes]`                   | ステータスラインをインストールまたは更新（`--preset`、`--yes` などに対応）                                |
+| `npx agy-powerline configure`                      | エディターを開く（非推奨・別名 `config`、`npx agy-powerline` を推奨）                                     |
+| `npx agy-powerline preset <name>`                  | プリセットを適用（一覧は `--list`）                                                                       |
+| `npx agy-powerline theme <name>`                   | テーマを切り替え（`--list`、`--gallery`）                                                                 |
+| `npx agy-powerline gradient <name>`                | 各行にグラデーションを適用（`--list`、`off`）                                                             |
+| `npx agy-powerline layout <pills\|lines\|classic>` | レイアウトを切り替え                                                                                      |
+| `npx agy-powerline caps <style>`                   | カプセルの形を切り替え：`round`、`angled`、`slanted`、`flat`                                              |
+| `npx agy-powerline export [file]`                  | 設定をファイルに保存（バックアップや共有用）                                                              |
+| `npx agy-powerline import <file>`                  | 変更内容を表示したうえで設定を読み込む（`--merge`）                                                       |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | ローカルのトークン・推定コストダッシュボード（今日・7日・30日、モデル別、内訳、ヒートマップ、予算）を表示 |
+| `npx agy-powerline doctor`                         | インストールを確認し、問題を説明                                                                          |
+| `npx agy-powerline report`                         | プライバシーに配慮したバグレポートを作成                                                                  |
+| `npx agy-powerline uninstall [--delete]`           | agy から削除（`--delete` でファイルも削除）                                                               |
+| `npx agy-powerline render --demo`                  | サンプルデータでバーを表示                                                                                |
 
 各コマンドのオプションは `--help` で確認できます。
 

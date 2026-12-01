@@ -45,7 +45,7 @@ const { encodeConfig } = require("../configurator/page");
 const FAKE_DIR = "/home/you/projects/agy-powerline";
 const TERM = { dark: [29, 31, 39], light: [251, 251, 248] };
 // Screenshots from assets/screenshots/, served under descriptive names.
-const SCREENSHOTS = ["windows", "pills-dark", "lines-light", "classic-dark"];
+const SCREENSHOTS = ["windows", "pills-dark", "lines-light", "classic-dark", "usage"];
 const screenshotUrl = (name, width) => `/img/agy-statusline-${name}${width ? `-${width}` : ""}.png`;
 // Smaller copies of each screenshot for srcset, so a browser fetches one near
 // the size it shows. A copy is kept only when it is also lighter than the

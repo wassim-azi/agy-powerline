@@ -137,6 +137,10 @@ const HOME_TEXT = {
         "Classic",
         "agy-powerline Classic layout with the dark-aurora theme on a dark terminal, with block meters",
       ],
+      usage: [
+        "Usage",
+        "agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card and a 14-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace",
+      ],
     },
     themesEyebrow: "Themes",
     themesTitle: (n) => `${n} themes for dark, light and color-blind terminals`,
@@ -323,6 +327,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "Disposition Classic d'agy-powerline avec le thème dark-aurora sur un terminal sombre, avec des jauges en blocs",
+      ],
+      usage: [
+        "Utilisation",
+        "Tableau de bord d'utilisation d'agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Models à côté d'une répartition sur 14 jours ; une carte d'activité façon GitHub à côté d'une carte Highlights avec budgets et rythme",
       ],
     },
     themesEyebrow: "Thèmes",
@@ -511,6 +519,10 @@ const HOME_TEXT = {
         "Classic",
         "Diseño Classic de agy-powerline con el tema dark-aurora en un terminal oscuro, con medidores de bloques",
       ],
+      usage: [
+        "Uso",
+        "Panel de uso de agy-powerline: tarjetas Today, Last 7d y Last 30d con tokens, coste estimado y tasa de aciertos de caché; una tarjeta Models junto a un desglose de 14 días; un mapa de calor de actividad al estilo de GitHub junto a una tarjeta Highlights con presupuestos y ritmo",
+      ],
     },
     themesEyebrow: "Temas",
     themesTitle: (n) => `${n} temas para terminales oscuros, claros y para daltónicos`,
@@ -690,6 +702,10 @@ const HOME_TEXT = {
         "Classic",
         "暗いターミナルでの dark-aurora テーマの agy-powerline Classic レイアウト、ブロックメーター付き",
       ],
+      usage: [
+        "使用量",
+        "agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Models カードと 14 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ",
+      ],
     },
     themesEyebrow: "テーマ",
     themesTitle: (n) => `ダーク、ライト、色覚多様性に配慮した ${n} 種類のテーマ`,
@@ -853,6 +869,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "深色终端上搭配 dark-aurora 主题及方块进度条的 agy-powerline Classic 布局",
+      ],
+      usage: [
+        "用量",
+        "agy-powerline 用量仪表盘：显示 token、预估花费和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片",
       ],
     },
     themesEyebrow: "主题配色",
@@ -1022,6 +1042,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "어두운 터미널 위 dark-aurora 테마와 블록 진행 막대를 사용한 agy-powerline Classic 레이아웃",
+      ],
+      usage: [
+        "사용량",
+        "agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, 나란히 놓인 Models 카드와 14일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵",
       ],
     },
     themesEyebrow: "테마",
@@ -1209,6 +1233,10 @@ const HOME_TEXT = {
       "classic-dark": [
         "Classic",
         "agy-powerline Classic-Layout mit dem Theme dark-aurora auf einem dunklen Terminal mit Blockanzeigen",
+      ],
+      usage: [
+        "Nutzung",
+        "agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Models-Karte neben einer 14-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo",
       ],
     },
     themesEyebrow: "Themes",

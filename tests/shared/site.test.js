@@ -916,11 +916,11 @@ async function run() {
 
     const homeShotMatches =
       pages["index.html"].match(
-        /<figure class="shot"[^>]*id="shot-(windows|pills-dark|lines-light|classic-dark)"[\s\S]*?<\/figure>/g
+        /<figure class="shot"[^>]*id="shot-(windows|pills-dark|lines-light|classic-dark|usage)"[\s\S]*?<\/figure>/g
       ) || [];
     record(
       'home page screenshots keep explicit dimensions and omit loading="lazy"',
-      homeShotMatches.length === 4 &&
+      homeShotMatches.length === SCREENSHOTS.length &&
         homeShotMatches.every(
           (shot) => /width="\d+"\s+height="\d+"/.test(shot) && !shot.includes('loading="lazy"')
         ),
