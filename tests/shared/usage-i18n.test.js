@@ -14,7 +14,7 @@ const { sampleUsageSummary } = require("../../src/cli/tui/usage-screen");
 const { renderFrame } = require("../../src/cli/configure");
 
 const STUB = "zz";
-const OPTIONAL_KEYS = new Set(["weekdays_long"]);
+const OPTIONAL_KEYS = new Set(["weekdays_long", "streak_len_one"]);
 const BUDGETS = [
   { id: "tokensToday", budget: 100000 },
   { id: "costWeek", budget: 5 },
@@ -266,6 +266,24 @@ async function run() {
       german.includes("Nutzung im Detail (7 Tage)") &&
       german.includes("Aktivitäts-Heatmap"),
     JSON.stringify({ french: french.slice(0, 400), german: german.slice(0, 400) })
+  );
+
+  // Each language places the streak's length in its own word order, and
+  // German says `1 Tag` but `3 Tage`.
+  const footer = (language) =>
+    renderAll(language)
+      .split("\n")
+      .find((line) => /连续|連続|in Folge|streak/.test(line)) || "";
+  const de = usageMessages("de");
+  record(
+    "the heatmap's streak keeps each language's word order and German's singular day",
+    /连续 \d+ 天（最长 \d+ 天）/.test(footer("zh-CN")) &&
+      /\d+日連続（最長 \d+日）/.test(footer("ja")) &&
+      /│ \d+d streak \(best \d+d\)/.test(footer("en")) &&
+      de.streakLen(1) === "1 Tag" &&
+      de.streakLen(3) === "3 Tage" &&
+      usageMessages("fr").streakLen(1) === "1j",
+    JSON.stringify({ zh: footer("zh-CN"), ja: footer("ja"), en: footer("en") })
   );
 }
 

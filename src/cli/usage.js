@@ -701,8 +701,17 @@ function renderHeatmapCard(daily, { colors, ascii, plain, panelWidth, days, minR
       }
     }
     const top = byWeekday.indexOf(Math.max(...byWeekday));
-    const streakLen = (n) => L.msg("streak_len", { n });
-    const streak = `${accentText(streakLen(stats.currentStreak))} ${muted(L.msg("streak", { best: streakLen(stats.longestStreak) }))}`;
+    // `streak` places `{len}` itself, so each language keeps its word order
+    // (`3d streak`, `连续 3 天`); the length is accented, the words around it
+    // muted, and spaces at their edges stay outside the color.
+    const words = (text) => {
+      const [, lead, core, trail] = /^(\s*)(.*?)(\s*)$/s.exec(text);
+      return core ? `${lead}${muted(core)}${trail}` : text;
+    };
+    const [before, after = ""] = L.msg("streak", { best: L.streakLen(stats.longestStreak) }).split(
+      "{len}"
+    );
+    const streak = `${words(before)}${accentText(L.streakLen(stats.currentStreak))}${words(after)}`;
     const busiest = `${muted(L.msg("busiest_weekday"))} ${accentText(L.weekdaysLong[top])}`;
     // Padding goes above the footer so it sits on the card's last row, level
     // with the bottom of the card beside it.
