@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-powerline",
   "displayName": "agy-powerline",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Powerline statusline for agy: quota pace, context, git, tokens and cost at a glance, with 52 widgets, 22 themes and a live-preview editor",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
