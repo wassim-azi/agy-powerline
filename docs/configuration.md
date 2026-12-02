@@ -262,7 +262,7 @@ The bar's own words follow `"language"`: widget labels (`Reset`, `Context`), `re
 
 - **Codes:** `en` (English, the default), `fr` (French), `es` (Spanish), `ja` (Japanese), `zh-CN` (Simplified Chinese), `ko` (Korean) and `de` (German).
 - **Fallback:** a region code uses its language (`en-GB` gives `en`). A code without messages shows English, and `doctor` says so.
-- **What stays as it is:** model names, branches, folders and everything else agy sends, git operation names (`REBASE`), and numbers (`72.0%`). Dates and times follow `clock.locale` (above). A widget's own `label` is shown as you wrote it. The CLI, the interactive editor and `doctor` stay in English.
+- **What stays as it is:** model names, branches, folders and everything else agy sends, git operation names (`REBASE`), and numbers (`72.0%`). Dates and times follow `clock.locale` (above). A widget's own `label` is shown as you wrote it. The [usage dashboard](guides/antigravity-usage-and-cost.md) (`npx agy-powerline usage` and the editor's `Usage` tab) follows `"language"` too, with its own month and weekday names; its `--json` and `--csv` output stays the same in every language. The rest of the CLI, the interactive editor and `doctor` stay in English.
 - **Setting it:** `init --language <code>`, or `render --language <code>` to [try one without saving it](#try-a-look-without-saving-it). In the editor, open the Settings tab (`i`) and cycle **Bar language**.
 
 ## Alerts and thresholds

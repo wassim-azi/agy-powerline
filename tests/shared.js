@@ -33,6 +33,7 @@ registerSuites("shared", [
   ["snapshots", "./shared/snapshots.test"],
   ["usage", "./shared/usage.test"],
   ["i18n", "./shared/i18n.test"],
+  ["usage dashboard languages", "./shared/usage-i18n.test"],
   ["readme", "./shared/readme.test"],
   ["configurator", "./shared/configurator.test"],
   ["license", "./shared/license.test"],

@@ -265,7 +265,9 @@ The bar's own words (labels, `rem`, units) live in **one file** (`src/lib/i18n.j
 4. Look at it: `node src/index.js render --demo --language <code>`, also with `--layout lines`.
 5. A native or fluent speaker reviews every line (drafting with AI is fine) and says so in the PR. Mention `"language"` in the matching `README.<lang>.md` and add a `CHANGELOG.md` entry.
 
-Only the bar is translated: payload text, numbers and dates (those follow `clock.locale`) stay as they are, and the CLI stays in English.
+The usage dashboard (`npx agy-powerline usage` and the editor's `Usage` tab) has its own messages in `src/cli/usage-i18n.js` (kept out of the runtime bundle): add `USAGE_MESSAGES["<code>"]` with the keys of `USAGE_MESSAGES.en` too. The `usage dashboard languages` suite checks the keys and placeholders, that weekday names fit 3 columns and month names 4, and that the dashboard fits 50 to 120 columns in every language.
+
+Only the bar and the usage dashboard are translated: payload text, numbers and the bar's dates (those follow `clock.locale`) stay as they are, and the rest of the CLI stays in English.
 
 ---
 

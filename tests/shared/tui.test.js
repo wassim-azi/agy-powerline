@@ -1440,8 +1440,8 @@ async function testModernUiPolish() {
       // colored by the bar's alert level (normal, caution, danger).
       /│ Budget ─+ │/.test(usageBudgets) &&
       usageBudgets.indexOf("Budget ─") < usageBudgets.indexOf("Pace (7 days) ─") &&
-      /Today +310\.0K +\/ 500\.0K +━+─+ +62%/.test(usageBudgets) &&
-      /Last 7d +~\$19\.42 +\/ \$20 +━+ +97%/.test(usageBudgets) &&
+      /Today +310\.0K +\/ 500\.0K +━+╸?─+ +62%/.test(usageBudgets) &&
+      /Last 7d +~\$19\.42 +\/ \$20 +━+╸?─* +97%/.test(usageBudgets) &&
       /Last 30d +8\.0M +\/ 6\.0M +━+ +133%/.test(usageBudgets) &&
       /Last 30d +~\$74\.18 +\/ \$60 +━+ +124%/.test(usageBudgets) &&
       /Today +310\.0K +\/ 500 +━+ +62000%/.test(usageSmallBudget) &&
