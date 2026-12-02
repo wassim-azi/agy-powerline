@@ -92,7 +92,7 @@ const SETTINGS_ROWS = [
   {
     id: "language",
     label: "Bar language",
-    help: "Language used for labels, units and captions inside the statusline bar. Payload values and dates keep their own format.",
+    help: "Language used for labels, units and captions inside the statusline bar and in the Usage dashboard. Payload values and the bar's dates keep their own format.",
   },
   {
     id: "clockFormat",
