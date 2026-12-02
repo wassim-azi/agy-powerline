@@ -5,12 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.1.1] - 2026-12-02
+
+The usage dashboard now speaks your language, and reads cleanly in narrow terminals.
 
 ### Fixed
 
-- The usage dashboard (`npx agy-powerline usage` and the editor's `Usage` tab) follows `"language"` like the bar: card titles, column headings, highlights, notes, month and weekday names and dates show in French, Spanish, Japanese, Simplified Chinese, Korean or German instead of always English, with wide characters kept in their columns
-- The usage dashboard wraps text that doesn't fit a narrow terminal (the Summary's cache hit, the Highlights notes, the budget hint and the empty-state messages) instead of cutting it off, keeps two spaces between a budget's label and its value, and draws budget bars in half cells so close percentages show different lengths
+- The usage dashboard (`npx agy-powerline usage` and the editor's `Usage` tab) follows `"language"` like the bar (#324, #325): card titles, column headings, highlights, notes, month and weekday names and dates show in French, Spanish, Japanese, Simplified Chinese, Korean or German instead of always English. Japanese, Chinese and Korean text keeps its columns lined up, and the heatmap's streak reads in each language's own word order (`连续 3 天（最长 13 天）`, `3日連続（最長 13日）`, `3 Tage in Folge`, with `1 Tag` for a single day)
+- Text that doesn't fit a narrow terminal wraps instead of being cut off: the Summary's cache hit, the Highlights notes such as "per active day", the budget hint and the empty-state messages, with Japanese and Chinese breaking between characters (#325)
+- Budget rows in Highlights keep two spaces between their label and their value in every language, with shorter labels for the 7- and 30-day windows (`7 jours`, `30 Tage`). Their bars fill in half cells up to the card's edge, so 54% and 60% show different lengths and the percentages line up, and a budget far over its cap keeps its whole percentage (#325)
 
 ## [2.1.0] - 2026-12-02
 
