@@ -210,6 +210,51 @@ async function run() {
     overflows.join(", ")
   );
 
+  // Translated text wraps rather than being cut with `…`: the summary's
+  // cache hit, Highlights' notes and the budget hint. Model names, which are
+  // the same in every language, may still be cut on a narrow card.
+  const cut = [];
+  for (const lang of SUPPORTED_LANGUAGES) {
+    for (const width of [50, 60, 66, 80, 120]) {
+      for (const line of renderAll(lang, width).split("\n")) {
+        if (line.includes("…") && !/Gemini|Claude/.test(line) && !line.startsWith(" ")) {
+          cut.push(`${lang}@${width}: ${line.trim()}`);
+        }
+      }
+    }
+  }
+  record(
+    "no translated text in the dashboard is cut off, narrow or wide",
+    cut.length === 0,
+    cut.join("\n")
+  );
+
+  // A long budget label (`30 derniers jours`) once ran into its value.
+  const gapless = SUPPORTED_LANGUAGES.filter((lang) => {
+    const L = usageMessages(lang);
+    const config = {
+      ...defaultConfig(),
+      language: lang,
+      widgets: [
+        { id: "costToday", budget: 10 },
+        { id: "costWeek", budget: 50 },
+        { id: "costMonth", budget: 350 },
+      ],
+    };
+    const text = withDepth("none", () =>
+      stripAnsi(formatUsageSummary(sampleUsageSummary(14), { width: 114, config }))
+    );
+    return ["today", "budget_7d", "budget_30d"].some(
+      (key) =>
+        !new RegExp(`${L.msg(key).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} {2,}~\\$`).test(text)
+    );
+  });
+  record(
+    "budget labels keep two spaces before their value in every language",
+    gapless.length === 0,
+    gapless.join(", ")
+  );
+
   // Wide (CJK) labels are padded by display width, so values stay in their
   // columns: the header's Total ends where each model's total does.
   const aligned = ["ja", "zh-CN", "ko"].every((lang) => {

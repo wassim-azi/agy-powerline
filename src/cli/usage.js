@@ -27,6 +27,7 @@ const {
   visibleWidth,
 } = require("../lib/formatters");
 const { clipText } = require("../lib/text-width");
+const { wrapText } = require("./tui-style");
 const {
   usageAvailable,
   recentDays,
@@ -307,6 +308,24 @@ function headToWidth(text, width) {
   return out;
 }
 
+// Word wrap that also breaks text with no spaces (Japanese, Chinese) where
+// it runs out of room.
+function wrapToWidth(text, width) {
+  return wrapText(text, width).flatMap((line) => {
+    if (visibleLen(line) <= width) {
+      return [line];
+    }
+    const pieces = [""];
+    for (const char of line) {
+      if (visibleLen(pieces[pieces.length - 1] + char) > width) {
+        pieces.push("");
+      }
+      pieces[pieces.length - 1] += char;
+    }
+    return pieces;
+  });
+}
+
 function spreadLine(left, right, totalWidth) {
   const gap = totalWidth - visibleLen(left) - visibleLen(right);
   return gap >= 2 ? left + " ".repeat(gap) + right : `${left}  ${right}`;
@@ -352,16 +371,24 @@ function joinColumns(columns) {
 
 function renderBar(total, maxTotal, width, { colors, ascii, color = null }) {
   const plain = getActiveDepth() === "none";
-  const filled =
-    total > 0 && maxTotal > 0 ? Math.max(1, Math.round((total / maxTotal) * width)) : 0;
-  const empty = Math.max(0, width - filled);
+  // Counted in half cells (`╸` ends the bar half way through a cell), so 54%
+  // and 60% of a short bar don't round to the same length. ASCII has no half.
+  const steps = ascii ? 1 : 2;
+  const units =
+    total > 0 && maxTotal > 0
+      ? Math.min(width * steps, Math.max(1, Math.round((total / maxTotal) * width * steps)))
+      : 0;
+  const filled = Math.floor(units / steps);
+  const half = ascii ? "" : "╸".repeat(units % steps);
+  const empty = Math.max(0, width - filled - half.length);
   const fillChar = ascii ? "#" : "━";
   const emptyChar = ascii ? "." : "─";
+  const fill = fillChar.repeat(filled) + half;
   if (plain) {
-    return fillChar.repeat(filled) + emptyChar.repeat(empty);
+    return fill + emptyChar.repeat(empty);
   }
   const barColor = color || colors.context;
-  const fillPart = filled > 0 ? `${fg(barColor)}${fillChar.repeat(filled)}${RESET}` : "";
+  const fillPart = fill ? `${fg(barColor)}${fill}${RESET}` : "";
   const emptyPart = empty > 0 ? `${fg(colors.track)}${emptyChar.repeat(empty)}${RESET}` : "";
   return fillPart + emptyPart;
 }
@@ -774,10 +801,10 @@ function formatUsageCsv(summary, options = {}) {
 const BUDGET_ROWS = [
   ["tokensToday", "today", "tokens", "today"],
   ["costToday", "today", "usd", "today"],
-  ["tokensWeek", "week", "tokens", "last_7d"],
-  ["costWeek", "week", "usd", "last_7d"],
-  ["tokensMonth", "month", "tokens", "last_30d"],
-  ["costMonth", "month", "usd", "last_30d"],
+  ["tokensWeek", "week", "tokens", "budget_7d"],
+  ["costWeek", "week", "usd", "budget_7d"],
+  ["tokensMonth", "month", "tokens", "budget_30d"],
+  ["costMonth", "month", "usd", "budget_30d"],
 ];
 
 // Each budget set on those widgets in `config.widgets`, with what it used and
@@ -828,7 +855,10 @@ function formatUsageBodyLines(summary, options = {}) {
     lines.push(
       ...drawCard(
         msg("unavailable"),
-        [msg("needs_node"), muted(msg("runtime", { v: summary.nodeVersion }))],
+        [
+          ...wrapToWidth(msg("needs_node"), innerWidth),
+          ...wrapToWidth(msg("runtime", { v: summary.nodeVersion }), innerWidth).map(muted),
+        ],
         panelWidth,
         { colors, ascii, plain }
       )
@@ -888,35 +918,41 @@ function formatUsageBodyLines(summary, options = {}) {
     });
     lines.push(...joinColumns(cards));
   } else {
-    const compactRows = [];
     const kpiLabelWidth = Math.max(9, ...summaryRows.map(([label]) => visibleLen(label)));
-    for (let i = 0; i < summaryRows.length; i++) {
-      const [label, bucket] = summaryRows[i];
+    const kpis = summaryRows.map(([label, bucket]) => {
       const totalStr = formatTokens(bucket.total).padStart(7);
       const estCost =
         bucket.total > 0 && Number.isFinite(bucket.estimatedUsd)
           ? estimate(bucket.estimatedUsd)
           : "";
       const costPart = estCost ? `  ${costText(estCost.padStart(8))}` : "";
-      const cacheHit = bucket.cached > 0 ? `${splitSep}${cacheHitText(bucket)}` : "";
-      const detail = `${inOut(bucket)}${cacheHit}`;
-      if (innerWidth >= 56) {
-        compactRows.push(
-          `${padRightVisible(label, kpiLabelWidth)} ${valueText(totalStr)}${costPart}  ${muted(`(${detail})`)}`
-        );
-      } else {
+      const cacheHit = bucket.cached > 0 ? cacheHitText(bucket) : "";
+      const details = [inOut(bucket), cacheHit].filter(Boolean);
+      const head = `${padRightVisible(label, kpiLabelWidth)} ${valueText(totalStr)}`;
+      return {
+        head,
+        costPart,
+        details,
+        inline: `${head}${costPart}  ${muted(`(${details.join(splitSep)})`)}`,
+      };
+    });
+    // One line per window when every one fits; else the details go under each
+    // window's totals, on one line or, when a translation is too long for
+    // that, the cache hit on a line of its own.
+    const fits = (text) => visibleLen(text) <= innerWidth;
+    const compactRows = [];
+    if (innerWidth >= 56 && kpis.every((kpi) => fits(kpi.inline))) {
+      compactRows.push(...kpis.map((kpi) => kpi.inline));
+    } else {
+      const oneLine = kpis.every((kpi) => fits(`  ${kpi.details.join(splitSep)}`));
+      kpis.forEach((kpi, i) => {
         if (i > 0) {
           compactRows.push("");
         }
-        compactRows.push(
-          spreadLine(
-            `${padRightVisible(label, kpiLabelWidth)} ${valueText(totalStr)}`,
-            costPart.trim(),
-            innerWidth
-          )
-        );
-        compactRows.push(muted(`  ${detail}`));
-      }
+        compactRows.push(spreadLine(kpi.head, kpi.costPart.trim(), innerWidth));
+        const details = oneLine ? [kpi.details.join(splitSep)] : kpi.details;
+        compactRows.push(...details.map((text) => muted(`  ${text}`)));
+      });
     }
     lines.push(...drawCard(msg("summary"), compactRows, panelWidth, { colors, ascii, plain }));
   }
@@ -1007,7 +1043,10 @@ function formatUsageBodyLines(summary, options = {}) {
     lines.push(
       ...drawCard(
         msg("activity"),
-        [muted(msg("no_usage", { path: "~/.gemini/antigravity-cli/conversations" }))],
+        wrapToWidth(
+          msg("no_usage", { path: "~/.gemini/antigravity-cli/conversations" }),
+          innerWidth
+        ).map(muted),
         panelWidth,
         { colors, ascii, plain }
       )
@@ -1076,7 +1115,11 @@ function formatUsageBodyLines(summary, options = {}) {
     const dailyBody = [];
 
     if (!activeRows.length) {
-      dailyBody.push(muted(msg("no_usage_window", { days: L.days(summary.days) })));
+      dailyBody.push(
+        ...wrapToWidth(msg("no_usage_window", { days: L.days(summary.days) }), tableWidth - 4).map(
+          muted
+        )
+      );
     } else {
       const ioHeader = showIO
         ? ` ${padLeftVisible(msg("col_input"), 8)} ${padLeftVisible(msg("col_output"), 8)}`
@@ -1143,7 +1186,7 @@ function formatUsageBodyLines(summary, options = {}) {
             cell(amount(b.kind, b.used, b.kind === "usd"), `${fg(color)}${BOLD}`),
             cell(`/ ${amount(b.kind, b.budget, false).replace(/\.00$/, "")}`, fg(colors.meta)),
             (barWidth) =>
-              `${renderBar(Math.min(100, b.pct), 100, barWidth, { colors, ascii, color })} ${paint(`${Math.round(b.pct)}%`.padStart(4), fg(color), plain)}`
+              `${renderBar(Math.min(100, b.pct), 100, barWidth, { colors, ascii, color })} ${paint(`${Math.round(b.pct)}%`.padStart(pctWidth), fg(color), plain)}`
           );
         }),
       ]);
@@ -1156,9 +1199,12 @@ function formatUsageBodyLines(summary, options = {}) {
       ]);
     }
     const arrow = ascii ? ">" : "›";
+    // Word-wrapped, as a translation can be longer than a narrow card.
     const hint = budgets.length
       ? []
-      : [muted(msg("budget_hint")), muted(msg("budget_path", { arrow }))];
+      : [msg("budget_hint"), msg("budget_path", { arrow })]
+          .flatMap((text) => wrapToWidth(text, (highlightsBeside ? rightWidth : panelWidth) - 4))
+          .map(muted);
 
     if (stats.activeDays > 0) {
       const active = summary.daily.filter((row) => row.total > 0);
@@ -1197,9 +1243,20 @@ function formatUsageBodyLines(summary, options = {}) {
     const rowsOf = sections.flat().filter((row) => typeof row === "object");
     const widthA = Math.max(8, ...rowsOf.map((row) => visibleLen(row.a.text)));
     const widthB = Math.max(8, ...rowsOf.map((row) => visibleLen(row.b.text)));
-    // At least 12 columns, wider when a translated label needs it.
-    const labelW = Math.max(12, ...rowsOf.map((row) => visibleLen(row.label) + 1));
-    const barWidth = Math.max(4, Math.min(12, hlInner - labelW - widthA - 2 - widthB - 2 - 5));
+    // At least 12 columns, wider when a translated label needs it, with two
+    // spaces before a value. "None set" has no values to keep clear of.
+    const labelW = Math.max(
+      12,
+      ...rowsOf.filter((row) => !row.faded).map((row) => visibleLen(row.label) + 2)
+    );
+    // The percent after each bar: 4 columns, more for a budget far exceeded.
+    // The bar takes the rest of the row, so the percents end at the card's
+    // edge whatever the label column's width, up to 16 cells on a wide card.
+    const pctWidth = Math.max(4, ...budgets.map((b) => `${Math.round(b.pct)}%`.length));
+    const barWidth = Math.max(
+      4,
+      Math.min(16, hlInner - labelW - widthA - 2 - widthB - 2 - 1 - pctWidth)
+    );
     const renderRow = (row) => {
       const show = (c, width) =>
         " ".repeat(Math.max(0, width - visibleLen(c.text))) +
@@ -1211,15 +1268,19 @@ function formatUsageBodyLines(summary, options = {}) {
       );
       const note = typeof row.note === "function" ? row.note(barWidth) : row.note;
       const values = `${show(row.a, widthA)}  ${show(row.b, widthB)}`;
-      return note ? `${label}${values}  ${note}` : `${label}${values}`.trimEnd();
+      if (!note) {
+        return [`${label}${values}`.trimEnd()];
+      }
+      // A note too long for what's left of a narrow card goes on the next
+      // line, where the values start, rather than being cut.
+      const line = `${label}${values}  ${note}`;
+      return visibleLen(line) <= hlInner
+        ? [line]
+        : [`${label}${values}`.trimEnd(), `${" ".repeat(labelW)}${note}`];
     };
-    for (const section of sections) {
-      section.forEach((row, idx) => {
-        if (typeof row === "object") {
-          section[idx] = renderRow(row);
-        }
-      });
-    }
+    sections.forEach((section, idx) => {
+      sections[idx] = section.flatMap((row) => (typeof row === "object" ? renderRow(row) : [row]));
+    });
 
     // Breathing room between sections when the heatmap beside it is taller,
     // and the hint on the card's last rows, level with the heatmap's footer.

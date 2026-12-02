@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The usage dashboard (`npx agy-powerline usage` and the editor's `Usage` tab) follows `"language"` like the bar: card titles, column headings, highlights, notes, month and weekday names and dates show in French, Spanish, Japanese, Simplified Chinese, Korean or German instead of always English, with wide characters kept in their columns
+- The usage dashboard wraps text that doesn't fit a narrow terminal (the Summary's cache hit, the Highlights notes, the budget hint and the empty-state messages) instead of cutting it off, keeps two spaces between a budget's label and its value, and draws budget bars in half cells so close percentages show different lengths
 
 ## [2.1.0] - 2026-12-02
 
