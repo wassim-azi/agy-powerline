@@ -1,7 +1,7 @@
 # QA report: launch-short (en)
 
 - File: `.studio/build/launch-short/final/en/launch-short.en.mp4`
-- Checked: 2026-12-05T17:44:55.840Z
+- Checked: 2026-12-05T18:21:05.926Z
 - Result: **all automatic checks passed**
 
 |     | Check                                                 | Detail                                                                                        |
@@ -51,6 +51,7 @@
 | ✅  | scene customize: caption contrast                     | worst 13.2:1 at 25.81 s (fails below 3:1, warns below 4.5:1)                                  |
 | ✅  | contact sheet                                         | .studio/build/launch-short/en/qa/contact-sheet.png (LOOK AT IT before calling the video done) |
 | ✅  | end-of-scene sheet                                    | .studio/build/launch-short/en/qa/contact-sheet-end.png (every command finished printing?)     |
+| ✅  | storyboard                                            | .studio/build/launch-short/en/qa/storyboard.png (one frame a second: look at every frame)     |
 
 ## Look at the contact sheet
 

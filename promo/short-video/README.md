@@ -4,9 +4,9 @@ A 35-second vertical video (1080×1920, 30 fps, H.264 + AAC, -14 LUFS) for YouTu
 
 - **Video:** [agy-powerline-short.mp4](agy-powerline-short.mp4)
 - **Thumbnail:** [thumbnail.png](thumbnail.png)
-- **Preview:** [one frame a second, 0–17 s](preview/storyboard-00-17s.png), [18–34 s](preview/storyboard-18-34s.png), and each scene's [middle](preview/contact-sheet-mid.png) and [last frame](preview/contact-sheet-end.png)
+- **Preview:** [one frame a second](preview/storyboard.png), and each scene's [middle](preview/contact-sheet-mid.png) and [last frame](preview/contact-sheet-end.png)
 - **Title, description and upload notes:** [metadata.md](metadata.md)
-- **Automatic QA:** [qa-report.md](qa-report.md)
+- **Automatic QA:** [qa-report.md](qa-report.md), and the narration as Gemini heard it, with IPA: [narration-check.md](narration-check.md)
 
 This folder holds the deliverables and every source the video is made from. Nothing in it is part of the npm package (`package.json` `files`), and no product code was changed.
 
@@ -47,7 +47,7 @@ Every claim was checked against agy-powerline v2.1.1 (commit 9cc2da6): README se
 
 ## How it was made
 
-Everything ran in a hosted Linux environment, not on a personal computer, with the private `wassim-azi/agy-powerline-studio` repository at commit `997722cde7dc06b9490e01b26d907ee4179e708f061d6d5a65b187c0e52cc0c8` (branch `develop`), which holds the pipeline and the Remotion composition.
+Everything ran in a hosted Linux environment, not on a personal computer, with the private `wassim-azi/agy-powerline-studio` repository at commit `64168cb1681f541ae9ad26bfb855d5a5547d6ab777151aa6cfaa33f652512d2f` (branch `develop`), which holds the pipeline and the Remotion composition.
 
 Installed for the run: Node.js 22 and the studio's npm dependencies (Remotion 4, Zod, tsx), VHS 0.12.2 (`go install`), ttyd 1.7.7, PowerShell 7.5.4, ffmpeg, Chromium (headless shell, for Remotion and VHS), JetBrains Mono and the Symbols Nerd Font.
 
@@ -59,12 +59,23 @@ npm run studio -- record launch-short                    # the three VHS takes (
 npm run studio -- probe launch-short                     # card boxes in the usage dashboard
 python3 videos/launch-short/sfx/make-sfx.py              # sound effects
 npm run studio -- audio launch-short --yes               # narration (Gemini TTS)
+npm run studio -- hear launch-short                      # transcript and IPA of every line
 npm run studio -- render launch-short                    # Remotion render, loudness to -14 LUFS, thumbnail
 npm run studio -- meta launch-short                      # title, description, upload notes
 npm run studio -- check launch-short                     # automatic QA
 ```
 
 QA, beyond the automatic checks: each narration line was transcribed back to confirm the words, and "agy" was checked phonetically to be spelled A-G-Y (one line was re-voiced until it was); caption timing was compared with a transcription's word times (within about 0.2 s); every second of the final video and the scene sheets were reviewed for spelling, framing, sharpness and branding.
+
+## Lessons for the next video
+
+These are written into the studio's `AGENTS.md`, `README.md` and `make-short` skill; in short:
+
+- A hosted session may block ElevenLabs: use the Gemini narrator and synthesized effect files.
+- Gemini TTS reads any style direction aloud, so it gets the line alone; and its answer can be a whole WAV file, not raw samples.
+- Check narration with `hear` and read the IPA: a plain transcript writes "AGY" or "AGI" whatever was said.
+- Review the one-frame-a-second storyboard, not only the per-scene sheets: it is what showed headlines over the terminal, a spotlight on an empty box and a lower third over the output.
+- Keep effects within the video's length (it changes the file's duration) and lay a quiet room tone under holds, so no cut drops to dead silence.
 
 ## Cost
 
