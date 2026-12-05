@@ -1,0 +1,349 @@
+{
+  "$schema": "../../studio/video.schema.json",
+  "id": "launch-short",
+  "project": "agy-powerline",
+  "format": "short",
+  "languages": ["en"],
+  "title": "Your AI agent is working. Who's tracking your limits?",
+  "description": "agy-powerline brings your Gemini and Claude quotas, pace, context, tokens, estimated costs, agent activity and Git into one customizable status line for Google Antigravity CLI. Open source, zero runtime dependencies.",
+  "hashtags": ["#AI", "#AICoding", "#Terminal", "#DevTools", "#OpenSource", "#Shorts"],
+  "captionStyle": "pop",
+  "terminals": {
+    "bar": {
+      "cwd": "agent-app",
+      "files": [
+        {
+          "from": "statusline.config.json",
+          "to": ".agy-powerline/statusline.config.json"
+        }
+      ],
+      "probe": [],
+      "warmup": "npx agy-powerline usage 7d; npx agy-powerline render --demo",
+      "lineHeight": 1.0,
+      "rows": 54
+    },
+    "usage": {
+      "rows": 64,
+      "cwd": "agent-app",
+      "files": [
+        {
+          "from": "statusline.config.json",
+          "to": ".agy-powerline/statusline.config.json"
+        }
+      ]
+    },
+    "editor": {
+      "cwd": "agent-app",
+      "files": [
+        {
+          "from": "statusline.config.json",
+          "to": ".agy-powerline/statusline.config.json"
+        }
+      ],
+      "warmup": "npx agy-powerline init --yes",
+      "probe": []
+    }
+  },
+  "assets": {
+    "agent-at-night": {
+      "kind": "clip",
+      "prompt": "Night, a modern minimalist home office. An invented software developer in their early thirties sits at a desk, lit by a large monitor showing a dark terminal where an AI coding agent is running; the screen is softly out of focus, lines of text scroll gently. The developer stops typing, leans back slightly and looks at the screen with quiet uncertainty. Slow cinematic push-in, shallow depth of field, subtle teal and violet neon accents, realistic, premium product-launch look.",
+      "sound": "mute",
+      "seconds": 6
+    }
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "type": "clip",
+      "asset": "agent-at-night",
+      "motion": "push-in",
+      "say": "Your AI coding agent is working. But who's keeping track of your limits?",
+      "headlines": [
+        {
+          "at": 0.3,
+          "text": "Building with AI?"
+        }
+      ],
+      "sfx": [
+        {
+          "id": "room-tone-a",
+          "at": 0,
+          "volume": 0.5
+        }
+      ]
+    },
+    {
+      "id": "meet",
+      "type": "terminal",
+      "terminal": "bar",
+      "actions": [
+        {
+          "at": 0.3,
+          "vhs": "Type \"npx agy-powerline render --demo\""
+        },
+        {
+          "at": 2.3,
+          "vhs": "Enter"
+        }
+      ],
+      "camera": {
+        "focus": "none",
+        "anchor": "top",
+        "spotlight": false
+      },
+      "say": "Meet agy-powerline: your AI coding status line, right in your terminal.",
+      "voDelay": 0.2,
+      "headlines": [
+        {
+          "at": 2.6,
+          "text": "Meet agy-powerline."
+        }
+      ],
+      "lowerThird": "Demo data",
+      "sfx": [
+        {
+          "id": "typing-render",
+          "at": 0.3,
+          "volume": 0.6
+        },
+        {
+          "id": "enter",
+          "at": 2.3
+        },
+        {
+          "id": "reveal",
+          "at": 2.6,
+          "volume": 0.7
+        }
+      ]
+    },
+    {
+      "id": "quotas",
+      "type": "terminal",
+      "terminal": "bar",
+      "camera": {
+        "focus": {
+          "rect": [40, 441, 1026, 368]
+        },
+        "zoom": 1.05,
+        "spotlight": true
+      },
+      "say": "Monitor your Gemini and Claude quotas, your pace, and when they'll run out.",
+      "headlines": [
+        {
+          "at": 0.2,
+          "text": "Monitor your AI quotas."
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "type": "terminal",
+      "terminal": "bar",
+      "camera": {
+        "focus": {
+          "rect": [40, 114, 1026, 286]
+        },
+        "zoom": 1.05,
+        "spotlight": true
+      },
+      "say": "Keep your context window, agent activity and Git branch in view.",
+      "headlines": [
+        {
+          "at": 0.2,
+          "text": "Keep context and Git in sight."
+        }
+      ],
+      "sfx": [
+        {
+          "id": "room-tone-b",
+          "at": 2.297,
+          "volume": 0.5
+        }
+      ]
+    },
+    {
+      "id": "costs",
+      "type": "terminal",
+      "terminal": "usage",
+      "actions": [
+        {
+          "at": 0.2,
+          "vhs": "Type@45ms \"npx agy-powerline usage 7d\""
+        },
+        {
+          "at": 1.4,
+          "vhs": "Enter"
+        }
+      ],
+      "camera": {
+        "focus": "card:Summary",
+        "zoom": 1.05,
+        "spotlight": true
+      },
+      "say": "Track tokens and estimated costs, day by day.",
+      "headlines": [
+        {
+          "at": 0.2,
+          "text": "Track tokens & estimated costs."
+        }
+      ],
+      "sfx": [
+        {
+          "id": "typing-usage",
+          "at": 0.2,
+          "volume": 0.6
+        },
+        {
+          "id": "enter",
+          "at": 1.4
+        },
+        {
+          "id": "reveal",
+          "at": 1.6,
+          "volume": 0.5
+        }
+      ],
+      "minSeconds": 4.0
+    },
+    {
+      "id": "customize",
+      "type": "terminal",
+      "terminal": "editor",
+      "actions": [
+        {
+          "at": 0.2,
+          "vhs": "Type \"npx agy-powerline\""
+        },
+        {
+          "at": 1.3,
+          "vhs": "Enter"
+        },
+        {
+          "at": 2.8,
+          "vhs": "Type \"t\""
+        },
+        {
+          "at": 3.3,
+          "vhs": "Up"
+        },
+        {
+          "at": 3.75,
+          "vhs": "Up"
+        },
+        {
+          "at": 4.2,
+          "vhs": "Up"
+        },
+        {
+          "at": 4.65,
+          "vhs": "Up"
+        },
+        {
+          "at": 5.1,
+          "vhs": "Up"
+        }
+      ],
+      "liveSeconds": 5.6,
+      "camera": {
+        "focus": "none",
+        "anchor": "top",
+        "spotlight": false
+      },
+      "say": "Customize everything to fit the way you work.",
+      "voDelay": 1.4,
+      "headlines": [
+        {
+          "at": 1.4,
+          "text": "Your terminal. Your style."
+        }
+      ],
+      "sfx": [
+        {
+          "id": "typing-editor",
+          "at": 0.2,
+          "volume": 0.6
+        },
+        {
+          "id": "enter",
+          "at": 1.3
+        },
+        {
+          "id": "reveal",
+          "at": 2.85,
+          "volume": 0.45
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "type": "card",
+      "card": "end",
+      "tagline": "Less guessing. More building.",
+      "subtitle": "agy-powerline.com",
+      "captions": "off",
+      "minSeconds": 4,
+      "say": "Less guessing. More building. Get started with agy-powerline today.",
+      "sfx": [
+        {
+          "id": "chime",
+          "at": 0.3,
+          "volume": 0.6
+        }
+      ]
+    }
+  ],
+  "thumbnail": {
+    "scene": "quotas",
+    "offset": 1.5,
+    "text": "Know your AI limits",
+    "highlight": ["limits"]
+  },
+  "factCheckedAt": "agy-powerline v2.1.1, commit 9cc2da6 (README: Why agy-powerline, Customize, Usage dashboard; docs/configuration.md: widgets, run-out forecast, labels)",
+  "notes": "Terminal scenes show agy-powerline's own sample data (render --demo) and seeded usage history: disclosed by the project's Demo data line and a lower third. Captions are off on the end card, which shows the same words.",
+  "narrator": {
+    "provider": "gemini",
+    "voice": "Charon",
+    "pronunciation": {
+      "en": {
+        "agy-powerline": "A. G. Y. powerline",
+        "agy": "A. G. Y."
+      }
+    }
+  },
+  "sfx": {
+    "typing-render": {
+      "file": "sfx/typing-render.mp3",
+      "duration": 2.08
+    },
+    "typing-usage": {
+      "file": "sfx/typing-usage.mp3",
+      "duration": 1.28
+    },
+    "typing-editor": {
+      "file": "sfx/typing-editor.mp3",
+      "duration": 1.18
+    },
+    "enter": {
+      "file": "sfx/enter.mp3",
+      "duration": 0.4
+    },
+    "reveal": {
+      "file": "sfx/reveal.mp3",
+      "duration": 0.8
+    },
+    "chime": {
+      "file": "sfx/chime.mp3",
+      "duration": 1.6
+    },
+    "room-tone-a": {
+      "file": "sfx/room-tone-a.mp3",
+      "duration": 17.5
+    },
+    "room-tone-b": {
+      "file": "sfx/room-tone-b.mp3",
+      "duration": 17.5
+    }
+  }
+}

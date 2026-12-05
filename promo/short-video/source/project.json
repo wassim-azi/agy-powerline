@@ -1,0 +1,70 @@
+{
+  "$schema": "../../studio/project.schema.json",
+  "name": "agy-powerline",
+  "about": {
+    "en": "A status line for Antigravity CLI: model, context, quota pace and usage history in the terminal.",
+    "fr": "Une barre d'état pour Antigravity CLI : modèle, contexte, rythme du quota et historique d'utilisation dans le terminal.",
+    "zh": "Antigravity CLI 的状态栏：在终端里显示模型、上下文、配额节奏和使用历史。",
+    "ja": "Antigravity CLI のステータスライン：モデル、コンテキスト、クォータのペース、使用履歴をターミナルに表示。"
+  },
+  "tryIt": "npx agy-powerline",
+  "links": [
+    {
+      "label": "GitHub",
+      "url": "https://github.com/wassim-azi/agy-powerline"
+    },
+    {
+      "label": "Site",
+      "url": "https://agy-powerline.com"
+    }
+  ],
+  "sources": ["README.md", "docs/"],
+  "disclosures": [
+    {
+      "en": "Demo data: the usage history and quota numbers on screen are sample data, rendered by the real agy-powerline.",
+      "fr": "Données de démo : l'historique d'utilisation et les quotas à l'écran sont des exemples, affichés par le vrai agy-powerline.",
+      "zh": "演示数据：屏幕上的使用历史和配额数字为示例数据，由真实的 agy-powerline 渲染。",
+      "ja": "デモデータ：画面上の使用履歴とクォータの数値はサンプルで、本物の agy-powerline が表示しています。"
+    }
+  ],
+  "logo": "logo.svg",
+  "pronunciation": {
+    "en": {
+      "agy-powerline": "A G Y powerline",
+      "agy": "A G Y"
+    },
+    "fr": {
+      "agy-powerline": "A G Y powerline",
+      "agy": "A G Y"
+    },
+    "zh": {
+      "agy-powerline": "A G Y powerline",
+      "agy": "A G Y"
+    },
+    "ja": {
+      "agy-powerline": "A G Y powerline",
+      "agy": "A G Y"
+    }
+  },
+  "terminal": {
+    "localPackage": {
+      "repo": "../agy-powerline",
+      "repoEnv": "AGY_POWERLINE_REPO"
+    },
+    "files": [
+      {
+        "from": "statusline.config.json",
+        "to": ".agy-powerline/statusline.config.json"
+      },
+      {
+        "from": "payloads",
+        "to": "payloads"
+      }
+    ],
+    "env": {
+      "AGY_POWERLINE_HOME": "{{HOME}}/.agy-powerline"
+    },
+    "setup": ["node '{{REPO}}/scripts/demo/seed-usage.js'"],
+    "prompt": "> "
+  }
+}

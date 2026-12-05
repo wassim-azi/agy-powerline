@@ -1,0 +1,1537 @@
+{
+  "slug": "launch-short",
+  "lang": "en",
+  "title": "Your AI agent is working. Who's tracking your limits?",
+  "format": "short",
+  "missing": [],
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "safe": {
+    "top": 220,
+    "bottom": 420,
+    "right": 160,
+    "left": 60
+  },
+  "totalSeconds": 34.668,
+  "totalFrames": 1041,
+  "brand": {
+    "bg": "#1e1e2e",
+    "text": "#cdd6f4",
+    "muted": "#a6adc8",
+    "accent": "#a6e3a1",
+    "warn": "#f9e2af"
+  },
+  "cjkFont": null,
+  "fonts": [],
+  "sfxVolume": 0.55,
+  "music": null,
+  "captionsBurnedIn": true,
+  "captionStyle": "pop",
+  "terminals": {
+    "bar": {
+      "file": "takes/bar.mp4",
+      "width": 1112,
+      "height": 2300,
+      "columns": 56,
+      "rows": 54,
+      "takeSeconds": 5.855,
+      "offsetSeconds": -0.04,
+      "timeScale": 1.0384
+    },
+    "usage": {
+      "file": "takes/usage.mp4",
+      "width": 1106,
+      "height": 3226,
+      "columns": 56,
+      "rows": 64,
+      "takeSeconds": 4.955,
+      "offsetSeconds": -0.02,
+      "timeScale": 0.9889
+    },
+    "editor": {
+      "file": "takes/editor.mp4",
+      "width": 1106,
+      "height": 2248,
+      "columns": 56,
+      "rows": 44,
+      "takeSeconds": 7.6,
+      "offsetSeconds": -0.02,
+      "timeScale": 0.9553
+    }
+  },
+  "regions": {
+    "bar": [],
+    "usage": [
+      {
+        "name": "card:Summary",
+        "rows": [0, 9],
+        "cols": [0, 54],
+        "rect": [40, 133.75, 1007.21, 488.75]
+      },
+      {
+        "name": "card:Models (7 days)",
+        "rows": [11, 21],
+        "cols": [0, 54],
+        "rect": [40, 671.38, 1007.21, 537.63]
+      },
+      {
+        "name": "card:Usage breakdown (7 days)",
+        "rows": [23, 33],
+        "cols": [0, 54],
+        "rect": [40, 1257.88, 1007.21, 537.63]
+      },
+      {
+        "name": "card:Activity heatmap",
+        "rows": [35, 46],
+        "cols": [0, 54],
+        "rect": [40, 1844.38, 1007.21, 586.5]
+      },
+      {
+        "name": "card:Highlights",
+        "rows": [48, 57],
+        "cols": [0, 54],
+        "rect": [40, 2479.75, 1007.21, 488.75]
+      }
+    ],
+    "editor": []
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "index": 0,
+      "type": "clip",
+      "start": 0,
+      "duration": 5,
+      "voice": "narration",
+      "voFile": "audio/hook.mp3",
+      "voStart": 0,
+      "voDuration": 4.65,
+      "words": [
+        {
+          "text": "Your",
+          "space": false,
+          "start": 0,
+          "end": 0.298
+        },
+        {
+          "text": "AI",
+          "space": true,
+          "start": 0.343,
+          "end": 0.492
+        },
+        {
+          "text": "coding",
+          "space": true,
+          "start": 0.536,
+          "end": 0.983
+        },
+        {
+          "text": "agent",
+          "space": true,
+          "start": 1.028,
+          "end": 1.4
+        },
+        {
+          "text": "is",
+          "space": true,
+          "start": 1.445,
+          "end": 1.594
+        },
+        {
+          "text": "working.",
+          "space": true,
+          "start": 1.639,
+          "end": 2.16
+        },
+        {
+          "text": "But",
+          "space": true,
+          "start": 2.6,
+          "end": 2.737
+        },
+        {
+          "text": "who's",
+          "space": true,
+          "start": 2.765,
+          "end": 3.085
+        },
+        {
+          "text": "keeping",
+          "space": true,
+          "start": 3.112,
+          "end": 3.433
+        },
+        {
+          "text": "track",
+          "space": true,
+          "start": 3.46,
+          "end": 3.689
+        },
+        {
+          "text": "of",
+          "space": true,
+          "start": 3.716,
+          "end": 3.808
+        },
+        {
+          "text": "your",
+          "space": true,
+          "start": 3.835,
+          "end": 4.018
+        },
+        {
+          "text": "limits?",
+          "space": true,
+          "start": 4.046,
+          "end": 4.32
+        }
+      ],
+      "script": "Your AI coding agent is working. But who's keeping track of your limits?",
+      "captions": "bottom",
+      "captionChunks": [
+        {
+          "start": 0,
+          "end": 1.028,
+          "words": [
+            {
+              "text": "Your",
+              "space": false,
+              "start": 0,
+              "end": 0.298
+            },
+            {
+              "text": "AI",
+              "space": true,
+              "start": 0.343,
+              "end": 0.492
+            },
+            {
+              "text": "coding",
+              "space": true,
+              "start": 0.536,
+              "end": 0.983
+            }
+          ],
+          "text": "Your AI coding"
+        },
+        {
+          "start": 1.028,
+          "end": 2.6,
+          "words": [
+            {
+              "text": "agent",
+              "space": false,
+              "start": 1.028,
+              "end": 1.4
+            },
+            {
+              "text": "is",
+              "space": true,
+              "start": 1.445,
+              "end": 1.594
+            },
+            {
+              "text": "working.",
+              "space": true,
+              "start": 1.639,
+              "end": 2.16
+            }
+          ],
+          "text": "agent is working."
+        },
+        {
+          "start": 2.6,
+          "end": 3.46,
+          "words": [
+            {
+              "text": "But",
+              "space": false,
+              "start": 2.6,
+              "end": 2.737
+            },
+            {
+              "text": "who's",
+              "space": true,
+              "start": 2.765,
+              "end": 3.085
+            },
+            {
+              "text": "keeping",
+              "space": true,
+              "start": 3.112,
+              "end": 3.433
+            }
+          ],
+          "text": "But who's keeping"
+        },
+        {
+          "start": 3.46,
+          "end": 4.62,
+          "words": [
+            {
+              "text": "track",
+              "space": false,
+              "start": 3.46,
+              "end": 3.689
+            },
+            {
+              "text": "of",
+              "space": true,
+              "start": 3.716,
+              "end": 3.808
+            },
+            {
+              "text": "your",
+              "space": true,
+              "start": 3.835,
+              "end": 4.018
+            },
+            {
+              "text": "limits?",
+              "space": true,
+              "start": 4.046,
+              "end": 4.32
+            }
+          ],
+          "text": "track of your limits?"
+        }
+      ],
+      "sfx": [
+        {
+          "id": "room-tone-a",
+          "file": "sfx/file-room-tone-a.mp3",
+          "at": 0,
+          "volume": 0.5,
+          "duration": 17.5
+        }
+      ],
+      "lowerThird": null,
+      "lowerThirdTop": null,
+      "headlines": [
+        {
+          "text": "Building with AI?",
+          "start": 0.3,
+          "end": 5
+        }
+      ],
+      "chapter": null,
+      "terminal": null,
+      "take": null,
+      "camera": {
+        "focus": "none",
+        "rect": null,
+        "missing": false,
+        "zoom": 1,
+        "anchor": "top",
+        "spotlight": false,
+        "spotFrom": 0,
+        "stage": null
+      },
+      "callouts": [],
+      "visual": {
+        "asset": "agent-at-night",
+        "kind": "clip",
+        "file": "media/agent-at-night.mp4",
+        "fit": "cover",
+        "motion": "push-in",
+        "loop": false,
+        "volume": 0,
+        "duration": 6.037333
+      },
+      "pip": null,
+      "card": null
+    },
+    {
+      "id": "meet",
+      "index": 1,
+      "type": "terminal",
+      "start": 5,
+      "duration": 5.2,
+      "voice": "narration",
+      "voFile": "audio/meet.mp3",
+      "voStart": 5.2,
+      "voDuration": 4.65,
+      "words": [
+        {
+          "text": "Meet",
+          "space": false,
+          "start": 5.2,
+          "end": 5.429
+        },
+        {
+          "text": "agy-powerline:",
+          "space": true,
+          "start": 5.463,
+          "end": 6.7
+        },
+        {
+          "text": "your",
+          "space": true,
+          "start": 7.02,
+          "end": 7.211
+        },
+        {
+          "text": "AI",
+          "space": true,
+          "start": 7.24,
+          "end": 7.336
+        },
+        {
+          "text": "coding",
+          "space": true,
+          "start": 7.365,
+          "end": 7.652
+        },
+        {
+          "text": "status",
+          "space": true,
+          "start": 7.681,
+          "end": 7.968
+        },
+        {
+          "text": "line,",
+          "space": true,
+          "start": 7.997,
+          "end": 8.356
+        },
+        {
+          "text": "right",
+          "space": true,
+          "start": 8.384,
+          "end": 8.624
+        },
+        {
+          "text": "in",
+          "space": true,
+          "start": 8.652,
+          "end": 8.748
+        },
+        {
+          "text": "your",
+          "space": true,
+          "start": 8.777,
+          "end": 8.968
+        },
+        {
+          "text": "terminal.",
+          "space": true,
+          "start": 8.997,
+          "end": 9.38
+        }
+      ],
+      "script": "Meet agy-powerline: your AI coding status line, right in your terminal.",
+      "captions": "bottom",
+      "captionChunks": [
+        {
+          "start": 5.2,
+          "end": 7.02,
+          "words": [
+            {
+              "text": "Meet",
+              "space": false,
+              "start": 5.2,
+              "end": 5.429
+            },
+            {
+              "text": "agy-powerline:",
+              "space": true,
+              "start": 5.463,
+              "end": 6.7
+            }
+          ],
+          "text": "Meet agy-powerline:"
+        },
+        {
+          "start": 7.02,
+          "end": 7.681,
+          "words": [
+            {
+              "text": "your",
+              "space": false,
+              "start": 7.02,
+              "end": 7.211
+            },
+            {
+              "text": "AI",
+              "space": true,
+              "start": 7.24,
+              "end": 7.336
+            },
+            {
+              "text": "coding",
+              "space": true,
+              "start": 7.365,
+              "end": 7.652
+            }
+          ],
+          "text": "your AI coding"
+        },
+        {
+          "start": 7.681,
+          "end": 8.384,
+          "words": [
+            {
+              "text": "status",
+              "space": false,
+              "start": 7.681,
+              "end": 7.968
+            },
+            {
+              "text": "line,",
+              "space": true,
+              "start": 7.997,
+              "end": 8.356
+            }
+          ],
+          "text": "status line,"
+        },
+        {
+          "start": 8.384,
+          "end": 9.680000000000001,
+          "words": [
+            {
+              "text": "right",
+              "space": false,
+              "start": 8.384,
+              "end": 8.624
+            },
+            {
+              "text": "in",
+              "space": true,
+              "start": 8.652,
+              "end": 8.748
+            },
+            {
+              "text": "your",
+              "space": true,
+              "start": 8.777,
+              "end": 8.968
+            },
+            {
+              "text": "terminal.",
+              "space": true,
+              "start": 8.997,
+              "end": 9.38
+            }
+          ],
+          "text": "right in your terminal."
+        }
+      ],
+      "sfx": [
+        {
+          "id": "typing-render",
+          "file": "sfx/file-typing-render.mp3",
+          "at": 5.3,
+          "volume": 0.6,
+          "duration": 2.08
+        },
+        {
+          "id": "enter",
+          "file": "sfx/file-enter.mp3",
+          "at": 7.3,
+          "volume": 0.55,
+          "duration": 0.4
+        },
+        {
+          "id": "reveal",
+          "file": "sfx/file-reveal.mp3",
+          "at": 7.6,
+          "volume": 0.7,
+          "duration": 0.8
+        }
+      ],
+      "lowerThird": "Demo data",
+      "lowerThirdTop": 396.16,
+      "headlines": [
+        {
+          "text": "Meet agy-powerline.",
+          "start": 7.6,
+          "end": 10.2
+        }
+      ],
+      "chapter": null,
+      "terminal": "bar",
+      "take": {
+        "from": 0,
+        "live": 3.855
+      },
+      "camera": {
+        "focus": "none",
+        "rect": null,
+        "missing": false,
+        "zoom": 1,
+        "anchor": "top",
+        "spotlight": false,
+        "spotFrom": 2.8,
+        "stage": [504.32000000000005, 1350]
+      },
+      "callouts": [],
+      "visual": null,
+      "pip": null,
+      "card": null
+    },
+    {
+      "id": "quotas",
+      "index": 2,
+      "type": "terminal",
+      "start": 10.2,
+      "duration": 4.503,
+      "voice": "narration",
+      "voFile": "audio/quotas.mp3",
+      "voStart": 10.2,
+      "voDuration": 4.153,
+      "words": [
+        {
+          "text": "Monitor",
+          "space": false,
+          "start": 10.2,
+          "end": 10.592
+        },
+        {
+          "text": "your",
+          "space": true,
+          "start": 10.626,
+          "end": 10.85
+        },
+        {
+          "text": "Gemini",
+          "space": true,
+          "start": 10.883,
+          "end": 11.219
+        },
+        {
+          "text": "and",
+          "space": true,
+          "start": 11.253,
+          "end": 11.421
+        },
+        {
+          "text": "Claude",
+          "space": true,
+          "start": 11.454,
+          "end": 11.79
+        },
+        {
+          "text": "quotas,",
+          "space": true,
+          "start": 11.824,
+          "end": 12.16
+        },
+        {
+          "text": "your",
+          "space": true,
+          "start": 12.34,
+          "end": 12.573
+        },
+        {
+          "text": "pace,",
+          "space": true,
+          "start": 12.607,
+          "end": 12.84
+        },
+        {
+          "text": "and",
+          "space": true,
+          "start": 12.98,
+          "end": 13.106
+        },
+        {
+          "text": "when",
+          "space": true,
+          "start": 13.131,
+          "end": 13.299
+        },
+        {
+          "text": "they'll",
+          "space": true,
+          "start": 13.324,
+          "end": 13.618
+        },
+        {
+          "text": "run",
+          "space": true,
+          "start": 13.643,
+          "end": 13.769
+        },
+        {
+          "text": "out.",
+          "space": true,
+          "start": 13.794,
+          "end": 13.92
+        }
+      ],
+      "script": "Monitor your Gemini and Claude quotas, your pace, and when they'll run out.",
+      "captions": "bottom",
+      "captionChunks": [
+        {
+          "start": 10.2,
+          "end": 11.253,
+          "words": [
+            {
+              "text": "Monitor",
+              "space": false,
+              "start": 10.2,
+              "end": 10.592
+            },
+            {
+              "text": "your",
+              "space": true,
+              "start": 10.626,
+              "end": 10.85
+            },
+            {
+              "text": "Gemini",
+              "space": true,
+              "start": 10.883,
+              "end": 11.219
+            }
+          ],
+          "text": "Monitor your Gemini"
+        },
+        {
+          "start": 11.253,
+          "end": 12.34,
+          "words": [
+            {
+              "text": "and",
+              "space": false,
+              "start": 11.253,
+              "end": 11.421
+            },
+            {
+              "text": "Claude",
+              "space": true,
+              "start": 11.454,
+              "end": 11.79
+            },
+            {
+              "text": "quotas,",
+              "space": true,
+              "start": 11.824,
+              "end": 12.16
+            }
+          ],
+          "text": "and Claude quotas,"
+        },
+        {
+          "start": 12.34,
+          "end": 12.98,
+          "words": [
+            {
+              "text": "your",
+              "space": false,
+              "start": 12.34,
+              "end": 12.573
+            },
+            {
+              "text": "pace,",
+              "space": true,
+              "start": 12.607,
+              "end": 12.84
+            }
+          ],
+          "text": "your pace,"
+        },
+        {
+          "start": 12.98,
+          "end": 13.643,
+          "words": [
+            {
+              "text": "and",
+              "space": false,
+              "start": 12.98,
+              "end": 13.106
+            },
+            {
+              "text": "when",
+              "space": true,
+              "start": 13.131,
+              "end": 13.299
+            },
+            {
+              "text": "they'll",
+              "space": true,
+              "start": 13.324,
+              "end": 13.618
+            }
+          ],
+          "text": "and when they'll"
+        },
+        {
+          "start": 13.643,
+          "end": 14.22,
+          "words": [
+            {
+              "text": "run",
+              "space": false,
+              "start": 13.643,
+              "end": 13.769
+            },
+            {
+              "text": "out.",
+              "space": true,
+              "start": 13.794,
+              "end": 13.92
+            }
+          ],
+          "text": "run out."
+        }
+      ],
+      "sfx": [],
+      "lowerThird": null,
+      "lowerThirdTop": null,
+      "headlines": [
+        {
+          "text": "Monitor your AI quotas.",
+          "start": 10.4,
+          "end": 14.703
+        }
+      ],
+      "chapter": null,
+      "terminal": "bar",
+      "take": {
+        "from": 3.855,
+        "live": 0
+      },
+      "camera": {
+        "focus": "rect:40,441,1026,368",
+        "rect": [40, 441, 1026, 368],
+        "missing": false,
+        "zoom": 1.05,
+        "anchor": "top",
+        "spotlight": true,
+        "spotFrom": 0,
+        "stage": [504.32000000000005, 1350]
+      },
+      "callouts": [],
+      "visual": null,
+      "pip": null,
+      "card": null
+    },
+    {
+      "id": "context",
+      "index": 3,
+      "type": "terminal",
+      "start": 14.703,
+      "duration": 4.895,
+      "voice": "narration",
+      "voFile": "audio/context.mp3",
+      "voStart": 14.703,
+      "voDuration": 4.545,
+      "words": [
+        {
+          "text": "Keep",
+          "space": false,
+          "start": 14.943,
+          "end": 15.178
+        },
+        {
+          "text": "your",
+          "space": true,
+          "start": 15.213,
+          "end": 15.448
+        },
+        {
+          "text": "context",
+          "space": true,
+          "start": 15.484,
+          "end": 15.895
+        },
+        {
+          "text": "window,",
+          "space": true,
+          "start": 15.93,
+          "end": 16.283
+        },
+        {
+          "text": "agent",
+          "space": true,
+          "start": 16.523,
+          "end": 16.858
+        },
+        {
+          "text": "activity",
+          "space": true,
+          "start": 16.898,
+          "end": 17.435
+        },
+        {
+          "text": "and",
+          "space": true,
+          "start": 17.475,
+          "end": 17.676
+        },
+        {
+          "text": "Git",
+          "space": true,
+          "start": 17.717,
+          "end": 17.918
+        },
+        {
+          "text": "branch",
+          "space": true,
+          "start": 17.958,
+          "end": 18.36
+        },
+        {
+          "text": "in",
+          "space": true,
+          "start": 18.4,
+          "end": 18.535
+        },
+        {
+          "text": "view.",
+          "space": true,
+          "start": 18.575,
+          "end": 18.843
+        }
+      ],
+      "script": "Keep your context window, agent activity and Git branch in view.",
+      "captions": "bottom",
+      "captionChunks": [
+        {
+          "start": 14.943,
+          "end": 16.523,
+          "words": [
+            {
+              "text": "Keep",
+              "space": false,
+              "start": 14.943,
+              "end": 15.178
+            },
+            {
+              "text": "your",
+              "space": true,
+              "start": 15.213,
+              "end": 15.448
+            },
+            {
+              "text": "context",
+              "space": true,
+              "start": 15.484,
+              "end": 15.895
+            },
+            {
+              "text": "window,",
+              "space": true,
+              "start": 15.93,
+              "end": 16.283
+            }
+          ],
+          "text": "Keep your context window,"
+        },
+        {
+          "start": 16.523,
+          "end": 17.958,
+          "words": [
+            {
+              "text": "agent",
+              "space": false,
+              "start": 16.523,
+              "end": 16.858
+            },
+            {
+              "text": "activity",
+              "space": true,
+              "start": 16.898,
+              "end": 17.435
+            },
+            {
+              "text": "and",
+              "space": true,
+              "start": 17.475,
+              "end": 17.676
+            },
+            {
+              "text": "Git",
+              "space": true,
+              "start": 17.717,
+              "end": 17.918
+            }
+          ],
+          "text": "agent activity and Git"
+        },
+        {
+          "start": 17.958,
+          "end": 19.143,
+          "words": [
+            {
+              "text": "branch",
+              "space": false,
+              "start": 17.958,
+              "end": 18.36
+            },
+            {
+              "text": "in",
+              "space": true,
+              "start": 18.4,
+              "end": 18.535
+            },
+            {
+              "text": "view.",
+              "space": true,
+              "start": 18.575,
+              "end": 18.843
+            }
+          ],
+          "text": "branch in view."
+        }
+      ],
+      "sfx": [
+        {
+          "id": "room-tone-b",
+          "file": "sfx/file-room-tone-b.mp3",
+          "at": 17,
+          "volume": 0.5,
+          "duration": 17.5
+        }
+      ],
+      "lowerThird": null,
+      "lowerThirdTop": null,
+      "headlines": [
+        {
+          "text": "Keep context and Git in sight.",
+          "start": 14.903,
+          "end": 19.598
+        }
+      ],
+      "chapter": null,
+      "terminal": "bar",
+      "take": {
+        "from": 3.855,
+        "live": 0
+      },
+      "camera": {
+        "focus": "rect:40,114,1026,286",
+        "rect": [40, 114, 1026, 286],
+        "missing": false,
+        "zoom": 1.05,
+        "anchor": "top",
+        "spotlight": true,
+        "spotFrom": 0,
+        "stage": [504.32000000000005, 1350]
+      },
+      "callouts": [],
+      "visual": null,
+      "pip": null,
+      "card": null
+    },
+    {
+      "id": "costs",
+      "index": 4,
+      "type": "terminal",
+      "start": 19.598,
+      "duration": 4,
+      "voice": "narration",
+      "voFile": "audio/costs.mp3",
+      "voStart": 19.598,
+      "voDuration": 3.291,
+      "words": [
+        {
+          "text": "Track",
+          "space": false,
+          "start": 19.598,
+          "end": 19.907
+        },
+        {
+          "text": "tokens",
+          "space": true,
+          "start": 19.944,
+          "end": 20.315
+        },
+        {
+          "text": "and",
+          "space": true,
+          "start": 20.352,
+          "end": 20.538
+        },
+        {
+          "text": "estimated",
+          "space": true,
+          "start": 20.575,
+          "end": 21.132
+        },
+        {
+          "text": "costs,",
+          "space": true,
+          "start": 21.169,
+          "end": 21.478
+        },
+        {
+          "text": "day",
+          "space": true,
+          "start": 21.638,
+          "end": 21.912
+        },
+        {
+          "text": "by",
+          "space": true,
+          "start": 21.967,
+          "end": 22.149
+        },
+        {
+          "text": "day.",
+          "space": true,
+          "start": 22.204,
+          "end": 22.478
+        }
+      ],
+      "script": "Track tokens and estimated costs, day by day.",
+      "captions": "bottom",
+      "captionChunks": [
+        {
+          "start": 19.598,
+          "end": 21.169,
+          "words": [
+            {
+              "text": "Track",
+              "space": false,
+              "start": 19.598,
+              "end": 19.907
+            },
+            {
+              "text": "tokens",
+              "space": true,
+              "start": 19.944,
+              "end": 20.315
+            },
+            {
+              "text": "and",
+              "space": true,
+              "start": 20.352,
+              "end": 20.538
+            },
+            {
+              "text": "estimated",
+              "space": true,
+              "start": 20.575,
+              "end": 21.132
+            }
+          ],
+          "text": "Track tokens and estimated"
+        },
+        {
+          "start": 21.169,
+          "end": 22.778000000000002,
+          "words": [
+            {
+              "text": "costs,",
+              "space": false,
+              "start": 21.169,
+              "end": 21.478
+            },
+            {
+              "text": "day",
+              "space": true,
+              "start": 21.638,
+              "end": 21.912
+            },
+            {
+              "text": "by",
+              "space": true,
+              "start": 21.967,
+              "end": 22.149
+            },
+            {
+              "text": "day.",
+              "space": true,
+              "start": 22.204,
+              "end": 22.478
+            }
+          ],
+          "text": "costs, day by day."
+        }
+      ],
+      "sfx": [
+        {
+          "id": "typing-usage",
+          "file": "sfx/file-typing-usage.mp3",
+          "at": 19.798,
+          "volume": 0.6,
+          "duration": 1.28
+        },
+        {
+          "id": "enter",
+          "file": "sfx/file-enter.mp3",
+          "at": 20.998,
+          "volume": 0.55,
+          "duration": 0.4
+        },
+        {
+          "id": "reveal",
+          "file": "sfx/file-reveal.mp3",
+          "at": 21.198,
+          "volume": 0.5,
+          "duration": 0.8
+        }
+      ],
+      "lowerThird": null,
+      "lowerThirdTop": null,
+      "headlines": [
+        {
+          "text": "Track tokens & estimated costs.",
+          "start": 19.798,
+          "end": 23.598
+        }
+      ],
+      "chapter": null,
+      "terminal": "usage",
+      "take": {
+        "from": 0,
+        "live": 2.955
+      },
+      "camera": {
+        "focus": "card:Summary",
+        "rect": [40, 133.75, 1007.21, 488.75],
+        "missing": false,
+        "zoom": 1.05,
+        "anchor": "top",
+        "spotlight": true,
+        "spotFrom": 1.9,
+        "stage": [504.32000000000005, 1350]
+      },
+      "callouts": [],
+      "visual": null,
+      "pip": null,
+      "card": null
+    },
+    {
+      "id": "customize",
+      "index": 5,
+      "type": "terminal",
+      "start": 23.598,
+      "duration": 5.6,
+      "voice": "narration",
+      "voFile": "audio/customize.mp3",
+      "voStart": 24.998,
+      "voDuration": 2.9,
+      "words": [
+        {
+          "text": "Customize",
+          "space": false,
+          "start": 24.998,
+          "end": 25.553
+        },
+        {
+          "text": "everything",
+          "space": true,
+          "start": 25.59,
+          "end": 26.206
+        },
+        {
+          "text": "to",
+          "space": true,
+          "start": 26.243,
+          "end": 26.367
+        },
+        {
+          "text": "fit",
+          "space": true,
+          "start": 26.404,
+          "end": 26.589
+        },
+        {
+          "text": "the",
+          "space": true,
+          "start": 26.626,
+          "end": 26.811
+        },
+        {
+          "text": "way",
+          "space": true,
+          "start": 26.848,
+          "end": 27.032
+        },
+        {
+          "text": "you",
+          "space": true,
+          "start": 27.069,
+          "end": 27.254
+        },
+        {
+          "text": "work.",
+          "space": true,
+          "start": 27.291,
+          "end": 27.538
+        }
+      ],
+      "script": "Customize everything to fit the way you work.",
+      "captions": "bottom",
+      "captionChunks": [
+        {
+          "start": 24.998,
+          "end": 26.626,
+          "words": [
+            {
+              "text": "Customize",
+              "space": false,
+              "start": 24.998,
+              "end": 25.553
+            },
+            {
+              "text": "everything",
+              "space": true,
+              "start": 25.59,
+              "end": 26.206
+            },
+            {
+              "text": "to",
+              "space": true,
+              "start": 26.243,
+              "end": 26.367
+            },
+            {
+              "text": "fit",
+              "space": true,
+              "start": 26.404,
+              "end": 26.589
+            }
+          ],
+          "text": "Customize everything to fit"
+        },
+        {
+          "start": 26.626,
+          "end": 27.838,
+          "words": [
+            {
+              "text": "the",
+              "space": false,
+              "start": 26.626,
+              "end": 26.811
+            },
+            {
+              "text": "way",
+              "space": true,
+              "start": 26.848,
+              "end": 27.032
+            },
+            {
+              "text": "you",
+              "space": true,
+              "start": 27.069,
+              "end": 27.254
+            },
+            {
+              "text": "work.",
+              "space": true,
+              "start": 27.291,
+              "end": 27.538
+            }
+          ],
+          "text": "the way you work."
+        }
+      ],
+      "sfx": [
+        {
+          "id": "typing-editor",
+          "file": "sfx/file-typing-editor.mp3",
+          "at": 23.798,
+          "volume": 0.6,
+          "duration": 1.18
+        },
+        {
+          "id": "enter",
+          "file": "sfx/file-enter.mp3",
+          "at": 24.898,
+          "volume": 0.55,
+          "duration": 0.4
+        },
+        {
+          "id": "reveal",
+          "file": "sfx/file-reveal.mp3",
+          "at": 26.448,
+          "volume": 0.45,
+          "duration": 0.8
+        }
+      ],
+      "lowerThird": null,
+      "lowerThirdTop": null,
+      "headlines": [
+        {
+          "text": "Your terminal. Your style.",
+          "start": 24.998,
+          "end": 29.198
+        }
+      ],
+      "chapter": null,
+      "terminal": "editor",
+      "take": {
+        "from": 0,
+        "live": 5.6
+      },
+      "camera": {
+        "focus": "none",
+        "rect": null,
+        "missing": false,
+        "zoom": 1,
+        "anchor": "top",
+        "spotlight": false,
+        "spotFrom": 1.8,
+        "stage": [504.32000000000005, 1350]
+      },
+      "callouts": [],
+      "visual": null,
+      "pip": null,
+      "card": null
+    },
+    {
+      "id": "end",
+      "index": 6,
+      "type": "card",
+      "start": 29.198,
+      "duration": 5.47,
+      "voice": "narration",
+      "voFile": "audio/end.mp3",
+      "voStart": 29.198,
+      "voDuration": 5.12,
+      "words": [
+        {
+          "text": "Less",
+          "space": false,
+          "start": 29.298,
+          "end": 29.552
+        },
+        {
+          "text": "guessing.",
+          "space": true,
+          "start": 29.59,
+          "end": 30.098
+        },
+        {
+          "text": "More",
+          "space": true,
+          "start": 30.378,
+          "end": 30.613
+        },
+        {
+          "text": "building.",
+          "space": true,
+          "start": 30.648,
+          "end": 31.118
+        },
+        {
+          "text": "Get",
+          "space": true,
+          "start": 31.578,
+          "end": 31.743
+        },
+        {
+          "text": "started",
+          "space": true,
+          "start": 31.776,
+          "end": 32.16
+        },
+        {
+          "text": "with",
+          "space": true,
+          "start": 32.193,
+          "end": 32.412
+        },
+        {
+          "text": "agy-powerline",
+          "space": true,
+          "start": 32.445,
+          "end": 33.631
+        },
+        {
+          "text": "today.",
+          "space": true,
+          "start": 33.664,
+          "end": 33.938
+        }
+      ],
+      "script": "Less guessing. More building. Get started with agy-powerline today.",
+      "captions": "off",
+      "captionChunks": [],
+      "sfx": [
+        {
+          "id": "chime",
+          "file": "sfx/file-chime.mp3",
+          "at": 29.498,
+          "volume": 0.6,
+          "duration": 1.6
+        }
+      ],
+      "lowerThird": null,
+      "lowerThirdTop": null,
+      "headlines": [],
+      "chapter": null,
+      "terminal": null,
+      "take": null,
+      "camera": {
+        "focus": "none",
+        "rect": null,
+        "missing": false,
+        "zoom": 1,
+        "anchor": "top",
+        "spotlight": false,
+        "spotFrom": 0,
+        "stage": null
+      },
+      "callouts": [],
+      "visual": null,
+      "pip": null,
+      "card": {
+        "kind": "end",
+        "title": "npx agy-powerline",
+        "subtitle": "agy-powerline.com",
+        "tagline": "Less guessing. More building.",
+        "logo": "brand/logo.svg",
+        "name": "agy-powerline"
+      }
+    }
+  ],
+  "chapters": [],
+  "thumbnailSeconds": 11.7,
+  "thumbnail": {
+    "words": [
+      {
+        "text": "Know",
+        "space": false,
+        "highlight": false
+      },
+      {
+        "text": "your",
+        "space": true,
+        "highlight": false
+      },
+      {
+        "text": "AI",
+        "space": true,
+        "highlight": false
+      },
+      {
+        "text": "limits",
+        "space": true,
+        "highlight": true
+      }
+    ],
+    "fontSize": 170,
+    "position": "bottom",
+    "pill": "npx agy-powerline"
+  },
+  "generatedAt": "2026-12-05T17:46:05.116Z",
+  "staticFiles": {
+    "takes/bar.mp4": ".studio/build/launch-short/terminals/bar.mp4",
+    "takes/usage.mp4": ".studio/build/launch-short/terminals/usage.mp4",
+    "takes/editor.mp4": ".studio/build/launch-short/terminals/editor.mp4",
+    "audio/hook.mp3": ".studio/cache/tts/001d5d96ced29ea669793464.mp3",
+    "sfx/file-room-tone-a.mp3": "videos/launch-short/sfx/room-tone-a.mp3",
+    "media/agent-at-night.mp4": ".studio/cache/clip/26fcdcb50573b0302e791031.mp4",
+    "audio/meet.mp3": ".studio/cache/tts/f58de9098d0fb3924c843088.mp3",
+    "sfx/file-typing-render.mp3": "videos/launch-short/sfx/typing-render.mp3",
+    "sfx/file-enter.mp3": "videos/launch-short/sfx/enter.mp3",
+    "sfx/file-reveal.mp3": "videos/launch-short/sfx/reveal.mp3",
+    "audio/quotas.mp3": ".studio/cache/tts/541fc6bec32bb4d7707dbb49.mp3",
+    "audio/context.mp3": ".studio/cache/tts/e012afeb598b5757f2665b04.mp3",
+    "sfx/file-room-tone-b.mp3": "videos/launch-short/sfx/room-tone-b.mp3",
+    "audio/costs.mp3": ".studio/cache/tts/f6f8c10d9a4be3df5a550a39.mp3",
+    "sfx/file-typing-usage.mp3": "videos/launch-short/sfx/typing-usage.mp3",
+    "audio/customize.mp3": ".studio/cache/tts/3ec6f64c4b7e6c96443167e7.mp3",
+    "sfx/file-typing-editor.mp3": "videos/launch-short/sfx/typing-editor.mp3",
+    "audio/end.mp3": ".studio/cache/tts/d2e4c0d399385fed531f2e12.mp3",
+    "sfx/file-chime.mp3": "videos/launch-short/sfx/chime.mp3",
+    "brand/logo.svg": "projects/agy-powerline/logo.svg"
+  }
+}
