@@ -97,14 +97,25 @@ const MARKDOWN_PAGES = [
   },
   {
     source: "scripts/site/content/privacy.md",
-    card: { title: "Analytics on the website, none in the tool", label: "Privacy" },
+    card: { title: "Analytics on the website, none in the tool", label: "Privacy Policy" },
     path: "privacy/",
     schema: "WebPage",
-    name: "Privacy",
+    name: "Privacy Policy",
     edit: false,
-    title: "Privacy - agy-powerline",
+    title: "Privacy Policy - agy-powerline",
     description:
       "agy-powerline.com uses Google Analytics to count visits; the statusline and the CLI make no network calls and have no analytics. What is collected, and where.",
+  },
+  {
+    source: "scripts/site/content/terms.md",
+    card: { title: "Free, MIT licensed, provided as is", label: "Terms of Service" },
+    path: "terms/",
+    schema: "WebPage",
+    name: "Terms of Service",
+    edit: false,
+    title: "Terms of Service - agy-powerline",
+    description:
+      "The terms for agy-powerline.com and the agy statusline: MIT licensed and free, your exec commands, estimated costs, no affiliation with Google, no warranty.",
   },
 ];
 
@@ -186,7 +197,8 @@ const LINKS = {
   "docs/payload/": ["Payload reference", "What agy sends to a status line."],
   "faq/": ["FAQ", "Short answers to the common questions."],
   "security/": ["Security", "What runs on your machine."],
-  "privacy/": ["Privacy", "Site analytics only, no telemetry in the tool."],
+  "privacy/": ["Privacy Policy", "Site analytics only, no telemetry in the tool."],
+  "terms/": ["Terms of Service", "MIT licensed, provided as is."],
   "changelog/": ["Changelog", "Release notes for every version."],
   "about/": ["About", "Who builds it, and why."],
   "configure/": ["Configurator", "Build your bar in the browser."],
@@ -236,7 +248,8 @@ const NEXT_STEPS = {
   "security/": ["privacy/", "faq/", "install/"],
   "changelog/": ["install/", "docs/configuration/", "themes/"],
   "about/": ["install/", "security/", "changelog/"],
-  "privacy/": ["security/", "about/", "faq/"],
+  "privacy/": ["security/", "terms/", "faq/"],
+  "terms/": ["privacy/", "security/", "about/"],
   "guides/antigravity-quota/": [
     "quota-calculator/",
     "guides/antigravity-usage-and-cost/",

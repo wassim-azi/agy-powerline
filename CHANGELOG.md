@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- [Terms of Service](https://agy-powerline.com/terms/) on agy-powerline.com, and a full [Privacy Policy](https://agy-powerline.com/privacy/) in place of the short Privacy page (no advertising, your choices, children, changes), both linked from every page's footer
+
 ## [2.1.1] - 2026-12-02
 
 The usage dashboard now speaks your language, and reads cleanly in narrow terminals.

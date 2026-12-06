@@ -144,7 +144,7 @@ agy-powerline/
     ├── release/              # Plugin archives attached to each GitHub release
     └── site/                 # agy-powerline.com builder (build.js [MARKDOWN_PAGES, GUIDES], layout.js, doc-page.js,
                               # markdown.js, home-text.js, images.js [og/manifest.json, assets/site/art/],
-                              # config-schema.js, content/{about,privacy}.md, assets/site/fonts/)
+                              # config-schema.js, content/{about,privacy,terms}.md, assets/site/fonts/)
 ```
 
 ---
