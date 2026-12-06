@@ -170,7 +170,7 @@ const HOME_TEXT = {
       ],
       [
         "Does it send any data anywhere?",
-        'No. agy-powerline makes no network requests and has no telemetry or analytics. Problems go to a local log you can read, clear or turn off. <a href="/security/">Security &amp; Privacy</a> lists every file it reads and writes. Only this website uses Google Analytics, to count visits (<a href="/privacy/">Privacy</a>).',
+        'No. agy-powerline makes no network requests and has no telemetry or analytics. Problems go to a local log you can read, clear or turn off. <a href="/security/">Security &amp; Privacy</a> lists every file it reads and writes. Only this website uses Google Analytics, to count visits (<a href="/privacy/">Privacy Policy</a>).',
       ],
       [
         "Does it slow agy down?",
@@ -361,7 +361,7 @@ const HOME_TEXT = {
       ],
       [
         "Envoie-t-elle des données quelque part ?",
-        'Non. agy-powerline ne fait aucune requête réseau et n\'a ni télémétrie ni analytics. Les problèmes vont dans un journal local que vous pouvez lire, vider ou désactiver. <a href="/security/">Sécurité et confidentialité</a> (en anglais) liste chaque fichier lu et écrit. Seul ce site utilise Google Analytics, pour compter les visites (<a href="/privacy/">Confidentialité</a>, en anglais).',
+        'Non. agy-powerline ne fait aucune requête réseau et n\'a ni télémétrie ni analytics. Les problèmes vont dans un journal local que vous pouvez lire, vider ou désactiver. <a href="/security/">Sécurité et confidentialité</a> (en anglais) liste chaque fichier lu et écrit. Seul ce site utilise Google Analytics, pour compter les visites (<a href="/privacy/">Politique de confidentialité</a>, en anglais).',
       ],
       [
         "Ralentit-elle agy ?",
@@ -552,7 +552,7 @@ const HOME_TEXT = {
       ],
       [
         "¿Envía datos a algún sitio?",
-        'No. agy-powerline no hace ninguna petición de red y no tiene telemetría ni analíticas. Los problemas van a un registro local que puedes leer, vaciar o desactivar. <a href="/security/">Seguridad y privacidad</a> (en inglés) enumera cada archivo que lee y escribe. Solo este sitio usa Google Analytics, para contar las visitas (<a href="/privacy/">Privacidad</a>, en inglés).',
+        'No. agy-powerline no hace ninguna petición de red y no tiene telemetría ni analíticas. Los problemas van a un registro local que puedes leer, vaciar o desactivar. <a href="/security/">Seguridad y privacidad</a> (en inglés) enumera cada archivo que lee y escribe. Solo este sitio usa Google Analytics, para contar las visitas (<a href="/privacy/">Política de privacidad</a>, en inglés).',
       ],
       [
         "¿Hace más lento a agy?",
@@ -735,7 +735,7 @@ const HOME_TEXT = {
       ],
       [
         "データをどこかに送信しますか？",
-        'いいえ。agy-powerline はネットワークリクエストを一切行わず、テレメトリもアナリティクスもありません。問題はローカルのログに記録され、そのログは読むことも、消去することも、無効にすることもできます。<a href="/security/">セキュリティとプライバシー</a>（英語）に、読み書きするすべてのファイルを記載しています。Google Analytics を使うのはこのウェブサイトだけで、訪問数を数えるためです（<a href="/privacy/">プライバシー</a>、英語）。',
+        'いいえ。agy-powerline はネットワークリクエストを一切行わず、テレメトリもアナリティクスもありません。問題はローカルのログに記録され、そのログは読むことも、消去することも、無効にすることもできます。<a href="/security/">セキュリティとプライバシー</a>（英語）に、読み書きするすべてのファイルを記載しています。Google Analytics を使うのはこのウェブサイトだけで、訪問数を数えるためです（<a href="/privacy/">プライバシーポリシー</a>、英語）。',
       ],
       [
         "agy が遅くなりますか？",
@@ -902,7 +902,7 @@ const HOME_TEXT = {
       ],
       [
         "会向外部发送数据吗？",
-        '不会。agy-powerline 不发起任何网络请求，也不包含任何遥测或统计代码。异常问题只写入本地日志文件，你可以随时查看、清空或关闭。<a href="/security/">安全与隐私说明</a>（英文）列出了它读写的所有文件。只有本网站本身使用了 Google Analytics 统计访问量（<a href="/privacy/">隐私说明</a>，英文）。',
+        '不会。agy-powerline 不发起任何网络请求，也不包含任何遥测或统计代码。异常问题只写入本地日志文件，你可以随时查看、清空或关闭。<a href="/security/">安全与隐私说明</a>（英文）列出了它读写的所有文件。只有本网站本身使用了 Google Analytics 统计访问量（<a href="/privacy/">隐私政策</a>，英文）。',
       ],
       [
         "会拖慢 agy 的响应吗？",
@@ -1267,7 +1267,7 @@ const HOME_TEXT = {
       ],
       [
         "Sendet es irgendwelche Daten nach außen?",
-        'Nein. agy-powerline führt keine Netzwerkanfragen durch und enthält weder Telemetrie noch Analytics. Probleme werden in ein lokales Log geschrieben, das du lesen, leeren oder deaktivieren kannst. <a href="/security/">Sicherheit &amp; Datenschutz</a> (auf Englisch) listet jede gelesene und geschriebene Datei auf. Nur diese Website nutzt Google Analytics zum Zählen von Besuchen (<a href="/privacy/">Datenschutz</a>, auf Englisch).',
+        'Nein. agy-powerline führt keine Netzwerkanfragen durch und enthält weder Telemetrie noch Analytics. Probleme werden in ein lokales Log geschrieben, das du lesen, leeren oder deaktivieren kannst. <a href="/security/">Sicherheit &amp; Datenschutz</a> (auf Englisch) listet jede gelesene und geschriebene Datei auf. Nur diese Website nutzt Google Analytics zum Zählen von Besuchen (<a href="/privacy/">Datenschutzerklärung</a>, auf Englisch).',
       ],
       [
         "Macht es agy langsamer?",

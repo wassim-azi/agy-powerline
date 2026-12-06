@@ -189,6 +189,8 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 - [Changelog](https://agy-powerline.com/changelog/): release notes for every version ([Atom feed](https://agy-powerline.com/changelog.xml))
 - [Security](https://agy-powerline.com/security/): exact processes, files read/written and `exec` safeguards
 - [About](https://agy-powerline.com/about/): supported platforms, principles and contributors
+- [Privacy Policy](https://agy-powerline.com/privacy/): Google Analytics on the website only; no network calls or telemetry in the statusline and CLI
+- [Terms of Service](https://agy-powerline.com/terms/): MIT license, `exec` commands, estimated costs, no affiliation with Google or Anthropic, no warranty
 - [Config JSON Schema](https://agy-powerline.com/schema/v1.json): JSON Schema for `statusline.config.json`
 - [Full docs in Markdown](https://agy-powerline.com/llms-full.txt): all documentation concatenated into one Markdown file
 - [README](https://github.com/wassim-azi/agy-powerline#readme): repository overview on GitHub

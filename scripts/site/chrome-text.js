@@ -238,7 +238,8 @@ function buildFooterColumns(repoUrl, npmUrl) {
       links: [
         ["About", "/about/"],
         ["Security", "/security/"],
-        ["Privacy", "/privacy/"],
+        ["Privacy Policy", "/privacy/"],
+        ["Terms of Service", "/terms/"],
         ["License (MIT)", `${repoUrl}/blob/main/LICENSE`],
         ["npm", npmUrl],
         ["Report an issue", `${repoUrl}/issues`],
