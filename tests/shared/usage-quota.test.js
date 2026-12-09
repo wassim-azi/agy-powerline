@@ -593,10 +593,15 @@ function checkCli(box) {
   box.clearRuns();
   const csv = cli(["--csv"]);
   const csvNoQuota = cli(["--csv", "--no-quota"]);
+  // Without node:sqlite (Node 20) `--csv` exits 1 with its own error, as
+  // before; either way it must answer exactly as with `--no-quota`.
   record(
-    "`--csv` never starts agy and prints the same CSV as before",
-    csv.code === 0 && box.runs().length === 0 && csv.stdout === csvNoQuota.stdout,
-    `${box.runs().join(",")}\n${csv.stdout.slice(0, 300)}`
+    "`--csv` never starts agy and answers the same as before",
+    box.runs().length === 0 &&
+      csv.code === csvNoQuota.code &&
+      csv.stdout === csvNoQuota.stdout &&
+      csv.stderr === csvNoQuota.stderr,
+    `${box.runs().join(",")}\n${csv.code} ${csv.stdout.slice(0, 300)} ${csv.stderr.slice(0, 300)}`
   );
 
   const missing = runCli(["usage"], { env: { ...box.env(), PATH: box.empty }, cwd: box.root });
