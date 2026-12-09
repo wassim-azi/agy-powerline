@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Compact formatting for narrow terminals, all off by default: `"suffix": false` drops the `rem` / `used` word from quota widgets, `"badge": false` hides the context `>200k` badge (the danger color stays), `"compactLabels": true` writes `5h 72.0%` instead of `5h: 72.0%`, and `"tightPills": true` drops the space at each end of a pill (#334)
+- `npx agy-powerline usage` shows your live 5-hour and weekly quotas from your installed agy (`agy usage --json`, agy 1.5.22+) in a Quotas card, with what you used this quota cycle and your `tokensCycle` / `costCycle` budgets; `--json` adds a `quota` object and `--no-quota` skips agy. The editor's Usage tab is unchanged (#328)
 
 ## [2.1.2] - 2026-12-06
 
