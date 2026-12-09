@@ -51,6 +51,7 @@ const {
   meterStyle,
   resolveContextView,
   resolveQuotaView,
+  contextBadge,
   hiddenByThreshold,
   hasNoData,
   RAM_CAUTION,
@@ -60,7 +61,6 @@ const {
   readEnvValue,
 } = require("../widget-style");
 const { renderWidget } = require("../widgets");
-const { t } = require("../i18n");
 
 const WHITE = [255, 255, 255];
 
@@ -179,7 +179,16 @@ function pill(color, text, blink = false) {
 function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, config = {}) {
   // Raw widgets keep only their value: no icon, no label.
   const raw = isRaw(widget, config);
-  const tag = (icon) => widgetTag(id, { emojis, raw, icon, widget, ascii, lang: session.lang });
+  const tag = (icon) =>
+    widgetTag(id, {
+      emojis,
+      raw,
+      icon,
+      widget,
+      ascii,
+      lang: session.lang,
+      compactLabels: config.compactLabels === true,
+    });
   const lbl = (value, icon) => ` ${tag(icon)}${value} `;
   // The pill frames a colored meter; plain-text meters (ASCII) get brackets.
   const open = ascii ? "[" : "";
@@ -203,7 +212,7 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
   };
   const quotaState = (quota, baseColor) => {
     const thresh = resolveQuotaThresholds(widget, config);
-    const view = resolveQuotaView(quota, config, session.lang);
+    const view = resolveQuotaView(quota, config, session.lang, widget);
     const level =
       view.remaining <= thresh.crit ? "crit" : view.remaining <= thresh.warn ? "warn" : "normal";
     const blink = !ascii && shouldBlink(level, thresh.blink);
@@ -239,7 +248,7 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
       critColor: colors.warn,
       warnColor: colors.caution,
     });
-    const over200k = exceeds200k ? ` ${t("over_200k", session.lang)}` : "";
+    const over200k = contextBadge(widget, exceeds200k, session.lang);
     return { size, pct, over200k, blink, color };
   };
   const quotaReset = (quota, color, weekly = false) => {
@@ -556,6 +565,19 @@ function renderMeterSegment(segment, colors, ascii = false) {
   );
 }
 
+// Every pill holds its value between one space on each side. tightPills drops
+// those two spaces, keeping the ones inside (between a meter and its text).
+function tighten(segment) {
+  if (segment.meter) {
+    return {
+      ...segment,
+      prefix: segment.prefix.replace(/^ /, ""),
+      suffix: segment.suffix.replace(/ $/, ""),
+    };
+  }
+  return { ...segment, text: segment.text.replace(/^ /, "").replace(/ $/, "") };
+}
+
 // Caps cycle per pill and separators per join, counted across the whole
 // statusline, so lists with several glyphs alternate from left to right.
 // Glyphs are drawn without bold, which some fonts draw wider or shifted, and
@@ -575,7 +597,7 @@ function renderGroup(group, colors, config, counters = { pill: 0, separator: 0 }
   let out = leftCap(group[0].color, terminal, startCap);
 
   for (let i = 0; i < group.length; i++) {
-    const segment = group[i];
+    const segment = config.tightPills === true ? tighten(group[i]) : group[i];
 
     out += segment.meter
       ? renderMeterSegment(segment, colors, ascii)

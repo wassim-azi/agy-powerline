@@ -162,9 +162,18 @@ function customIcon(widget) {
 // The text before a widget's value: "🔄 Reset: ", "Reset: ", or nothing for
 // raw widgets. icon overrides the table's for state icons (idle agent,
 // sandbox with network); the user's own label and icon win over both.
+// compactLabels ("5h 72.0%") saves a column per label on narrow terminals.
 function widgetTag(
   id,
-  { emojis = true, raw = false, icon, widget, ascii = false, lang = DEFAULT_LANGUAGE } = {}
+  {
+    emojis = true,
+    raw = false,
+    icon,
+    widget,
+    ascii = false,
+    lang = DEFAULT_LANGUAGE,
+    compactLabels = false,
+  } = {}
 ) {
   const tag = WIDGET_TAGS[id];
   if (raw || !tag) {
@@ -172,7 +181,7 @@ function widgetTag(
   }
   const label = customLabel(widget, ascii);
   const name = label ?? (tag.key ? t(tag.key, lang) : tag.name);
-  const named = name ? `${name}: ` : "";
+  const named = name ? `${name}${compactLabels ? " " : ": "}` : "";
   if (!emojis) {
     return named;
   }
@@ -254,6 +263,12 @@ function isVisibilityThreshold(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100;
 }
 
+// The ">200k" badge after the context percentage. "badge": false hides only the
+// text: the widget still turns to the danger color past 200K tokens.
+function contextBadge(widget, exceeds200k, lang) {
+  return exceeds200k && widget?.badge !== false ? ` ${t("over_200k", lang)}` : "";
+}
+
 function isValidCompactionLimit(value) {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
@@ -283,18 +298,19 @@ function resolveContextView(widget, session) {
 
 // Resolves display percentage, suffix word ("rem" or "used"), and meter
 // direction from quotaMode while keeping remaining % for warning thresholds.
-function resolveQuotaView(quota, config, lang) {
+// "suffix": false drops the word only; quotaMode still picks the share shown.
+function resolveQuotaView(quota, config, lang, widget = {}) {
   const remaining = Math.max(0, Math.min(100, Number(quota?.remaining) || 0));
   const used = Math.max(0, Math.min(100, 100 - remaining));
   const isRemaining = config?.quotaMode !== "used";
   const pct = isRemaining ? remaining : used;
-  const word = t(isRemaining ? "rem" : "used", lang);
+  const word = widget?.suffix === false ? "" : ` ${t(isRemaining ? "rem" : "used", lang)}`;
   return {
     remaining,
     used,
     pct,
     isRemaining,
-    text: `${pct.toFixed(1)}% ${word}`,
+    text: `${pct.toFixed(1)}%${word}`,
   };
 }
 
@@ -400,6 +416,7 @@ module.exports = {
   isValidCompactionLimit,
   resolveContextView,
   resolveQuotaView,
+  contextBadge,
   hiddenByThreshold,
   hasNoData,
   RAM_CAUTION,

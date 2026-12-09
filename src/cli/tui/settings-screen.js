@@ -125,6 +125,16 @@ const SETTINGS_ROWS = [
     help: "Show widget values only, hiding labels and icons unless a widget sets its own Label option.",
   },
   {
+    id: "compactLabels",
+    label: "Compact labels",
+    help: "Separate a label from its value with a space instead of a colon (5h 72.0% instead of 5h: 72.0%), saving a column per widget on narrow terminals.",
+  },
+  {
+    id: "tightPills",
+    label: "Tight pills",
+    help: "Drop the space at each end of a pill's text in the Pills layout, saving two columns per widget. Lines and Classic are unchanged.",
+  },
+  {
     id: "pacing",
     label: "Quota pace marker",
     help: "Draw the current-time tick mark on quota meters so you can tell whether usage runs ahead of time before reset.",
@@ -307,6 +317,10 @@ function settingValue(state, row) {
 
   if (row.id === "rowGap") {
     return ui.toggle(Boolean(config.rowGap));
+  }
+
+  if (row.id === "compactLabels" || row.id === "tightPills") {
+    return ui.toggle(Boolean(config[row.id]));
   }
 
   if (row.id === "maxWidth") {
@@ -645,6 +659,14 @@ function toggleOrCycleSetting(state, row) {
 
   if (row.id === "rowGap") {
     toggleRowGap(state);
+    return;
+  }
+
+  if (row.id === "compactLabels" || row.id === "tightPills") {
+    config[row.id] = !config[row.id];
+    if (persist(state)) {
+      state.flashMessage = `${row.label}: ${config[row.id] ? "on" : "off"}`;
+    }
     return;
   }
 

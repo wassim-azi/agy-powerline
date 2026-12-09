@@ -32,6 +32,9 @@ const {
   MAX_WIDTH_WIDGETS,
 } = require("./widgets");
 
+// contextTokens shows no percentage, so it never carries the >200k badge.
+const CONTEXT_BADGE_WIDGETS = new Set(["context", "contextPct"]);
+
 const COLOR_SLOTS = ["model", "context", "git", "weekly", "thirdParty", "fiveHour", "meta"];
 
 const onOff = (value) => (value ? "on" : "off");
@@ -460,6 +463,24 @@ function editFields(widget, config = {}, options = {}) {
         help: "Estimates when quota runs out at current pace; hides when it lasts until reset.",
       }
     );
+  }
+  if (quota) {
+    fields.push({
+      key: "suffix",
+      label: "Rem/used word",
+      values: [undefined, false],
+      show: (value) => (value === false ? "hidden" : "shown"),
+      help: "Drops the rem or used word after the percentage (72.0% instead of 72.0% rem). Quota display in Settings still picks the share shown.",
+    });
+  }
+  if (CONTEXT_BADGE_WIDGETS.has(widget.id)) {
+    fields.push({
+      key: "badge",
+      label: ">200k badge",
+      values: [undefined, false],
+      show: (value) => (value === false ? "hidden" : "shown"),
+      help: "Hides the >200k badge after the percentage. The widget still turns to the danger color past 200K tokens.",
+    });
   }
   return fields;
 }

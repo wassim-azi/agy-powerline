@@ -561,6 +561,25 @@ npx agy-powerline import my-bar.json
 
 **Narrow terminals**: the bar never runs past the `terminal_width` Antigravity reports. By default (`"overflow": "fit"`), a row that is too wide first drops icons and labels (values only, as in [minimalist mode](#widget-options)), then shortens the model name (`4 Hydrogen·High`) and the Lines meters (12 dots instead of 25), then hides its least important widgets one by one (custom text, version and cache counters first; the model and the 5h quota last), and as a last resort is cut with `…`. Set `"overflow": "wrap"` — or cycle **Row overflow** (`fit`, `wrap`) in the Settings tab (`i`) in the editor — to keep every widget with its full label and wrap overflowing widgets onto continuation rows instead (still cutting any single widget wider than the terminal on its own). Widths count wide emojis and East Asian characters as two columns.
 
+**Compact formatting**: these options keep every widget and its values, and only drop characters around them. They're all off by default.
+
+- `"suffix": false` on a quota widget (`quota`, `fiveHourBar`, `fiveHourPct`, `weeklyBar`, `weeklyPct`, `thirdPartyFiveHour`, `thirdPartyWeekly`) drops the `rem` / `used` word: `72.0%` instead of `72.0% rem`. [`quotaMode`](#quota-perspective-quotamode) still picks the share shown, so set it when the word would be the only hint. In the editor: **Rem/used word**.
+- `"badge": false` on `context` or `contextPct` hides the `>200k` badge. The widget still turns to the danger color when Antigravity reports `exceeds_200k_tokens`. In the editor: **>200k badge**.
+- `"compactLabels": true` separates every label from its value with a space instead of a colon: `⏳ 5h 72.0% rem` instead of `⏳ 5h: 72.0% rem`. Toggle **Compact labels** in the Settings tab (`i`) in the editor.
+- `"tightPills": true` drops the space at each end of a pill's text in Pills, two columns per widget. Lines and Classic have no such padding and are unchanged. Toggle **Tight pills** in the Settings tab (`i`) in the editor.
+
+```json
+{
+  "compactLabels": true,
+  "tightPills": true,
+  "widgets": [
+    { "id": "fiveHourPct", "suffix": false },
+    { "id": "weeklyPct", "suffix": false },
+    { "id": "contextPct", "badge": false }
+  ]
+}
+```
+
 **Wide terminals**: set `"maxWidth"` to a positive integer (e.g. `120`) — or cycle **Max bar width** (`full`, `100`, `120`, `140`, `160`) in the Settings tab (`i`) in the editor — to cap the bar's effective width at `Math.min(terminal_width, maxWidth)` instead of stretching flex spaces across an ultrawide window. `"full"` or `null` (default) leaves the bar uncapped.
 
 A three-row Pills bar in a 74-column window, with the default `fit`: values only, and the project hidden to make room:

@@ -131,6 +131,8 @@
 - `paceDelta` (`true`) on `quota`, `fiveHourPct`, `weeklyPct` — Adds points ahead of (`⇡`) or behind (`⇣`) an even pace over the window.
 - `pace` (`true` | `false`) on `fiveHourBar`, `weeklyBar`, `thirdPartyFiveHour`, `thirdPartyWeekly` — Toggles the pace marker per meter widget.
 - `meter` (`pips`, `cells`, `dots`, `blocks`, `shade`, `squares`, `braille`, `rings`, `ramp`) on `fiveHourBar`, `weeklyBar`, `thirdPartyFiveHour`, `thirdPartyWeekly`, `context` — Overrides `meterStyle` for that widget.
+- `suffix` (`false`) on `quota`, `fiveHourBar`, `fiveHourPct`, `weeklyBar`, `weeklyPct`, `thirdPartyFiveHour`, `thirdPartyWeekly` — Drops the `rem` / `used` word after the percentage (`72.0%`); `quotaMode` still picks the share shown.
+- `badge` (`false`) on `context`, `contextPct` — Hides the `>200k` badge; the widget still turns to the danger color past 200K tokens.
 - `showDisabled` (`true`) on `thirdPartyFiveHour` — Keeps showing the 3P 5h bar when Antigravity marks `quota.3p-5h` disabled.
 - `link` on `cwd`, `project` (`"file"` | `true` | `"vscode"` | `"cursor"` | `"zed"`) and `git`, `gitSha` (`true`) — Clickable OSC 8 terminal links to folders, editors, or remote branch/commit URLs (read from `.git/config` with zero spawns; suppressed in `ascii` or `NO_COLOR` mode).
 - `fish` (`true`) on `cwd`, `git` — Abbreviates parent directories (`~/D/r/app`) and slash-separated branch prefixes (`f/a/oauth-login`).
@@ -181,7 +183,7 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 - [Install](https://agy-powerline.com/install/): one-command setup, agy plugin install, no-npm archive install, WSL, upgrades and removal
 - [Configuration](https://agy-powerline.com/docs/configuration/): every widget option, editor shortcut (7 tabs including Usage), quota pace, budgets, pricing overrides and themes
 - [Widgets, with previews](https://agy-powerline.com/widgets/): every widget rendered by the real statusline code with its config snippet
-- [Settings, with previews](https://agy-powerline.com/settings/): `language`, `clock.hour12`, `resetFormat`, `gradient`, `meterStyle`, `emojis`, `minimalist`, `pacing`, `thresholds`, `rowGap`, `maxWidth`, `alignment`, `quotaMode`, `zeroFiveHourWhenWeeklyEmpty`, `overflow`, `ascii`
+- [Settings, with previews](https://agy-powerline.com/settings/): `language`, `clock.hour12`, `resetFormat`, `gradient`, `meterStyle`, `emojis`, `minimalist`, `compactLabels`, `tightPills`, `pacing`, `thresholds`, `rowGap`, `maxWidth`, `alignment`, `quotaMode`, `zeroFiveHourWhenWeeklyEmpty`, `overflow`, `ascii`
 - [Payload reference](https://agy-powerline.com/docs/payload/): every JSON field Antigravity CLI sends to a status line
 - [Troubleshooting](https://agy-powerline.com/troubleshooting/): `doctor`, broken glyphs, config errors, Windows paths and privacy-safe bug reports
 - [FAQ](https://agy-powerline.com/faq/): answers on Windows/WSL, privacy, restarts, quotas, symbols and updates
