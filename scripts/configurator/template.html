@@ -846,6 +846,12 @@
                   ><input type="checkbox" id="toggleMinimalist" /> Minimalist (values only)</label
                 >
                 <label class="toggle-item"
+                  ><input type="checkbox" id="toggleCompactLabels" /> Compact labels</label
+                >
+                <label class="toggle-item"
+                  ><input type="checkbox" id="toggleTightPills" /> Tight pills</label
+                >
+                <label class="toggle-item"
                   ><input type="checkbox" id="togglePacing" checked /> Pacing marker</label
                 >
                 <label class="toggle-item"
@@ -1019,6 +1025,8 @@
         const toggleEmojis = document.getElementById("toggleEmojis");
         const toggleAscii = document.getElementById("toggleAscii");
         const toggleMinimalist = document.getElementById("toggleMinimalist");
+        const toggleCompactLabels = document.getElementById("toggleCompactLabels");
+        const toggleTightPills = document.getElementById("toggleTightPills");
         const togglePacing = document.getElementById("togglePacing");
         const toggleRowGap = document.getElementById("toggleRowGap");
         const toggleZero5hOnWeekly = document.getElementById("toggleZero5hOnWeekly");
@@ -1150,6 +1158,8 @@
           toggleEmojis.checked = state.config.emojis !== false;
           toggleAscii.checked = Boolean(state.config.ascii);
           toggleMinimalist.checked = Boolean(state.config.minimalist);
+          toggleCompactLabels.checked = Boolean(state.config.compactLabels);
+          toggleTightPills.checked = Boolean(state.config.tightPills);
           togglePacing.checked = state.config.pacing !== false;
           toggleRowGap.checked = Boolean(state.config.rowGap);
           toggleZero5hOnWeekly.checked = Boolean(state.config.zeroFiveHourWhenWeeklyEmpty);
@@ -1590,6 +1600,14 @@
           });
           toggleMinimalist.addEventListener("change", (e) => {
             state.config.minimalist = e.target.checked;
+            syncControls();
+          });
+          toggleCompactLabels.addEventListener("change", (e) => {
+            state.config.compactLabels = e.target.checked;
+            syncControls();
+          });
+          toggleTightPills.addEventListener("change", (e) => {
+            state.config.tightPills = e.target.checked;
             syncControls();
           });
           togglePacing.addEventListener("change", (e) => {

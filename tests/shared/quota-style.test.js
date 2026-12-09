@@ -399,6 +399,155 @@ function testMinimalist() {
   );
 }
 
+// #334: every option only drops characters around values that stay.
+function testCompactFormatting() {
+  const layouts = ["pills", "lines", "classic"];
+  const quotaWidgets = [
+    "quota",
+    "fiveHourBar",
+    "fiveHourPct",
+    "weeklyBar",
+    "weeklyPct",
+    "thirdPartyFiveHour",
+    "thirdPartyWeekly",
+  ];
+  const quotaData = payload({
+    quota: {
+      ...payload().quota,
+      "3p-5h": { remaining_fraction: 0.65, reset_time: RESET_AT, reset_in_seconds: 3600 },
+      "3p-weekly": { remaining_fraction: 0.4, reset_time: RESET_AT, reset_in_seconds: 86400 },
+    },
+  });
+  const quotaRow = (extra = {}) => quotaWidgets.map((id) => ({ id, ...extra }));
+
+  record(
+    "suffix: false drops the rem / used word from every quota widget in every layout",
+    layouts.every((layout) => {
+      const rem = plain({ layout, widgets: quotaRow({ suffix: false }) }, quotaData);
+      const used = plain(
+        { layout, quotaMode: "used", widgets: quotaRow({ suffix: false }) },
+        quotaData
+      );
+      return (
+        !/rem|used/.test(rem) &&
+        /72\.0%/.test(rem) &&
+        /40\.0%/.test(rem) &&
+        !/rem|used/.test(used) &&
+        /28\.0%/.test(used)
+      );
+    })
+  );
+  record(
+    "the rem / used word stays by default and with any other suffix value",
+    layouts.every((layout) =>
+      plain({ layout, widgets: [{ id: "fiveHourPct", suffix: "no" }] }).includes("72.0% rem")
+    )
+  );
+  record(
+    "suffix: false keeps the pace delta and forecast after the percentage",
+    plain({ widgets: [{ id: "fiveHourPct", suffix: false, paceDelta: true }] }).includes(
+      "72.0% ⇣16%"
+    )
+  );
+
+  const over = payload({ exceeds_200k_tokens: true });
+  const contextRow = (extra = {}) => [
+    { id: "context", ...extra },
+    { id: "contextPct", ...extra },
+  ];
+  record(
+    "badge: false hides the >200k badge on context and contextPct in every layout",
+    layouts.every(
+      (layout) =>
+        plain({ layout, widgets: contextRow() }, over).split(">200k").length === 3 &&
+        !plain({ layout, widgets: contextRow({ badge: false }) }, over).includes(">200k")
+    )
+  );
+  const withBadge = colored({ widgets: contextRow() }, over);
+  const withoutBadge = colored({ widgets: contextRow({ badge: false }) }, over);
+  record(
+    "badge: false keeps the danger color past 200K tokens",
+    withoutBadge === withBadge.split(" >200k").join("") && withBadge !== withoutBadge
+  );
+
+  const labeled = [{ id: "fiveHourPct" }, { id: "fiveHourReset" }, { id: "contextPct" }];
+  record(
+    "compactLabels separates labels from values with a space in every layout",
+    layouts.every((layout) => {
+      const text = plain({ layout, compactLabels: true, widgets: labeled });
+      return (
+        text.includes("5h 72.0% rem") &&
+        text.includes("Context ") &&
+        !text.includes(": ") &&
+        plain({ layout, widgets: labeled }).includes("5h: 72.0% rem")
+      );
+    })
+  );
+  record(
+    "compactLabels applies to the env widget's label",
+    plain({ compactLabels: true, widgets: [{ id: "env", var: "AGY_TEST_STAGE" }] }, payload(), {
+      env: { AGY_TEST_STAGE: "dev" },
+    }).includes("AGY_TEST_STAGE dev")
+  );
+
+  const row = [{ id: "fiveHourPct" }, { id: "weeklyBar" }, { id: "contextPct" }];
+  const loose = plain({ widgets: row });
+  const tight = plain({ tightPills: true, widgets: row });
+  record(
+    "tightPills drops the space at each end of every pill, two columns per widget",
+    visibleWidth(loose) - visibleWidth(tight) === 2 * row.length &&
+      loose.startsWith(" ⏳") &&
+      tight.startsWith("⏳") &&
+      tight.endsWith("12.0%") &&
+      tight.includes("•• 21.0% rem"),
+    tight
+  );
+  record(
+    "tightPills leaves Lines and Classic unchanged",
+    ["lines", "classic"].every(
+      (layout) =>
+        plain({ layout, tightPills: true, widgets: row }) === plain({ layout, widgets: row })
+    )
+  );
+  record(
+    "the config keeps compactLabels and tightPills, off by default",
+    mergeConfig({ compactLabels: true, tightPills: true }).compactLabels === true &&
+      mergeConfig({ compactLabels: true, tightPills: true }).tightPills === true &&
+      mergeConfig({}).compactLabels === false &&
+      mergeConfig({ tightPills: "yes" }).tightPills === false
+  );
+
+  const fields = (id) => editFields({ id }, defaultConfig()).map((field) => field.key);
+  record(
+    "configure offers suffix on quota widgets and badge on context and contextPct only",
+    quotaWidgets.every((id) => fields(id).includes("suffix")) &&
+      !fields("contextPct").includes("suffix") &&
+      fields("context").includes("badge") &&
+      fields("contextPct").includes("badge") &&
+      !fields("contextTokens").includes("badge") &&
+      !fields("fiveHourPct").includes("badge")
+  );
+  const schema = buildConfigSchema();
+  record(
+    "the config schema knows the compact options",
+    schema.definitions.widget.properties.suffix?.type === "boolean" &&
+      schema.definitions.widget.properties.badge?.type === "boolean" &&
+      schema.properties.compactLabels?.type === "boolean" &&
+      schema.properties.tightPills?.type === "boolean"
+  );
+  record(
+    "the compact options are not reported as dropped settings",
+    droppedSettings({
+      compactLabels: true,
+      tightPills: true,
+      widgets: [
+        { id: "fiveHourPct", suffix: false },
+        { id: "contextPct", badge: false },
+      ],
+    }).length === 0
+  );
+}
+
 async function run() {
   testPacing();
   testPaceDelta();
@@ -406,6 +555,7 @@ async function run() {
   testStyling();
   testQuotaMode();
   testMinimalist();
+  testCompactFormatting();
 }
 
 function testQuotaMode() {
