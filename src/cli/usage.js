@@ -23,6 +23,8 @@ const {
   budgetLevel,
   formatTokens,
   formatCost,
+  formatPaceDelta,
+  resolveQuotaThresholds,
   stripControl,
   visibleWidth,
 } = require("../lib/formatters");
@@ -38,8 +40,18 @@ const {
   sum,
   sumModels,
   sumCostByDay,
+  sumCycle,
+  dayKey,
   machineZone,
 } = require("../lib/usage");
+const { readQuota, resolveCycleWindow } = require("../lib/session");
+const { meterStyle, isPaced, resolveQuotaView } = require("../lib/widget-style");
+const {
+  deriveLinesPalette,
+  colorForRemainingPct,
+  renderDotMeter,
+} = require("../lib/layouts/lines");
+const { fetchAgyQuota } = require("./agy-quota");
 const {
   DEFAULT_PRICING,
   canonicalModelName,
@@ -59,6 +71,9 @@ const USAGE_MAX_WIDTH = 112;
 const USAGE_VIEWS = ["daily", "weekly", "monthly", "heatmap"];
 const CLI_READ_BUDGET_MS = 5000;
 const CLI_MAX_CONVERSATION_FILES = 2000;
+// The usage cache a summary was built from, kept off the summary's JSON: the
+// quota cycle is summed from it once agy says when the cycle resets.
+const SUMMARY_CACHE = Symbol("usageCache");
 
 // `7d`, `14d`, `30d` or `90d` to a day count; no argument is the default
 // window and anything else is null.
@@ -261,7 +276,7 @@ function collectUsageSummary(config, options = {}) {
         })
     : undefined;
 
-  return {
+  const summary = {
     available: true,
     timeZone: zone,
     days,
@@ -272,6 +287,8 @@ function collectUsageSummary(config, options = {}) {
     knownModels,
     meta: scanStats,
   };
+  Object.defineProperty(summary, SUMMARY_CACHE, { value: cache });
+  return summary;
 }
 
 const BOX_ROUND = { tl: "╭", tr: "╮", bl: "╰", br: "╯", h: "─", v: "│" };
@@ -796,8 +813,8 @@ function formatUsageCsv(summary, options = {}) {
 // Shared dashboard body lines used by both `agy-powerline usage` CLI and the
 // interactive TUI Usage tab (zero duplicated formatting logic).
 // The usage widgets whose budget the dashboard can check: the rolling windows
-// it has totals for. The quota-cycle ones need agy's live reset time, which
-// only the bar gets.
+// it has totals for, and the quota-cycle ones once `agy usage` gave the
+// weekly reset time (the CLI only: the editor's Usage tab never asks agy).
 const BUDGET_ROWS = [
   ["tokensToday", "today", "tokens", "today"],
   ["costToday", "today", "usd", "today"],
@@ -805,17 +822,20 @@ const BUDGET_ROWS = [
   ["costWeek", "week", "usd", "budget_7d"],
   ["tokensMonth", "month", "tokens", "budget_30d"],
   ["costMonth", "month", "usd", "budget_30d"],
+  ["tokensCycle", "cycle", "tokens", "this_cycle"],
+  ["costCycle", "cycle", "usd", "this_cycle"],
 ];
 
 // Each budget set on those widgets in `config.widgets`, with what it used and
-// the alert level the bar would show for it (`budgetLevel`).
-function usageBudgets(summary, config, L = usageMessages()) {
+// the alert level the bar would show for it (`budgetLevel`). `cycles` holds
+// each cycle widget's own cycle totals; without it the cycle rows are left out.
+function usageBudgets(summary, config, L = usageMessages(), cycles = null) {
   const widgets = Array.isArray(config?.widgets) ? config.widgets : [];
   const positive = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
   const rows = [];
   for (const [id, period, kind, labelKey] of BUDGET_ROWS) {
     const widget = widgets.find((entry) => entry?.id === id && positive(entry.budget));
-    const bucket = summary?.totals?.[period];
+    const bucket = period === "cycle" ? cycles?.[id] : summary?.totals?.[period];
     if (!widget || !bucket) {
       continue;
     }
@@ -831,6 +851,210 @@ function usageBudgets(summary, config, L = usageMessages()) {
     });
   }
   return rows;
+}
+
+const QUOTA_WINDOW_SECONDS = { "5h": 5 * 3600, weekly: 7 * 86400 };
+const QUOTA_GROUP_ORDER = ["gemini", "3p", "other"];
+const QUOTA_WINDOW_ORDER = ["5h", "weekly"];
+
+// A model to pick the quota group by, for `"bucket": "auto"`: the bar uses
+// the session's model; the dashboard has none, so it takes the model the
+// window used most.
+function cycleModelHint(summary) {
+  const model = summary?.models?.[0]?.model;
+  return typeof model === "string" && model ? { id: model } : undefined;
+}
+
+// Tokens and estimated USD from the start of a quota cycle to now, summed the
+// way the bar's tokensCycle / costCycle widgets sum them (sumCycle). null
+// when the cycle or the usage history isn't known; zero when it is but the
+// cycle has no requests yet.
+function cycleTotals(cache, window, pricing) {
+  if (!window || cache?.hourlyComplete !== true) {
+    return null;
+  }
+  const sums = sumCycle(cache, window.startMs, window.endMs, pricing);
+  const input = Number(sums?.tokens?.input) || 0;
+  const output = Number(sums?.tokens?.output) || 0;
+  return {
+    bucket: window.bucket,
+    start: new Date(window.startMs).toISOString(),
+    reset: new Date(window.resetMs).toISOString(),
+    input,
+    output,
+    total: input + output,
+    estimatedUsd: roundUsd(sums?.cost?.totalUsd ?? 0),
+  };
+}
+
+// What `agy usage` told us, ready for the Quotas card and `--json`: the
+// buckets, and the cycle figures derived from the weekly reset. Each cycle
+// widget keeps its own `bucket` choice, like on the bar; the "This cycle"
+// figure follows the tokensCycle widget's, else the costCycle one's, else auto.
+function buildQuotaReport(summary, fetched, config, nowMs = Date.now()) {
+  if (!fetched?.ok) {
+    return { error: fetched?.error || "failed" };
+  }
+  const data = { quota: fetched.buckets, model: cycleModelHint(summary) };
+  const widgets = Array.isArray(config?.widgets) ? config.widgets : [];
+  const preference = (id) => widgets.find((entry) => entry?.id === id)?.bucket;
+  const cache = summary?.[SUMMARY_CACHE];
+  const pricing = config?.pricing;
+  const measure = (pref) =>
+    cycleTotals(cache, resolveCycleWindow(data, pref ?? "auto", nowMs), pricing);
+  const cycles = {};
+  for (const id of ["tokensCycle", "costCycle"]) {
+    if (widgets.some((entry) => entry?.id === id)) {
+      const totals = measure(preference(id));
+      if (totals) {
+        cycles[id] = totals;
+      }
+    }
+  }
+  return {
+    fetchedAt: fetched.fetchedAt,
+    buckets: fetched.buckets,
+    cycle: measure(
+      widgets.some((entry) => entry?.id === "tokensCycle")
+        ? preference("tokensCycle")
+        : preference("costCycle")
+    ),
+    cycles,
+  };
+}
+
+// The quota part of `--json`: no `cycles` (budgets are the dashboard's).
+function quotaJson(report) {
+  if (report.error) {
+    return { error: report.error };
+  }
+  return { fetchedAt: report.fetchedAt, buckets: report.buckets, cycle: report.cycle };
+}
+
+function quotaRowOrder([idA, a], [idB, b]) {
+  const rank = (list, value) => {
+    const at = list.indexOf(value);
+    return at < 0 ? list.length : at;
+  };
+  return (
+    rank(QUOTA_GROUP_ORDER, a.group) - rank(QUOTA_GROUP_ORDER, b.group) ||
+    rank(QUOTA_WINDOW_ORDER, a.window) - rank(QUOTA_WINDOW_ORDER, b.window) ||
+    idA.localeCompare(idB)
+  );
+}
+
+// The Quotas card: one row per bucket, drawn like the bar's quota meters
+// (meter, share left or used, pace marker and delta, time to reset), then
+// what this cycle used. When agy gave no quotas, one muted line says why.
+function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, timeZone }) {
+  const { msg } = L;
+  const inner = panelWidth - 4;
+  const muted = (text) => paint(text, fg(colors.meta), plain);
+  if (report.error) {
+    // An unknown reason reads as the general one.
+    const key = `quota_err_${report.error}`;
+    const text = msg(key);
+    return drawCard(
+      msg("quotas"),
+      wrapToWidth(text === key ? msg("quota_err_failed") : text, inner).map(muted),
+      panelWidth,
+      { colors, ascii, plain }
+    );
+  }
+
+  const palette = deriveLinesPalette(colors);
+  const thresh = resolveQuotaThresholds({}, config);
+  const style = meterStyle(undefined, config, "lines");
+  const paced = isPaced(undefined, config);
+  const lang = L.lang;
+  // "Gemini" is a product name, the same in every language, like model names.
+  const groupLabel = { gemini: "Gemini", "3p": msg("quota_3p") };
+  const windowLabel = { "5h": msg("quota_5h"), weekly: msg("quota_7d") };
+  const data = { quota: report.buckets };
+
+  const rows = Object.entries(report.buckets)
+    .sort(quotaRowOrder)
+    .map(([id, bucket]) => {
+      const label =
+        groupLabel[bucket.group] && windowLabel[bucket.window]
+          ? `${groupLabel[bucket.group]} ${windowLabel[bucket.window]}`
+          : id;
+      const quota = readQuota(data, id, QUOTA_WINDOW_SECONDS[bucket.window] ?? 0, lang);
+      return { id, label, quota, disabled: bucket.disabled === true || !quota };
+    });
+
+  const cycle = report.cycle;
+  const labelW = Math.max(
+    ...rows.map((row) => visibleLen(row.label)),
+    cycle ? visibleLen(msg("this_cycle")) : 0
+  );
+  const views = rows.map((row) =>
+    row.disabled ? null : resolveQuotaView(row.quota, config, lang)
+  );
+  const deltas = rows.map((row) => (row.disabled ? "" : formatPaceDelta(row.quota, ascii)));
+  const resets = rows.map((row) =>
+    !row.disabled && row.quota.reset ? msg("quota_resets", { t: row.quota.reset }) : ""
+  );
+  const pctW = Math.max(0, ...views.map((view) => (view ? visibleLen(view.text) : 0)));
+  const deltaW = Math.max(0, ...deltas.map((text) => visibleLen(text)));
+  const resetW = Math.max(0, ...resets.map((text) => visibleLen(text)));
+  // Everything on one line when a meter of 8 cells or more still fits;
+  // otherwise the reset goes under the meter, which takes the room it frees.
+  const fixed = labelW + 1 + 1 + pctW + (deltaW ? deltaW + 1 : 0);
+  const inline = resetW === 0 || inner - fixed - 2 - resetW >= 8;
+  const meterW = Math.max(6, Math.min(25, inner - fixed - (inline && resetW ? resetW + 2 : 0)));
+
+  const body = [];
+  rows.forEach((row, idx) => {
+    const label = padRightVisible(row.label, labelW);
+    if (row.disabled) {
+      body.push(muted(`${label} ${msg("quota_off")}`));
+      return;
+    }
+    const view = views[idx];
+    const color = colorForRemainingPct(Math.round(view.remaining), palette, thresh);
+    let meter = renderDotMeter(view.pct, meterW, ascii, palette, view.isRemaining, {
+      ...thresh,
+      style,
+      classic: false,
+      color,
+      elapsedPct: paced ? row.quota.elapsedPct : null,
+    });
+    if (plain) {
+      meter = stripControl(meter);
+    }
+    const pct = paint(padRightVisible(view.text, pctW), `${fg(color)}${BOLD}`, plain);
+    const delta = deltaW ? ` ${padRightVisible(deltas[idx], deltaW)}` : "";
+    const head = `${paint(label, fg(colors.meta), plain)} ${meter} ${pct}${delta}`;
+    if (!resets[idx]) {
+      body.push(head.trimEnd());
+    } else if (inline) {
+      body.push(`${head}  ${muted(resets[idx])}`);
+    } else {
+      body.push(head.trimEnd(), `${" ".repeat(labelW + 1)}${muted(resets[idx])}`);
+    }
+  });
+
+  if (cycle) {
+    const since = msg("cycle_since", {
+      d: dayLabel(dayKey(Date.parse(cycle.start), timeZone), L),
+    });
+    const tokens = paint(formatTokens(cycle.total), `${fg(colors.fiveHour)}${BOLD}`, plain);
+    const usd =
+      cycle.estimatedUsd > 0
+        ? `  ${paint(formatCost({ totalUsd: cycle.estimatedUsd, estimated: true }), `${fg(colors.caution)}${BOLD}`, plain)}`
+        : "";
+    const head = `${paint(padRightVisible(msg("this_cycle"), labelW), fg(colors.meta), plain)} ${tokens}${usd}`;
+    const rule = paint((ascii ? "-" : "─").repeat(inner), fg(colors.track), plain);
+    body.push(rule);
+    if (visibleLen(head) + 2 + visibleLen(since) <= inner) {
+      body.push(`${head}  ${muted(since)}`);
+    } else {
+      body.push(head, `${" ".repeat(labelW + 1)}${muted(since)}`);
+    }
+  }
+
+  return drawCard(msg("quotas"), body, panelWidth, { colors, ascii, plain });
 }
 
 function formatUsageBodyLines(summary, options = {}) {
@@ -850,6 +1074,23 @@ function formatUsageBodyLines(summary, options = {}) {
   const L = usageMessages(options.language ?? options.config?.language);
   const { msg } = L;
   const lines = [];
+  // Live quotas, only when the caller passes them (`agy-powerline usage`
+  // does; the editor's Usage tab never does, and looks exactly as before).
+  const quotaLines = () =>
+    options.quota
+      ? [
+          "",
+          ...renderQuotaCard(options.quota, {
+            colors,
+            ascii,
+            plain,
+            panelWidth,
+            L,
+            config: options.config,
+            timeZone: validTimeZone(options.config?.clock?.timeZone),
+          }),
+        ]
+      : [];
 
   if (!summary.available) {
     lines.push(
@@ -863,6 +1104,7 @@ function formatUsageBodyLines(summary, options = {}) {
         { colors, ascii, plain }
       )
     );
+    lines.push(...quotaLines());
     return lines;
   }
 
@@ -956,6 +1198,7 @@ function formatUsageBodyLines(summary, options = {}) {
     }
     lines.push(...drawCard(msg("summary"), compactRows, panelWidth, { colors, ascii, plain }));
   }
+  lines.push(...quotaLines());
 
   const activeDaily = summary.daily.filter((row) => row.total > 0);
   const hasAnyUsage =
@@ -1171,7 +1414,7 @@ function formatUsageBodyLines(summary, options = {}) {
     const dataRow = (label, a, b, note = null, faded = false) => ({ label, a, b, note, faded });
     const sections = [];
 
-    const budgets = usageBudgets(summary, options.config, L);
+    const budgets = usageBudgets(summary, options.config, L, options.quota?.cycles ?? null);
     if (budgets.length) {
       const amount = (kind, value, estimated) =>
         kind === "usd" ? formatCost({ totalUsd: value, estimated }) : formatTokens(value);
@@ -1366,6 +1609,7 @@ function formatUsageSummary(summary, options = {}) {
     view: options.view,
     config: options.config,
     language: options.language,
+    quota: options.quota,
     width: rawWidth - 1,
     maxWidth: USAGE_MAX_WIDTH,
   });
@@ -1390,7 +1634,31 @@ function resolveViewOption(options = {}) {
   return chosen[0] || "daily";
 }
 
-function usageCommand(windowArg, options = {}) {
+// Asks agy for the account's quotas, with a muted note on stderr while it
+// does when both stdout and stderr are terminals (never in a pipe or a file),
+// erased before anything else prints.
+function askAgyForQuota(fetchQuota, { stdout, stderr, note }) {
+  const showNote = Boolean(stdout?.isTTY && stderr?.isTTY);
+  if (showNote) {
+    stderr.write(note);
+  }
+  try {
+    return fetchQuota();
+  } catch {
+    return { ok: false, error: "failed" };
+  } finally {
+    if (showNote) {
+      stderr.write("\r\x1b[2K");
+    }
+  }
+}
+
+// `deps` lets tests stand in for agy, the clock and the output streams.
+function usageCommand(windowArg, options = {}, deps = {}) {
+  const fetchQuota = deps.fetchQuota || fetchAgyQuota;
+  const now = deps.now || Date.now;
+  const stdout = deps.stdout || process.stdout;
+  const stderr = deps.stderr || process.stderr;
   const view = resolveViewOption(options);
   if (view === null) {
     console.error("error: choose at most one of --weekly, --monthly, or --heatmap");
@@ -1423,34 +1691,45 @@ function usageCommand(windowArg, options = {}) {
     save: trusted,
   });
 
-  if (options.json) {
-    process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
-    return;
-  }
-
+  // CSV is the breakdown alone: it never asks agy.
   if (options.csv) {
     if (!summary.available) {
       console.error("error: local usage history requires Node.js 22.13+ (built-in node:sqlite)");
       process.exitCode = 1;
       return;
     }
-    process.stdout.write(formatUsageCsv(summary, { view }));
+    stdout.write(formatUsageCsv(summary, { view }));
     return;
   }
 
   const depth = resolveColorDepth({ configColor: config.color, env: process.env });
   const ascii = resolveAscii(config, {}, process.env);
   const colors = themeColors(config.theme, config.customTheme);
-  const width = process.stdout.columns || 80;
   const previousDepth = getActiveDepth();
   setActiveDepth(depth);
-  let output;
   try {
-    output = formatUsageSummary(summary, { colors, ascii, width, view, config });
+    // agy is asked only now, after the local history is read, and its answer
+    // (or its absence) never changes the exit code.
+    let quota;
+    if (!options["no-quota"]) {
+      const L = usageMessages(config.language);
+      const text = ascii ? L.msg("quota_asking").replace(/…$/, "...") : L.msg("quota_asking");
+      const note = depth === "none" ? text : `${fg(colors.meta)}${text}${RESET}`;
+      const fetched = askAgyForQuota(fetchQuota, { stdout, stderr, note });
+      quota = buildQuotaReport(summary, fetched, config, now());
+    }
+
+    if (options.json) {
+      const out = quota ? { ...summary, quota: quotaJson(quota) } : summary;
+      stdout.write(`${JSON.stringify(out, null, 2)}\n`);
+      return;
+    }
+
+    const width = stdout.columns || 80;
+    stdout.write(formatUsageSummary(summary, { colors, ascii, width, view, config, quota }));
   } finally {
     setActiveDepth(previousDepth);
   }
-  process.stdout.write(output);
 }
 
 module.exports = {
@@ -1472,5 +1751,8 @@ module.exports = {
   collectUsageSummary,
   formatUsageBodyLines,
   formatUsageSummary,
+  buildQuotaReport,
+  usageBudgets,
   usageCommand,
+  SUMMARY_CACHE,
 };

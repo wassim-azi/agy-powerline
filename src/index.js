@@ -211,6 +211,10 @@ const COMMANDS = [
         type: "boolean",
         help: "print period breakdown as CSV to stdout",
       },
+      "no-quota": {
+        type: "boolean",
+        help: "don't ask agy for live quotas (agy usage --json)",
+      },
     },
     run: (arg, opts) => usageCommand(arg, opts),
   },
