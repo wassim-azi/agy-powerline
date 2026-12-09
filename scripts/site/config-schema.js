@@ -75,6 +75,14 @@ function buildConfigSchema() {
       color: { description: "Color depth.", enum: [...COLOR_MODES] },
       pacing: { type: "boolean", description: "Show the quota pace marker (default true)." },
       minimalist: { type: "boolean", description: "Values only, without icons or labels." },
+      compactLabels: {
+        type: "boolean",
+        description: "A space instead of a colon between a label and its value (5h 72.0%).",
+      },
+      tightPills: {
+        type: "boolean",
+        description: "Pills layout: no space at either end of a pill's text.",
+      },
       rowGap: { type: "boolean", description: "A blank line between rows." },
       alignment: {
         description:
@@ -254,6 +262,16 @@ function buildConfigSchema() {
           crit: percent("Danger level for this widget."),
           blink: { enum: [true, false, "warn"] },
           showBelow: percent("Quota widgets: hide while more than this % is left."),
+          suffix: {
+            type: "boolean",
+            description:
+              "Quota widgets (quota, fiveHourBar, fiveHourPct, weeklyBar, weeklyPct, thirdPartyFiveHour, thirdPartyWeekly): false drops the rem / used word after the percentage.",
+          },
+          badge: {
+            type: "boolean",
+            description:
+              "context and contextPct: false hides the >200k badge; the danger color stays.",
+          },
           showDisabled: {
             type: "boolean",
             description:

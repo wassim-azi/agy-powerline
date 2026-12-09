@@ -441,6 +441,42 @@ function settingsPage() {
       ],
     },
     {
+      id: "compactLabels",
+      key: "compactLabels",
+      title: "Compact labels",
+      defaultVal: "false",
+      options: "false, true",
+      desc: "Separates each label from its value with a space instead of a colon (5h 72.0% rem instead of 5h: 72.0% rem), saving a column per widget on narrow terminals.",
+      snippet: '{\n  "compactLabels": true\n}',
+      demos: [
+        settingDemo(
+          "compactLabels: false (default)",
+          { compactLabels: false, widgets: baseRow },
+          {},
+          styles
+        ),
+        settingDemo("compactLabels: true", { compactLabels: true, widgets: baseRow }, {}, styles),
+      ],
+    },
+    {
+      id: "tightPills",
+      key: "tightPills",
+      title: "Tight pills",
+      defaultVal: "false",
+      options: "false, true",
+      desc: "Drops the space at each end of a pill's text in the Pills layout, saving two columns per widget. Lines and Classic are unchanged.",
+      snippet: '{\n  "tightPills": true\n}',
+      demos: [
+        settingDemo(
+          "tightPills: false (default)",
+          { tightPills: false, widgets: baseRow },
+          {},
+          styles
+        ),
+        settingDemo("tightPills: true", { tightPills: true, widgets: baseRow }, {}, styles),
+      ],
+    },
+    {
       id: "pacing",
       key: "pacing",
       title: "Quota pace marker",

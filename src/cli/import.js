@@ -37,6 +37,8 @@ const SETTINGS = [
   "color",
   "pacing",
   "minimalist",
+  "compactLabels",
+  "tightPills",
   "rowGap",
   "alignment",
   "overflow",

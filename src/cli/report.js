@@ -188,6 +188,8 @@ function configRows(installDir, env) {
       `emojis ${config.emojis ? "on" : "off"}`,
       `ascii ${config.ascii ? "on" : "off"}`,
       `minimalist ${config.minimalist ? "on" : "off"}`,
+      `compact labels ${config.compactLabels ? "on" : "off"}`,
+      `tight pills ${config.tightPills ? "on" : "off"}`,
       `row gaps ${config.rowGap ? "on" : "off"}`,
       `pacing ${config.pacing ? "on" : "off"}`,
       `zero 5h on 7d empty ${config.zeroFiveHourWhenWeeklyEmpty ? "on" : "off"}`,

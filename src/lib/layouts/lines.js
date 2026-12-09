@@ -44,6 +44,7 @@ const {
   meterStyle,
   resolveContextView,
   resolveQuotaView,
+  contextBadge,
   hiddenByThreshold,
   hasNoData,
   RAM_CAUTION,
@@ -53,7 +54,6 @@ const {
   readEnvValue,
 } = require("../widget-style");
 const { renderWidget } = require("../widgets");
-const { t } = require("../i18n");
 
 const LINES = NAMED_COLORS;
 
@@ -201,7 +201,16 @@ function rampColor(at, palette) {
 function buildLinesSegment(id, session, palette, emojis, ascii = false, widget = {}, config = {}) {
   // Raw widgets keep only their value: no icon, no label.
   const raw = isRaw(widget, config);
-  const tag = (icon) => widgetTag(id, { emojis, raw, icon, widget, ascii, lang: session.lang });
+  const tag = (icon) =>
+    widgetTag(id, {
+      emojis,
+      raw,
+      icon,
+      widget,
+      ascii,
+      lang: session.lang,
+      compactLabels: config.compactLabels === true,
+    });
   // Meters: 25 cells, or 12 when the bar is fitted to a narrow terminal;
   // Classic draws the same cells as blocks.
   const classic = config.layout === "classic";
@@ -233,7 +242,7 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
 
   function quotaState(quota) {
     const thresh = resolveQuotaThresholds(widget, config);
-    const view = resolveQuotaView(quota, config, session.lang);
+    const view = resolveQuotaView(quota, config, session.lang, widget);
     const level =
       view.remaining <= thresh.crit ? "crit" : view.remaining <= thresh.warn ? "warn" : "normal";
     const blinkSeq = !ascii && shouldBlink(level, thresh.blink) ? BLINK : "";
@@ -300,7 +309,7 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
     const color = exceeds200k
       ? palette.quotaCrit || palette.red || LINES.red
       : colorForUsedPct(Math.round(pct), contextPalette, thresh);
-    const over200k = exceeds200k ? ` ${t("over_200k", session.lang)}` : "";
+    const over200k = contextBadge(widget, exceeds200k, session.lang);
     return { thresh, size, pct, over200k, blinkSeq, color };
   }
 

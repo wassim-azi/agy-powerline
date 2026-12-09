@@ -899,6 +899,7 @@ const WIDGET_DEFINITIONS = [
         widget: envWidget,
         ascii: ctx.ascii,
         lang: ctx.session.lang,
+        compactLabels: ctx.config?.compactLabels === true,
       });
       return ctx.taggedText(envTag, entry.value);
     },
