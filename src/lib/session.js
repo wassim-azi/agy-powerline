@@ -10,6 +10,7 @@ const { formatReset, resetInSeconds, firstText, stripControl } = require("./form
 const { isWsl, resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require("./paths");
 const { logWarning } = require("./log");
 const { resolveLanguage, t } = require("./i18n");
+const { resolveQuotaFamily, selectBucketKeys } = require("./quota-family");
 
 const USAGE_WIDGET_IDS = new Set([
   "tokensToday",
@@ -326,7 +327,8 @@ function cycleResetMs(data, key, nowMs) {
 }
 
 // Resolve the same quota family as tightestQuota, then choose its lowest
-// remaining valid weekly bucket. Explicit widget selections bypass auto.
+// remaining valid weekly bucket: never the other family's, and any of them
+// when the model can't be identified. Explicit widget selections bypass auto.
 function resolveCycleWindow(data, preference = "auto", nowMs = Date.now()) {
   if (!Number.isFinite(nowMs)) {
     return null;
@@ -340,15 +342,9 @@ function resolveCycleWindow(data, preference = "auto", nowMs = Date.now()) {
   if (selected !== "auto") {
     candidates = [selected];
   } else {
-    const model = [data?.model?.display_name, data?.model?.id]
-      .filter((value) => typeof value === "string")
-      .join(" ")
-      .toLowerCase();
-    const isGemini = /gemini|orchestrator|hydrogen|neon|carbon/.test(model);
-    const group = isGemini ? "gemini" : "3p";
+    const { family } = resolveQuotaFamily(data?.model);
     const available = CYCLE_BUCKETS.filter((key) => cycleResetMs(data, key, nowMs) !== null);
-    const matching = available.filter((key) => bucketGroup(key) === group);
-    candidates = matching.length ? matching : available;
+    candidates = selectBucketKeys(available, family);
     candidates.sort((a, b) => {
       const aRemaining = finiteNumber(data?.quota?.[a]?.remaining_fraction);
       const bRemaining = finiteNumber(data?.quota?.[b]?.remaining_fraction);
@@ -391,40 +387,47 @@ function resolveCycleWindows(data, widgets, nowMs = Date.now()) {
   return windows;
 }
 
-// Which quota group a bucket belongs to.
-function bucketGroup(key) {
-  if (key.startsWith("gemini-")) {
-    return "gemini";
+// Lowest remaining first; on a tie, the known buckets in QUOTA_BUCKETS order,
+// then other bucket names in code-point order, so payload key order never
+// changes the result.
+const BUCKET_ORDER = Object.keys(QUOTA_BUCKETS);
+
+function compareBuckets(a, b) {
+  if (a.remaining !== b.remaining) {
+    return a.remaining - b.remaining;
   }
-  return key.startsWith("3p-") ? "3p" : null;
+  const rank = (key) => (BUCKET_ORDER.includes(key) ? BUCKET_ORDER.indexOf(key) : Infinity);
+  if (rank(a.key) !== rank(b.key)) {
+    return rank(a.key) < rank(b.key) ? -1 : 1;
+  }
+  if (a.key === b.key) {
+    return 0;
+  }
+  return a.key < b.key ? -1 : 1;
 }
 
-// The bucket closest to running out for the model in use: gemini-* buckets
-// for Gemini models and for Orchestrator, whose executor runs
-// on Gemini 4 Hydrogen whatever its planner; 3p-* (third-party) buckets for the
-// others. Without a matching bucket every bucket counts. Disabled buckets
-// never do.
+// The bucket closest to running out for the model in use (see
+// quota-family.js): gemini-* buckets for Gemini models and for Orchestrator,
+// whose executor runs on Gemini 4 Hydrogen whatever its planner; 3p-*
+// (third-party) buckets for Claude. A known model never borrows the other
+// family's buckets; a missing, unknown or ambiguous model gets the tightest
+// of every bucket. Disabled and malformed buckets never count.
 function tightestQuota(data, lang) {
-  const buckets = data?.quota && typeof data.quota === "object" ? data.quota : {};
-  const usable = [];
+  const buckets =
+    data?.quota && typeof data.quota === "object" && !Array.isArray(data.quota) ? data.quota : {};
+  const usable = new Map();
 
   for (const key of Object.keys(buckets)) {
-    const known = QUOTA_BUCKETS[key];
+    const known = Object.hasOwn(QUOTA_BUCKETS, key) ? QUOTA_BUCKETS[key] : null;
     const quota = readQuota(data, key, known ? known.window : 0, lang);
     if (quota && !quota.disabled) {
-      usable.push({ ...quota, key, label: known ? t(known.key, lang) : key.slice(0, 20) });
+      usable.set(key, { ...quota, key, label: known ? t(known.key, lang) : key.slice(0, 20) });
     }
   }
 
-  const model = [data?.model?.display_name, data?.model?.id]
-    .filter((value) => typeof value === "string")
-    .join(" ")
-    .toLowerCase();
-  const inGroup = (group) => usable.filter((quota) => bucketGroup(quota.key) === group);
-  let pool = inGroup(/gemini|orchestrator|hydrogen|neon|carbon/.test(model) ? "gemini" : "3p");
-  pool = pool.length ? pool : usable;
-
-  return pool.reduce((low, quota) => (!low || quota.remaining < low.remaining ? quota : low), null);
+  const { family } = resolveQuotaFamily(data?.model);
+  const pool = selectBucketKeys([...usable.keys()], family).map((key) => usable.get(key));
+  return pool.sort(compareBuckets)[0] ?? null;
 }
 
 function contextUsedPercent(data) {
