@@ -262,7 +262,7 @@ npx agy-powerline doctor       # 检查一切是否为最新
 
 ## 隐私与安全
 
-- **无网络请求，无遥测。** 所有信息都来自 agy 传给状态栏的数据、`.git` 和你的操作系统。唯一的对外链接是交互式编辑器中的 `g`，它会在浏览器中打开 GitHub 页面。
+- **无网络请求，无遥测。** 所有信息都来自 agy 传给状态栏的数据、`.git` 和你的操作系统。唯一的对外链接是交互式编辑器中的 `g`，它会在浏览器中打开 GitHub 页面。CI 中的测试会在每次改动时检查：状态栏不加载任何网络模块、不使用任何网络函数，并且只以 `protocol.allow=never` 运行 git。
 - **你的设置是安全的。** `init` 和 `uninstall` 会备份 `settings.json`，并拒绝编辑无法解析的文件。
 - **你不添加，就不会运行任何命令。** 除了用于统计领先/落后提交数以及所添加 git 组件的文件和行数的快速 `git` 调用外，状态栏只会运行你自己配置的 `exec` 组件。
 - **零运行时依赖**，通过 CI 发布并附带 [npm provenance](https://docs.npmjs.com/generating-provenance-statements)。
