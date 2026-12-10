@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Targets Antigravity CLI 1.5.26: the 1.5.21–1.5.26 changelog adds no status line fields, models or quota buckets, so the bar renders the same
 - Context figures measured against a `compactionLimit` are marked as estimates with a `~` (`150.0K/~256.0K (~58.6%)`), apart from Antigravity's own percentage, which is always shown as sent. `compactionLimit` must be a whole number of tokens from 1,024 to 100,000,000 (other values are ignored and reported by `doctor`), and a context window size outside that range in the payload counts as unknown ([context limits](docs/payload.md#context-limits)) (#330)
 
 ### Fixed

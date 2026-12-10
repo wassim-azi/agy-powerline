@@ -6,7 +6,7 @@ agy-powerline is a free, open-source status line for Google Antigravity CLI (`ag
 
 | Area               | Supported                                                                                                            |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Antigravity CLI    | Built and tested against agy 1.5.20                                                                                  |
+| Antigravity CLI    | Built and tested against agy 1.5.26                                                                                  |
 | Systems            | Windows (cmd and PowerShell), macOS, Linux and WSL; Windows, macOS and Linux are tested in CI                        |
 | Node.js            | 20 or newer, tested on 20, 22 and 24; the widgets that total tokens or cost across conversations need 22.13 or newer |
 | Install            | `npx agy-powerline`, as an agy plugin, or from a release archive without npm ([Install](../../../docs/install.md))   |
