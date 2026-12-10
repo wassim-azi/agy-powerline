@@ -26,6 +26,9 @@ const { THEME_ORDER, THEME_ALIASES, GRADIENT_ORDER, COLOR_KEYS } = require(
 );
 const { COLOR_MODES } = require(path.join(repo, "src/lib/colors"));
 const { METER_STYLE_IDS } = require(path.join(repo, "src/lib/widget-style"));
+const { MIN_CONTEXT_TOKENS, MAX_CONTEXT_TOKENS } = require(
+  path.join(repo, "src/lib/context-limit")
+);
 const { SUPPORTED_LANGUAGES } = require(path.join(repo, "src/lib/i18n"));
 
 const DOCS = "https://agy-powerline.com/docs/configuration/";
@@ -281,10 +284,11 @@ function buildConfigSchema() {
             "Context and budget widgets (cost, costToday, costWeek, costMonth, costCycle, tokensToday, tokensWeek, tokensMonth, tokensCycle with budget): hide while less than this % is used."
           ),
           compactionLimit: {
-            type: "number",
-            minimum: 1,
+            type: "integer",
+            minimum: MIN_CONTEXT_TOKENS,
+            maximum: MAX_CONTEXT_TOKENS,
             description:
-              "Context widgets: soft token ceiling (e.g. 256000 or 512000) to scale percentage, meter and thresholds when auto-compaction triggers below context_window_size.",
+              "Context widgets: soft token ceiling (e.g. 256000 or 512000) where auto-compaction starts below context_window_size. The percentage, meter and thresholds then measure against it, shown with a ~ as an estimate; ignored at or past the context window.",
           },
           pace: { type: "boolean", description: "Quota meters: show the pace marker." },
           paceDelta: {

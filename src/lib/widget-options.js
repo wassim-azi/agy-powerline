@@ -423,7 +423,7 @@ function editFields(widget, config = {}, options = {}) {
       label: "Compaction limit",
       values: [undefined, 200000, 256000, 512000],
       show: (value) => (isValidCompactionLimit(value) ? formatTokens(value) : "off (full window)"),
-      help: "Scales context %, meter and thresholds to a soft token ceiling (e.g. 256K or 512K) instead of the full 1M window.",
+      help: "Measures context %, meter and thresholds against a soft token ceiling (e.g. 256K or 512K) instead of the full 1M window, shown with a ~ as an estimate.",
     });
   }
   if (METER_WIDGETS.has(widget.id)) {

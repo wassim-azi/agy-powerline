@@ -40,6 +40,7 @@ registerSuites("shared", [
   ["license", "./shared/license.test"],
   ["quota and style", "./shared/quota-style.test"],
   ["quota family", "./shared/quota-family.test"],
+  ["context limits", "./shared/context-limit.test"],
   ["payload dump", "./shared/payload-dump.test"],
   ["exec cache", "./shared/exec-cache.test"],
   ["paths", "./shared/paths.test"],
