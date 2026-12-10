@@ -1,17 +1,16 @@
 name: Commit messages
 
 # The commit-msg hook can be skipped locally (--no-verify), so CI checks every
-# commit in the PR and the PR title (used as the message when squash-merging)
-# against Conventional Commits.
+# commit in the PR, the PR title and body, and the head branch name against
+# Conventional Commits and the AGENTS.md attribution rules.
 on:
   pull_request:
     branches: [main]
     types: [opened, edited, reopened, synchronize]
 
-permissions:
-  contents: read
+permissions: {}
 
-# A newer push or title edit replaces the check of the previous one.
+# A new push or title/body edit replaces the check of the previous one.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -20,6 +19,8 @@ jobs:
   check:
     name: Conventional Commits
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,12 +33,20 @@ jobs:
         with:
           node-version: 24.x
 
-      # PR title and SHAs are passed through env vars, never interpolated
-      # into the script, because the title is user input.
+      # PR title, body, branch name, and SHAs are passed through env vars,
+      # never interpolated into the script, because PR metadata is user input.
       - name: Check the PR title
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: node scripts/hooks/commit-message.js --message "$TITLE"
+
+      - name: Check the PR body and branch name
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          node scripts/hooks/commit-message.js --body-env PR_BODY
+          node scripts/hooks/commit-message.js --branch "$HEAD_REF"
 
       - name: Check every commit in the PR
         env:

@@ -1,3 +1,4 @@
 #!/bin/sh
-# Checks the message follows Conventional Commits. Installed by `npm install`.
+# Checks commit messages (Conventional Commits and AGENTS.md attribution rules)
+# and the current branch name. Installed by `npm install`.
 exec node scripts/hooks/commit-message.js "$1"
