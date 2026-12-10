@@ -18,6 +18,7 @@ const { isMeterStyle, isVisibilityThreshold } = require("./widget-style");
 const { BUDGET_WIDGETS } = require("./widgets");
 const { pricingIssues } = require("./pricing");
 const { CYCLE_BUCKET_ALIASES } = require("./session");
+const { MIN_CONTEXT_TOKENS, MAX_CONTEXT_TOKENS, isValidTokenLimit } = require("./context-limit");
 
 // budgetMode values the budget widgets act on; "used" is the default.
 const BUDGET_MODES = ["used", "remaining"];
@@ -74,7 +75,7 @@ function overageIssues(raw) {
 
 // Widget option values the bar ignores (it falls back to the default), for
 // doctor: a budgetMode it doesn't know, a visibility threshold outside 0–100,
-// a cycle bucket it can't resolve.
+// a cycle bucket it can't resolve, a compactionLimit it can't trust.
 function widgetOptionIssues(raw) {
   const issues = [];
   const widgets = Array.isArray(raw?.widgets) ? raw.widgets : [];
@@ -91,6 +92,16 @@ function widgetOptionIssues(raw) {
       if (widget[key] !== undefined && !isVisibilityThreshold(widget[key])) {
         issues.push(`invalid ${key} ${shown(widget[key])} ${where} (a number from 0 to 100)`);
       }
+    }
+    if (
+      widget.compactionLimit !== undefined &&
+      widget.compactionLimit !== null &&
+      !isValidTokenLimit(widget.compactionLimit)
+    ) {
+      issues.push(
+        `invalid compactionLimit ${shown(widget.compactionLimit)} ${where} ` +
+          `(a whole number of tokens from ${MIN_CONTEXT_TOKENS} to ${MAX_CONTEXT_TOKENS})`
+      );
     }
     if (widget.bucket !== undefined && !Object.hasOwn(CYCLE_BUCKET_ALIASES, widget.bucket)) {
       const ids = Object.keys(CYCLE_BUCKET_ALIASES).join(", ");

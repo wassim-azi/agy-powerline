@@ -87,6 +87,17 @@ function withoutSuffix(name) {
   return name.replace(/\s*\([^()]*\)\s*$/, "").trim();
 }
 
+// The model's non-empty model.id and model.display_name, cleaned and without
+// the effort level: the form the model tables here and in context-limit.js use.
+function modelNameKeys(model) {
+  if (!model || typeof model !== "object") {
+    return [];
+  }
+  return [model.id, model.display_name]
+    .map((value) => withoutSuffix(cleanName(value)))
+    .filter(Boolean);
+}
+
 function words(name) {
   return name.split(/[^a-z0-9]+/).filter(Boolean);
 }
@@ -192,6 +203,7 @@ module.exports = {
   QUOTA_FAMILIES,
   MODEL_FAMILIES,
   bucketFamily,
+  modelNameKeys,
   resolveQuotaFamily,
   selectBucketKeys,
 };

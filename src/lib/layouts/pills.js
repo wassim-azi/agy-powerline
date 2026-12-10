@@ -29,6 +29,7 @@ const {
   budgetLevel,
   shouldBlink,
   formatContextTokens,
+  formatContextPct,
   label,
   visibleWidth,
   formatResetText,
@@ -238,7 +239,7 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
   };
   const contextState = () => {
     const thresh = resolveContextThresholds(widget, config);
-    const { size, pct, exceeds200k } = resolveContextView(widget, session);
+    const { size, pct, estimate, exceeds200k } = resolveContextView(widget, session);
     const level =
       exceeds200k || pct >= thresh.crit ? "crit" : pct >= thresh.warn ? "warn" : "normal";
     const blink = !ascii && shouldBlink(level, thresh.blink);
@@ -249,7 +250,7 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
       warnColor: colors.caution,
     });
     const over200k = contextBadge(widget, exceeds200k, session.lang);
-    return { size, pct, over200k, blink, color };
+    return { size, pct, estimate, over200k, blink, color };
   };
   const quotaReset = (quota, color, weekly = false) => {
     const text = quota
@@ -321,23 +322,24 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
       );
     },
     contextBar: () => {
-      const { size, pct, over200k, blink, color } = contextState();
+      const { size, pct, estimate, over200k, blink, color } = contextState();
       return meterSegment(
         color,
         pct,
         meterLabel(),
-        `${close} ${formatContextTokens(session.usedTokens, size)} (${pct.toFixed(1)}%)${over200k} `,
+        `${close} ${formatContextTokens(session.usedTokens, size, estimate)} ` +
+          `(${formatContextPct(pct, estimate)})${over200k} `,
         false,
         blink
       );
     },
     contextPct: () => {
-      const { pct, over200k, blink, color } = contextState();
-      return pill(color, lbl(`${pct.toFixed(1)}%${over200k}`), blink);
+      const { pct, estimate, over200k, blink, color } = contextState();
+      return pill(color, lbl(`${formatContextPct(pct, estimate)}${over200k}`), blink);
     },
     contextTokens: () => {
-      const { size, blink, color } = contextState();
-      return pill(color, lbl(formatContextTokens(session.usedTokens, size)), blink);
+      const { size, estimate, blink, color } = contextState();
+      return pill(color, lbl(formatContextTokens(session.usedTokens, size, estimate)), blink);
     },
     budgetText: (text, pct, used = null) => {
       if (pct === null) {

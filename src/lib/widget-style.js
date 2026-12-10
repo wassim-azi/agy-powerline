@@ -13,6 +13,7 @@ const {
   visibleWidth,
 } = require("./formatters");
 const { DEFAULT_LANGUAGE, t } = require("./i18n");
+const { isValidTokenLimit, resolveContextView } = require("./context-limit");
 const {
   WIDGET_TAGS,
   QUOTA_WIDGETS,
@@ -269,32 +270,9 @@ function contextBadge(widget, exceeds200k, lang) {
   return exceeds200k && widget?.badge !== false ? ` ${t("over_200k", lang)}` : "";
 }
 
-function isValidCompactionLimit(value) {
-  return typeof value === "number" && Number.isFinite(value) && value > 0;
-}
-
-// Resolves effective context size, percentage and 200K flag for a context widget.
-// An active compactionLimit (< contextSize) scales percentage/thresholds and
-// supersedes the fixed exceeds_200k_tokens heuristic.
-function resolveContextView(widget, session) {
-  const contextSize = session?.contextSize ?? 0;
-  const usedTokens = session?.usedTokens ?? 0;
-  const limit = widget?.compactionLimit;
-
-  if (contextSize > 0 && isValidCompactionLimit(limit) && limit < contextSize) {
-    return {
-      size: limit,
-      pct: Math.min(100, Math.max(0, (usedTokens * 100) / limit)),
-      exceeds200k: false,
-    };
-  }
-
-  return {
-    size: contextSize,
-    pct: session?.contextPct ?? 0,
-    exceeds200k: Boolean(session?.exceeds200k),
-  };
-}
+// A compactionLimit the bar acts on: a whole token count in the range
+// context-limit.js accepts.
+const isValidCompactionLimit = isValidTokenLimit;
 
 // Resolves display percentage, suffix word ("rem" or "used"), and meter
 // direction from quotaMode while keeping remaining % for warning thresholds.
