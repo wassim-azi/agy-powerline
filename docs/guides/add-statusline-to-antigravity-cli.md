@@ -28,12 +28,12 @@ From inside agy you can also install agy-powerline as a plugin and let its setup
 {
   "statusLine": {
     "type": "command",
-    "command": "'/usr/bin/node' '/home/you/.agy-powerline/statusline.js'"
+    "command": "'/home/you/.agy-powerline/statusline.sh'"
   }
 }
 ```
 
-- **macOS and Linux:** the command runs through `sh -c`, so quote paths that may contain spaces.
+- **macOS and Linux:** the command runs through `sh -c`, so quote paths that may contain spaces. `init` points it at `statusline.sh`, a launcher that starts Node, and still finds one in your `PATH` after the Node it was installed with is upgraded or removed.
 - **Windows:** agy runs the command through `cmd /c`. Point it at a `.cmd` file and don't put quotes around the path: `"command": "C:/Users/you/.agy-powerline/statusline.cmd"`.
 - **Inside agy:** `/statusline <command>` sets it, `/statusline` (or `on`/`enable`, `off`/`disable`) toggles it, and `/statusline delete` (or `/statusline reset`) goes back to the built-in bar.
 

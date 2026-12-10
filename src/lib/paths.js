@@ -73,6 +73,7 @@ const PRIVATE_FILE_MODE = 0o600;
 const INSTALLED_FILES = [
   "statusline.js",
   "statusline.cmd",
+  "statusline.sh",
   INSTALL_META_NAME,
   ...PRIVATE_FILES,
   ...RUNTIME_FILES,
@@ -162,23 +163,83 @@ function quoteForSh(value) {
   return `'${posix.replace(/'/g, `'\\''`)}'`;
 }
 
+// Both launchers start the Node that init ran with. When that file is gone
+// (Node upgraded or removed by brew, nvm, fnm, Volta, a reinstall...), they
+// fall back to the first Node in an absolute PATH folder: never a relative
+// entry, which would let the folder agy runs in supply the binary.
+const NO_NODE_MESSAGE =
+  "agy-powerline: Node.js not found. Install Node.js 20 or newer, then run npx agy-powerline.";
+
 function windowsLauncherPath(installDir) {
   return path.join(installDir, "statusline.cmd");
 }
 
+function unixLauncherPath(installDir) {
+  return path.join(installDir, "statusline.sh");
+}
+
+function launcherPath(installDir, platform = process.platform) {
+  return platform === "win32" ? windowsLauncherPath(installDir) : unixLauncherPath(installDir);
+}
+
+// %%~fD is the entry made absolute against the current folder, so it equals
+// %%~D only for an absolute entry. (%~$PATH:I would resolve relative entries.)
 function windowsLauncherBody(nodePath = process.execPath) {
   const node = String(nodePath).replace(/"/g, "").replace(/%/g, "%%");
   return [
     "@echo off",
     "setlocal DisableDelayedExpansion",
-    `"${node}" "%~dp0statusline.js" %*`,
+    `set "AGY_POWERLINE_NODE=${node}"`,
+    'if exist "%AGY_POWERLINE_NODE%" goto run',
+    'set "AGY_POWERLINE_NODE="',
+    'if defined PATH for %%D in ("%PATH:;=" "%") do if not defined AGY_POWERLINE_NODE if not "%%~D"=="" if /i "%%~fD"=="%%~D" if exist "%%~D\\node.exe" set "AGY_POWERLINE_NODE=%%~D\\node.exe"',
+    "if not defined AGY_POWERLINE_NODE (",
+    `  echo ${NO_NODE_MESSAGE} 1>&2`,
+    "  exit /b 0",
+    ")",
+    ":run",
+    '"%AGY_POWERLINE_NODE%" "%~dp0statusline.js" %*',
     "",
   ].join("\r\n");
 }
 
-function writeWindowsLauncher(installDir, nodePath = process.execPath) {
-  const dest = windowsLauncherPath(installDir);
-  const body = windowsLauncherBody(nodePath);
+// exec hands stdin, stdout and the exit code straight to Node. Under WSL the
+// PATH also holds the Windows folders (/mnt/c/...), whose Node is the Windows
+// build: init refuses that one, and so does the fallback.
+function unixLauncherBody(installDir, nodePath = process.execPath, options = {}) {
+  const script = quoteForSh(path.join(installDir, "statusline.js"));
+  return [
+    "#!/bin/sh",
+    "# agy-powerline launcher, written by init (npx agy-powerline init).",
+    `node=${quoteForSh(nodePath)}`,
+    'if [ ! -f "$node" ] || [ ! -x "$node" ]; then',
+    "  node=",
+    "  set -f",
+    "  IFS=:",
+    "  for dir in $PATH; do",
+    '    case "$dir" in',
+    ...(isWsl(options) ? ["      /mnt/[a-zA-Z]/*) continue ;;"] : []),
+    "      /*) ;;",
+    "      *) continue ;;",
+    "    esac",
+    '    if [ -f "$dir/node" ] && [ -x "$dir/node" ]; then',
+    '      node="$dir/node"',
+    "      break",
+    "    fi",
+    "  done",
+    "  unset IFS",
+    "  set +f",
+    "fi",
+    'if [ -z "$node" ]; then',
+    `  echo ${quoteForSh(NO_NODE_MESSAGE)} >&2`,
+    "  exit 0",
+    "fi",
+    `exec "$node" ${script} "$@"`,
+    "",
+  ].join("\n");
+}
+
+function writeLauncherFile(dest, body) {
   try {
     if (fs.existsSync(dest) && fs.readFileSync(dest, "utf8") === body) {
       return;
@@ -195,6 +256,57 @@ function writeWindowsLauncher(installDir, nodePath = process.execPath) {
     }
     throw err;
   }
+}
+
+function writeWindowsLauncher(installDir, nodePath = process.execPath) {
+  writeLauncherFile(windowsLauncherPath(installDir), windowsLauncherBody(nodePath));
+}
+
+function writeUnixLauncher(installDir, nodePath = process.execPath, options = {}) {
+  const dest = unixLauncherPath(installDir);
+  writeLauncherFile(dest, unixLauncherBody(installDir, nodePath, options));
+  fs.chmodSync(dest, 0o755);
+}
+
+function isExecutableFile(file, platform = process.platform) {
+  try {
+    if (!fs.statSync(file).isFile()) {
+      return false;
+    }
+    if (platform !== "win32") {
+      fs.accessSync(file, fs.constants.X_OK);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The Node the launcher would start, found the way the launchers find it:
+// { path, fromPath } or null when there is none.
+function launcherNode(savedNode, options = {}) {
+  const platform = options.platform || process.platform;
+  const env = options.env || process.env;
+
+  if (savedNode && isExecutableFile(savedNode, platform)) {
+    return { path: String(savedNode), fromPath: false };
+  }
+
+  const windows = platform === "win32";
+  const wsl = !windows && isWsl({ ...options, env, platform });
+  const entries = String(env.PATH ?? env.Path ?? "").split(windows ? ";" : ":");
+
+  for (const dir of entries) {
+    const absolute = windows ? /^(?:[a-z]:\\|\\\\)/i.test(dir) : dir.startsWith("/");
+    if (!absolute || (wsl && /^\/mnt\/[a-z]\//i.test(dir))) {
+      continue;
+    }
+    const candidate = windows ? path.win32.join(dir, "node.exe") : `${dir}/node`;
+    if (isExecutableFile(candidate, platform)) {
+      return { path: candidate, fromPath: true };
+    }
+  }
+  return null;
 }
 
 function installMetaPath(installDir) {
@@ -405,8 +517,6 @@ function cmdBreakingMessage(chars) {
 
 function statuslineCommand(installDir, options = {}) {
   const platform = options.platform || process.platform;
-  const execPath = options.execPath || process.execPath;
-  const script = path.join(installDir, "statusline.js");
 
   if (platform === "win32") {
     // Antigravity runs `cmd /c <command>` via Go os/exec. Embedded quotes are
@@ -415,8 +525,31 @@ function statuslineCommand(installDir, options = {}) {
   }
 
   // Antigravity runs `sh -c <command>` on macOS and Linux. Single quotes keep
-  // spaces and $ in the Node or install paths from being expanded.
-  return `${quoteForSh(execPath)} ${quoteForSh(script)}`;
+  // spaces and $ in the install path from being expanded.
+  return quoteForSh(unixLauncherPath(installDir));
+}
+
+// Installs made before statusline.sh ran Node directly on macOS and Linux:
+// '<node>' '<install dir>/statusline.js'. Returns that part of the command
+// when it has this form (with any Node path), so an update knows it as ours.
+function previousStatuslineCommand(command, installDir, options = {}) {
+  const platform = options.platform || process.platform;
+  if (platform === "win32" || typeof command !== "string") {
+    return null;
+  }
+  const node = /^'(?:[^']|'\\'')*' /.exec(command);
+  const script = quoteForSh(path.join(installDir, "statusline.js"));
+  return node && command.startsWith(script, node[0].length) ? node[0] + script : null;
+}
+
+// appendedRenderFlags for any command this install wrote: the current one or
+// the previous macOS / Linux form. null when the command is something else.
+function ourRenderFlags(command, installDir, options = {}) {
+  const current = appendedRenderFlags(command, statuslineCommand(installDir, options));
+  if (current !== null) {
+    return current;
+  }
+  return appendedRenderFlags(command, previousStatuslineCommand(command, installDir, options));
 }
 
 // The render flags (`--theme light-paper`, see docs/configuration.md) a user
@@ -446,11 +579,20 @@ module.exports = {
   resolveInstallDir,
   isTrustedInstallDir,
   statuslineCommand,
+  previousStatuslineCommand,
   appendedRenderFlags,
+  ourRenderFlags,
   cmdBreakingChars,
   cmdBreakingMessage,
   windowsLauncherPath,
+  unixLauncherPath,
+  launcherPath,
+  windowsLauncherBody,
+  unixLauncherBody,
   writeWindowsLauncher,
+  writeUnixLauncher,
+  launcherNode,
+  isExecutableFile,
   writeInstallMeta,
   readInstallMeta,
   readAgySettings,

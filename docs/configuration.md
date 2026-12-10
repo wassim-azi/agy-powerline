@@ -624,7 +624,7 @@ npx agy-powerline render --demo --theme light --layout pills --caps angled --gra
 The same flags can follow the installed script in `statusLine.command`, so agy uses that look on each refresh without changing the saved config:
 
 ```sh
-'/usr/bin/node' '/home/you/.agy-powerline/statusline.js' --theme light-paper --layout lines
+'/home/you/.agy-powerline/statusline.sh' --theme light-paper --layout lines
 ```
 
 On Windows, append them to `statusline.cmd`; the launcher forwards its arguments to the runtime:

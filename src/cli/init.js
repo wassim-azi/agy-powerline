@@ -28,8 +28,9 @@ const {
   RUNTIME_FILES,
   resolveInstallDir,
   statuslineCommand,
-  appendedRenderFlags,
+  ourRenderFlags,
   writeWindowsLauncher,
+  writeUnixLauncher,
   writeInstallMeta,
   readSettingsForUpdate,
   settingsBackupPath,
@@ -268,10 +269,12 @@ function installScripts(installDir, { writeScripts = true } = {}) {
     }
   }
 
-  // Antigravity runs the bar through cmd on Windows, which needs a .cmd
-  // launcher; macOS and Linux settings run node statusline.js directly.
+  // Antigravity runs the command through cmd on Windows and sh elsewhere. The
+  // launcher starts this Node, or one from PATH once this one is gone.
   if (process.platform === "win32") {
     writeWindowsLauncher(installDir);
+  } else {
+    writeUnixLauncher(installDir);
   }
 
   writeInstallMeta(installDir);
@@ -378,6 +381,7 @@ async function initCommand(options = {}) {
     }
 
     const statusLine = await updateAgySettings(command, current, {
+      installDir,
       yes,
       rl,
       stack: options.stack,
@@ -419,16 +423,21 @@ async function initCommand(options = {}) {
   }
 }
 
-async function updateAgySettings(command, { exists, settings }, { yes, rl, stack, padding }) {
+async function updateAgySettings(
+  command,
+  { exists, settings },
+  { installDir = resolveInstallDir(), yes, rl, stack, padding }
+) {
   const current = settings.statusLine?.command;
-  // Render flags the user added to our command (--theme light-paper) survive an update.
-  const flags = appendedRenderFlags(current, command);
+  // Render flags the user added to our command (--theme light-paper) survive
+  // an update, also from the command an older install wrote.
+  const flags = ourRenderFlags(current, installDir);
   if (flags) {
     command = `${command} ${flags}`;
     console.log(`${DIM}  kept  render flags ${flags}${RESET}`);
   }
 
-  if (current && current !== command && !yes) {
+  if (current && current !== command && flags === null && !yes) {
     if (!rl) {
       console.error(
         `${RED}error${RESET} settings.json already has statusLine. Pass --yes to replace it.`

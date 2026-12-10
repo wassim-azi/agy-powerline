@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `quota`, `tokensCycle` and `costCycle` match the model to its quota buckets by exact model names, then whole-word codenames and maker names, so a name like "Neonate" no longer counts as Gemini. A known model never shows the other family's quota when its own buckets are missing or disabled, and a missing, unknown or ambiguous model shows the tightest of all the buckets instead of the third-party ones ([rules](docs/payload.md#which-buckets-count-for-the-model)) (#329)
 - A quota bucket with a placeholder reset time (`1970-01-01`, as agy sends for a bucket not used yet, or `0001-01-01`) shows no reset instead of `Reset: now` or a 1970 clock time (#344)
+- The bar no longer goes blank after the Node it was installed with is upgraded or removed (`brew upgrade node`, `nvm uninstall`, a Node.js reinstall): the launcher, now `statusline.sh` on macOS and Linux as well as `statusline.cmd` on Windows, falls back to the first `node` in your `PATH`, never from a relative `PATH` entry. `doctor` shows which Node it uses and warns when the saved one is gone, and `npx agy-powerline` saves the new one. On macOS and Linux, `init` and `npx agy-powerline` switch an existing install to the launcher and keep its render flags (#346)
 
 ## [2.1.2] - 2026-12-06
 

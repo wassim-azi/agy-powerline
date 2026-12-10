@@ -4,7 +4,12 @@
 "use strict";
 
 const { record } = require("../helpers");
-const { statuslineCommand, quoteForSh } = require("../../src/lib/paths");
+const {
+  statuslineCommand,
+  previousStatuslineCommand,
+  ourRenderFlags,
+  quoteForSh,
+} = require("../../src/lib/paths");
 
 async function run() {
   const win = statuslineCommand("/Users/me/.agy-powerline", { platform: "win32" });
@@ -14,35 +19,52 @@ async function run() {
     win
   );
 
-  const unixHome = "/home/you/.agy-powerline";
-  const unix = statuslineCommand(unixHome, {
-    platform: "linux",
-    execPath: "/usr/bin/node",
-  });
+  const unix = statuslineCommand("/home/you/.agy-powerline", { platform: "linux" });
   record(
-    "linux command is single-quoted node + script",
-    unix === "'/usr/bin/node' '/home/you/.agy-powerline/statusline.js'",
+    "linux command is the single-quoted statusline.sh launcher",
+    unix === "'/home/you/.agy-powerline/statusline.sh'",
     unix
   );
 
-  const mac = statuslineCommand("/Users/you/.agy-powerline", {
-    platform: "darwin",
-    execPath: "/opt/homebrew/bin/node",
-  });
+  const mac = statuslineCommand("/Users/you/.agy-powerline", { platform: "darwin" });
   record(
-    "darwin command is single-quoted node + script",
-    mac === "'/opt/homebrew/bin/node' '/Users/you/.agy-powerline/statusline.js'",
+    "darwin command is the single-quoted statusline.sh launcher",
+    mac === "'/Users/you/.agy-powerline/statusline.sh'",
     mac
   );
 
-  const spaced = statuslineCommand("/Users/John Doe/.agy-powerline", {
-    platform: "linux",
-    execPath: "/usr/bin/node",
-  });
+  const spaced = statuslineCommand("/Users/John Doe/.agy-powerline", { platform: "linux" });
   record(
     "linux command quotes spaces in the install path",
-    spaced.includes("'/Users/John Doe/.agy-powerline/statusline.js'"),
+    spaced === "'/Users/John Doe/.agy-powerline/statusline.sh'",
     spaced
+  );
+
+  // What installs wrote before statusline.sh: still recognized as ours, with
+  // the render flags the user added.
+  const home = "/home/you/.agy-powerline";
+  const before =
+    "'/home/you/.nvm/versions/node/v22.1.0/bin/node' '/home/you/.agy-powerline/statusline.js'";
+  record(
+    "the previous macOS / Linux command is recognized with any Node path",
+    previousStatuslineCommand(before, home, { platform: "linux" }) === before &&
+      previousStatuslineCommand(`${before} --theme light-paper`, home, { platform: "linux" }) ===
+        before &&
+      ourRenderFlags(`${before} --theme light-paper`, home, { platform: "linux" }) ===
+        "--theme light-paper" &&
+      ourRenderFlags(`${unix} --layout pills`, home, { platform: "linux" }) === "--layout pills"
+  );
+  record(
+    "other commands are not taken for the previous one",
+    previousStatuslineCommand("'/usr/bin/node' '/elsewhere/statusline.js'", home, {
+      platform: "linux",
+    }) === null &&
+      previousStatuslineCommand(unix, home, { platform: "linux" }) === null &&
+      previousStatuslineCommand(before, home, { platform: "win32" }) === null &&
+      ourRenderFlags(`${before}; rm -rf ~`, home, { platform: "linux" }) === null &&
+      ourRenderFlags("'/usr/bin/node' '/elsewhere/statusline.js'", home, {
+        platform: "linux",
+      }) === null
   );
 
   const quoted = quoteForSh("/opt/homebrew/bin/node");

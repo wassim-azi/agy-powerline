@@ -563,6 +563,41 @@ function testDoctor() {
       /Installed scripts are v0\.0\.1/.test(stale) && /init --yes/.test(stale)
     );
 
+    const node = process.execPath;
+    const gone = path.join(box.root, "removed", path.basename(node));
+    record(
+      "doctor names the Node the launcher starts",
+      new RegExp(`launcher node\\s+${node.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}`).test(stale),
+      stale.slice(0, 900)
+    );
+    fs.writeFileSync(meta, JSON.stringify({ ...readJson(meta), node: gone }));
+    const nodeDir = path.dirname(node);
+    const fallbackEnv = { ...box.env, PATH: nodeDir, Path: nodeDir };
+    const fallback = stripAnsi(runCli(["doctor"], { env: fallbackEnv }).stdout);
+    record(
+      "doctor warns when the saved Node is gone and the launcher uses Node from PATH",
+      fallback.includes("The Node saved at install is gone") &&
+        fallback.includes(`uses ${path.join(nodeDir, path.basename(node))} from PATH`) &&
+        fallback.includes("npx agy-powerline"),
+      fallback.slice(-700)
+    );
+    const markdownFallback = runCli(["doctor", "--markdown"], { env: fallbackEnv }).stdout;
+    record(
+      "doctor --markdown shows the launcher's Node and where it came from",
+      /\*\*Launcher Node\*\* \| `[^`]+` \(from PATH; saved Node is gone\)/.test(markdownFallback),
+      markdownFallback.slice(0, 900)
+    );
+    const emptyDir = path.join(box.root, "empty");
+    fs.mkdirSync(emptyDir, { recursive: true });
+    const noNodeEnv = { ...box.env, PATH: emptyDir, Path: emptyDir };
+    const noNode = runCli(["doctor"], { env: noNodeEnv });
+    record(
+      "doctor fails when the launcher finds no Node at all",
+      noNode.code === 1 && stripAnsi(noNode.stdout).includes("finds no Node.js"),
+      stripAnsi(noNode.stdout).slice(-500)
+    );
+    fs.writeFileSync(meta, JSON.stringify({ ...readJson(meta), node }));
+
     const cfgPath = path.join(box.installDir, "statusline.config.json");
     const savedCfg = readJson(cfgPath);
     fs.writeFileSync(

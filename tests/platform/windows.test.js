@@ -105,6 +105,71 @@ async function testWindowsAgy() {
   }
 }
 
+// statusline.cmd starts the saved Node, else the first node.exe in an
+// absolute PATH folder, and exits 0 with nothing on stdout when there is none.
+function testWindowsNodeFallback() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "agy-verify-win-node-"));
+  const cmd = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe");
+  const launch = (dir, PATH, cwd) => {
+    const result = spawnSync(cmd, ["/c", statuslineCommand(dir, { platform: "win32" })], {
+      input: PAYLOAD,
+      encoding: "utf8",
+      cwd,
+      env: { ...process.env, PATH },
+      windowsHide: true,
+      timeout: 15000,
+    });
+    return { code: result.status, stdout: result.stdout || "", stderr: result.stderr || "" };
+  };
+  const detail = (result) =>
+    result.code !== 0 ? result.stderr.trim().slice(0, 240) : `exit ${result.code}`;
+
+  try {
+    // A copy of node.exe reachable only through PATH, in a folder whose name
+    // has the characters cmd treats specially.
+    const nodeDir = path.join(root, "node (x86) & 100%! dir");
+    const cwd = path.join(root, "project");
+    fs.mkdirSync(nodeDir);
+    fs.mkdirSync(path.join(cwd, "rel"), { recursive: true });
+    for (const dest of [nodeDir, cwd, path.join(cwd, "rel")]) {
+      try {
+        fs.linkSync(NODE, path.join(dest, "node.exe"));
+      } catch {
+        fs.copyFileSync(NODE, path.join(dest, "node.exe"));
+      }
+    }
+    const system = [path.join(path.dirname(cmd)), path.dirname(path.dirname(cmd))].join(";");
+    const gone = path.join(root, "removed", "node.exe");
+
+    const saved = stageInstall(path.join(root, "saved % ! dir"));
+    writeWindowsLauncher(saved, path.join(nodeDir, "node.exe"));
+    const savedRun = launch(saved, system, cwd);
+    record(
+      "Windows statusline.cmd runs a saved Node in a folder with ( ) & % !",
+      savedRun.code === 0 && looksRendered(savedRun.stdout),
+      detail(savedRun)
+    );
+
+    const fallbackDir = stageInstall(path.join(root, "fallback dir"));
+    writeWindowsLauncher(fallbackDir, gone);
+    const fallback = launch(fallbackDir, `rel;;.;${system};${nodeDir}\\`, cwd);
+    record(
+      "Windows statusline.cmd falls back to node.exe on PATH when the saved Node is gone",
+      fallback.code === 0 && looksRendered(fallback.stdout),
+      detail(fallback)
+    );
+
+    const relative = launch(fallbackDir, `rel;.;${system}`, cwd);
+    record(
+      "Windows statusline.cmd never takes node.exe from a relative PATH entry or the current folder",
+      relative.code === 0 && relative.stdout === "" && /Node\.js not found/.test(relative.stderr),
+      JSON.stringify({ code: relative.code, stdout: relative.stdout.slice(0, 80) })
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 async function testWindowsInit() {
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "agy-verify-win-init-"));
   const home = path.join(sandbox, "home");
@@ -261,6 +326,7 @@ async function run() {
     return;
   }
   await testWindowsAgy();
+  testWindowsNodeFallback();
   await testWindowsInit();
   await testGitBash();
   await testWsl();
