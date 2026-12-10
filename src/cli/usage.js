@@ -855,6 +855,9 @@ function usageBudgets(summary, config, L = usageMessages(), cycles = null) {
 const QUOTA_WINDOW_SECONDS = { "5h": 5 * 3600, weekly: 7 * 86400 };
 const QUOTA_GROUP_ORDER = ["gemini", "3p", "other"];
 const QUOTA_WINDOW_ORDER = ["5h", "weekly"];
+// Meters stretch to fill the card, up to here: past it a longer meter shows
+// nothing more and the row just reads as a wide stripe.
+const MAX_QUOTA_METER = 40;
 
 // A model to pick the quota group by, for `"bucket": "auto"`: the bar uses
 // the session's model; the dashboard has none, so it takes the model the
@@ -942,15 +945,22 @@ function quotaRowOrder([idA, a], [idB, b]) {
   );
 }
 
-// The Quotas card: one row per bucket, drawn like the bar's quota meters
-// (meter, share left or used, pace marker, time to reset), then what this
-// cycle used. When agy gave no quotas, one muted line says why. The pace
-// delta ("⇣77%") is left out: on the bar it's opt-in per widget, off by
-// default, and the card has no widget to opt in with.
+// The Quotas card: each quota drawn like the bar's quota meters (meter, share
+// left or used, pace marker, time to reset), then what this cycle used. When
+// agy gave no quotas, one muted line says why. The pace delta ("⇣77%") is
+// left out: on the bar it's opt-in per widget, off by default, and the card
+// has no widget to opt in with.
+//
+// With room, the quotas form a grid, a row per group (Gemini, third-party)
+// and a column per window (5h, 7d), the meters stretched to fill the card.
+// A narrow card, or a bucket outside those groups and windows, gets one row
+// per quota instead.
 function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, timeZone }) {
   const { msg } = L;
   const inner = panelWidth - 4;
   const muted = (text) => paint(text, fg(colors.meta), plain);
+  // Faded like the Models card's unused models: there, but nothing to read.
+  const faded = (text) => paint(text, fg(colors.track), plain);
   if (report.error) {
     // An unknown reason reads as the general one.
     const key = `quota_err_${report.error}`;
@@ -972,88 +982,138 @@ function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, 
   const groupLabel = { gemini: "Gemini", "3p": msg("quota_3p") };
   const windowLabel = { "5h": msg("quota_5h"), weekly: msg("quota_7d") };
   const data = { quota: report.buckets };
+  const bucketLabel = (id) => {
+    const bucket = report.buckets[id];
+    return bucket && groupLabel[bucket.group] && windowLabel[bucket.window]
+      ? `${groupLabel[bucket.group]} ${windowLabel[bucket.window]}`
+      : id;
+  };
 
   const rows = Object.entries(report.buckets)
     .sort(quotaRowOrder)
     .map(([id, bucket]) => {
-      const label =
-        groupLabel[bucket.group] && windowLabel[bucket.window]
-          ? `${groupLabel[bucket.group]} ${windowLabel[bucket.window]}`
-          : id;
       const quota = readQuota(data, id, QUOTA_WINDOW_SECONDS[bucket.window] ?? 0, lang);
       const disabled = bucket.disabled === true || !quota;
       // A window starts with its first request: until then agy sends it full
       // with no reset time, and an empty meter with no reset reads as broken.
       const idle = !disabled && quota.remaining >= 100 && !quota.reset;
-      return { id, label, quota, disabled, idle };
+      const metered = !disabled && !idle;
+      const view = metered ? resolveQuotaView(quota, config, lang) : null;
+      return {
+        id,
+        group: bucket.group,
+        window: bucket.window,
+        label: bucketLabel(id),
+        quota,
+        view,
+        note: metered ? "" : msg(idle ? "quota_idle" : "quota_off"),
+        reset: metered && quota.reset ? msg("quota_resets", { t: quota.reset }) : "",
+      };
     });
 
-  const cycle = report.cycle;
-  const labelW = Math.max(
-    ...rows.map((row) => visibleLen(row.label)),
-    cycle ? visibleLen(msg("this_cycle")) : 0
-  );
-  const metered = (row) => !row.disabled && !row.idle;
-  const views = rows.map((row) =>
-    metered(row) ? resolveQuotaView(row.quota, config, lang) : null
-  );
-  const resets = rows.map((row) =>
-    metered(row) && row.quota.reset ? msg("quota_resets", { t: row.quota.reset }) : ""
-  );
-  const pctW = Math.max(0, ...views.map((view) => (view ? visibleLen(view.text) : 0)));
-  const resetW = Math.max(0, ...resets.map((text) => visibleLen(text)));
-  // Everything on one line when a meter of 8 cells or more still fits;
-  // otherwise the reset goes under the meter, which takes the room it frees.
-  const fixed = labelW + 1 + 1 + pctW;
-  const inline = resetW === 0 || inner - fixed - 2 - resetW >= 8;
-  const meterW = Math.max(6, Math.min(25, inner - fixed - (inline && resetW ? resetW + 2 : 0)));
-
-  const body = [];
-  rows.forEach((row, idx) => {
-    const label = padRightVisible(row.label, labelW);
-    if (row.disabled || row.idle) {
-      body.push(muted(`${label} ${msg(row.idle ? "quota_idle" : "quota_off")}`));
-      return;
-    }
-    const view = views[idx];
-    const color = colorForRemainingPct(Math.round(view.remaining), palette, thresh);
-    let meter = renderDotMeter(view.pct, meterW, ascii, palette, view.isRemaining, {
+  const pctW = Math.max(0, ...rows.map((row) => (row.view ? visibleLen(row.view.text) : 0)));
+  const resetW = Math.max(0, ...rows.map((row) => visibleLen(row.reset)));
+  const meter = (row, width) => {
+    const color = colorForRemainingPct(Math.round(row.view.remaining), palette, thresh);
+    const cells = renderDotMeter(row.view.pct, width, ascii, palette, row.view.isRemaining, {
       ...thresh,
       style,
       classic: false,
       color,
       elapsedPct: paced ? row.quota.elapsedPct : null,
     });
-    if (plain) {
-      meter = stripControl(meter);
+    const pct = paint(padRightVisible(row.view.text, pctW), `${fg(color)}${BOLD}`, plain);
+    return `${plain ? stripControl(cells) : cells} ${pct}`;
+  };
+
+  const cycle = report.cycle;
+  const body = [];
+  const groups = QUOTA_GROUP_ORDER.filter((group) => rows.some((row) => row.group === group));
+  const windows = QUOTA_WINDOW_ORDER.filter((win) => rows.some((row) => row.window === win));
+  const gridable = rows.every((row) => groupLabel[row.group] && windowLabel[row.window]);
+  let labelW;
+
+  // The grid: label, then a cell per window, 3 columns apart. A cell is the
+  // meter, the share and the reset, the meter taking what the text leaves.
+  const GAP = 3;
+  const gridLabelW = Math.max(
+    ...groups.map((group) => visibleLen(groupLabel[group] || "")),
+    cycle ? visibleLen(msg("this_cycle")) : 0
+  );
+  const cellW = Math.floor((inner - gridLabelW - 1 - GAP * (windows.length - 1)) / windows.length);
+  const gridMeterW = Math.min(MAX_QUOTA_METER, cellW - 1 - pctW - (resetW ? resetW + 2 : 0));
+  // Below 16 cells a grid meter is too short to read, and one row per quota
+  // with long meters uses the width better.
+  if (gridable && windows.length > 1 && gridMeterW >= 16) {
+    labelW = gridLabelW;
+    const lead = " ".repeat(labelW + 1);
+    body.push(
+      `${lead}${windows.map((win) => padRightVisible(muted(windowLabel[win]), cellW)).join(" ".repeat(GAP))}`.trimEnd()
+    );
+    for (const group of groups) {
+      const cells = windows.map((win) => {
+        const row = rows.find((entry) => entry.group === group && entry.window === win);
+        if (!row) {
+          return padRightVisible(faded(ascii ? "-" : "—"), cellW);
+        }
+        if (!row.view) {
+          return padRightVisible(faded(clipText(row.note, cellW, ascii)), cellW);
+        }
+        const reset = row.reset ? `  ${muted(padRightVisible(row.reset, resetW))}` : "";
+        return padRightVisible(`${meter(row, gridMeterW)}${reset}`, cellW);
+      });
+      body.push(
+        `${paint(padRightVisible(groupLabel[group], labelW), fg(colors.meta), plain)} ${cells.join(" ".repeat(GAP))}`.trimEnd()
+      );
     }
-    const pct = paint(padRightVisible(view.text, pctW), `${fg(color)}${BOLD}`, plain);
-    const head = `${paint(label, fg(colors.meta), plain)} ${meter} ${pct}`;
-    if (!resets[idx]) {
-      body.push(head.trimEnd());
-    } else if (inline) {
-      body.push(`${head}  ${muted(resets[idx])}`);
-    } else {
-      body.push(head.trimEnd(), `${" ".repeat(labelW + 1)}${muted(resets[idx])}`);
+  } else {
+    labelW = Math.max(
+      ...rows.map((row) => visibleLen(row.label)),
+      cycle ? visibleLen(msg("this_cycle")) : 0
+    );
+    // Everything on one line when a meter of 8 cells or more still fits;
+    // otherwise the reset goes under the meter, which takes the room it frees.
+    const fixed = labelW + 1 + 1 + pctW;
+    const inline = resetW === 0 || inner - fixed - 2 - resetW >= 8;
+    const meterW = Math.max(
+      6,
+      Math.min(MAX_QUOTA_METER, inner - fixed - (inline && resetW ? resetW + 2 : 0))
+    );
+    for (const row of rows) {
+      const label = padRightVisible(row.label, labelW);
+      if (!row.view) {
+        body.push(`${paint(label, fg(colors.meta), plain)} ${faded(row.note)}`);
+        continue;
+      }
+      const head = `${paint(label, fg(colors.meta), plain)} ${meter(row, meterW)}`;
+      if (!row.reset) {
+        body.push(head.trimEnd());
+      } else if (inline) {
+        body.push(`${head}  ${muted(row.reset)}`);
+      } else {
+        body.push(head.trimEnd(), `${" ".repeat(labelW + 1)}${muted(row.reset)}`);
+      }
     }
-  });
+  }
 
   if (cycle) {
     const since = msg("cycle_since", {
       d: dayLabel(dayKey(Date.parse(cycle.start), timeZone), L),
     });
+    // Which quota's cycle it is, as the rows name it.
+    const sep = ascii ? ", " : " · ";
+    const note = `${since}${sep}${bucketLabel(cycle.bucket)}`;
     const tokens = paint(formatTokens(cycle.total), `${fg(colors.fiveHour)}${BOLD}`, plain);
     const usd =
       cycle.estimatedUsd > 0
         ? `  ${paint(formatCost({ totalUsd: cycle.estimatedUsd, estimated: true }), `${fg(colors.caution)}${BOLD}`, plain)}`
         : "";
     const head = `${paint(padRightVisible(msg("this_cycle"), labelW), fg(colors.meta), plain)} ${tokens}${usd}`;
-    const rule = paint((ascii ? "-" : "─").repeat(inner), fg(colors.track), plain);
-    body.push(rule);
-    if (visibleLen(head) + 2 + visibleLen(since) <= inner) {
-      body.push(`${head}  ${muted(since)}`);
+    body.push(paint((ascii ? "-" : "─").repeat(inner), fg(colors.track), plain));
+    if (visibleLen(head) + 2 + visibleLen(note) <= inner) {
+      body.push(`${head}  ${muted(note)}`);
     } else {
-      body.push(head, `${" ".repeat(labelW + 1)}${muted(since)}`);
+      body.push(head, `${" ".repeat(labelW + 1)}${muted(note)}`);
     }
   }
 

@@ -760,8 +760,9 @@ function checkRendering() {
     const config = { ...defaultConfig(), thresholds: { quotaWarn: 50, quotaCrit: 45 } };
     const colors = themeColors(config.theme);
     const palette = deriveLinesPalette(colors);
+    // 80 columns: one row per quota, each labeled with its group and window.
     const colored = withDepth("truecolor", () =>
-      formatUsageSummary(summary, { width: 100, config, quota: okReport(summary, config) })
+      formatUsageSummary(summary, { width: 80, config, quota: okReport(summary, config) })
     );
     const row = (label) =>
       colored.split("\n").find((line) => stripAnsi(line).includes(label)) || "";
@@ -778,7 +779,7 @@ function checkRendering() {
     );
     const ascii = withDepth("none", () =>
       formatUsageSummary(summary, {
-        width: 100,
+        width: 80,
         ascii: true,
         config,
         quota: okReport(summary, config),
@@ -809,7 +810,7 @@ function checkRendering() {
     };
     const idleText = withDepth("none", () =>
       formatUsageSummary(summary, {
-        width: 100,
+        width: 80,
         config,
         quota: okReport(summary, config, idleBuckets),
       })
@@ -827,6 +828,68 @@ function checkRendering() {
       "no pace delta (⇡ / ⇣) in the card, as on the bar by default",
       !/[⇡⇣]/.test(deltaText) && /44\.0% rem +resets in/.test(deltaText),
       deltaText.split("\n").find((line) => line.includes("Gemini 7d"))
+    );
+    // The widest dashboard: a grid, a row per group and a column per window,
+    // filling the card instead of leaving its right side empty.
+    const gridText = withDepth("none", () =>
+      formatUsageSummary(summary, { width: 120, config, quota: okReport(summary, config) })
+    );
+    const gridLines = gridText.split("\n");
+    const top = gridLines.findIndex((line) => line.includes("─ Quotas "));
+    const card = gridLines.slice(
+      top,
+      gridLines.indexOf(gridLines.find((l, i) => i > top && l.startsWith("╰"))) + 1
+    );
+    const inside = card.slice(1, -1).map((line) => line.slice(2, -2).trimEnd());
+    const cardInner = visibleWidth(card[0]) - 4;
+    const geminiRow = inside.find((line) => line.startsWith("Gemini ")) || "";
+    const thirdRow =
+      inside.find((line) => line.startsWith(usageMessages("en").msg("quota_3p"))) || "";
+    record(
+      "a wide card lays the quotas out as a grid: 5h and 7d side by side, one row per group",
+      /^ +5h +7d$/.test(inside[0]) &&
+        (geminiRow.match(/% rem/g) || []).length === 2 &&
+        thirdRow.includes(usageMessages("en").msg("quota_off")) &&
+        thirdRow.includes("0.0% rem") &&
+        !inside.some((line) => /Gemini [57]/.test(line)),
+      card.join("\n")
+    );
+    record(
+      "the grid's rows reach the card's right edge, with meters stretched to fill",
+      visibleWidth(geminiRow) >= cardInner - 4 && /[●┃]{16,}/.test(geminiRow),
+      `${visibleWidth(geminiRow)} of ${cardInner}\n${card.join("\n")}`
+    );
+    const listText = withDepth("none", () =>
+      formatUsageSummary(summary, { width: 90, config, quota: okReport(summary, config) })
+    );
+    const listRow = listText.split("\n").find((line) => line.includes("Gemini 7d")) || "";
+    record(
+      "a narrower card lists one quota per row, its meter stretched past the bar's 25 cells",
+      /[●┃]{26,}/.test(listRow),
+      listRow
+    );
+    record(
+      "the 'This cycle' row names the quota whose cycle it is",
+      /This cycle .* · Gemini 7d/.test(
+        withDepth("none", () =>
+          formatUsageSummary(summary, {
+            width: 120,
+            config,
+            quota: {
+              ...okReport(summary, config),
+              cycle: {
+                bucket: "gemini-weekly",
+                start: "2026-10-13T08:00:00.000Z",
+                reset: "2026-10-20T08:00:00.000Z",
+                input: 1,
+                output: 1,
+                total: 2,
+                estimatedUsd: 0,
+              },
+            },
+          })
+        )
+      )
     );
     const unavailable = {
       available: false,
