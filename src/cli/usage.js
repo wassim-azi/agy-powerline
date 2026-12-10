@@ -951,8 +951,8 @@ function quotaRowOrder([idA, a], [idB, b]) {
 // left out: on the bar it's opt-in per widget, off by default, and the card
 // has no widget to opt in with.
 //
-// With room, the quotas form a grid, a row per group (Gemini, third-party)
-// and a column per window (5h, 7d), the meters stretched to fill the card.
+// With room, the quotas form a grid, a column per group (Gemini, third-party)
+// and a row per window (5h, 7d), the meters stretched to fill the card.
 // A narrow card, or a bucket outside those groups and windows, gets one row
 // per quota instead.
 function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, timeZone }) {
@@ -1022,7 +1022,8 @@ function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, 
       color,
       elapsedPct: paced ? row.quota.elapsedPct : null,
     });
-    const pct = paint(padRightVisible(row.view.text, pctW), `${fg(color)}${BOLD}`, plain);
+    // Right-aligned, so the % signs of a column line up (" 44.0%" under "100.0%").
+    const pct = paint(padLeftVisible(row.view.text, pctW), `${fg(color)}${BOLD}`, plain);
     return `${plain ? stripControl(cells) : cells} ${pct}`;
   };
 
@@ -1033,25 +1034,26 @@ function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, 
   const gridable = rows.every((row) => groupLabel[row.group] && windowLabel[row.window]);
   let labelW;
 
-  // The grid: label, then a cell per window, 3 columns apart. A cell is the
+  // The grid: a column per group, so each provider's 5h and 7d quotas sit one
+  // above the other, and a row per window, 3 columns apart. A cell is the
   // meter, the share and the reset, the meter taking what the text leaves.
   const GAP = 3;
   const gridLabelW = Math.max(
-    ...groups.map((group) => visibleLen(groupLabel[group] || "")),
+    ...windows.map((win) => visibleLen(windowLabel[win] || "")),
     cycle ? visibleLen(msg("this_cycle")) : 0
   );
-  const cellW = Math.floor((inner - gridLabelW - 1 - GAP * (windows.length - 1)) / windows.length);
+  const cellW = Math.floor((inner - gridLabelW - 1 - GAP * (groups.length - 1)) / groups.length);
   const gridMeterW = Math.min(MAX_QUOTA_METER, cellW - 1 - pctW - (resetW ? resetW + 2 : 0));
   // Below 16 cells a grid meter is too short to read, and one row per quota
   // with long meters uses the width better.
-  if (gridable && windows.length > 1 && gridMeterW >= 16) {
+  if (gridable && groups.length > 1 && gridMeterW >= 16) {
     labelW = gridLabelW;
     const lead = " ".repeat(labelW + 1);
     body.push(
-      `${lead}${windows.map((win) => padRightVisible(muted(windowLabel[win]), cellW)).join(" ".repeat(GAP))}`.trimEnd()
+      `${lead}${groups.map((group) => padRightVisible(muted(clipText(groupLabel[group], cellW, ascii)), cellW)).join(" ".repeat(GAP))}`.trimEnd()
     );
-    for (const group of groups) {
-      const cells = windows.map((win) => {
+    for (const win of windows) {
+      const cells = groups.map((group) => {
         const row = rows.find((entry) => entry.group === group && entry.window === win);
         if (!row) {
           return padRightVisible(faded(ascii ? "-" : "—"), cellW);
@@ -1063,7 +1065,7 @@ function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, 
         return padRightVisible(`${meter(row, gridMeterW)}${reset}`, cellW);
       });
       body.push(
-        `${paint(padRightVisible(groupLabel[group], labelW), fg(colors.meta), plain)} ${cells.join(" ".repeat(GAP))}`.trimEnd()
+        `${paint(padRightVisible(windowLabel[win], labelW), fg(colors.meta), plain)} ${cells.join(" ".repeat(GAP))}`.trimEnd()
       );
     }
   } else {

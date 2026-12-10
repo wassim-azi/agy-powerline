@@ -842,22 +842,32 @@ function checkRendering() {
     );
     const inside = card.slice(1, -1).map((line) => line.slice(2, -2).trimEnd());
     const cardInner = visibleWidth(card[0]) - 4;
-    const geminiRow = inside.find((line) => line.startsWith("Gemini ")) || "";
-    const thirdRow =
-      inside.find((line) => line.startsWith(usageMessages("en").msg("quota_3p"))) || "";
+    const L = usageMessages("en");
+    const fiveRow = inside.find((line) => line.startsWith("5h ")) || "";
+    const weekRow = inside.find((line) => line.startsWith("7d ")) || "";
+    const header = inside[0] || "";
+    const thirdCol = header.indexOf(L.msg("quota_3p"));
     record(
-      "a wide card lays the quotas out as a grid: 5h and 7d side by side, one row per group",
-      /^ +5h +7d$/.test(inside[0]) &&
-        (geminiRow.match(/% rem/g) || []).length === 2 &&
-        thirdRow.includes(usageMessages("en").msg("quota_off")) &&
-        thirdRow.includes("0.0% rem") &&
+      "a wide card lays the quotas out as a grid: a column per provider, 5h above 7d",
+      /^ +Gemini +Third-party$/.test(header) &&
+        fiveRow.includes("100.0% rem") &&
+        fiveRow.indexOf(L.msg("quota_off")) === thirdCol &&
+        (weekRow.match(/% rem/g) || []).length === 2 &&
+        weekRow.indexOf("0.0% rem", weekRow.indexOf("44.0% rem") + 9) > thirdCol &&
         !inside.some((line) => /Gemini [57]/.test(line)),
       card.join("\n")
     );
     record(
+      "each provider's 5h and 7d quotas line up in the same column",
+      header.indexOf("Gemini") === fiveRow.search(/[●┃]/) &&
+        fiveRow.search(/[●┃]/) === weekRow.search(/[●┃]/) &&
+        fiveRow.indexOf("% rem") === weekRow.indexOf("% rem"),
+      card.join("\n")
+    );
+    record(
       "the grid's rows reach the card's right edge, with meters stretched to fill",
-      visibleWidth(geminiRow) >= cardInner - 4 && /[●┃]{16,}/.test(geminiRow),
-      `${visibleWidth(geminiRow)} of ${cardInner}\n${card.join("\n")}`
+      visibleWidth(weekRow) >= cardInner - 4 && /[●┃]{16,}/.test(weekRow),
+      `${visibleWidth(weekRow)} of ${cardInner}\n${card.join("\n")}`
     );
     const listText = withDepth("none", () =>
       formatUsageSummary(summary, { width: 90, config, quota: okReport(summary, config) })
