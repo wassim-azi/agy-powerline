@@ -131,13 +131,12 @@ function testWindowsNodeFallback() {
     const cwd = path.join(root, "project");
     fs.mkdirSync(nodeDir);
     fs.mkdirSync(path.join(cwd, "rel"), { recursive: true });
-    for (const dest of [nodeDir, cwd, path.join(cwd, "rel")]) {
-      try {
-        fs.linkSync(NODE, path.join(dest, "node.exe"));
-      } catch {
-        fs.copyFileSync(NODE, path.join(dest, "node.exe"));
-      }
-    }
+    // A copy, not a hard link: Windows can't delete a link to the image of a
+    // running process (this test's own node.exe). The decoys in the current
+    // folder are never meant to run, so empty files do: picking one would fail.
+    fs.copyFileSync(NODE, path.join(nodeDir, "node.exe"));
+    fs.writeFileSync(path.join(cwd, "node.exe"), "");
+    fs.writeFileSync(path.join(cwd, "rel", "node.exe"), "");
     const system = [path.join(path.dirname(cmd)), path.dirname(path.dirname(cmd))].join(";");
     const gone = path.join(root, "removed", "node.exe");
 
