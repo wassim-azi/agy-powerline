@@ -121,25 +121,33 @@ function widgetColors(widget, colors) {
 // "crit"): { color, textColor, fill }. `alert` is the caution or danger color
 // the widget alerts with. In "background" style the pill takes it and the
 // text stays, or takes the widget's warnTextColor / critTextColor. In
-// "foreground" style the pill keeps `base` and the text (and a meter's fill)
-// takes the alert color, nudged until it reads on that pill unless the widget
-// set the color itself: an explicit color is never second-guessed.
+// "foreground" style the pill turns neutral and the text (and a meter's fill)
+// takes the alert color: alert colors are picked to read on a theme's text
+// color, while on a saturated pill they clash. A widget's own `color` stays its
+// pill, and a color the widget sets itself is used as set.
 function pillAlert(level, base, alert, colors, config, widget) {
   if (level !== "warn" && level !== "crit") {
     return { color: base, textColor: null, fill: null };
   }
   const crit = level === "crit";
   if (alertStyle(config) === "foreground") {
+    const pill = foregroundPill(base, colors, widget);
     const own = resolveColor(crit ? widget?.critColor : widget?.warnColor, colors);
-    // Nudge toward the pill's own text color, which already reads on it: plain white or
-    // black can be the worse pick on a mid-tone pill.
-    const towards = Array.isArray(colors?.text) ? colors.text : undefined;
-    const text =
-      own || !Array.isArray(base) ? alert : withContrast(alert, base, undefined, towards);
-    return { color: base, textColor: text, fill: alert };
+    const text = own || !Array.isArray(pill) ? alert : withContrast(alert, pill);
+    return { color: pill, textColor: text, fill: text };
   }
   const text = crit ? colors?.warnText : colors?.cautionText;
   return { color: alert, textColor: Array.isArray(text) ? text : null, fill: null };
+}
+
+// The pill a foreground alert sits on: the widget's own color, else its text
+// color, so the pill reads as the widget's normal look inverted.
+function foregroundPill(base, colors, widget) {
+  const own = resolveColor(widget?.color, colors);
+  if (own) {
+    return own;
+  }
+  return Array.isArray(colors?.text) ? colors.text : base;
 }
 
 // Raw widgets show only their value: no icon, no label.
@@ -430,6 +438,7 @@ module.exports = {
   ALERT_STYLES,
   alertStyle,
   pillAlert,
+  foregroundPill,
   resolveColor,
   widgetColors,
   OS_ICONS,

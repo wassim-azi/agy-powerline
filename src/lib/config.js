@@ -112,7 +112,7 @@ const DEFAULT_THRESHOLDS = {
 };
 
 // Where alerts show: "background" (default, the pill turns caution or danger)
-// or "foreground" (the pill keeps its color and its text turns). Anything
+// or "foreground" (the pill turns neutral and its text turns). Anything
 // else is the default.
 function normalizeAlerts(raw) {
   const style =

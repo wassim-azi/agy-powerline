@@ -33,22 +33,6 @@ const BUDGET_MODES = ["used", "remaining"];
 // whatever the theme.
 const SLOT_NAMES = Object.fromEntries(COLOR_KEYS.map((key) => [key, [0, 0, 0]]));
 
-// The theme slot each alerting widget's pill normally takes in Pills.
-const ALERT_BASE_SLOTS = {
-  quota: "fiveHour",
-  fiveHourBar: "fiveHour",
-  fiveHourPct: "fiveHour",
-  fiveHourReset: "fiveHour",
-  weeklyBar: "weekly",
-  weeklyPct: "weekly",
-  weeklyReset: "weekly",
-  thirdPartyFiveHour: "thirdParty",
-  thirdPartyWeekly: "thirdParty",
-  context: "context",
-  contextPct: "context",
-  contextTokens: "context",
-};
-
 // Below this an alert's text is hard to read on its pill. 3:1 is the WCAG
 // minimum for bold text, which pill text is unless a widget turns bold off.
 const MIN_ALERT_CONTRAST = 3;
@@ -76,7 +60,7 @@ function alertContrastIssues(raw) {
   const foreground = raw.alerts?.style === "foreground";
   const issues = [];
   for (const widget of raw.widgets) {
-    if (!widget || typeof widget !== "object" || !Object.hasOwn(ALERT_BASE_SLOTS, widget.id)) {
+    if (!widget || typeof widget !== "object" || !alertsWidget(widget.id)) {
       continue;
     }
     const own = (key) => resolveColor(widget[key], colors);
@@ -93,7 +77,7 @@ function alertContrastIssues(raw) {
           continue;
         }
         text = alert;
-        back = own("color") || colors[ALERT_BASE_SLOTS[widget.id]];
+        back = own("color") || own("textColor") || colors.text;
       } else {
         if (!alert && !alertText) {
           continue;

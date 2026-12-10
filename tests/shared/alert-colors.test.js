@@ -11,8 +11,8 @@ const {
   sampleData,
 } = require("../../src/lib/shared");
 const { LAYOUT_ORDER } = require("../../src/lib/config");
-const { themeColors } = require("../../src/lib/themes");
-const { contrastRatio, withContrast } = require("../../src/lib/colors");
+const { themeColors, THEME_ORDER } = require("../../src/lib/themes");
+const { contrastRatio } = require("../../src/lib/colors");
 const { pillAlert, alertStyle, widgetColors } = require("../../src/lib/widget-style");
 const { widgetOptionIssues, droppedSettings } = require("../../src/lib/config-check");
 const { editFields } = require("../../src/lib/widget-options");
@@ -26,6 +26,7 @@ const WHITE = [255, 255, 255];
 
 const fgCode = ([r, g, b]) => `\x1b[38;2;${r};${g};${b}m`;
 const bgCode = ([r, g, b]) => `\x1b[48;2;${r};${g};${b}m`;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const hex = (c) => `#${c.map((n) => n.toString(16).padStart(2, "0")).join("")}`;
 
 // A payload with the 5h quota and the context at the given levels.
@@ -116,7 +117,7 @@ function testForegroundStyle() {
   const fg = { alerts: { style: "foreground" } };
   const pct = one(CAUTION, { id: "fiveHourPct", color: hex(SLATE), warnColor: hex(AMBER) }, fg);
   record(
-    "foreground alerts keep the widget's pill and color its text with the widget's own color",
+    "foreground alerts keep a widget's own pill color and color its text with its own alert color",
     pct.includes(bgCode(SLATE)) &&
       pct.includes(fgCode(AMBER)) &&
       !pct.includes(bgCode(AMBER)) &&
@@ -124,32 +125,59 @@ function testForegroundStyle() {
     JSON.stringify(pct)
   );
 
-  // A theme caution color as text on the theme's own 5h pill is made readable.
+  // Without its own color a widget's alert pill turns to its text color, where
+  // every built-in theme's caution and danger colors read as they are.
   const theme = one(CAUTION, { id: "fiveHourPct" }, fg);
-  const state = pillAlert("warn", THEME.fiveHour, THEME.caution, THEME, fg, {});
+  const readable = THEME_ORDER.filter((id) => id !== "custom").every((id) => {
+    const colors = themeColors(id);
+    return [
+      ["warn", colors.caution],
+      ["crit", colors.warn],
+    ].every(([level, alert]) => {
+      const state = pillAlert(level, colors.fiveHour, alert, colors, fg, {});
+      return (
+        same(state.color, colors.text) &&
+        same(state.textColor, alert) &&
+        contrastRatio(state.textColor, state.color) >= 4.5
+      );
+    });
+  });
   record(
-    "a theme alert color used as text is nudged until it reads on the pill",
-    theme.includes(bgCode(THEME.fiveHour)) &&
-      theme.includes(fgCode(state.textColor)) &&
-      JSON.stringify(state.textColor) ===
-        JSON.stringify(withContrast(THEME.caution, THEME.fiveHour, undefined, THEME.text)) &&
-      contrastRatio(state.textColor, THEME.fiveHour) > contrastRatio(THEME.caution, THEME.fiveHour),
-    JSON.stringify({ textColor: state.textColor })
+    "a foreground alert without its own pill color sits on the widget's text color",
+    theme.includes(bgCode(THEME.text)) &&
+      theme.includes(fgCode(THEME.caution)) &&
+      !theme.includes(bgCode(THEME.fiveHour)) &&
+      readable,
+    JSON.stringify(theme)
+  );
+
+  const ownText = pillAlert("warn", THEME.fiveHour, THEME.caution, { ...THEME, text: WHITE }, fg, {
+    textColor: "#ffffff",
+  });
+  const dim = { ...THEME, text: [40, 40, 40], caution: [70, 60, 20] };
+  const nudged = pillAlert("warn", THEME.fiveHour, dim.caution, dim, fg, {});
+  record(
+    "a theme alert color is made readable on the neutral pill when a custom theme needs it",
+    same(ownText.color, WHITE) &&
+      same(nudged.color, dim.text) &&
+      !same(nudged.textColor, dim.caution) &&
+      contrastRatio(nudged.textColor, dim.text) >= 4.5,
+    JSON.stringify({ ownText, nudged })
   );
 
   // An explicit color is used as set, even when it reads poorly.
   const poor = pillAlert("crit", WHITE, [255, 255, 102], { ...THEME, warn: [255, 255, 102] }, fg, {
+    color: "#ffffff",
     critColor: "#ffff66",
   });
   record(
-    "a widget's own alert color is never second-guessed",
-    JSON.stringify(poor.textColor) === JSON.stringify([255, 255, 102]) &&
-      JSON.stringify(poor.color) === JSON.stringify(WHITE)
+    "a widget's own pill and alert colors are never second-guessed",
+    same(poor.textColor, [255, 255, 102]) && same(poor.color, WHITE)
   );
 
   const bar = one(DANGER, { id: "fiveHourBar", color: hex(SLATE), critColor: hex(RED) }, fg);
   record(
-    "a foreground meter keeps its pill and fills with the alert color",
+    "a foreground meter keeps its own pill color and fills with the alert color",
     bar.includes(bgCode(SLATE)) && bar.includes(fgCode(RED)) && !bar.includes(bgCode(RED)),
     JSON.stringify(bar)
   );
@@ -263,6 +291,7 @@ function testInvalidColors() {
     widgets: [
       { id: "quota", color: "#2b2f3a", warnColor: "#f5a623" },
       { id: "contextPct", color: "#ffffff", critColor: "#ffff66" },
+      { id: "weeklyPct", critColor: "#202020" },
     ],
   });
   const lines = widgetOptionIssues({
@@ -273,8 +302,9 @@ function testInvalidColors() {
     "doctor reports hard-to-read alert pairs a widget sets, in Pills only",
     contrast.length === 1 &&
       contrast[0].startsWith('hard-to-read caution colors on "fiveHourPct": #ffffff on #ffff00') &&
-      foreground.length === 1 &&
+      foreground.length === 2 &&
       foreground[0].startsWith('hard-to-read danger colors on "contextPct": #ffff66 on #ffffff') &&
+      foreground[1].startsWith('hard-to-read danger colors on "weeklyPct": #202020 on #16161c') &&
       lines.length === 0,
     JSON.stringify({ contrast, foreground, lines })
   );

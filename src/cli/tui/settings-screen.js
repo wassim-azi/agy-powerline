@@ -152,7 +152,7 @@ const SETTINGS_ROWS = [
   {
     id: "alertStyle",
     label: "Alert style",
-    help: "Pills: color the whole pill (background) or only its text (foreground) when a quota, the context or a reset turns to caution or danger. Lines and Classic always color the text.",
+    help: "Pills: color the whole pill (background) or its text on a neutral pill (foreground) when a quota, the context or a reset turns to caution or danger. Lines and Classic always color the text.",
   },
   {
     id: "rowGap",

@@ -160,7 +160,7 @@ function buildConfigSchema() {
           style: {
             enum: ["background", "foreground"],
             description:
-              'Pills: "background" (default) colors the pill; "foreground" keeps the pill and colors its text. Lines and Classic always color the text.',
+              'Pills: "background" (default) colors the pill; "foreground" turns the pill neutral and colors its text. Lines and Classic always color the text.',
           },
         },
       },
