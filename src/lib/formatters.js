@@ -341,6 +341,21 @@ function formatQuotaForecast(quota, { format, fallback = "countdown", clock = {}
   return `~${formatReset(runsOutInSeconds, lang)}`;
 }
 
+// agy sends 1970-01-01 (Unix epoch 0) as the reset time of a bucket that has
+// not been used yet, and Go's zero time (0001-01-01) is the other unset value
+// it could emit. No real reset is ever that old, so any time at or before the
+// epoch means "no reset", unless reset_in_seconds gives a real countdown.
+function isPlaceholderReset(quota) {
+  const seconds = Number(quota?.reset_in_seconds);
+
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return false;
+  }
+
+  const parsed = typeof quota?.reset_time === "string" ? Date.parse(quota.reset_time) : NaN;
+  return Number.isFinite(parsed) && parsed <= 0;
+}
+
 function resetInSeconds(quota) {
   const seconds = Number(quota?.reset_in_seconds);
 
@@ -348,7 +363,7 @@ function resetInSeconds(quota) {
     return seconds;
   }
 
-  if (quota?.reset_time) {
+  if (quota?.reset_time && !isPlaceholderReset(quota)) {
     const parsed = Date.parse(quota.reset_time);
 
     if (Number.isFinite(parsed)) {
@@ -727,6 +742,7 @@ module.exports = {
   paceGlyph,
   formatPaceDelta,
   formatQuotaForecast,
+  isPlaceholderReset,
   resetInSeconds,
   formatTokens,
   formatContextTokens,
