@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Compact formatting for narrow terminals, all off by default: `"suffix": false` drops the `rem` / `used` word from quota widgets, `"badge": false` hides the context `>200k` badge (the danger color stays), `"compactLabels": true` writes `5h 72.0%` instead of `5h: 72.0%`, and `"tightPills": true` drops the space at each end of a pill (#334)
 - `npx agy-powerline usage` shows your live 5-hour and weekly quotas from your installed agy (`agy usage --json`, agy 1.5.22+) in a Quotas card, with what you used this quota cycle and your `tokensCycle` / `costCycle` budgets; `--json` adds a `quota` object and `--no-quota` skips agy. The editor's Usage tab is unchanged (#328)
 
+### Changed
+
+- Context figures measured against a `compactionLimit` are marked as estimates with a `~` (`150.0K/~256.0K (~58.6%)`), apart from Antigravity's own percentage, which is always shown as sent. `compactionLimit` must be a whole number of tokens from 1,024 to 100,000,000 (other values are ignored and reported by `doctor`), and a context window size outside that range in the payload counts as unknown ([context limits](docs/payload.md#context-limits)) (#330)
+
 ### Fixed
 
 - `quota`, `tokensCycle` and `costCycle` match the model to its quota buckets by exact model names, then whole-word codenames and maker names, so a name like "Neonate" no longer counts as Gemini. A known model never shows the other family's quota when its own buckets are missing or disabled, and a missing, unknown or ambiguous model shows the tightest of all the buckets instead of the third-party ones ([rules](docs/payload.md#which-buckets-count-for-the-model)) (#329)

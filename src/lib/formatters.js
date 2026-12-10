@@ -455,8 +455,16 @@ function formatUsage(tokens, widget = {}, ascii = false, lang) {
 }
 
 // "used/window", or just the used tokens while the window size is unknown.
-function formatContextTokens(used, size) {
-  return size > 0 ? `${formatTokens(used)}/${formatTokens(size)}` : formatTokens(used);
+// A "~" marks a figure measured against a compaction ceiling, an estimate,
+// apart from Antigravity's own context figures (the same mark as estimated
+// costs).
+function formatContextTokens(used, size, estimate = false) {
+  const mark = estimate ? "~" : "";
+  return size > 0 ? `${formatTokens(used)}/${mark}${formatTokens(size)}` : formatTokens(used);
+}
+
+function formatContextPct(pct, estimate = false) {
+  return `${estimate ? "~" : ""}${pct.toFixed(1)}%`;
 }
 
 // Quota widgets: a widget's own warn/crit, else thresholds.quotaWarn/quotaCrit.
@@ -722,6 +730,7 @@ module.exports = {
   resetInSeconds,
   formatTokens,
   formatContextTokens,
+  formatContextPct,
   shortModelName,
   formatTokenSplit,
   formatUsage,

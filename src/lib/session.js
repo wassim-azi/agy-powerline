@@ -11,6 +11,7 @@ const { isWsl, resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require
 const { logWarning } = require("./log");
 const { resolveLanguage, t } = require("./i18n");
 const { resolveQuotaFamily, selectBucketKeys } = require("./quota-family");
+const { isValidTokenLimit, resolveContextWindow } = require("./context-limit");
 
 const USAGE_WIDGET_IDS = new Set([
   "tokensToday",
@@ -482,7 +483,10 @@ function extractSession(data, config, options = {}) {
     git.dirty = git.dirty || files.staged + files.modified + files.conflicts > 0;
   }
   const contextPct = percent(contextUsedPercent(data));
-  const contextSize = count(data.context_window?.context_window_size);
+  // A window size the bar can't trust (0, a fraction, 5 tokens, 1e12) is no
+  // window: the context widgets then show tokens without a denominator.
+  const rawContextSize = Number(data.context_window?.context_window_size);
+  const contextSize = isValidTokenLimit(rawContextSize) ? rawContextSize : 0;
   const current = data.context_window?.current_usage;
   // Context tokens are the used share of the window, so they always agree with
   // the percentage next to them: agy's percentage also counts cached tokens and
@@ -550,6 +554,9 @@ function extractSession(data, config, options = {}) {
     model: modelName,
     contextPct,
     contextSize,
+    // The window the compaction ceiling must stay under: the payload's, else
+    // the model's from context-limit.js. Never replaces contextPct.
+    contextWindow: resolveContextWindow(contextSize, data.model),
     usedTokens,
     totalTokens,
     inputTokens,

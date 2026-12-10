@@ -105,6 +105,15 @@ Only whole words count, so `Neonate` or `Carbonara` matches nothing. A stronger 
 
 Disabled buckets and buckets without a valid `remaining_fraction` never count. When two buckets have the same percentage left, `gemini-5h`, `gemini-weekly`, `3p-5h`, `3p-weekly` come first in that order, then other names in code-point order, so the order of keys in the payload never changes the result. If no bucket counts, `quota` hides.
 
+## Context limits
+
+The context widgets measure against two limits, kept apart and worked out from the current payload, the widget's own settings and a fixed table in `src/lib/context-limit.js`. Nothing is read or remembered.
+
+- **Context window** (the hard limit, the one `used_percentage` is measured against): `context_window.context_window_size` when it is a whole number from 1,024 to 100,000,000 tokens. Otherwise, for a model whose every name (`model.id` and `model.display_name`, effort level aside) is in the table with the same window, that window. The table only lists models whose window a payload capture in `tests/fixtures/` shows. Otherwise no window. A window from the table only bounds `compactionLimit`: it is never shown as a denominator, and the percentage stays Antigravity's.
+- **Compaction ceiling** (a soft limit where auto-compaction starts): agy sends none and doesn't publish them, so the only source is the widget's own [`compactionLimit`](configuration.md#alerts-and-thresholds), which counts only below the window. Without one there is no estimate.
+
+`used_percentage` is shown exactly as sent, clamped to 0–100. A percentage measured against a compaction ceiling is an estimate: it is computed from the used tokens, clamped to 0–100, and shown with a `~` (`~58.6%`, `150.0K/~256.0K`).
+
 ## Notes on optional and VCS fields
 
 `vcs` usually holds only `type` (such as `"git"`, `"jj"`, or `"hg"`), without the branch or dirty state, which is why agy-powerline reads the branch, dirty state and ahead/behind counts from `.git` (or `.hg/branch` when `vcs.type` is `"hg"`).

@@ -1620,10 +1620,10 @@ function testContextCompactionLimit() {
       { color: "truecolor" }
     );
 
-  const invalid = [null, "256000", 0, -1, NaN, Infinity];
+  const invalid = [null, "256000", 0, -1, NaN, Infinity, 1, 1023, 256000.5, 100_000_001];
   record(
-    "isValidCompactionLimit accepts positive finite numbers only",
-    [1, 256000, 512000].every(isValidCompactionLimit) &&
+    "isValidCompactionLimit accepts whole token counts from 1024 to 100M only",
+    [1024, 200000, 256000, 512000, 100_000_000].every(isValidCompactionLimit) &&
       invalid.every((value) => !isValidCompactionLimit(value))
   );
 
@@ -1634,19 +1634,20 @@ function testContextCompactionLimit() {
     const outTokens = render(p150, [{ id: "contextTokens", compactionLimit: 256_000 }], {
       layout,
     });
+    // Measured against the ceiling, the figures are estimates and carry a "~".
     record(
-      `${layout} context scales tokens and percentage to compactionLimit`,
-      outContext.includes("150.0K/256.0K") && outContext.includes("(58.6%)"),
+      `${layout} context scales tokens and percentage to compactionLimit, marked as an estimate`,
+      outContext.includes("150.0K/~256.0K") && outContext.includes("(~58.6%)"),
       outContext
     );
     record(
-      `${layout} contextPct scales percentage to compactionLimit`,
-      outPct.includes("58.6%"),
+      `${layout} contextPct scales percentage to compactionLimit, marked as an estimate`,
+      outPct.includes("~58.6%"),
       outPct
     );
     record(
-      `${layout} contextTokens scales denominator to compactionLimit`,
-      outTokens.includes("150.0K/256.0K"),
+      `${layout} contextTokens scales denominator to compactionLimit, marked as an estimate`,
+      outTokens.includes("150.0K/~256.0K"),
       outTokens
     );
 
@@ -1693,9 +1694,9 @@ function testContextCompactionLimit() {
     record(
       `${layout} context clamps overflow past compactionLimit at 100.0% and enters danger`,
       overContext.includes("\x1b[5m") &&
-        strip(overContext).includes("300.0K/256.0K") &&
-        strip(overContext).includes("(100.0%)") &&
-        overPct.includes("100.0%"),
+        strip(overContext).includes("300.0K/~256.0K") &&
+        strip(overContext).includes("(~100.0%)") &&
+        overPct.includes("~100.0%"),
       strip(overContext)
     );
 
@@ -1751,8 +1752,10 @@ function testContextCompactionLimit() {
       !widgetEditFields({ id: "fiveHourBar" }).some(({ key }) => key === "compactionLimit")
   );
   record(
-    "config schema documents compactionLimit",
-    buildConfigSchema().definitions.widget.properties.compactionLimit?.type === "number"
+    "config schema documents compactionLimit as a whole token count in range",
+    buildConfigSchema().definitions.widget.properties.compactionLimit?.type === "integer" &&
+      buildConfigSchema().definitions.widget.properties.compactionLimit?.minimum === 1024 &&
+      buildConfigSchema().definitions.widget.properties.compactionLimit?.maximum === 100_000_000
   );
   const costFields = widgetEditFields({ id: "cost" });
   const costSplitField = costFields.find(({ key }) => key === "split");
