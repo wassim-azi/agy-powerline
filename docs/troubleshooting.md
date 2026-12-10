@@ -17,6 +17,7 @@ It then reports: Windows Node on WSL, stale installed scripts (fix: `npx agy-pow
 
 ## Common problems
 
+- **`'agy' is not recognized as an internal or external command` (Windows) or `agy: command not found`:** Google Antigravity CLI (`agy`) is either not installed yet or its folder is not on your shell's `PATH`. Open a fresh terminal after installing `agy` and check `where.exe agy` on Windows (or `which agy` on macOS, Linux and WSL). If **`npx` / `node`** isn't found or the bar itself stops after a Node upgrade, see the Node entry below and run `npx agy-powerline doctor`.
 - **Broken glyphs (boxes or question marks):** your terminal font has no Nerd Font glyphs. Install a [Nerd Font](https://www.nerdfonts.com/), or turn on **ASCII mode** in the Settings tab (`i`) in the editor (`npx agy-powerline`). See [Terminals](configuration.md#terminals-ascii-mode-colors-narrow-windows).
 - **The bar disappeared after you upgraded or removed Node** (nvm, Homebrew, ...): `init` saves the exact Node binary it ran with, and that one is gone. Run `npx agy-powerline init --yes` again; `doctor` shows the saved path in `command` and a failed `spawn` until then. See [What `init` does](install.md#what-init-does).
 - **The bar doesn't change after an update:** run `npx agy-powerline init --yes`, then restart `agy`. See [Upgrading](install.md#upgrading).
