@@ -16,6 +16,11 @@ const { record, ROOT, NODE } = require("../helpers");
 const { KNOWN_KEYS } = require("../../src/lib/config-check");
 const { VALID_WIDGET_IDS, defaultConfig, mergeConfig } = require("../../src/lib/config");
 const { INDEXNOW_KEY, cardPages } = require("../../scripts/site/build");
+const {
+  parseSitemapEntries,
+  diffSitemapUrls,
+  collectIndexNowUrls,
+} = require("../../scripts/site/indexnow-urls");
 const { cardHash, stripWebpMetadata, ART_PROMPTS } = require("../../scripts/site/images");
 const { SCREENSHOTS } = require("../../scripts/gallery/build");
 const { decodePng, resizePng, encodePng } = require("../../scripts/site/png");
@@ -589,7 +594,8 @@ async function run() {
       "the IndexNow key file holds the key the Pages workflow sends",
       fs.existsSync(keyFile) &&
         fs.readFileSync(keyFile, "utf8").trim() === INDEXNOW_KEY &&
-        workflow.includes(`KEY: ${INDEXNOW_KEY}`)
+        workflow.includes(`KEY: ${INDEXNOW_KEY}`) &&
+        workflow.includes("scripts/site/indexnow-urls.js")
     );
 
     record(
@@ -1020,6 +1026,77 @@ async function run() {
         noopVitals.getSnapshot().CLS === null &&
         noopVitals.getSnapshot().INP === null,
       JSON.stringify({ events, cls: cls.value(), inp: inp.value() })
+    );
+    const indexNowDir = path.join(root, "indexnow");
+    fs.mkdirSync(indexNowDir, { recursive: true });
+    const liveXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://agy-powerline.com/</loc><lastmod>2026-12-01T00:00:00Z</lastmod><image:image><image:loc>https://agy-powerline.com/og/home.jpg</image:loc></image:image></url>
+  <url><loc>https://agy-powerline.com/changelog/</loc><lastmod>2026-12-01T00:00:00Z</lastmod></url>
+  <url><loc>https://agy-powerline.com/old/</loc><lastmod>2026-11-01T00:00:00Z</lastmod></url>
+</urlset>`;
+    const builtXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://agy-powerline.com/</loc><lastmod>2026-12-01T00:00:00Z</lastmod><image:image><image:loc>https://agy-powerline.com/og/home-v2.jpg</image:loc></image:image></url>
+  <url><loc>https://agy-powerline.com/changelog/</loc><lastmod>2026-12-06T00:00:00Z</lastmod></url>
+  <url><loc>https://agy-powerline.com/terms/</loc><lastmod>2026-12-06T00:00:00Z</lastmod></url>
+</urlset>`;
+    fs.writeFileSync(path.join(indexNowDir, "sitemap.xml"), builtXml);
+    fs.writeFileSync(path.join(indexNowDir, "llms.txt"), "unchanged llms\n");
+    fs.writeFileSync(path.join(indexNowDir, "llms-full.txt"), "new full docs\n");
+
+    const parsedEntries = parseSitemapEntries(liveXml);
+    const diffed = diffSitemapUrls(liveXml, builtXml);
+    const collectedDiff = collectIndexNowUrls({
+      builtDir: indexNowDir,
+      siteUrl: "https://agy-powerline.com/",
+      liveSitemapXml: liveXml,
+      liveExtras: { "llms.txt": "unchanged llms\n", "llms-full.txt": "old full docs\n" },
+    });
+    const collectedMissingExtra = collectIndexNowUrls({
+      builtDir: indexNowDir,
+      siteUrl: "https://agy-powerline.com",
+      liveSitemapXml: liveXml,
+      liveExtras: { "llms.txt": null, "llms-full.txt": "new full docs\n" },
+    });
+    const collectedFallback = collectIndexNowUrls({
+      builtDir: indexNowDir,
+      siteUrl: "https://agy-powerline.com",
+      liveSitemapXml: null,
+    });
+    record(
+      "indexnow-urls emits only changed, added, removed URLs and changed llms*.txt files",
+      parsedEntries.size === 3 &&
+        parsedEntries.get("https://agy-powerline.com/") === "2026-12-01T00:00:00Z" &&
+        JSON.stringify(diffed) ===
+          JSON.stringify([
+            "https://agy-powerline.com/changelog/",
+            "https://agy-powerline.com/terms/",
+            "https://agy-powerline.com/old/",
+          ]) &&
+        JSON.stringify(collectedDiff) ===
+          JSON.stringify([
+            "https://agy-powerline.com/changelog/",
+            "https://agy-powerline.com/terms/",
+            "https://agy-powerline.com/old/",
+            "https://agy-powerline.com/llms-full.txt",
+          ]) &&
+        JSON.stringify(collectedMissingExtra) ===
+          JSON.stringify([
+            "https://agy-powerline.com/changelog/",
+            "https://agy-powerline.com/terms/",
+            "https://agy-powerline.com/old/",
+            "https://agy-powerline.com/llms.txt",
+          ]) &&
+        JSON.stringify(collectedFallback) ===
+          JSON.stringify([
+            "https://agy-powerline.com/",
+            "https://agy-powerline.com/changelog/",
+            "https://agy-powerline.com/terms/",
+            "https://agy-powerline.com/llms.txt",
+            "https://agy-powerline.com/llms-full.txt",
+          ]),
+      JSON.stringify({ diffed, collectedDiff, collectedMissingExtra, collectedFallback })
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
