@@ -152,7 +152,7 @@
 - `operation` (`false`) on `git` — Hides rebase/merge/cherry-pick/revert/bisect operation labels.
 - `var` on `env` — Environment variable name (hidden when unset or secret-named).
 - `cmd`, `interval`, `timeout`, `payload`, `colors` on `exec`; `text` on `customText`.
-- Universal options on any widget: `color`, `textColor`, `bold`, `raw`, `label`, `icon`, plus `warn`, `crit`, `blink` on quota, context, and cross-conversation usage widgets (`tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`, `costToday`, `costWeek`, `costCycle`, `costMonth`). Top-level `pricing` overrides local USD/1M-token rates per model from the install config only.
+- Universal options on any widget: `color`, `textColor`, `bold`, `raw`, `label`, `icon`, plus `warnColor`, `critColor`, `warnTextColor`, `critTextColor` (own caution/danger colors) on quota, context and reset widgets, plus `warn`, `crit`, `blink` on quota, context, and cross-conversation usage widgets (`tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`, `costToday`, `costWeek`, `costCycle`, `costMonth`). Top-level `pricing` overrides local USD/1M-token rates per model from the install config only.
 
 ## Config
 Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, use `$AGY_POWERLINE_HOME/statusline.config.json`. See [Configuration](https://agy-powerline.com/docs/configuration/).
@@ -183,7 +183,7 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 - [Install](https://agy-powerline.com/install/): one-command setup, agy plugin install, no-npm archive install, WSL, upgrades and removal
 - [Configuration](https://agy-powerline.com/docs/configuration/): every widget option, editor shortcut (7 tabs including Usage), quota pace, budgets, pricing overrides and themes
 - [Widgets, with previews](https://agy-powerline.com/widgets/): every widget rendered by the real statusline code with its config snippet
-- [Settings, with previews](https://agy-powerline.com/settings/): `language`, `clock.hour12`, `resetFormat`, `gradient`, `meterStyle`, `emojis`, `minimalist`, `compactLabels`, `tightPills`, `pacing`, `thresholds`, `rowGap`, `maxWidth`, `alignment`, `quotaMode`, `zeroFiveHourWhenWeeklyEmpty`, `overflow`, `ascii`
+- [Settings, with previews](https://agy-powerline.com/settings/): `language`, `clock.hour12`, `resetFormat`, `gradient`, `meterStyle`, `emojis`, `minimalist`, `compactLabels`, `tightPills`, `pacing`, `thresholds`, `alerts`, `rowGap`, `maxWidth`, `alignment`, `quotaMode`, `zeroFiveHourWhenWeeklyEmpty`, `overflow`, `ascii`
 - [Payload reference](https://agy-powerline.com/docs/payload/): every JSON field Antigravity CLI sends to a status line
 - [Troubleshooting](https://agy-powerline.com/troubleshooting/): `doctor`, broken glyphs, config errors, Windows paths and privacy-safe bug reports
 - [FAQ](https://agy-powerline.com/faq/): answers on Windows/WSL, privacy, restarts, quotas, symbols and updates

@@ -531,6 +531,46 @@ function settingsPage() {
       ],
     },
     {
+      id: "alerts",
+      key: "alerts",
+      title: "Alert style and colors",
+      defaultVal: '{ "style": "background" }',
+      options:
+        'style: "background" (color the pill) or "foreground" (color the text); per widget: warnColor, critColor, warnTextColor, critTextColor',
+      desc: "Chooses whether a quota, context or reset widget in caution or danger colors its whole pill or only its text in Pills, and lets a widget set its own caution and danger colors.",
+      snippet:
+        '{\n  "alerts": { "style": "foreground" },\n  "widgets": [\n    { "id": "fiveHourBar", "color": "#2b2f3a", "warnColor": "#f5a623", "critColor": "#ff6b6b" }\n  ]\n}',
+      demos: [
+        settingDemo(
+          "Background (default), caution",
+          { widgets: [{ id: "fiveHourBar" }, { id: "fiveHourReset" }, { id: "contextPct" }] },
+          { remainingFiveHour: 0.22, contextUsed: 75 },
+          styles
+        ),
+        settingDemo(
+          "Foreground, caution",
+          {
+            alerts: { style: "foreground" },
+            widgets: [{ id: "fiveHourBar" }, { id: "fiveHourReset" }, { id: "contextPct" }],
+          },
+          { remainingFiveHour: 0.22, contextUsed: 75 },
+          styles
+        ),
+        settingDemo(
+          "Foreground, own colors, danger",
+          {
+            alerts: { style: "foreground" },
+            widgets: [
+              { id: "fiveHourBar", color: "#2b2f3a", critColor: "#ff6b6b" },
+              { id: "contextPct", color: "#2b2f3a", critColor: "#ff6b6b" },
+            ],
+          },
+          { remainingFiveHour: 0.06, contextUsed: 95 },
+          styles
+        ),
+      ],
+    },
+    {
       id: "rowGap",
       key: "rowGap",
       title: "Space between rows",

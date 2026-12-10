@@ -787,6 +787,13 @@
                 </select>
               </div>
               <div class="form-group">
+                <label class="form-label" for="alertStyleSelect">Alert style</label>
+                <select class="form-select" id="alertStyleSelect">
+                  <option value="background">background (color the pill)</option>
+                  <option value="foreground">foreground (color the text)</option>
+                </select>
+              </div>
+              <div class="form-group">
                 <label class="form-label" for="maxWidthSelect">Max bar width</label>
                 <select class="form-select" id="maxWidthSelect">
                   <option value="full">full (terminal width)</option>
@@ -1016,6 +1023,7 @@
         const meterStyleSelect = document.getElementById("meterStyleSelect");
         const sensitivitySelect = document.getElementById("sensitivitySelect");
         const blinkSelect = document.getElementById("blinkSelect");
+        const alertStyleSelect = document.getElementById("alertStyleSelect");
         const maxWidthSelect = document.getElementById("maxWidthSelect");
         const customMaxWidthGroup = document.getElementById("customMaxWidthGroup");
         const maxWidthCustomInput = document.getElementById("maxWidthCustomInput");
@@ -1110,6 +1118,8 @@
           meterStyleSelect.value = state.config.meterStyle || "";
           sensitivitySelect.value = Page.detectThresholdPreset(state.config.thresholds);
           blinkSelect.value = String(Page.normalizeBlink(state.config.thresholds?.blink));
+          alertStyleSelect.value =
+            state.config.alerts?.style === "foreground" ? "foreground" : "background";
 
           const mw = state.config.maxWidth;
           if (!mw) {
@@ -1527,6 +1537,14 @@
               ...Agy.DEFAULT_THRESHOLDS,
               ...(state.config.thresholds || {}),
               blink: Page.normalizeBlink(e.target.value),
+            };
+            syncControls();
+          });
+
+          alertStyleSelect.addEventListener("change", (e) => {
+            state.config.alerts = {
+              ...(state.config.alerts || {}),
+              style: e.target.value === "foreground" ? "foreground" : "background",
             };
             syncControls();
           });

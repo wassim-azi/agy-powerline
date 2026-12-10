@@ -124,6 +124,7 @@ Any widget accepts these options:
 
 - **`color`**: a theme color slot (`model`, `git`, `meta`, `caution`...), a basic name (`blue`, `green`, `orange`, `cyan`, `red`, `yellow`, `magenta`, `white`), or hex / `rgb(r, g, b)`. It's the pill color in Pills and the text color in Lines. Caution and danger colors still take over when a quota or the context runs low, so alerts never blend in.
 - **`textColor`**: the text color (on the pill in Pills; the plain text parts in Lines).
+- **`warnColor`**, **`critColor`**, **`warnTextColor`**, **`critTextColor`** (quota, context and reset widgets): their own caution and danger colors. See [Alerts and thresholds](#alerts-and-thresholds).
 - **`bold`**: `false` drops bold in Pills (on by default); `true` makes a Lines widget bold.
 - **`raw`**: `true` shows only the value, without icon or label: `72.0% rem` instead of `⏳ 5h: 72.0% rem`.
 - **`label`**: your own name before the value, up to 20 columns (a longer one is cut with `…`): `{ "id": "fiveHourPct", "label": "Quota" }` shows `⏳ Quota: 72.0% rem`. `""` removes the name. Widgets that show only their icon (`model`, the meters, `context`...) show a label you set. `raw`, minimalist mode and fitting a row to a narrow terminal still hide it. `exec` and `customText` keep their own options (see below). In the editor: **Label text**.
@@ -287,6 +288,27 @@ Quota and context widgets change color as they get low or full: the theme's ok c
 - **`contextCrit`** _(default: `90`%)_: used context at which they turn to the danger color. Antigravity's `exceeds_200k_tokens` also triggers it.
 - **`blink`** _(default: `false`)_: `true` makes danger-level widgets blink; `"warn"` makes caution-level ones blink too. ASCII mode never blinks. Toggle **Alert blink** in the Settings tab (`i`) in the editor, or cycle **Warning sensitivity** (`default`: 30/10% quota and 70/90% context, `early`: 40/20% and 60/80%, `relaxed`: 20/5% and 80/95%; hand-edited values stay `custom` until cycled or reset).
 - **Per widget**: any quota or context widget takes its own `warn`, `crit` and `blink` (e.g. `{"id": "fiveHourBar", "warn": 20, "crit": 10, "blink": true}`).
+- **Reset timers**: `fiveHourReset` and `weeklyReset` turn to the caution or danger color with their quota (using their own `warn` / `crit`, or `thresholds`), but never blink.
+- **Alert style (`alerts.style`)**: in Pills, `"background"` (the default) colors the whole pill; `"foreground"` keeps the widget's own pill color and colors its text and meter fill instead. Lines and Classic always color the text, so they ignore it. A theme's caution or danger color used as text is nudged lighter or darker until it reads on the pill; a color a widget sets itself is used as is. Cycle **Alert style** in the Settings tab (`i`) in the editor.
+
+```json
+{
+  "alerts": { "style": "foreground" }
+}
+```
+
+- **Alert colors per widget**: quota, context and reset widgets take `warnColor` and `critColor`, their own caution and danger colors (the pill in `"background"` style; the text in `"foreground"` style and in Lines and Classic). In Pills with `"background"` style, `warnTextColor` and `critTextColor` set the text on that caution or danger pill. Each takes the same values as [`color`](#widget-options). The theme's `caution` and `warn` colors still apply everywhere else. `doctor` reports a value it can't read, an alert color on a widget that doesn't alert, and a caution or danger pair you set with a contrast below 3:1. In the editor: **Caution color** and **Danger color**.
+
+```json
+{
+  "alerts": { "style": "foreground" },
+  "widgets": [
+    { "id": "quota", "color": "#2b2f3a", "warnColor": "#f5a623", "critColor": "#ff6b6b" },
+    { "id": "contextPct", "critColor": "#9b3b3b", "critTextColor": "#ffffff" }
+  ]
+}
+```
+
 - **Visibility per widget**: quota widgets (`quota`, `fiveHourBar`, `fiveHourPct`, `weeklyBar`, `weeklyPct`, `thirdPartyFiveHour`, `thirdPartyWeekly`) and their reset widgets (`fiveHourReset`, `weeklyReset`) take `showBelow`, a remaining-quota percentage from 0 to 100. The widget hides while more remains and appears at or below the threshold. A reset widget uses its own quota window. Context widgets (`context`, `contextPct`, `contextTokens`) take `showAbove`, a used-context percentage from 0 to 100; they hide below the threshold and appear at or above it, or as soon as Antigravity reports `exceeds_200k_tokens` (the danger color). Budget-backed widgets (`cost`, `costToday`, `costWeek`, `costCycle`, `costMonth`, `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`) also take `showAbove` when a positive `budget` is set, hiding while less than that percentage of the budget is used (ignored when `budget` is unset). Both options are unset by default (`always` in the editor); values that aren't numbers from 0 to 100 are ignored.
 
 ```json

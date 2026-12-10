@@ -4,7 +4,7 @@
 "use strict";
 
 const { defaultConfig, canonicalThemeId, LAYOUTS } = require("./shared");
-const { THEMES, normalizeGradient } = require("./themes");
+const { THEMES, COLOR_KEYS, normalizeGradient, themeColors } = require("./themes");
 const {
   VALID_WIDGET_IDS,
   RESET_FORMAT_ORDER,
@@ -13,15 +13,108 @@ const {
   QUOTA_MODE_ORDER,
   resolveBarMaxWidth,
 } = require("./config");
-const { COLOR_MODES } = require("./colors");
-const { isMeterStyle, isVisibilityThreshold } = require("./widget-style");
-const { BUDGET_WIDGETS } = require("./widgets");
+const { COLOR_MODES, contrastRatio } = require("./colors");
+const {
+  ALERT_COLOR_KEYS,
+  ALERT_STYLES,
+  isMeterStyle,
+  isVisibilityThreshold,
+  resolveColor,
+} = require("./widget-style");
+const { BUDGET_WIDGETS, QUOTA_WIDGETS, CONTEXT_WIDGETS, RESET_WIDGETS } = require("./widgets");
 const { pricingIssues } = require("./pricing");
 const { CYCLE_BUCKET_ALIASES } = require("./session");
 const { MIN_CONTEXT_TOKENS, MAX_CONTEXT_TOKENS, isValidTokenLimit } = require("./context-limit");
 
 // budgetMode values the budget widgets act on; "used" is the default.
 const BUDGET_MODES = ["used", "remaining"];
+
+// Every theme slot name, so a color option naming one counts as valid
+// whatever the theme.
+const SLOT_NAMES = Object.fromEntries(COLOR_KEYS.map((key) => [key, [0, 0, 0]]));
+
+// The theme slot each alerting widget's pill normally takes in Pills.
+const ALERT_BASE_SLOTS = {
+  quota: "fiveHour",
+  fiveHourBar: "fiveHour",
+  fiveHourPct: "fiveHour",
+  fiveHourReset: "fiveHour",
+  weeklyBar: "weekly",
+  weeklyPct: "weekly",
+  weeklyReset: "weekly",
+  thirdPartyFiveHour: "thirdParty",
+  thirdPartyWeekly: "thirdParty",
+  context: "context",
+  contextPct: "context",
+  contextTokens: "context",
+};
+
+// Below this an alert's text is hard to read on its pill. 3:1 is the WCAG
+// minimum for bold text, which pill text is unless a widget turns bold off.
+const MIN_ALERT_CONTRAST = 3;
+
+const hex = (color) => `#${color.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+
+function alertsWidget(id) {
+  return QUOTA_WIDGETS.has(id) || CONTEXT_WIDGETS.has(id) || RESET_WIDGETS.has(id);
+}
+
+// Caution and danger color pairs a widget set itself that are hard to read in
+// Pills. Theme colors aren't checked here (themes.test.js covers those), and
+// in "foreground" style a theme alert color is made readable on the bar.
+function alertContrastIssues(raw) {
+  const layout = raw?.layout ?? "pills";
+  if (layout !== "pills" || !Array.isArray(raw?.widgets)) {
+    return [];
+  }
+  let colors;
+  try {
+    colors = themeColors(raw.theme ?? defaultConfig().theme, raw.customTheme);
+  } catch {
+    return [];
+  }
+  const foreground = raw.alerts?.style === "foreground";
+  const issues = [];
+  for (const widget of raw.widgets) {
+    if (!widget || typeof widget !== "object" || !Object.hasOwn(ALERT_BASE_SLOTS, widget.id)) {
+      continue;
+    }
+    const own = (key) => resolveColor(widget[key], colors);
+    for (const [level, name, slot] of [
+      ["warn", "caution", "caution"],
+      ["crit", "danger", "warn"],
+    ]) {
+      const alert = own(`${level}Color`);
+      const alertText = own(`${level}TextColor`);
+      let text;
+      let back;
+      if (foreground) {
+        if (!alert) {
+          continue;
+        }
+        text = alert;
+        back = own("color") || colors[ALERT_BASE_SLOTS[widget.id]];
+      } else {
+        if (!alert && !alertText) {
+          continue;
+        }
+        text = alertText || own("textColor") || colors.text;
+        back = alert || colors[slot];
+      }
+      if (!Array.isArray(text) || !Array.isArray(back)) {
+        continue;
+      }
+      const ratio = contrastRatio(text, back);
+      if (ratio < MIN_ALERT_CONTRAST) {
+        issues.push(
+          `hard-to-read ${name} colors on "${visible(widget.id)}": ${hex(text)} on ${hex(back)} ` +
+            `(contrast ${ratio.toFixed(1)}:1, aim for ${MIN_ALERT_CONTRAST}:1 or more)`
+        );
+      }
+    }
+  }
+  return issues;
+}
 
 const KNOWN_KEYS = new Set([
   ...Object.keys(defaultConfig()),
@@ -93,6 +186,18 @@ function widgetOptionIssues(raw) {
         issues.push(`invalid ${key} ${shown(widget[key])} ${where} (a number from 0 to 100)`);
       }
     }
+    for (const key of ["color", "textColor", ...ALERT_COLOR_KEYS]) {
+      if (widget[key] !== undefined && !resolveColor(widget[key], SLOT_NAMES)) {
+        issues.push(
+          `invalid ${key} ${shown(widget[key])} ${where} (a theme color, a basic name, #rrggbb or rgb(r, g, b))`
+        );
+      }
+    }
+    for (const key of ALERT_COLOR_KEYS) {
+      if (widget[key] !== undefined && !alertsWidget(widget.id)) {
+        issues.push(`${key} ${where} (only quota, context and reset widgets alert)`);
+      }
+    }
     if (
       widget.compactionLimit !== undefined &&
       widget.compactionLimit !== null &&
@@ -108,7 +213,7 @@ function widgetOptionIssues(raw) {
       issues.push(`unknown bucket ${shown(widget.bucket)} ${where} (${ids})`);
     }
   }
-  return issues;
+  return [...issues, ...alertContrastIssues(raw)];
 }
 
 // Settings the raw config has that the bar can't use, so they don't come over
@@ -156,6 +261,16 @@ function droppedSettings(raw) {
   }
   if (raw.resetFormat !== undefined && !RESET_FORMAT_ORDER.includes(raw.resetFormat)) {
     dropped.push(`unknown reset format ${visible(JSON.stringify(raw.resetFormat))}`);
+  }
+  if (
+    raw.alerts !== undefined &&
+    (!raw.alerts ||
+      typeof raw.alerts !== "object" ||
+      (raw.alerts.style !== undefined && !ALERT_STYLES.includes(raw.alerts.style)))
+  ) {
+    dropped.push(
+      `unknown alert style ${visible(JSON.stringify(raw.alerts?.style ?? raw.alerts))} (background or foreground)`
+    );
   }
   if (raw.quotaMode !== undefined && !QUOTA_MODE_ORDER.includes(raw.quotaMode)) {
     dropped.push(`unknown quota mode ${visible(JSON.stringify(raw.quotaMode))}`);
