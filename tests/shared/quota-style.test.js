@@ -16,6 +16,7 @@ const { editFields } = require("../../src/lib/widget-options");
 const { droppedSettings } = require("../../src/lib/config-check");
 const { buildConfigSchema } = require("../../scripts/site/config-schema");
 const { resolveColor } = require("../../src/lib/widget-style");
+const { readQuota, tightestQuota, resolveCycleWindow } = require("../../src/lib/session");
 
 const RESET_AT = "2026-10-08T18:33:00Z";
 
@@ -276,6 +277,85 @@ function testResetTimes() {
     "without a usable reset time the widget falls back to the countdown",
     plain({ emojis: false, widgets: [{ id: "fiveHourReset", format: "time" }] }, noTime).trim() ===
       "Reset: now"
+  );
+
+  // agy sends epoch 0 for buckets not used yet; Go's zero time is the other
+  // unset value. Neither is a reset, disabled or not.
+  for (const placeholder of ["1970-01-01T00:00:00.000Z", "0001-01-01T00:00:00Z"]) {
+    for (const disabled of [false, true]) {
+      const bucket = {
+        remaining_fraction: 1,
+        reset_time: placeholder,
+        reset_in_seconds: 0,
+        ...(disabled ? { disabled: true } : {}),
+      };
+      const quota = readQuota({ quota: { "gemini-5h": bucket } }, "gemini-5h", 5 * 3600, "en");
+      record(
+        `a ${placeholder.slice(0, 4)} placeholder reset time${disabled ? " (disabled)" : ""} is no reset`,
+        quota.reset === "" &&
+          quota.resetTime === "" &&
+          quota.resetSeconds === 0 &&
+          quota.elapsedPct === null &&
+          quota.disabled === disabled
+      );
+    }
+
+    const data = payload();
+    data.quota["gemini-5h"] = {
+      remaining_fraction: 1,
+      reset_time: placeholder,
+      reset_in_seconds: 0,
+    };
+    data.quota["gemini-weekly"].reset_time = placeholder;
+    delete data.quota["gemini-weekly"].reset_in_seconds;
+    record(
+      `reset widgets show nothing for a ${placeholder.slice(0, 4)} placeholder`,
+      plain(
+        {
+          emojis: false,
+          ascii: true,
+          widgets: [
+            { id: "fiveHourPct" },
+            { id: "fiveHourReset" },
+            { id: "fiveHourReset", format: "time" },
+            { id: "weeklyReset", format: "both" },
+          ],
+        },
+        data
+      ).trim() === "5h: 100.0% rem" &&
+        tightestQuota(data).reset === "" &&
+        resolveCycleWindow(data, "gemini-weekly") === null
+    );
+  }
+
+  const placeholderWithCountdown = readQuota(
+    {
+      quota: {
+        "gemini-5h": {
+          remaining_fraction: 0.5,
+          reset_time: "1970-01-01T00:00:00.000Z",
+          reset_in_seconds: 3600,
+        },
+      },
+    },
+    "gemini-5h",
+    5 * 3600,
+    "en"
+  );
+  record(
+    "a positive reset_in_seconds still counts next to a placeholder reset time",
+    placeholderWithCountdown.reset === "1hr 0m" && placeholderWithCountdown.resetSeconds === 3600
+  );
+
+  const justPassed = payload();
+  justPassed.quota["gemini-5h"] = {
+    remaining_fraction: 1,
+    reset_time: new Date(Date.now() - 5000).toISOString(),
+    reset_in_seconds: 0,
+  };
+  record(
+    "a real reset time that has just passed still shows now",
+    plain({ emojis: false, widgets: [{ id: "fiveHourReset" }] }, justPassed).trim() === "Reset: now"
   );
 
   const clock = normalizeClock({ hour12: "yes", timeZone: "Mars/Olympus", locale: "??" });

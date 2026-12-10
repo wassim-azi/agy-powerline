@@ -6,7 +6,13 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { formatReset, resetInSeconds, firstText, stripControl } = require("./formatters");
+const {
+  formatReset,
+  isPlaceholderReset,
+  resetInSeconds,
+  firstText,
+  stripControl,
+} = require("./formatters");
 const { isWsl, resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require("./paths");
 const { logWarning } = require("./log");
 const { resolveLanguage, t } = require("./i18n");
@@ -248,7 +254,8 @@ function readQuota(data, key, windowSeconds, lang) {
 
   const remaining = percent(fraction * 100);
   const untilReset = resetInSeconds(quota);
-  const resetValid = untilReset <= MAX_RESET_SECONDS;
+  // A placeholder reset time is no reset at all: no "now", no exact time.
+  const resetValid = untilReset <= MAX_RESET_SECONDS && !isPlaceholderReset(quota);
   const resetSeconds = resetValid ? untilReset : 0;
   const hasReset =
     resetValid &&
