@@ -132,7 +132,7 @@ function testForegroundStyle() {
     theme.includes(bgCode(THEME.fiveHour)) &&
       theme.includes(fgCode(state.textColor)) &&
       JSON.stringify(state.textColor) ===
-        JSON.stringify(withContrast(THEME.caution, THEME.fiveHour)) &&
+        JSON.stringify(withContrast(THEME.caution, THEME.fiveHour, undefined, THEME.text)) &&
       contrastRatio(state.textColor, THEME.fiveHour) > contrastRatio(THEME.caution, THEME.fiveHour),
     JSON.stringify({ textColor: state.textColor })
   );

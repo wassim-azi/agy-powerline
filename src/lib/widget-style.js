@@ -131,7 +131,11 @@ function pillAlert(level, base, alert, colors, config, widget) {
   const crit = level === "crit";
   if (alertStyle(config) === "foreground") {
     const own = resolveColor(crit ? widget?.critColor : widget?.warnColor, colors);
-    const text = own || !Array.isArray(base) ? alert : withContrast(alert, base);
+    // Nudge toward the pill's own text color, which already reads on it: plain white or
+    // black can be the worse pick on a mid-tone pill.
+    const towards = Array.isArray(colors?.text) ? colors.text : undefined;
+    const text =
+      own || !Array.isArray(base) ? alert : withContrast(alert, base, undefined, towards);
     return { color: base, textColor: text, fill: alert };
   }
   const text = crit ? colors?.warnText : colors?.cautionText;
