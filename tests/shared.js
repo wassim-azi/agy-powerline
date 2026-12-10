@@ -34,6 +34,7 @@ registerSuites("shared", [
   ["usage", "./shared/usage.test"],
   ["i18n", "./shared/i18n.test"],
   ["usage dashboard languages", "./shared/usage-i18n.test"],
+  ["usage live quotas", "./shared/usage-quota.test"],
   ["readme", "./shared/readme.test"],
   ["configurator", "./shared/configurator.test"],
   ["license", "./shared/license.test"],
