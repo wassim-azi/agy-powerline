@@ -250,7 +250,7 @@ Run `npx agy-powerline doctor` first: it checks the install and tells you how to
 
 ## Privacy and security
 
-- **No network calls, no telemetry.** Everything comes from the data agy passes to the bar, from `.git` and from your OS. The only link out is `g` in the interactive editor, which opens the GitHub page in your browser.
+- **No network calls, no telemetry.** Everything comes from the data agy passes to the bar, from `.git` and from your OS. The only link out is `g` in the interactive editor, which opens the GitHub page in your browser. A test in CI checks on every change that the statusline loads no network module, uses no network function, and runs git only with `protocol.allow=never`.
 - **Your settings are safe.** `init` and `uninstall` back up `settings.json` and refuse to edit a file they can't parse.
 - **Nothing runs unless you add it.** Apart from quick `git` calls for ahead/behind counts and for the file and line counts of the git widgets you add, the only commands the bar runs are `exec` widgets you configure yourself.
 - **Zero runtime dependencies**, published from CI with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).

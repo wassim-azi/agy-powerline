@@ -26,6 +26,7 @@ registerSuites("shared", [
   ["gallery", "./shared/gallery.test"],
   ["plugin", "./shared/plugin.test"],
   ["syscalls", "./shared/syscalls.test"],
+  ["runtime network", "./shared/runtime-network.test"],
   ["session time", "./shared/session-time.test"],
   ["meters", "./shared/meters.test"],
   ["themes", "./shared/themes.test"],

@@ -262,7 +262,7 @@ Commencez par exécuter `npx agy-powerline doctor` : cette commande vérifie l�
 
 ## Confidentialité et sécurité
 
-- **Aucun appel réseau, aucune télémétrie.** Toutes les informations proviennent des données transmises par agy à la barre d’état, de `.git` et de votre système d’exploitation. Le seul lien externe est accessible avec la touche `g` dans l’éditeur interactif, qui ouvre la page GitHub dans votre navigateur.
+- **Aucun appel réseau, aucune télémétrie.** Toutes les informations proviennent des données transmises par agy à la barre d’état, de `.git` et de votre système d’exploitation. Le seul lien externe est accessible avec la touche `g` dans l’éditeur interactif, qui ouvre la page GitHub dans votre navigateur. Un test en CI vérifie à chaque modification que la barre d’état ne charge aucun module réseau, n’utilise aucune fonction réseau et ne lance git qu’avec `protocol.allow=never`.
 - **Vos paramètres sont protégés.** `init` et `uninstall` sauvegardent `settings.json` et refusent de modifier un fichier qu’ils ne parviennent pas à analyser.
 - **Rien ne s’exécute sans que vous l’ayez ajouté.** À l’exception de brèves commandes `git` pour compter les commits en avance ou en retard ainsi que le nombre de fichiers et de lignes des widgets Git que vous ajoutez, les seules commandes exécutées par la barre sont celles des widgets `exec` que vous configurez vous-même.
 - **Aucune dépendance à l’exécution**, avec une publication depuis la CI et une [attestation de provenance npm](https://docs.npmjs.com/generating-provenance-statements).
