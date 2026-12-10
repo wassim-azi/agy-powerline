@@ -11,6 +11,7 @@ const {
   INSTALLED_FILES,
   resolveInstallDir,
   statuslineCommand,
+  ourRenderFlags,
   readSettingsForUpdate,
   settingsBackupPath,
   writeJsonSafely,
@@ -27,7 +28,7 @@ const RESET = "\x1b[0m";
 function looksLikeOurs(command) {
   return (
     typeof command === "string" &&
-    /statusline\.(cmd|js)/.test(command) &&
+    /statusline\.(cmd|js|sh)/.test(command) &&
     /agy-powerline/i.test(command)
   );
 }
@@ -107,7 +108,11 @@ async function uninstallCommand(options = {}) {
       return;
     } else if (!exists || !current) {
       console.log(`${DIM} No statusLine in ${AGY_SETTINGS}; nothing to remove.${RESET}`);
-    } else if (current === expected || looksLikeOurs(current)) {
+    } else if (
+      current === expected ||
+      ourRenderFlags(current, installDir) !== null ||
+      looksLikeOurs(current)
+    ) {
       let remove = yes;
 
       if (!remove) {

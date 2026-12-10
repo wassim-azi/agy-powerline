@@ -12,7 +12,9 @@ const {
   resolveInstallDir,
   statuslineCommand,
   appendedRenderFlags,
-  windowsLauncherPath,
+  ourRenderFlags,
+  launcherPath,
+  isExecutableFile,
   readInstallMeta,
   readSettingsForUpdate,
   cmdBreakingChars,
@@ -79,7 +81,7 @@ async function defaultInteractiveCommand(options = {}) {
   const installDir = resolveInstallDir();
   const command = statuslineCommand(installDir);
   const destStatusline = path.join(installDir, "statusline.js");
-  const destLauncher = windowsLauncherPath(installDir);
+  const destLauncher = launcherPath(installDir);
   const destConfig = path.join(installDir, "statusline.config.json");
 
   const breaking = cmdBreakingChars(installDir);
@@ -106,15 +108,22 @@ async function defaultInteractiveCommand(options = {}) {
 
   const meta = readInstallMeta(installDir);
   const hasStatusline = fs.existsSync(destStatusline);
-  const hasLauncher = process.platform !== "win32" || fs.existsSync(destLauncher);
+  const hasLauncher = fs.existsSync(destLauncher);
   const hasConfig = fs.existsSync(destConfig);
   const configured = settingsState.settings?.statusLine?.command;
-  const flags = appendedRenderFlags(configured, command);
-  const settingsWired = flags !== null && settingsState.settings?.statusLine?.enabled !== false;
+  const settingsWired =
+    appendedRenderFlags(configured, command) !== null &&
+    settingsState.settings?.statusLine?.enabled !== false;
+  // Also true for the command an older install wrote, which is replaced
+  // without asking.
+  const ours = ourRenderFlags(configured, installDir) !== null;
+  // The launcher falls back to Node from PATH; running this saves the new one.
+  const savedNodeGone = Boolean(meta?.node) && !isExecutableFile(meta.node);
 
   const isFresh = !hasStatusline && !hasConfig && !meta && !settingsWired;
-  const isUpToDate = hasStatusline && hasLauncher && settingsWired && meta?.version === VERSION;
-  const isStale = hasStatusline && hasLauncher && settingsWired && meta?.version !== VERSION;
+  const current = meta?.version === VERSION && !savedNodeGone;
+  const isUpToDate = hasStatusline && hasLauncher && settingsWired && current;
+  const isStale = hasStatusline && hasLauncher && settingsWired && !current;
 
   let installed = false;
   let updatedScripts = false;
@@ -142,7 +151,10 @@ async function defaultInteractiveCommand(options = {}) {
     if (writeScripts) {
       installScripts(installDir, { writeScripts: true });
       updatedScripts = true;
-      flash = `Updated scripts to v${VERSION}`;
+      flash =
+        meta?.version === VERSION
+          ? `Saved Node ${process.version} for the bar`
+          : `Updated scripts to v${VERSION}`;
     }
     if (!hasConfig) {
       saveConfig({ $schema: CONFIG_SCHEMA_URL, ...defaultConfig() });
@@ -173,8 +185,9 @@ async function defaultInteractiveCommand(options = {}) {
       }
 
       if (!settingsWired) {
-        const needsConfirm = Boolean(configured) && flags === null;
+        const needsConfirm = Boolean(configured) && !ours;
         const statusLine = await updateAgySettings(command, settingsState, {
+          installDir,
           yes: false,
           rl: needsConfirm ? getRl() : null,
         });

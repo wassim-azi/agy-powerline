@@ -10,7 +10,10 @@ const {
   resolveInstallDir,
   AGY_SETTINGS,
   statuslineCommand,
-  appendedRenderFlags,
+  ourRenderFlags,
+  previousStatuslineCommand,
+  launcherPath,
+  launcherNode,
   readInstallMeta,
   readAgySettings,
   isWsl,
@@ -114,6 +117,11 @@ async function doctorCommand(options = {}) {
   const colorDepth = detectColorDepth(process.env);
   const term = process.env.TERM || "(unset)";
   const colorterm = process.env.COLORTERM || "(unset)";
+  // The Node the launcher starts: the one saved by init, or one from PATH.
+  const hasLauncher = fs.existsSync(launcherPath(installDir));
+  const nodeFound = hasLauncher && meta?.node ? launcherNode(meta.node) : undefined;
+  const nodeShown =
+    nodeFound === undefined ? "" : nodeFound ? nodeFound.path : "none (no Node.js found)";
 
   if (options && options.markdown) {
     console.log("### System & Environment Diagnostics");
@@ -127,6 +135,10 @@ async function doctorCommand(options = {}) {
     console.log(`| **COLORTERM** | \`${colorterm}\` |`);
     console.log(`| **Color Depth** | \`${colorDepth}\` |`);
     console.log(`| **Install Dir** | \`${tildify(installDir)}\` |`);
+    if (nodeShown) {
+      const source = nodeFound?.fromPath ? " (from PATH; saved Node is gone)" : "";
+      console.log(`| **Launcher Node** | \`${tildify(nodeShown)}\`${source} |`);
+    }
     console.log(
       `| **Statusline Command** | \`${configured ? tildify(configured) : "(missing)"}\` |`
     );
@@ -159,6 +171,9 @@ async function doctorCommand(options = {}) {
   line("config", path.join(installDir, "statusline.config.json"));
   line("settings", AGY_SETTINGS);
   line("command", configured || `${DIM}(missing)${RESET}`);
+  if (nodeShown) {
+    line("launcher node", nodeShown);
+  }
   if (configuredOverrides) {
     line("overrides", configuredOverrides);
   }
@@ -272,6 +287,19 @@ async function doctorCommand(options = {}) {
     console.log("  Set it to true or remove it (npx agy-powerline init --yes does it for you).");
   }
 
+  if (nodeFound === null) {
+    failed += 1;
+    console.log();
+    console.log(`${RED} The launcher finds no Node.js, so the bar stays empty.${RESET}`);
+    console.log(`  Node saved at install: ${meta.node} (gone), and no node on PATH.`);
+    console.log("  Install Node.js 20 or newer, then run: npx agy-powerline");
+  } else if (nodeFound?.fromPath) {
+    console.log();
+    console.log(`${YELLOW} The Node saved at install is gone:${RESET} ${meta.node}`);
+    console.log(`  The launcher uses ${nodeFound.path} from PATH instead.`);
+    console.log("  To save it, run: npx agy-powerline");
+  }
+
   if (meta?.version && meta.version !== version) {
     console.log();
     console.log(
@@ -285,11 +313,15 @@ async function doctorCommand(options = {}) {
     console.log();
     console.log(`${RED} No statusline.js in the install dir.${RESET}`);
     console.log("  Run: npx agy-powerline init --yes");
-  } else if (configured && expected && appendedRenderFlags(configured, expected) === null) {
+  } else if (configured && expected && ourRenderFlags(configured, installDir) === null) {
     console.log();
     console.log(`${YELLOW} settings.json command does not match this install.${RESET}`);
     console.log(`  expected  ${expected}`);
     console.log(`  actual    ${configured}`);
+  } else if (configured && expected && previousStatuslineCommand(configured, installDir)) {
+    console.log();
+    console.log(`${YELLOW} settings.json starts Node directly, without the launcher.${RESET}`);
+    console.log("  The bar goes blank if that Node is removed. Run: npx agy-powerline init --yes");
   }
 
   if (!configured) {

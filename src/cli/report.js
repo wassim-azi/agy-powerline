@@ -10,6 +10,7 @@ const {
   resolveInstallDir,
   GLOBAL_DIR,
   statuslineCommand,
+  previousStatuslineCommand,
   readInstallMeta,
   readAgySettings,
   isWsl,
@@ -171,7 +172,9 @@ function configRows(installDir, env) {
       ? "not set"
       : hasScripts && command === statuslineCommand(installDir)
         ? "points at this install"
-        : "a different command",
+        : hasScripts && previousStatuslineCommand(command, installDir)
+          ? "starts Node without the launcher (run init --yes)"
+          : "a different command",
   ]);
 
   setConfigDir(installDir);

@@ -18,7 +18,7 @@ What `npx agy-powerline` and `npx agy-powerline init` do, where files go, and ho
 In an interactive terminal, running `npx agy-powerline` with no arguments handles both installation and configuration in one step:
 
 - **First install:** checks Node/WSL and Windows path safety, verifies `settings.json` is valid JSON, copies the runtime scripts to `~/.agy-powerline`, writes a default `statusline.config.json` (with `$schema`), backs up and wires `settings.json` (asking before replacing an existing `statusLine`), and opens the interactive editor right away. After you quit the editor, it prints where files were written and reminds you to restart `agy`.
-- **Already installed:** verifies the scripts and `settings.json` entry, refreshes `statusline.js`, `statusline.cmd` (on Windows), and `install.json` if the CLI version is newer (without touching `statusline.config.json` or any appended render flags), aborts cleanly if `statusline.config.json` has a JSON error, and opens the interactive editor.
+- **Already installed:** verifies the scripts and `settings.json` entry, refreshes `statusline.js`, the launcher (`statusline.cmd` on Windows, `statusline.sh` on macOS and Linux), and `install.json` if the CLI version is newer or the Node saved at install is gone (without touching `statusline.config.json` or any appended render flags), aborts cleanly if `statusline.config.json` has a JSON error, and opens the interactive editor.
 - **Partial or broken install:** repairs missing scripts or `settings.json` wiring (respecting existing `statusline.config.json` and `settings.json` prompts) before opening the interactive editor.
 - **Non-TTY / piped input:** when stdin is piped JSON, `npx agy-powerline` renders the bar and exits; when stdout is redirected (not a TTY), it prints `--help` instead of starting the TUI. Pass `--help` (or `-h` / `help`) to view all commands and options.
 
@@ -43,14 +43,15 @@ npx agy-powerline init --yes --preset compact --layout lines --theme light
 
 `init` never loses your other settings. It refuses to touch a `settings.json` that is not plain JSON (comments, trailing commas) and tells you what to add by hand. Before every change it saves the previous file as `settings.json.agy-powerline.bak`. The first time, it also keeps your untouched file as `settings.json.agy-powerline.original.bak`, which later runs never replace. A `settings.json` linked into place by a dotfile manager (stow, chezmoi, yadm) stays a link: the change goes into the file it points to.
 
-| OS      | Scripts                           | `statusLine.command` in settings                                     |
-| ------- | --------------------------------- | -------------------------------------------------------------------- |
-| Windows | `statusline.js`, `statusline.cmd` | `C:/Users/you/.agy-powerline/statusline.cmd` (no quotes)             |
-| macOS   | `statusline.js`                   | `'/opt/homebrew/bin/node' '/Users/you/.agy-powerline/statusline.js'` |
-| Linux   | `statusline.js`                   | `'/usr/bin/node' '/home/you/.agy-powerline/statusline.js'`           |
+| OS      | Scripts                           | `statusLine.command` in settings                         |
+| ------- | --------------------------------- | -------------------------------------------------------- |
+| Windows | `statusline.js`, `statusline.cmd` | `C:/Users/you/.agy-powerline/statusline.cmd` (no quotes) |
+| macOS   | `statusline.js`, `statusline.sh`  | `'/Users/you/.agy-powerline/statusline.sh'`              |
+| Linux   | `statusline.js`, `statusline.sh`  | `'/home/you/.agy-powerline/statusline.sh'`               |
 
-- The Node path is the binary that ran `init` (`process.execPath`), not a hard-coded Homebrew or `/usr/bin` path, so the bar works even when Antigravity starts without your shell's `PATH` (for example with nvm). If you later remove that Node version, run `init --yes` again with the new one.
-- On macOS and Linux the settings run `node statusline.js` directly, so no launcher file is written. They use `sh -c` with single-quoted Node and script paths so spaces in the home folder stay intact.
+- The launcher (`statusline.cmd` or `statusline.sh`) starts the Node binary that ran `init` (`process.execPath`), not a hard-coded Homebrew or `/usr/bin` path, so the bar works even when Antigravity starts without your shell's `PATH` (for example with nvm).
+- If that Node is gone later (`brew upgrade node`, `nvm uninstall`, a Node.js reinstall in another folder), the launcher starts the first `node` (`node.exe` on Windows) it finds in your `PATH` instead. It only looks in folders given as full paths, so a relative `PATH` entry can never let the folder agy runs in supply the binary; in WSL it also skips the Windows folders under `/mnt/`. Run `npx agy-powerline` once to save the new Node; `doctor` shows which one the launcher uses. With no Node at all, the launcher prints nothing, writes one line on stderr and exits 0.
+- On macOS and Linux, Antigravity runs the command with `sh -c`, and the single quotes keep spaces in the home folder intact. The launcher passes stdin, the output and the exit code straight through to Node.
 - Windows uses `statusline.cmd` because Antigravity runs `cmd /c`. Do not put quotes around the `.cmd` path in `settings.json`.
 - Starting `agy` from cmd, PowerShell, bash, zsh, or fish does not change this. Antigravity spawns the statusline itself.
 - A refresh never calls `npx`: the statusline command is a local Node script. `npx agy-powerline render` reads Antigravity's JSON on stdin and prints the bar; piped JSON with no subcommand renders too.
@@ -58,11 +59,11 @@ npx agy-powerline init --yes --preset compact --layout lines --theme light
 To try a different look without changing `statusline.config.json`, append render flags to the command. For example:
 
 ```text
-'/usr/bin/node' '/home/you/.agy-powerline/statusline.js' --theme light-paper --layout lines
+'/home/you/.agy-powerline/statusline.sh' --theme light-paper --layout lines
 C:/Users/you/.agy-powerline/statusline.cmd --theme light-paper --layout lines
 ```
 
-The same `--preset`, `--layout`, `--theme`, `--caps`, `--gradient` and `--language` options work on both platforms. The Windows launcher forwards them to `statusline.js`; an install made before these flags existed needs one `npx agy-powerline init --yes` to get that launcher. A later `init` keeps the flags you appended, as long as the command before them is still the one it writes. `doctor` lists them under `overrides`.
+The same `--preset`, `--layout`, `--theme`, `--caps`, `--gradient` and `--language` options work on every platform: both launchers forward them to `statusline.js`. A later `init` keeps the flags you appended, as long as the command before them is one it wrote (an older macOS or Linux install's `'<node>' '<folder>/statusline.js'` counts, and `init` replaces it with the launcher). `doctor` lists them under `overrides`.
 
 `init` also writes `install.json` (installed CLI version, Node path, platform, timestamp) and a default `statusline.config.json` (only when none exists).
 
@@ -152,7 +153,7 @@ If you skip the settings step in `init`, add `statusLine` to `~/.gemini/antigrav
 {
   "statusLine": {
     "type": "command",
-    "command": "'/usr/bin/node' '/home/you/.agy-powerline/statusline.js'"
+    "command": "'/home/you/.agy-powerline/statusline.sh'"
   }
 }
 ```
@@ -163,16 +164,16 @@ If you skip the settings step in `init`, add `statusLine` to `~/.gemini/antigrav
 {
   "statusLine": {
     "type": "command",
-    "command": "'/opt/homebrew/bin/node' '/Users/you/.agy-powerline/statusline.js'"
+    "command": "'/Users/you/.agy-powerline/statusline.sh'"
   }
 }
 ```
 
-Use the Node binary from `which node` (Homebrew Apple Silicon is often `/opt/homebrew/bin/node`; Intel Homebrew is often `/usr/local/bin/node`; nvm is under `~/.nvm/...`).
+Point at the `statusline.sh` launcher `init` writes. It starts the Node that ran `init`, or the first `node` in your `PATH` once that one is gone.
 
 **Windows** (cmd or PowerShell)
 
-Point at the `statusline.cmd` launcher `init` writes. Do not quote the path: Antigravity runs `cmd /c` through Go, extra quotes become `\"...\"` and cmd cannot find `node.exe`. `statusline.cmd` already quotes `node.exe` internally, including `C:\Program Files\nodejs\node.exe`.
+Point at the `statusline.cmd` launcher `init` writes. Do not quote the path: Antigravity runs `cmd /c` through Go, extra quotes become `\"...\"` and cmd cannot find `node.exe`. `statusline.cmd` already quotes `node.exe` internally, including `C:\Program Files\nodejs\node.exe`, and falls back to `node.exe` from your `PATH` the same way.
 
 ```json
 {
