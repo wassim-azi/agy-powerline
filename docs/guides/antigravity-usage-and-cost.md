@@ -1,9 +1,10 @@
 # Track your Antigravity token usage and cost
 
-Antigravity CLI (`agy`) keeps every conversation in a local database, with the tokens each response used and the model that answered. agy-powerline reads those databases to show how many tokens you used today, this week and this month, per model, and what they would cost at the public API list prices: in a terminal dashboard, in the editor's Usage tab, and as widgets in the bar. It all happens on your machine, read-only and offline.
+Antigravity CLI (`agy`) keeps every conversation in a local database, with the tokens each response used and the model that answered. agy-powerline reads those databases to show how many tokens you used today, this week and this month, per model, and what they would cost at the public API list prices: in a terminal dashboard, in the editor's Usage tab, and as widgets in the bar. It all happens on your machine, read-only and offline; the one exception is the dashboard's live quotas, which the `usage` command asks your installed agy for.
 
 - [The usage dashboard](#the-usage-dashboard)
 - [What each card shows](#what-each-card-shows)
+- [Live quotas and the quota cycle](#live-quotas-and-the-quota-cycle)
 - [Tokens and cost in the bar](#tokens-and-cost-in-the-bar)
 - [Set a budget](#set-a-budget)
 - [How the cost is estimated](#how-the-cost-is-estimated)
@@ -31,7 +32,19 @@ The same dashboard is the Usage tab (`u`) of the interactive editor (`npx agy-po
 - **Models:** one row per model with its tokens, its share and its cost over the window. The models agy offers stay listed even when the window didn't use them, faded. Models Google retired (Gemini 4 Argon and the Gemini Flash models) get no row, but their tokens still count in the totals.
 - **Usage breakdown:** 7 or 8 rows, so the card stays short: one day each over 7 days, then equal spans of 2, 4 or 12 days over 14, 30 or 90 days, each labeled with its dates. `--weekly` and `--monthly` group by calendar week or month instead.
 - **Activity heatmap:** the last 155 days by weekday, in five shades, with your current and best streak and your busiest weekday. `--heatmap` draws it over the chosen window instead.
+- **Quotas** (`usage` command only): your account's 5-hour and weekly quotas as agy reports them, and what you used this quota cycle. See [Live quotas and the quota cycle](#live-quotas-and-the-quota-cycle).
 - **Highlights:** your budgets with their share used, then the daily average, the cost per 1M tokens, the busiest day and how many days were active.
+
+## Live quotas and the quota cycle
+
+`npx agy-powerline usage` also asks your installed agy for your account's quotas (`agy usage --json`, agy 1.5.22 or newer, signed in) and shows them in a **Quotas** card under the totals: Gemini and third-party, 5-hour and weekly, in a grid on a wide terminal (a column per provider, its 5-hour quota above its weekly one) and one row each on a narrower one, drawn like the bar's quota meters (stretched to the card's width), with the share left (or used, with `"quotaMode": "used"`), the pace marker, and the time until it resets. A quota that doesn't apply right now (the third-party 5-hour one once the weekly one is used up) gets one faded line, and so does a full quota whose window hasn't started yet (a 5-hour window starts with your first request). The colors follow your theme and `thresholds.quotaWarn` / `thresholds.quotaCrit`.
+
+From the weekly reset time it also knows the current quota cycle, the 7 days before that reset, so the card ends with **This cycle**: the tokens and estimated cost since the cycle started, the same totals as the `tokensCycle` and `costCycle` widgets, and which quota's cycle it is. A `bucket` set on one of those widgets picks the cycle; otherwise it's the quota group of the model you used most in the window. A `budget` on `tokensCycle` or `costCycle` appears in Highlights with the others.
+
+- agy answers from Google's servers, with your sign-in: agy-powerline itself opens no connection. It waits at most 5 seconds; in a terminal, a faded "Asking agy for your quotas…" line shows while it does.
+- If agy isn't installed, is too old, doesn't answer in time or fails (signed out, offline), the card says so in one line and the rest of the dashboard prints as usual.
+- `--no-quota` skips agy entirely. `--csv` never asks it.
+- Only the command asks agy: the editor's Usage tab shows no quotas and never starts agy.
 
 ## Tokens and cost in the bar
 
@@ -64,7 +77,7 @@ Give a token or cost widget a `budget`, and it shows the share used and turns to
 - `"overage": 10` makes the budget a soft target: caution past it, danger only past budget plus overage.
 - `"showAbove": 50` hides the widget until 50% of the budget is used.
 
-The dashboard's Highlights card shows the same budgets, so you can check them without opening agy. In the editor, set one under Widgets › a Tokens or Cost widget › Budget.
+The dashboard's Highlights card shows the same budgets, so you can check them without opening agy. The `tokensCycle` and `costCycle` budgets need the cycle's reset time, so they show only in `npx agy-powerline usage`, once agy gave the quotas. In the editor, set one under Widgets › a Tokens or Cost widget › Budget.
 
 ## How the cost is estimated
 
@@ -76,15 +89,16 @@ A model without a built-in price uses a fallback rate. To use your own rates, ad
 
 ```bash
 npx agy-powerline usage 30d --json   # the whole summary, for scripts
+npx agy-powerline usage 30d --json --no-quota   # the same without asking agy
 npx agy-powerline usage 30d --csv    # one row per day: tokens, cache hits, estimated USD and cache savings
 ```
 
-`--weekly` and `--monthly` make the CSV one row per week or month.
+`--weekly` and `--monthly` make the CSV one row per week or month. With `--json`, a `quota` object holds the quotas agy gave (`fetchedAt`, `buckets` by id, and `cycle`), or `{ "error": "not_installed" }` (or `too_old`, `timeout`, `failed`) when it gave none; `--no-quota` leaves `quota` out.
 
 ## What it reads, and what it needs
 
 - It reads agy's conversation databases (`~/.gemini/antigravity-cli/conversations/*.db`), read-only: only token counts, model names, response IDs (so a response is never counted twice) and timestamps, never a message.
 - The totals are kept per conversation in `.usage-cache.json` in the install folder, so a conversation is read again only when it changes. `--refresh` reads them all again.
-- No network call, no telemetry. See [Security](../../SECURITY.md).
+- No telemetry, and agy-powerline opens no network connection. The `usage` command runs your installed `agy usage --json`, which asks Google's servers with your sign-in; `--no-quota` turns that off. See [Security](../../SECURITY.md).
 - It needs Node.js 22.13 or newer, for the built-in `node:sqlite`. On older Node, the dashboard says so and the token and cost widgets stay hidden; the rest of the bar works on Node 20.
 - A conversation it can't read (locked, busy or not agy's format) is left out and counted as skipped. Conversations removed with `agy conversations clean` leave the totals with them; `agy conversations compact` keeps every count.
