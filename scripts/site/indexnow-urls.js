@@ -15,13 +15,16 @@ const path = require("path");
 const EXTRA_FILES = ["llms.txt", "llms-full.txt"];
 const FETCH_TIMEOUT_MS = 10000;
 
+const XML_ENTITIES = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+};
+
 function unescapeXml(value) {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+  return value.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => XML_ENTITIES[entity]);
 }
 
 function parseSitemapEntries(xml) {
