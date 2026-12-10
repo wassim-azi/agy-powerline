@@ -579,7 +579,7 @@ npx agy-powerline import my-bar.json
 
 ## Terminals: ASCII mode, colors, narrow windows
 
-**No Nerd Font?** Enable ASCII mode: caps and separators become plain text (`[` `]`, `<` `>`, `/`; joins default to `>`), dot meters become `#`/`-`, markers become `*`, and emojis turn off. Toggle **ASCII mode** in the Settings tab (`i`) in the editor, set `"ascii": true`, pass `render --ascii`, or export `AGY_POWERLINE_ASCII=1`.
+**No Nerd Font?** Enable ASCII mode: caps and separators become plain text (`[` `]`, `<` `>`, `/`; joins default to `>`), dot meters become `#`/`-`, markers become `*`, and emojis turn off. Toggle **ASCII mode** in the Settings tab (`i`) in the editor, set `"ascii": true`, pass `render --ascii`, or export `AGY_POWERLINE_ASCII=1`. To hide the bar for one agy session, see [Hide the bar for one session](#hide-the-bar-for-one-session).
 
 **Narrow terminals**: the bar never runs past the `terminal_width` Antigravity reports. By default (`"overflow": "fit"`), a row that is too wide first drops icons and labels (values only, as in [minimalist mode](#widget-options)), then shortens the model name (`4 Hydrogen·High`) and the Lines meters (12 dots instead of 25), then hides its least important widgets one by one (custom text, version and cache counters first; the model and the 5h quota last), and as a last resort is cut with `…`. Set `"overflow": "wrap"` — or cycle **Row overflow** (`fit`, `wrap`) in the Settings tab (`i`) in the editor — to keep every widget with its full label and wrap overflowing widgets onto continuation rows instead (still cutting any single widget wider than the terminal on its own). Widths count wide emojis and East Asian characters as two columns.
 
@@ -634,3 +634,17 @@ C:/Users/you/.agy-powerline/statusline.cmd --theme light-paper --layout lines
 ```
 
 `--theme` accepts a theme id, the `dark`, `light` and `colorblind` aliases, or an id a theme had before it was renamed (`dark-nocturne`, `dark-metro`, `dark-macchiato`). `--layout` accepts `pills`, `lines` or `classic`; `--caps` accepts `round`, `angled`, `slanted` or `flat`; `--gradient` accepts a preset, 2 to 6 hex stops joined by `-`, or `off`; `--language` accepts a [language code](#language). The CLI exits with an error before rendering if a value is invalid. In the installed runtime, an invalid or unknown flag is ignored so the bar still renders; valid overrides still apply, and one diagnostic is written without logging the supplied value.
+
+## Hide the bar for one session
+
+Start agy with `AGY_POWERLINE_DISABLE=1` to switch the bar off for that session only, for example while you share your screen, stream or record a demo. agy passes its environment to the statusline command, so sessions started without the variable show the bar as usual, and nothing in `settings.json` or `statusline.config.json` changes.
+
+```bash
+AGY_POWERLINE_DISABLE=1 agy
+```
+
+```powershell
+$env:AGY_POWERLINE_DISABLE = "1"; agy
+```
+
+`1`, `true` and `yes` switch it off; any other value, `0` included, leaves the bar on. The statusline then prints nothing and exits right away, without reading its config, the session JSON, git or agy's conversations, and without writing a log line, a cache or a payload dump. In agy 1.5.28 the space under the input box stays empty, or, with `stack_with_default`, shows agy's built-in bar alone. In PowerShell the variable stays set in that terminal until you remove it (`Remove-Item Env:AGY_POWERLINE_DISABLE`); `doctor` mentions it when it is set. `/statusline off` inside agy is the other way to hide the bar, but it turns it off in every session until `/statusline enable`.

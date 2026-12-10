@@ -5,9 +5,9 @@
 
 const { spawn } = require("child_process");
 
-function spawnCapture(file, args, input, timeoutMs = 15000) {
+function spawnCapture(file, args, input, timeoutMs = 15000, env = process.env) {
   return new Promise((resolve) => {
-    const child = spawn(file, args, { windowsHide: true });
+    const child = spawn(file, args, { windowsHide: true, env });
     let stdout = "";
     let stderr = "";
     let done = false;
@@ -57,10 +57,10 @@ function runStatuslineCommand(command, input, options = {}) {
   const platform = options.platform || process.platform;
 
   if (platform === "win32") {
-    return spawnCapture("cmd.exe", ["/c", command], input, options.timeoutMs);
+    return spawnCapture("cmd.exe", ["/c", command], input, options.timeoutMs, options.env);
   }
 
-  return spawnCapture("sh", ["-c", command], input, options.timeoutMs);
+  return spawnCapture("sh", ["-c", command], input, options.timeoutMs, options.env);
 }
 
 module.exports = {

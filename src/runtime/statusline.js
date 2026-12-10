@@ -8,6 +8,7 @@ const path = require("path");
 const { isMainThread, workerData } = require("worker_threads");
 const { readConfigFile, renderStatusline, applyRenderOverrides } = require("./shared");
 const { isTrustedInstallDir } = require("./paths");
+const { isTruthyFlag } = require("./colors");
 const {
   isLogEnabled,
   setLogDir,
@@ -43,6 +44,14 @@ let config;
 let configError;
 
 function startRuntime() {
+  // AGY_POWERLINE_DISABLE=1 agy: no bar for the sessions started that way.
+  // Nothing is read or written (no config, payload, git, cache or log), and
+  // stdin, which agy can keep open, is let go of so the exit is immediate.
+  if (isTruthyFlag(process.env.AGY_POWERLINE_DISABLE)) {
+    process.stdin.destroy();
+    process.exit(0);
+  }
+
   // The config decides whether problems are logged, so it is read first. A
   // broken config can't say, so logging stays on (AGY_POWERLINE_LOG=0 still
   // turns it off).
