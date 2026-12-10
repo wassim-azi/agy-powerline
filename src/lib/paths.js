@@ -27,6 +27,7 @@ const RUNTIME_FILES = [
   "git-details.js",
   "git.js",
   "session.js",
+  "quota-family.js",
   "paths.js",
   "exec.js",
   "powerline.js",

@@ -87,6 +87,24 @@ agy-powerline never prints, logs or saves `email`, `session_id` or `conversation
 
 The payload doesn't say how long a window is. agy-powerline takes 5 hours and 7 days from the bucket name, and from that and `reset_in_seconds` works out how far into the window you are: that point is the [pace marker](configuration.md#quota-pace-marker). The `tokensCycle` and `costCycle` widgets use the selected weekly bucket's absolute `reset_time` to count from exactly seven days before that timestamp. The [quota calculator](https://agy-powerline.com/quota-calculator/) does the same sum in your browser.
 
+### Which buckets count for the model
+
+The `quota` widget and the `"bucket": "auto"` cycle widgets (`tokensCycle`, `costCycle`) decide which family of buckets the model in use draws on from `model.id` and `model.display_name` alone, with a fixed list in `src/lib/quota-family.js`. Nothing is read or remembered, so the same payload always gives the same answer. Each name is lowercased, its effort level in parentheses is set aside, and it is matched in this order:
+
+1. **Exact name**: a model ID or display name agy-powerline lists, such as `gemini-4-hydrogen`, `Gemini 4 Neon`, `Orchestrator` or `Claude Opus 5.5`.
+2. **Codename**: Orchestrator (Gemini, whatever model plans), or a whole word such as `hydrogen`, `neon`, `carbon`, `argon` (Gemini) or `opus`, `sonnet`, `haiku` (third-party).
+3. **Maker name**: a whole word `gemini` (Gemini) or `claude` / `anthropic` (third-party).
+
+Only whole words count, so `Neonate` or `Carbonara` matches nothing. A stronger match in one field wins over a weaker one in the other. Words or fields that point to both families at the same strength make the model **ambiguous**.
+
+| Model                         | Buckets used                                                                                                         |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Gemini or Orchestrator        | `gemini-*`; if none is usable, a bucket name agy-powerline doesn't know yet; never `3p-*`                            |
+| Claude                        | `3p-*`; if none is usable, a bucket name agy-powerline doesn't know yet; never `gemini-*`                            |
+| Missing, unknown or ambiguous | Every bucket: the widget shows the one closest to running out, named by its label (`5h`, `7d`, `3P 7d`), not a guess |
+
+Disabled buckets and buckets without a valid `remaining_fraction` never count. When two buckets have the same percentage left, `gemini-5h`, `gemini-weekly`, `3p-5h`, `3p-weekly` come first in that order, then other names in code-point order, so the order of keys in the payload never changes the result. If no bucket counts, `quota` hides.
+
 ## Notes on optional and VCS fields
 
 `vcs` usually holds only `type` (such as `"git"`, `"jj"`, or `"hg"`), without the branch or dirty state, which is why agy-powerline reads the branch, dirty state and ahead/behind counts from `.git` (or `.hg/branch` when `vcs.type` is `"hg"`).

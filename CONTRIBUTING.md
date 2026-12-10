@@ -100,6 +100,7 @@ agy-powerline/
 │   ├── lib/
 │   │   ├── shared.js         # renderStatusline(), the rendering entry point
 │   │   ├── session.js        # Extracts & normalizes fields from Antigravity's JSON payload
+│   │   ├── quota-family.js   # Matches the model to its quota bucket family
 │   │   ├── usage.js          # Read-only conversation SQLite reader + .usage-cache.json
 │   │   ├── catalog.js        # Widget ids, labels, descriptions and summaries
 │   │   ├── config.js         # Configuration loading, validation, defaults, LAYOUT_ORDER and presets
