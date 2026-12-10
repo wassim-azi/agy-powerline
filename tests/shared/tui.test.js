@@ -353,14 +353,16 @@ function testShortWindows() {
       !/\d+ more/.test(short)
   );
 
-  const header = (columns, screen = "main") =>
-    strip(renderFrame({ config: defaultConfig(), screen, columns, rows: 30 }))
+  // Each screen gets just enough rows to show its whole list without
+  // compacting the header: Settings has one row more than Widgets shows.
+  const header = (columns, screen = "main", rows = 30) =>
+    strip(renderFrame({ config: defaultConfig(), screen, columns, rows }))
       .split("\n")
       .slice(0, 4);
   // At 120 columns the panels are 119 wide; brand + breathing line + tabs sit
   // at the same rows across Widgets and Settings, with Star on GitHub (g) and ? Help right-aligned.
   const [brand, blank, tabs] = header(120, "main");
-  const [settingsBrand, settingsBlank, settingsTabs] = header(120, "settings");
+  const [settingsBrand, settingsBlank, settingsTabs] = header(120, "settings", 31);
   const narrowTabs = header(60)[2];
   record(
     "the airy header separates brand and tabs with a blank line and aligns Star (g) and ? Help at the right end",

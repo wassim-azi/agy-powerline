@@ -3,7 +3,7 @@
 
 "use strict";
 
-const { parseColor } = require("./colors");
+const { parseColor, withContrast } = require("./colors");
 const {
   clipText,
   formatSubagent,
@@ -60,18 +60,47 @@ function resolveColor(value, colors) {
   return parseColor(value, null);
 }
 
+// Per-widget alert colors: the caution and danger colors, and in Pills the
+// text on a caution or danger pill.
+const ALERT_COLOR_KEYS = ["warnColor", "critColor", "warnTextColor", "critTextColor"];
+const ALERT_STYLES = ["background", "foreground"];
+
+// "background" (the default) colors the pill in an alert; "foreground" keeps
+// the widget's pill and colors its text. Lines and Classic only ever color text.
+function alertStyle(config) {
+  return config?.alerts?.style === "foreground" ? "foreground" : "background";
+}
+
 // The theme colors with this widget's color and text color swapped in. Every
 // identity slot takes the widget color, so it applies whichever slot the
-// widget normally draws with; the theme itself is left untouched.
+// widget normally draws with; the theme itself is left untouched. The
+// widget's own alert colors take the caution and danger slots for that widget
+// only, so both layouts and their meters pick them up wherever they alert.
 function widgetColors(widget, colors) {
   const color = resolveColor(widget?.color, colors);
   const text = resolveColor(widget?.textColor, colors);
+  const [warn, crit, warnText, critText] = ALERT_COLOR_KEYS.map((key) =>
+    resolveColor(widget?.[key], colors)
+  );
 
-  if (!color && !text) {
+  if (!color && !text && !warn && !crit && !warnText && !critText) {
     return colors;
   }
 
   const out = { ...colors };
+
+  if (warn) {
+    out.caution = warn;
+  }
+  if (crit) {
+    out.warn = crit;
+  }
+  if (warnText) {
+    out.cautionText = warnText;
+  }
+  if (critText) {
+    out.warnText = critText;
+  }
 
   if (color) {
     for (const key of Object.keys(colors)) {
@@ -86,6 +115,39 @@ function widgetColors(widget, colors) {
   }
 
   return out;
+}
+
+// Where a Pills widget's alert color goes at a level ("normal", "warn",
+// "crit"): { color, textColor, fill }. `alert` is the caution or danger color
+// the widget alerts with. In "background" style the pill takes it and the
+// text stays, or takes the widget's warnTextColor / critTextColor. In
+// "foreground" style the pill turns neutral and the text (and a meter's fill)
+// takes the alert color: alert colors are picked to read on a theme's text
+// color, while on a saturated pill they clash. A widget's own `color` stays its
+// pill, and a color the widget sets itself is used as set.
+function pillAlert(level, base, alert, colors, config, widget) {
+  if (level !== "warn" && level !== "crit") {
+    return { color: base, textColor: null, fill: null };
+  }
+  const crit = level === "crit";
+  if (alertStyle(config) === "foreground") {
+    const pill = foregroundPill(base, colors, widget);
+    const own = resolveColor(crit ? widget?.critColor : widget?.warnColor, colors);
+    const text = own || !Array.isArray(pill) ? alert : withContrast(alert, pill);
+    return { color: pill, textColor: text, fill: text };
+  }
+  const text = crit ? colors?.warnText : colors?.cautionText;
+  return { color: alert, textColor: Array.isArray(text) ? text : null, fill: null };
+}
+
+// The pill a foreground alert sits on: the widget's own color, else its text
+// color, so the pill reads as the widget's normal look inverted.
+function foregroundPill(base, colors, widget) {
+  const own = resolveColor(widget?.color, colors);
+  if (own) {
+    return own;
+  }
+  return Array.isArray(colors?.text) ? colors.text : base;
 }
 
 // Raw widgets show only their value: no icon, no label.
@@ -372,6 +434,11 @@ function hasNoData(id, session) {
 module.exports = {
   NAMED_COLORS,
   STATE_SLOTS,
+  ALERT_COLOR_KEYS,
+  ALERT_STYLES,
+  alertStyle,
+  pillAlert,
+  foregroundPill,
   resolveColor,
   widgetColors,
   OS_ICONS,

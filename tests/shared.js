@@ -41,6 +41,7 @@ registerSuites("shared", [
   ["quota and style", "./shared/quota-style.test"],
   ["quota family", "./shared/quota-family.test"],
   ["context limits", "./shared/context-limit.test"],
+  ["alert colors", "./shared/alert-colors.test"],
   ["payload dump", "./shared/payload-dump.test"],
   ["exec cache", "./shared/exec-cache.test"],
   ["paths", "./shared/paths.test"],

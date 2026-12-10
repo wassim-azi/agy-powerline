@@ -292,8 +292,21 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
           clock: config.clock,
         })
       : "";
-    // No usable reset in the payload: hide rather than claim "now".
-    return text ? fg(palette.text) + tag() + text + RESET : null;
+    if (!text) {
+      // No usable reset in the payload: hide rather than claim "now".
+      return null;
+    }
+    // The timer takes its quota's caution or danger color, on the same
+    // rounded percentage as the quota's own widgets; otherwise plain text.
+    const thresh = resolveQuotaThresholds(widget, config);
+    const left = Math.round(resolveQuotaView(quota, config, session.lang, widget).remaining);
+    const alert =
+      left <= thresh.crit
+        ? palette.quotaCrit || LINES.red
+        : left <= thresh.warn
+          ? palette.quotaHigh || LINES.yellow
+          : null;
+    return fg(palette.text) + tag() + (alert ? fg(alert) : "") + text + RESET;
   }
 
   // Context widgets share their state color and blink.
@@ -494,9 +507,11 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
   });
 }
 
-// A widget's own color and text color become a palette for that widget only.
+// A widget's own color, text color and caution/danger colors become a
+// palette for that widget only. Lines only ever colors text, so the Pills-only
+// warnTextColor / critTextColor have no effect here.
 function widgetPalette(widget, palette, colors) {
-  if (!colors || (!widget.color && !widget.textColor)) {
+  if (!colors || (!widget.color && !widget.textColor && !widget.warnColor && !widget.critColor)) {
     return palette;
   }
   const own = deriveLinesPalette(widgetColors(widget, colors));

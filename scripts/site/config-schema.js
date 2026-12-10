@@ -152,6 +152,18 @@ function buildConfigSchema() {
           },
         },
       },
+      alerts: {
+        type: "object",
+        additionalProperties: false,
+        description: "How quota, context and reset widgets show the caution and danger colors.",
+        properties: {
+          style: {
+            enum: ["background", "foreground"],
+            description:
+              'Pills: "background" (default) colors the pill; "foreground" turns the pill neutral and colors its text. Lines and Classic always color the text.',
+          },
+        },
+      },
       powerline: {
         type: "object",
         additionalProperties: false,
@@ -242,6 +254,22 @@ function buildConfigSchema() {
           id: { description: "Widget id.", enum: [...VALID_WIDGET_IDS] },
           color,
           textColor: color,
+          warnColor: {
+            ...color,
+            description: `Quota, context and reset widgets: this widget's caution color. ${color.description}`,
+          },
+          critColor: {
+            ...color,
+            description: `Quota, context and reset widgets: this widget's danger color. ${color.description}`,
+          },
+          warnTextColor: {
+            ...color,
+            description: `Pills, "background" alerts: the text on this widget's caution pill. ${color.description}`,
+          },
+          critTextColor: {
+            ...color,
+            description: `Pills, "background" alerts: the text on this widget's danger pill. ${color.description}`,
+          },
           bold: { type: "boolean" },
           raw: { type: "boolean", description: "Value only, without icon or label." },
           label: { type: "string", maxLength: 20, description: "Your own name before the value." },
