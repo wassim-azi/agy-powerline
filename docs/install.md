@@ -33,9 +33,9 @@ On a first install in a terminal (no `statusline.config.json` yet, no `--yes`), 
 3. **Layout:** `pills` or `lines`. Enter keeps `pills`.
 4. **Terminal background:** dark, light or color-blind, then the themes for it (Enter keeps `dark-aurora`, `light-paper` or `colorblind-dark`).
 
-Answer the last three with the number of a choice. `npx agy-powerline preset`, `layout`, `theme` and `npx agy-powerline` change your choice later. Without a terminal, or with `--yes`, nothing is asked and you get the default bar, with ASCII mode off. Running `init` again never replaces your config.
+Answer the last three with the number of a choice. `npx agy-powerline preset`, `layout`, `theme` and `npx agy-powerline` change your choice later. Without a terminal, or with `--yes`, nothing is asked and you get the default bar, with ASCII mode off unless you pass `--ascii`. Running `init` again never replaces your config.
 
-For scripted installs, `--preset <id>`, `--layout <id>` and `--theme <id>` set those choices and skip their question, with or without `--yes`. The theme also takes `dark`, `light` and `colorblind`. `--language <code>` sets the [language](configuration.md#language) of the bar's own words. Each value is checked before anything is written: an unknown one stops `init` with the list of valid ids. With an existing config, the flags change only those settings in it, and `init` says so.
+For scripted installs, `--preset <id>`, `--layout <id>` and `--theme <id>` set those choices and skip their question, with or without `--yes`. The theme also takes `dark`, `light` and `colorblind`. `--language <code>` sets the [language](configuration.md#language) of the bar's own words, and `--ascii` turns on [ASCII mode](configuration.md#terminals-ascii-mode-colors-narrow-windows) and skips the symbols question, for a terminal without a Nerd Font. Each value is checked before anything is written: an unknown one stops `init` with the list of valid ids. With an existing config, the flags change only those settings in it, and `init` says so.
 
 ```sh
 npx agy-powerline init --yes --preset compact --layout lines --theme light

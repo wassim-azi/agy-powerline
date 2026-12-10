@@ -86,6 +86,10 @@ const COMMANDS = [
         value: "<code>",
         help: `show the bar in this language (${SUPPORTED_LANGUAGES.join(", ")})`,
       },
+      ascii: {
+        type: "boolean",
+        help: "turn on ASCII mode: plain-text shapes, no emojis (skips the symbols question)",
+      },
     },
     run: (_arg, opts) =>
       initCommand({

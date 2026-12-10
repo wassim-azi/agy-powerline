@@ -217,6 +217,39 @@ function testChoiceFlags() {
     );
   });
 
+  withBox("choice-ascii", (box) => {
+    const file = path.join(box.installDir, "statusline.config.json");
+    const res = runCli(["init", "--yes", "--ascii"], { env: box.env });
+    const config = readJson(file);
+    record(
+      "init --yes --ascii turns on ASCII mode in a new config",
+      res.code === 0 && config?.ascii === true && !/shapes look right/.test(res.stdout),
+      res.stderr || JSON.stringify(config)
+    );
+
+    fs.writeFileSync(
+      file,
+      JSON.stringify({ ...config, ascii: false, theme: "dark-ocean" }, null, 2)
+    );
+    const again = runCli(["init", "--yes", "--ascii"], { env: box.env });
+    const changed = readJson(file);
+    record(
+      "init --ascii on an existing config turns on only ASCII mode, and says so",
+      again.code === 0 &&
+        changed?.ascii === true &&
+        changed.theme === "dark-ocean" &&
+        /kept yours, with ASCII mode on/.test(stripAnsi(again.stdout)),
+      again.stdout
+    );
+
+    const help = runCli(["init", "--help"], { env: box.env });
+    record(
+      "init --help lists --ascii",
+      help.code === 0 && /--ascii\b/.test(help.stdout),
+      help.stdout
+    );
+  });
+
   withBox("choice-unknown", (box) => {
     const res = runCli(["init", "--yes", "--preset", "nope"], { env: box.env });
     record(

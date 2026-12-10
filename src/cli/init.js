@@ -129,6 +129,11 @@ function readChoiceFlags(options) {
     }
     choices.language = language;
   }
+  // For a terminal without a Nerd Font, where the user (or an agent asking
+  // them) already knows the shapes would show as boxes.
+  if (options.ascii === true) {
+    choices.ascii = true;
+  }
   return choices;
 }
 
@@ -190,7 +195,7 @@ async function askSymbols(rl, print = console.log) {
 async function askChoices(rl, given) {
   const choices = { ...given };
   // Asked first, so the previews of the next questions are readable too.
-  if (await askSymbols(rl)) {
+  if (!choices.ascii && (await askSymbols(rl))) {
     choices.ascii = true;
   }
   const base = defaultConfig();
@@ -399,7 +404,9 @@ async function initCommand(options = {}) {
       console.log(`  padding  ${DIM}${statusLine.padding} line(s)${RESET}`);
     }
     if (existingConfig) {
-      const changed = Object.entries(choices).map(([key, value]) => `${key} ${value}`);
+      const changed = Object.entries(choices).map(([key, value]) =>
+        key === "ascii" ? "ASCII mode on" : `${key} ${value}`
+      );
       console.log(`  config   ${DIM}kept yours, with ${changed.join(", ")}${RESET}`);
     } else if (!firstInstall) {
       console.log(`  config   ${DIM}kept yours${RESET}`);

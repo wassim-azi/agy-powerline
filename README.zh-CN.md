@@ -85,12 +85,12 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 或者把下面这段话粘贴到 `agy` 会话中：
 
 ```text
-Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then tell me to restart agy.
+Install the agy-powerline statusline. First run `npx agy-powerline render --demo`, show me its first line, and ask whether I see rounded shapes and icons or boxes, `?` or blanks. If I see boxes, add `--ascii` to the next command. Then run `npx agy-powerline init --yes` and tell me to restart agy.
 ```
 
 `--yes` 会跳过 agy 无法回答的确认提示，并在备份 `settings.json` 后替换已有的 `statusLine`。
 
-如果终端没有 Nerd Font，可以开启 ASCII 模式（在 `npx agy-powerline` 中按 `i` 打开 `Settings`）。
+如果终端没有 Nerd Font，可以在安装时用 `npx agy-powerline init --yes --ascii` 开启 ASCII 模式，也可以之后在 `npx agy-powerline` 中按 `i` 打开 `Settings` 开启。
 
 <p align="center">
   <img src="assets/demo.gif" alt="agy-powerline 交互式编辑器：输入 cost 添加会话花费，预览预设并用 / 筛选主题，实时对比 Pills、Lines 与 Classic 布局，在 Settings 中查看进度条样式，并在 Usage 标签页中将用量仪表盘从 7 天切换到 90 天" width="850">

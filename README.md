@@ -83,12 +83,12 @@ Restart `agy` once afterwards. Details: [the plugin route](docs/install.md#insta
 Or paste this into an `agy` session.
 
 ```text
-Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then tell me to restart agy.
+Install the agy-powerline statusline. First run `npx agy-powerline render --demo`, show me its first line, and ask whether I see rounded shapes and icons or boxes, `?` or blanks. If I see boxes, add `--ascii` to the next command. Then run `npx agy-powerline init --yes` and tell me to restart agy.
 ```
 
 `--yes` skips the prompts, which agy can't answer, and replaces any existing `statusLine` after backing up `settings.json`.
 
-For a Nerd Font–free terminal, turn on ASCII mode (`Settings` via `i` in `npx agy-powerline`).
+For a Nerd Font–free terminal, turn on ASCII mode when you install, with `npx agy-powerline init --yes --ascii`, or later (`Settings` via `i` in `npx agy-powerline`).
 
 <p align="center">
   <img src="assets/demo.gif" alt="agy-powerline interactive editor: add the session cost by typing cost, preview presets, browse and filter themes with /, compare Pills, Lines and Classic layouts with a live preview of the bar, inspect meter styles in Settings, and step the Usage dashboard from 7 to 90 days" width="850">

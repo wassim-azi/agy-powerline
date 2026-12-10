@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `init --ascii` turns on ASCII mode at install time, also with `--yes`, for a terminal without a Nerd Font. The `agy-powerline-setup` skill and the README's paste-into-agy prompt show a sample of the bar first and ask whether you see shapes or boxes, so an install from inside agy picks ASCII mode when you need it (#347)
 - `AGY_POWERLINE_DISABLE=1 agy` hides the bar for that agy session only, for screen sharing, streaming or a demo: the statusline prints nothing and reads or writes nothing, and `settings.json` and your config stay as they are. `doctor` notes when the variable is set (#349)
 - Documentation and FAQ updates covering checking Antigravity usage and quota limits, switching or customizing themes, and resolving `'agy' is not recognized` / `PATH` errors
 - Compact formatting for narrow terminals, all off by default: `"suffix": false` drops the `rem` / `used` word from quota widgets, `"badge": false` hides the context `>200k` badge (the danger color stays), `"compactLabels": true` writes `5h 72.0%` instead of `5h: 72.0%`, and `"tightPills": true` drops the space at each end of a pill (#334)

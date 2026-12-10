@@ -34,7 +34,8 @@ Restart the terminal, then run `render --demo` again.
 
 ASCII mode draws the bar with plain characters that every font has: caps and separators become `[` `]`, `<` `>` and `/`, dot meters become `#` and `-`, and emojis turn off.
 
-- Press `i` in `npx agy-powerline`, or
+- Install with `npx agy-powerline init --yes --ascii`, or
+- press `i` in `npx agy-powerline`, or
 - set `"ascii": true` in `~/.agy-powerline/statusline.config.json`, or
 - set the environment variable `AGY_POWERLINE_ASCII=1`.
 
