@@ -328,7 +328,7 @@ function testFreshInstall() {
         !missing &&
         separate.length === 0 &&
         settings?.statusLine?.type === "command" &&
-        /statusline\.(js|cmd)/.test(settings.statusLine.command || ""),
+        /statusline\.(cmd|sh)/.test(settings.statusLine.command || ""),
       missing || separate.join(", ") || res.stderr
     );
     record(

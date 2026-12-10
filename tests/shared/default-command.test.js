@@ -139,8 +139,9 @@ function testFreshUnifiedInstall() {
     const settings = readJson(box.settingsPath);
     const config = readJson(path.join(box.installDir, "statusline.config.json"));
     const meta = readJson(path.join(box.installDir, "install.json"));
-    const hasCmd =
-      process.platform !== "win32" || fs.existsSync(path.join(box.installDir, "statusline.cmd"));
+    const hasCmd = fs.existsSync(
+      path.join(box.installDir, process.platform === "win32" ? "statusline.cmd" : "statusline.sh")
+    );
     const summary = stripAnsi(res.stdout);
 
     record(
@@ -153,7 +154,7 @@ function testFreshUnifiedInstall() {
         meta?.version === VERSION &&
         settings?.theme === "dark" &&
         settings?.statusLine?.type === "command" &&
-        /statusline\.(js|cmd)/.test(settings.statusLine.command || "") &&
+        /statusline\.(cmd|sh)/.test(settings.statusLine.command || "") &&
         fs.existsSync(`${box.settingsPath}.agy-powerline.bak`) &&
         /Installed/.test(summary) &&
         /Restart `agy`/.test(summary),
@@ -411,7 +412,7 @@ function testGuardsAndPartialInstall() {
       res.code === 0 &&
         res.stdout.includes('{"ok":true,"launched":true}') &&
         readJson(cfgPath)?.theme === "dark-ember" &&
-        /statusline\.(js|cmd)/.test(readJson(partial.settingsPath)?.statusLine?.command || ""),
+        /statusline\.(cmd|sh)/.test(readJson(partial.settingsPath)?.statusLine?.command || ""),
       res.stderr || res.stdout
     );
   } finally {
