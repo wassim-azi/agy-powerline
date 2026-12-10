@@ -31,7 +31,7 @@ const {
 } = require("../lib/shared");
 const { currentUserAndHost } = require("../lib/session");
 const { runStatuslineCommand } = require("../lib/run");
-const { detectColorDepth } = require("../lib/colors");
+const { detectColorDepth, isTruthyFlag } = require("../lib/colors");
 const { readLog, getLogPath } = require("../lib/log");
 const { USAGE_PERIODS, usageAvailable } = require("../lib/usage");
 const { matchLanguage, SUPPORTED_LANGUAGES } = require("../lib/i18n");
@@ -278,6 +278,19 @@ async function doctorCommand(options = {}) {
     console.log(`  ${cmdBreakingMessage(breaking)}`);
   }
 
+  // Not a failure: the switch is meant for one session, but a forgotten export
+  // keeps the bar off in every agy started from this terminal.
+  const disabled = isTruthyFlag(process.env.AGY_POWERLINE_DISABLE);
+  if (disabled) {
+    console.log();
+    console.log(
+      `${YELLOW} AGY_POWERLINE_DISABLE is set in this terminal${RESET}, so agy started from it shows no bar.`
+    );
+    console.log(
+      "  Unset it to show the bar (bash/zsh: unset AGY_POWERLINE_DISABLE; PowerShell: Remove-Item Env:AGY_POWERLINE_DISABLE)."
+    );
+  }
+
   if (settings?.statusLine?.enabled === false) {
     failed += 1;
     console.log();
@@ -338,7 +351,10 @@ async function doctorCommand(options = {}) {
     setConfigDir(installDir);
     const payload = JSON.stringify(sampleData());
     const started = Date.now();
-    const result = await runStatuslineCommand(command, payload);
+    // Checks the install itself, as if the variable were not set.
+    const env = { ...process.env };
+    delete env.AGY_POWERLINE_DISABLE;
+    const result = await runStatuslineCommand(command, payload, { env });
     const ms = Date.now() - started;
     const preview = stripAnsi(result.stdout).split(/\r?\n/).filter(Boolean)[0] || "";
 

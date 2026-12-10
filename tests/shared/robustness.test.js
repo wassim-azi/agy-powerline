@@ -593,6 +593,7 @@ async function run() {
     );
 
     await testOpenStdin(statuslinePath);
+    await testDisableSwitch(statuslinePath);
   } finally {
     fs.rmSync(sandbox, { recursive: true, force: true });
   }
@@ -751,6 +752,74 @@ async function testOpenStdin(statuslinePath) {
 }
 
 // A fake repo (no git binary needed): .git/HEAD on a named branch.
+// Starts the runtime with extra environment variables, writes the payload and
+// leaves stdin open, as agy can.
+function runWithEnv(statuslinePath, env, input = PAYLOAD) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const child = spawn(NODE, [statuslinePath], {
+      windowsHide: true,
+      env: { ...process.env, ...env },
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    const guard = setTimeout(() => child.kill(), 8000);
+    child.on("close", (code) => {
+      clearTimeout(guard);
+      child.stdin.destroy();
+      resolve({ code, stdout, stderr, ms: Date.now() - started });
+    });
+    child.stdin.write(input);
+  });
+}
+
+async function testDisableSwitch(statuslinePath) {
+  const dir = path.dirname(statuslinePath);
+  const listing = () => fs.readdirSync(dir).sort().join(",");
+  const before = listing();
+  // Debug dumps and the problem log would both write into the install dir.
+  const loud = { AGY_POWERLINE_DEBUG: "1", AGY_POWERLINE_LOG: "1" };
+
+  const disabled = await Promise.all(
+    ["1", "true", "YES", " yes "].map((value) =>
+      runWithEnv(statuslinePath, { ...loud, AGY_POWERLINE_DISABLE: value })
+    )
+  );
+  record(
+    "AGY_POWERLINE_DISABLE=1 (true, yes) prints nothing and exits 0 at once, with stdin left open",
+    disabled.every(
+      (res) => res.code === 0 && res.stdout === "" && res.stderr === "" && res.ms < 800
+    ),
+    JSON.stringify(disabled.map(({ code, ms, stdout }) => ({ code, ms, out: stdout.length })))
+  );
+  record(
+    "a disabled run writes nothing into the install dir (no log, cache or payload dump)",
+    listing() === before,
+    `${before} -> ${listing()}`
+  );
+
+  const enabled = await Promise.all(
+    ["0", "", "no", "false"].map((value) =>
+      runWithEnv(statuslinePath, { AGY_POWERLINE_DISABLE: value })
+    )
+  );
+  record(
+    "AGY_POWERLINE_DISABLE=0, empty, no or false leaves the bar on",
+    enabled.every((res) => res.code === 0 && /Gemini/.test(res.stdout)),
+    JSON.stringify(enabled.map(({ code, stdout }) => ({ code, out: stdout.length })))
+  );
+
+  // The same run without the switch does write the dump: the check above is real.
+  const dumped = await runWithEnv(statuslinePath, loud);
+  record(
+    "without AGY_POWERLINE_DISABLE the same debug run writes its payload dump",
+    dumped.code === 0 && /Gemini/.test(dumped.stdout) && listing() !== before,
+    `${before} -> ${listing()}`
+  );
+}
+
 function fakeRepo(root, name, branch) {
   const dir = path.join(root, name);
   fs.mkdirSync(path.join(dir, ".git"), { recursive: true });

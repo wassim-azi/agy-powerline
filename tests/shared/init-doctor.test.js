@@ -522,6 +522,17 @@ function testDoctor() {
       `exit ${res.code}: ${out.slice(-300)}`
     );
 
+    const disabledRes = runCli(["doctor"], { env: { ...box.env, AGY_POWERLINE_DISABLE: "1" } });
+    const disabledOut = stripAnsi(disabledRes.stdout);
+    record(
+      "doctor notes AGY_POWERLINE_DISABLE and still checks the install without it",
+      disabledRes.code === 0 &&
+        disabledOut.includes("AGY_POWERLINE_DISABLE is set in this terminal") &&
+        /spawn\s+ok/.test(disabledOut) &&
+        !out.includes("AGY_POWERLINE_DISABLE"),
+      disabledOut.slice(-600)
+    );
+
     const settings = readJson(box.settingsPath);
     settings.statusLine.command += " --theme light-paper --layout lines";
     writeSettings(box, settings);

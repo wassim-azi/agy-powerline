@@ -8,7 +8,7 @@ const os = require("os");
 const path = require("path");
 const childProcess = require("child_process");
 const workerThreads = require("worker_threads");
-const { record, stripAnsi } = require("../helpers");
+const { record, stripAnsi, stageInstall, PAYLOAD, NODE } = require("../helpers");
 const {
   renderStatusline,
   defaultConfig,
@@ -197,7 +197,55 @@ function statsLabel(m) {
   return `spawns=${m.spawns}, workers=${m.workers}, readdirs=${m.readdirs}, reads=${m.reads}, stats=${m.stats}, bytesRead=${m.bytesRead}`;
 }
 
+// The installed bundle run under tests/fs-trace-preload.js, which records the
+// paths it touches and the processes it starts.
+function traceRuntime(bundle, env) {
+  const out = path.join(path.dirname(bundle), `trace-${process.pid}-${Date.now()}.json`);
+  const preload = path.join(__dirname, "..", "fs-trace-preload.js");
+  const res = childProcess.spawnSync(NODE, ["--require", preload, bundle], {
+    input: PAYLOAD,
+    encoding: "utf8",
+    env: { ...process.env, ...env, AGY_TRACE_OUT: out },
+    timeout: 15000,
+  });
+  const trace = JSON.parse(fs.readFileSync(out, "utf8"));
+  fs.rmSync(out, { force: true });
+  return { ...trace, code: res.status, stdout: res.stdout || "" };
+}
+
+// AGY_POWERLINE_DISABLE stops the runtime before it reads its config, the
+// payload, git, the conversation databases or any cache.
+function testDisabledRuntimeIo() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "agy-syscalls-disable-"));
+  try {
+    const dir = stageInstall(path.join(root, "install"));
+    const bundle = path.join(dir, "statusline.js");
+    // Paths the module loader itself touches to load the bundle don't count,
+    // under either name (macOS's temp folder /var is a link to /private/var).
+    const loader = new Set([bundle, dir, fs.realpathSync(bundle), fs.realpathSync(dir)]);
+    const own = (entry) => !loader.has(entry.slice(entry.indexOf(" ") + 1));
+    const normal = traceRuntime(bundle, { AGY_POWERLINE_DISABLE: "" });
+    const disabled = traceRuntime(bundle, { AGY_POWERLINE_DISABLE: "1" });
+    const normalPaths = normal.paths.filter(own);
+    const disabledPaths = disabled.paths.filter(own);
+    record(
+      "a disabled runtime touches no file and starts no process, unlike a normal render",
+      /Gemini/.test(normal.stdout) &&
+        normalPaths.some((entry) => entry.includes("statusline.config.json")) &&
+        disabled.code === 0 &&
+        disabled.stdout === "" &&
+        disabledPaths.length === 0 &&
+        disabled.spawns === 0 &&
+        disabled.workers === 0,
+      `normal: ${normalPaths.length} paths; disabled: ${JSON.stringify(disabledPaths)}, ${disabled.spawns} spawns`
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 async function run() {
+  testDisabledRuntimeIo();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "agy-syscalls-"));
   const home = path.join(root, "home");
   const install = path.join(root, "install");
