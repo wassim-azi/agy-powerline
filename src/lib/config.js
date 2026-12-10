@@ -111,6 +111,15 @@ const DEFAULT_THRESHOLDS = {
   blink: false,
 };
 
+// Where alerts show: "background" (default, the pill turns caution or danger)
+// or "foreground" (the pill turns neutral and its text turns). Anything
+// else is the default.
+function normalizeAlerts(raw) {
+  const style =
+    raw && typeof raw === "object" && raw.style === "foreground" ? "foreground" : "background";
+  return { style };
+}
+
 function defaultConfig() {
   return {
     theme: "dark-aurora",
@@ -132,6 +141,7 @@ function defaultConfig() {
     zeroFiveHourWhenWeeklyEmpty: false,
     clock: normalizeClock(),
     thresholds: { ...DEFAULT_THRESHOLDS },
+    alerts: normalizeAlerts(),
     powerline: normalizePowerline(),
     widgets: [
       { id: "model" },
@@ -200,6 +210,7 @@ function mergeConfig(raw) {
     zeroFiveHourWhenWeeklyEmpty: raw?.zeroFiveHourWhenWeeklyEmpty === true,
     clock: normalizeClock(raw?.clock),
     thresholds,
+    alerts: normalizeAlerts(raw?.alerts),
     powerline,
     widgets: widgetsList,
   };
@@ -516,6 +527,7 @@ function applyRenderOverrides(baseConfig, overrides = {}) {
 }
 
 module.exports = {
+  normalizeAlerts,
   CONFIG_SCHEMA_URL,
   setConfigDir,
   getConfigDir,

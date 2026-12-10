@@ -42,6 +42,7 @@ const { execWidgetOutput, restoreAfterReset } = require("../exec");
 const {
   resolveColor,
   widgetColors,
+  pillAlert,
   widgetTag,
   OS_ICONS,
   isRaw,
@@ -177,6 +178,18 @@ function pill(color, text, blink = false) {
   return { color, text, blink: Boolean(blink) };
 }
 
+// An alert's text color (and in "foreground" style a meter's fill) on a
+// segment; styledSegment keeps it over the widget's own text color.
+function withAlert(segment, state) {
+  if (state.textColor) {
+    segment.alertTextColor = state.textColor;
+  }
+  if (state.fill && segment.meter) {
+    segment.fill = state.fill;
+  }
+  return segment;
+}
+
 function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, config = {}) {
   // Raw widgets keep only their value: no icon, no label.
   const raw = isRaw(widget, config);
@@ -217,24 +230,28 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
     const level =
       view.remaining <= thresh.crit ? "crit" : view.remaining <= thresh.warn ? "warn" : "normal";
     const blink = !ascii && shouldBlink(level, thresh.blink);
-    const color = quotaColor(view.remaining, baseColor, {
+    const alert = quotaColor(view.remaining, baseColor, {
       crit: thresh.crit,
       warn: thresh.warn,
       critColor: colors.warn,
       warnColor: colors.caution,
     });
-    return { view, blink, color };
+    return { view, blink, level, ...pillAlert(level, baseColor, alert, colors, config, widget) };
   };
   const quotaMeter = (quota, baseColor) => {
-    const { view, blink, color } = quotaState(quota, baseColor);
-    return meterSegment(
-      color,
-      view.pct,
-      meterLabel(),
-      `${close} ${view.text} `,
-      view.isRemaining,
-      blink,
-      pace(quota)
+    const state = quotaState(quota, baseColor);
+    const { view, blink, color } = state;
+    return withAlert(
+      meterSegment(
+        color,
+        view.pct,
+        meterLabel(),
+        `${close} ${view.text} `,
+        view.isRemaining,
+        blink,
+        pace(quota)
+      ),
+      state
     );
   };
   const contextState = () => {
@@ -243,14 +260,21 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
     const level =
       exceeds200k || pct >= thresh.crit ? "crit" : pct >= thresh.warn ? "warn" : "normal";
     const blink = !ascii && shouldBlink(level, thresh.blink);
-    const color = contextColor(pct, colors.context, exceeds200k, {
+    const alert = contextColor(pct, colors.context, exceeds200k, {
       crit: thresh.crit,
       warn: thresh.warn,
       critColor: colors.warn,
       warnColor: colors.caution,
     });
     const over200k = contextBadge(widget, exceeds200k, session.lang);
-    return { size, pct, estimate, over200k, blink, color };
+    return {
+      size,
+      pct,
+      estimate,
+      over200k,
+      blink,
+      ...pillAlert(level, colors.context, alert, colors, config, widget),
+    };
   };
   const quotaReset = (quota, color, weekly = false) => {
     const text = quota
@@ -261,8 +285,13 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
           clock: config.clock,
         })
       : "";
-    // No usable reset in the payload: hide rather than claim "now".
-    return text ? pill(color, lbl(text)) : null;
+    // No usable reset in the payload: hide rather than claim "now". The timer
+    // takes its quota's caution or danger color, but never blinks.
+    if (!text) {
+      return null;
+    }
+    const state = quotaState(quota, color);
+    return withAlert(pill(state.color, lbl(text)), state);
   };
 
   if (hasNoData(id, session) || hiddenByThreshold(id, widget, session)) {
@@ -308,38 +337,58 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
     },
     quotaMeter: (quota, colorSlot) => quotaMeter(quota, colors[colorSlot]),
     quotaPct: (quota, colorSlot) => {
-      const { view, blink, color } = quotaState(quota, colors[colorSlot]);
-      return pill(color, lbl(`${view.text}${paceDelta(quota)}${forecast(quota)}`), blink);
+      const state = quotaState(quota, colors[colorSlot]);
+      const { view, blink, color } = state;
+      return withAlert(
+        pill(color, lbl(`${view.text}${paceDelta(quota)}${forecast(quota)}`), blink),
+        state
+      );
     },
     quotaReset: (quota, colorSlot, weekly = false) => quotaReset(quota, colors[colorSlot], weekly),
     tightestQuota: (quota) => {
-      const { view, blink, color } = quotaState(quota, colors.fiveHour);
+      const state = quotaState(quota, colors.fiveHour);
+      const { view, blink, color } = state;
       const reset = quota.reset ? `${ascii ? ", " : " · "}${quota.reset}` : "";
-      return pill(
-        color,
-        lbl(`${quota.label} ${view.text}${paceDelta(quota)}${forecast(quota)}${reset}`),
-        blink
+      return withAlert(
+        pill(
+          color,
+          lbl(`${quota.label} ${view.text}${paceDelta(quota)}${forecast(quota)}${reset}`),
+          blink
+        ),
+        state
       );
     },
     contextBar: () => {
-      const { size, pct, estimate, over200k, blink, color } = contextState();
-      return meterSegment(
-        color,
-        pct,
-        meterLabel(),
-        `${close} ${formatContextTokens(session.usedTokens, size, estimate)} ` +
-          `(${formatContextPct(pct, estimate)})${over200k} `,
-        false,
-        blink
+      const state = contextState();
+      const { size, pct, estimate, over200k, blink, color } = state;
+      return withAlert(
+        meterSegment(
+          color,
+          pct,
+          meterLabel(),
+          `${close} ${formatContextTokens(session.usedTokens, size, estimate)} ` +
+            `(${formatContextPct(pct, estimate)})${over200k} `,
+          false,
+          blink
+        ),
+        state
       );
     },
     contextPct: () => {
-      const { pct, estimate, over200k, blink, color } = contextState();
-      return pill(color, lbl(`${formatContextPct(pct, estimate)}${over200k}`), blink);
+      const state = contextState();
+      const { pct, estimate, over200k, blink, color } = state;
+      return withAlert(
+        pill(color, lbl(`${formatContextPct(pct, estimate)}${over200k}`), blink),
+        state
+      );
     },
     contextTokens: () => {
-      const { size, estimate, blink, color } = contextState();
-      return pill(color, lbl(formatContextTokens(session.usedTokens, size, estimate)), blink);
+      const state = contextState();
+      const { size, estimate, blink, color } = state;
+      return withAlert(
+        pill(color, lbl(formatContextTokens(session.usedTokens, size, estimate)), blink),
+        state
+      );
     },
     budgetText: (text, pct, used = null) => {
       if (pct === null) {
@@ -412,7 +461,7 @@ function buildRows(session, config, colors) {
       config
     );
     if (segment) {
-      segment.textColor = ownColors.text;
+      segment.textColor = segment.alertTextColor || ownColors.text;
       segment.bold = widget.bold !== false;
       if (segment.meter) {
         segment.style = meterStyle(widget, config, "pills");
@@ -434,7 +483,7 @@ function buildRows(session, config, colors) {
       if (!segment) {
         return;
       }
-      if (!resolveColor(widget.textColor, colors)) {
+      if (!segment.alertTextColor && !resolveColor(widget.textColor, colors)) {
         segment.textColor = readableText(segment.color, ownColors.text, READABLE_TEXT);
       }
       group[index] = segment;

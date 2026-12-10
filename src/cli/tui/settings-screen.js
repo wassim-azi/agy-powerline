@@ -150,6 +150,11 @@ const SETTINGS_ROWS = [
     help: "Flash critical warning widgets (below 10% quota left or above 90% context used) when your terminal supports blink.",
   },
   {
+    id: "alertStyle",
+    label: "Alert style",
+    help: "Pills: color the whole pill (background) or its text on a neutral pill (foreground) when a quota, the context or a reset turns to caution or danger. Lines and Classic always color the text.",
+  },
+  {
     id: "rowGap",
     label: "Space between rows",
     help: "Put a blank line between statusline rows in every layout so stacked pills don't touch and text rows get more air.",
@@ -313,6 +318,10 @@ function settingValue(state, row) {
 
   if (row.id === "blink") {
     return ui.toggle(Boolean(config.thresholds?.blink));
+  }
+
+  if (row.id === "alertStyle") {
+    return config.alerts?.style === "foreground" ? "foreground" : "background";
   }
 
   if (row.id === "rowGap") {
@@ -657,6 +666,15 @@ function toggleOrCycleSetting(state, row) {
     return;
   }
 
+  if (row.id === "alertStyle") {
+    const style = config.alerts?.style === "foreground" ? "background" : "foreground";
+    config.alerts = { ...(config.alerts || {}), style };
+    if (persist(state)) {
+      state.flashMessage = `Alert style: ${style}`;
+    }
+    return;
+  }
+
   if (row.id === "rowGap") {
     toggleRowGap(state);
     return;
@@ -752,6 +770,8 @@ function resetSetting(state, row) {
   } else if (row.id === "blink") {
     config.thresholds = config.thresholds || {};
     config.thresholds.blink = defaults.thresholds.blink;
+  } else if (row.id === "alertStyle") {
+    config.alerts = { ...(config.alerts || {}), style: defaults.alerts.style };
   } else if (row.id === "maxWidth") {
     delete config.maxWidth;
   } else {

@@ -482,6 +482,28 @@ function editFields(widget, config = {}, options = {}) {
       help: "Hides the >200k badge after the percentage. The widget still turns to the danger color past 200K tokens.",
     });
   }
+  // Quota, context and reset widgets alert; each can have its own caution and
+  // danger color (hex values and the Pills text colors are set in the file).
+  if (quota || context || RESET_WIDGETS.has(widget.id)) {
+    const alertValues = [undefined, "caution", "warn", ...COLOR_SLOTS];
+    fields.push(
+      {
+        key: "warnColor",
+        label: "Caution color",
+        values: alertValues,
+        show: colorShow,
+        help: "This widget's caution color: the pill, or its text with Alert style set to foreground and in Lines and Classic.",
+      },
+      {
+        key: "critColor",
+        label: "Danger color",
+        values: alertValues,
+        show: colorShow,
+        help: "This widget's danger color: the pill, or its text with Alert style set to foreground and in Lines and Classic.",
+      }
+    );
+  }
+
   return fields;
 }
 

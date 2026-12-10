@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Compact formatting for narrow terminals, all off by default: `"suffix": false` drops the `rem` / `used` word from quota widgets, `"badge": false` hides the context `>200k` badge (the danger color stays), `"compactLabels": true` writes `5h 72.0%` instead of `5h: 72.0%`, and `"tightPills": true` drops the space at each end of a pill (#334)
 - `npx agy-powerline usage` shows your live 5-hour and weekly quotas from your installed agy (`agy usage --json`, agy 1.5.22+) in a Quotas card, with what you used this quota cycle and your `tokensCycle` / `costCycle` budgets; `--json` adds a `quota` object and `--no-quota` skips agy. The editor's Usage tab is unchanged (#328)
+- Alert colors: `"alerts": { "style": "foreground" }` turns a Pills widget's pill neutral (its text color, or its own `color`) and colors its text and meter fill when it turns to caution or danger (`"background"`, the default, still colors the pill). Quota, context and reset widgets take their own `warnColor` / `critColor`, and in Pills `warnTextColor` / `critTextColor` for the text on an alert pill. Reset timers now turn to their quota's caution or danger color. `doctor` reports unreadable color values and hard-to-read alert color pairs (#338)
 
 ### Changed
 
