@@ -1,6 +1,6 @@
 # Fix broken powerline symbols in agy
 
-If agy-powerline's bar shows boxes, question marks or gaps where the round caps and arrows should be, your terminal's font doesn't have the powerline glyphs. There are two fixes: use a Nerd Font in your terminal, or switch the bar to ASCII mode, which needs no special font.
+If agy-powerline's status bar shows boxes, question marks or gaps where powerline symbols and characters (round caps, arrows and git icons) should be, your terminal's font lacks Nerd Font glyphs. There are two quick fixes: install and select a Nerd Font in your terminal, or switch the bar to ASCII mode, which uses plain characters in any font.
 
 - [Check what your terminal can draw](#check-what-your-terminal-can-draw)
 - [Option 1: install a Nerd Font](#option-1-install-a-nerd-font)

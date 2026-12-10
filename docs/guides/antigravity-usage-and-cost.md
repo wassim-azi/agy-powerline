@@ -1,6 +1,6 @@
 # Track your Antigravity token usage and cost
 
-Antigravity CLI (`agy`) keeps every conversation in a local database, with the tokens each response used and the model that answered. agy-powerline reads those databases to show how many tokens you used today, this week and this month, per model, and what they would cost at the public API list prices: in a terminal dashboard, in the editor's Usage tab, and as widgets in the bar. It all happens on your machine, read-only and offline; the one exception is the dashboard's live quotas, which the `usage` command asks your installed agy for.
+Wondering where to see your Antigravity usage and limits? Antigravity CLI (`agy`) records every conversation locally with per-response token counts and models. `agy-powerline usage` combines those local totals (today, this week, quota cycle and 30 days, plus estimated spend at public API list prices) with your installed `agy`'s live 5-hour and weekly quota limits (`agy usage --json`) in one terminal dashboard, in the editor's Usage tab (`u`), and as status bar widgets. Token reading stays read-only and offline on your machine; only `npx agy-powerline usage` asks your local `agy` for live quotas (`--no-quota` disables it).
 
 - [The usage dashboard](#the-usage-dashboard)
 - [What each card shows](#what-each-card-shows)

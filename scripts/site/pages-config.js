@@ -18,7 +18,7 @@ const MARKDOWN_PAGES = [
     name: "Install",
     title: "Install agy-powerline - agy statusline setup",
     description:
-      "Install agy-powerline with npx agy-powerline to wire settings.json and open the editor, or install via agy plugin, without npm, on WSL, upgrade or remove it.",
+      "Install agy-powerline on Windows, WSL, macOS or Linux with npx agy-powerline, via the agy plugin or offline without npm, upgrade or uninstall it cleanly.",
   },
   {
     source: "docs/configuration.md",
@@ -39,7 +39,7 @@ const MARKDOWN_PAGES = [
     name: "Troubleshooting",
     title: "Troubleshooting the agy statusline - agy-powerline",
     description:
-      "Fix agy-powerline: run doctor, broken glyphs, a bar gone after a Node upgrade, config errors, Windows install paths, and how to report a bug safely.",
+      "Fix agy-powerline: 'agy' is not recognized / PATH issues, broken symbols, a bar gone after a Node upgrade, Windows paths, config errors and bug reports.",
   },
   {
     source: "docs/payload.md",
@@ -60,7 +60,7 @@ const MARKDOWN_PAGES = [
     name: "FAQ",
     title: "agy-powerline FAQ - agy statusline questions",
     description:
-      "Answers about the agy-powerline statusline for Antigravity CLI: Windows support, privacy, restarts, speed, quotas, missing symbols, updates and removal.",
+      "Answers about agy-powerline for Antigravity CLI (agy): checking usage limits and quotas, changing or creating custom themes, Windows/WSL, updates and privacy.",
   },
   {
     source: "SECURITY.md",
@@ -123,18 +123,20 @@ const GUIDES = [
   {
     source: "docs/guides/antigravity-quota.md",
     path: "guides/antigravity-quota/",
+    card: { title: "See your Antigravity quota while you work", label: "Guide" },
     name: "See your Antigravity quota while you work",
-    title: "See your Antigravity quota while you work - agy-powerline",
+    title: "See Antigravity usage limits & quotas - agy-powerline",
     description:
-      "Read Antigravity CLI's 5h and 7d quotas in agy's status bar as left or used, with pace markers and run-out forecasts showing if a quota lasts.",
+      "See your Antigravity CLI 5h and 7d usage limits, reset timers, pace markers and run-out forecasts live in agy's status bar or via npx agy-powerline usage.",
   },
   {
     source: "docs/guides/antigravity-usage-and-cost.md",
     path: "guides/antigravity-usage-and-cost/",
+    card: { title: "Track Antigravity token usage and cost", label: "Guide" },
     name: "Track your Antigravity token usage and cost",
-    title: "Track Antigravity token usage and cost - agy-powerline",
+    title: "Where to see Antigravity usage & cost - agy-powerline",
     description:
-      "See how many tokens agy used today, this week and this month, per model, with estimated cost at API prices, budgets, a heatmap and CSV export. Local, offline.",
+      "Check Antigravity token usage, live 5h/weekly quota limits and estimated API cost today, this week and over 30 days in a local offline terminal dashboard.",
   },
   {
     source: "docs/guides/add-statusline-to-antigravity-cli.md",
@@ -166,7 +168,7 @@ const GUIDES = [
     name: "Fix broken powerline symbols",
     title: "Fix broken powerline symbols in agy (Nerd Fonts)",
     description:
-      "Boxes or question marks in agy's status bar? Install a Nerd Font in Windows Terminal, VS Code, macOS or Linux terminals, or switch agy-powerline to ASCII mode.",
+      "Seeing boxes or broken powerline symbols and characters in agy? Set up a Nerd Font in Windows Terminal, VS Code, macOS or WSL, or switch to ASCII mode.",
   },
   {
     source: "docs/guides/moving-from-gemini-cli.md",
