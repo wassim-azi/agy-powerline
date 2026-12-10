@@ -220,8 +220,10 @@ function testDisabledRuntimeIo() {
   try {
     const dir = stageInstall(path.join(root, "install"));
     const bundle = path.join(dir, "statusline.js");
-    // Paths the module loader itself touches to load the bundle don't count.
-    const own = (entry) => !entry.endsWith(` ${bundle}`) && !entry.endsWith(` ${dir}`);
+    // Paths the module loader itself touches to load the bundle don't count,
+    // under either name (macOS's temp folder /var is a link to /private/var).
+    const loader = new Set([bundle, dir, fs.realpathSync(bundle), fs.realpathSync(dir)]);
+    const own = (entry) => !loader.has(entry.slice(entry.indexOf(" ") + 1));
     const normal = traceRuntime(bundle, { AGY_POWERLINE_DISABLE: "" });
     const disabled = traceRuntime(bundle, { AGY_POWERLINE_DISABLE: "1" });
     const normalPaths = normal.paths.filter(own);
