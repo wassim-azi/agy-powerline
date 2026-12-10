@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      urls: ${{ steps.indexnow.outputs.urls }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,6 +46,17 @@ jobs:
       # The pages use only the repo's own code, so nothing is installed.
       - name: Build the site
         run: node scripts/site/build.js _site
+
+      # Diff against the currently live site before deploy overwrites it so
+      # IndexNow receives only added, updated, or removed URLs (plus changed
+      # llms*.txt files) instead of unchanged pages.
+      - name: Compute changed IndexNow URLs
+        id: indexnow
+        env:
+          SITE: https://agy-powerline.com
+        run: |
+          urls="$(node scripts/site/indexnow-urls.js _site "$SITE")"
+          echo "urls=$urls" >> "$GITHUB_OUTPUT"
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -71,21 +84,41 @@ jobs:
   # IndexNow (Bing, Yandex, Naver, Seznam...) takes a list of changed URLs. The
   # key is public by design: the site serves it at /<key>.txt to prove the
   # announcement comes from the site's owner (INDEXNOW_KEY in
-  # scripts/site/build.js). It sends every URL of the live sitemap; a failure
-  # here doesn't undo the deploy.
+  # scripts/site/build.js). Only added, updated, or removed pages (plus changed
+  # llms*.txt files) are sent; a failure here doesn't undo the deploy.
   indexnow:
     name: Announce pages to IndexNow
-    needs: deploy
+    needs: [build, deploy]
     runs-on: ubuntu-latest
     permissions: {}
     continue-on-error: true
     steps:
-      - name: Send the sitemap's URLs
+      - name: Send changed URLs
         env:
           SITE: https://agy-powerline.com
           KEY: fd008e145d1b3bc2d63c1ee54ac91e80
+          URLS_JSON: ${{ needs.build.outputs.urls }}
         run: |
-          curl -fsS "$SITE/sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed -e 's/<loc>//' -e 's#</loc>##' > urls.txt
-          jq -nR --arg host "${SITE#https://}" --arg key "$KEY" --arg keyLocation "$SITE/$KEY.txt"             '{host: $host, key: $key, keyLocation: $keyLocation, urlList: [inputs]}' < urls.txt > body.json
-          echo "Announcing $(wc -l < urls.txt) URLs"
-          curl -fsS -X POST https://api.indexnow.org/indexnow             -H 'Content-Type: application/json; charset=utf-8' --data @body.json
+          if [ -z "$URLS_JSON" ]; then
+            URLS_JSON="[]"
+          fi
+          count="$(jq 'length' <<< "$URLS_JSON")"
+          if [ "$count" -eq 0 ]; then
+            echo "No new, updated, or removed URLs to announce."
+            exit 0
+          fi
+          jq -n --arg host "${SITE#https://}" --arg key "$KEY" --arg keyLocation "$SITE/$KEY.txt" \
+            --argjson urlList "$URLS_JSON" \
+            '{host: $host, key: $key, keyLocation: $keyLocation, urlList: $urlList}' > body.json
+          echo "Announcing $count URL(s):"
+          jq -r '.urlList[]' body.json
+          status="$(curl -sS -o response.txt -w '%{http_code}' -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' --data @body.json)"
+          echo "IndexNow responded with HTTP $status"
+          if [ -s response.txt ]; then
+            cat response.txt
+            echo
+          fi
+          if [ "$status" != "200" ] && [ "$status" != "202" ]; then
+            exit 1
+          fi
