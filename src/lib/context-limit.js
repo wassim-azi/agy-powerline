@@ -14,7 +14,7 @@
 //   Precedence: the payload's context_window_size, then CONTEXT_WINDOWS for a
 //   model named exactly, then none.
 // - The compaction ceiling, a soft limit below the window where auto-compaction
-//   starts. agy 1.5.26 sends no compaction threshold and doesn't publish them,
+//   starts. agy 1.5.28 sends no compaction threshold and doesn't publish them,
 //   so agy-powerline ships none: the only source is the widget's own
 //   compactionLimit, which counts only below the window (a ceiling at or past
 //   the window is no ceiling). Without one there is no estimate.
