@@ -85,12 +85,12 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 または、次の文を `agy` のセッションに貼り付けてください。
 
 ```text
-Install the agy-powerline statusline: run `npx agy-powerline init --yes`, then tell me to restart agy.
+Install the agy-powerline statusline. First run `npx agy-powerline render --demo`, show me its first line, and ask whether I see rounded shapes and icons or boxes, `?` or blanks. If I see boxes, add `--ascii` to the next command. Then run `npx agy-powerline init --yes` and tell me to restart agy.
 ```
 
 `--yes` は agy が答えられない確認をスキップし、`settings.json` をバックアップしたうえで既存の `statusLine` を置き換えます。
 
-Nerd Font のないターミナルでは、ASCII モードをオンにしてください（`npx agy-powerline` で `i` から `Settings` を開く）。
+Nerd Font のないターミナルでは、インストール時に `npx agy-powerline init --yes --ascii` で ASCII モードをオンにするか、あとから `npx agy-powerline` で `i` から `Settings` を開いてオンにしてください。
 
 <p align="center">
   <img src="assets/demo.gif" alt="agy-powerline の対話式エディター：cost と入力してセッションのコストを追加し、プリセットや / でのテーマ検索、Pills・Lines・Classic レイアウトのライブプレビュー、Settings のメータースタイル、7 日から 90 日まで切り替える Usage タブの使用量ダッシュボードを表示" width="850">
