@@ -802,6 +802,32 @@ function checkRendering() {
       usedMode.includes("56.0% used"),
       usedMode.split("\n").find((line) => line.includes("Gemini 7d"))
     );
+    const idleBuckets = {
+      ...fixtureBuckets(),
+      // A window that hasn't started: full, no reset time, not disabled.
+      "gemini-5h": { group: "gemini", window: "5h", remaining_fraction: 1 },
+    };
+    const idleText = withDepth("none", () =>
+      formatUsageSummary(summary, {
+        width: 100,
+        config,
+        quota: okReport(summary, config, idleBuckets),
+      })
+    );
+    const idleRow = idleText.split("\n").find((line) => line.includes("Gemini 5h")) || "";
+    record(
+      "a full window with no reset time yet gets one muted line, not an empty meter",
+      idleRow.includes(usageMessages("en").msg("quota_idle")) && !idleRow.includes("%"),
+      idleRow
+    );
+    const deltaText = withDepth("none", () =>
+      formatUsageSummary(summary, { width: 120, config, quota: okReport(summary, config) })
+    );
+    record(
+      "no pace delta (⇡ / ⇣) in the card, as on the bar by default",
+      !/[⇡⇣]/.test(deltaText) && /44\.0% rem +resets in/.test(deltaText),
+      deltaText.split("\n").find((line) => line.includes("Gemini 7d"))
+    );
     const unavailable = {
       available: false,
       nodeVersion: "v20.0.0",

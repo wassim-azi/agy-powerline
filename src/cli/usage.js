@@ -23,7 +23,6 @@ const {
   budgetLevel,
   formatTokens,
   formatCost,
-  formatPaceDelta,
   resolveQuotaThresholds,
   stripControl,
   visibleWidth,
@@ -944,8 +943,10 @@ function quotaRowOrder([idA, a], [idB, b]) {
 }
 
 // The Quotas card: one row per bucket, drawn like the bar's quota meters
-// (meter, share left or used, pace marker and delta, time to reset), then
-// what this cycle used. When agy gave no quotas, one muted line says why.
+// (meter, share left or used, pace marker, time to reset), then what this
+// cycle used. When agy gave no quotas, one muted line says why. The pace
+// delta ("⇣77%") is left out: on the bar it's opt-in per widget, off by
+// default, and the card has no widget to opt in with.
 function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, timeZone }) {
   const { msg } = L;
   const inner = panelWidth - 4;
@@ -980,7 +981,11 @@ function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, 
           ? `${groupLabel[bucket.group]} ${windowLabel[bucket.window]}`
           : id;
       const quota = readQuota(data, id, QUOTA_WINDOW_SECONDS[bucket.window] ?? 0, lang);
-      return { id, label, quota, disabled: bucket.disabled === true || !quota };
+      const disabled = bucket.disabled === true || !quota;
+      // A window starts with its first request: until then agy sends it full
+      // with no reset time, and an empty meter with no reset reads as broken.
+      const idle = !disabled && quota.remaining >= 100 && !quota.reset;
+      return { id, label, quota, disabled, idle };
     });
 
   const cycle = report.cycle;
@@ -988,27 +993,26 @@ function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, 
     ...rows.map((row) => visibleLen(row.label)),
     cycle ? visibleLen(msg("this_cycle")) : 0
   );
+  const metered = (row) => !row.disabled && !row.idle;
   const views = rows.map((row) =>
-    row.disabled ? null : resolveQuotaView(row.quota, config, lang)
+    metered(row) ? resolveQuotaView(row.quota, config, lang) : null
   );
-  const deltas = rows.map((row) => (row.disabled ? "" : formatPaceDelta(row.quota, ascii)));
   const resets = rows.map((row) =>
-    !row.disabled && row.quota.reset ? msg("quota_resets", { t: row.quota.reset }) : ""
+    metered(row) && row.quota.reset ? msg("quota_resets", { t: row.quota.reset }) : ""
   );
   const pctW = Math.max(0, ...views.map((view) => (view ? visibleLen(view.text) : 0)));
-  const deltaW = Math.max(0, ...deltas.map((text) => visibleLen(text)));
   const resetW = Math.max(0, ...resets.map((text) => visibleLen(text)));
   // Everything on one line when a meter of 8 cells or more still fits;
   // otherwise the reset goes under the meter, which takes the room it frees.
-  const fixed = labelW + 1 + 1 + pctW + (deltaW ? deltaW + 1 : 0);
+  const fixed = labelW + 1 + 1 + pctW;
   const inline = resetW === 0 || inner - fixed - 2 - resetW >= 8;
   const meterW = Math.max(6, Math.min(25, inner - fixed - (inline && resetW ? resetW + 2 : 0)));
 
   const body = [];
   rows.forEach((row, idx) => {
     const label = padRightVisible(row.label, labelW);
-    if (row.disabled) {
-      body.push(muted(`${label} ${msg("quota_off")}`));
+    if (row.disabled || row.idle) {
+      body.push(muted(`${label} ${msg(row.idle ? "quota_idle" : "quota_off")}`));
       return;
     }
     const view = views[idx];
@@ -1024,8 +1028,7 @@ function renderQuotaCard(report, { colors, ascii, plain, panelWidth, L, config, 
       meter = stripControl(meter);
     }
     const pct = paint(padRightVisible(view.text, pctW), `${fg(color)}${BOLD}`, plain);
-    const delta = deltaW ? ` ${padRightVisible(deltas[idx], deltaW)}` : "";
-    const head = `${paint(label, fg(colors.meta), plain)} ${meter} ${pct}${delta}`;
+    const head = `${paint(label, fg(colors.meta), plain)} ${meter} ${pct}`;
     if (!resets[idx]) {
       body.push(head.trimEnd());
     } else if (inline) {
