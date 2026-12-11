@@ -41,7 +41,7 @@
 | 에이전트 상태        | 에이전트가 하는 일(승인을 기다리는 도구 포함), 서브에이전트와 백그라운드 작업, 대기 중인 메시지, 승인 모드, 샌드박스                                                                                                            | [페이로드 레퍼런스](../payload.md)                                                                      |
 | 링크가 있는 git      | 브랜치, 변경 사항, ahead/behind, worktree, stash를 폴더·브랜치·커밋 페이지로 가는 클릭 가능한 링크, fish 스타일로 줄인 경로와 함께 표시                                                                                         | [위젯 옵션](../configuration.md#widget-options)                                                         |
 | 테마 & 레이아웃      | `pills`, `lines`, `classic` 전반에서 WCAG AA 대비를 통과한 24개 테마(다크, 라이트, 색약 친화 포함), 그라데이션과 9가지 미터 스타일                                                                                              | [테마 갤러리](https://agy-powerline.com/themes/)                                                        |
-| 에디터 & 설정        | `npx agy-powerline`은 마우스 지원, 실행 취소, 샘플 시나리오, 터미널 너비 미리보기, 읽기 전용 Usage 대시보드 탭, 바 전체 16가지 설정을 갖춘 분할 패널 실시간 미리보기 에디터를 엽니다. 브라우저에서도 같은 설정을 쓸 수 있습니다 | [설정](https://agy-powerline.com/settings/) · [웹 설정기](https://agy-powerline.com/configure/)         |
+| 에디터 & 설정        | `npx agy-powerline`은 마우스 지원, 실행 취소, 샘플 시나리오, 터미널 너비 미리보기, 읽기 전용 Usage 대시보드 탭, 바 전체 19가지 설정을 갖춘 분할 패널 실시간 미리보기 에디터를 엽니다. 브라우저에서도 같은 설정을 쓸 수 있습니다 | [설정](https://agy-powerline.com/settings/) · [웹 설정기](https://agy-powerline.com/configure/)         |
 | 보안 & 개인정보      | 런타임 의존성 0, 네트워크 호출 없음, 텔레메트리 없음, `settings.json` 자동 백업                                                                                                                                                 | [보안](../../SECURITY.md)                                                                               |
 | 크로스 플랫폼        | 내장 진단 도구(`doctor`)와 함께 Windows, macOS, Linux, WSL 지원                                                                                                                                                                 | [설치](../install.md) · [문제 해결](../troubleshooting.md)                                              |
 
@@ -100,7 +100,7 @@ Nerd Font가 없는 터미널에서는 설치할 때 `npx agy-powerline init --y
 
 ### 사용량 대시보드
 
-`npx agy-powerline usage`(또는 에디터의 Usage 탭, `u`)는 로컬 agy 대화의 토큰 사용량과 예상 비용을 보여줍니다. 오늘, 7일, 30일, 모델별 사용량, 7·14·30·90일 단위 내역, 155일간의 활동 히트맵, 사용량 위젯에 설정한 예산을 확인할 수 있습니다. 데이터는 컴퓨터 밖으로 나가지 않습니다.
+`npx agy-powerline usage`(또는 에디터의 Usage 탭, `u`)는 로컬 agy 대화의 토큰 사용량과 예상 비용을 보여줍니다. 오늘, 7일, 30일, 모델별 사용량, 7·14·30·90일 단위 내역, 155일간의 활동 히트맵, 사용량 위젯에 설정한 예산을 확인할 수 있습니다. 명령은 설치된 agy에서 가져온 현재 5h·7d 할당량도 보여줍니다(`agy usage --json`, `--no-quota`로 생략). agy-powerline 자체는 어떤 연결도 열지 않습니다.
 
 <p align="center">
   <img src="../../assets/screenshots/usage.png" alt="agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, Gemini와 타사 모델의 현재 5h·7d 할당량과 이번 주기 비용을 보여주는 Quotas 카드, 나란히 놓인 Models 카드와 90일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵" width="850">

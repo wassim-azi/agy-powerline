@@ -90,7 +90,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 layouts and 16 settings",
+        "3 layouts and 19 settings",
         "Pills, Lines and Classic across any number of rows, with quotas as left or used, alignment, max width, and fit or wrap overflow.",
         "/settings/",
       ],
@@ -139,7 +139,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "Usage",
-        "agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card and a 14-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace",
+        "agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Quotas card with the live Gemini and third-party 5-hour and weekly quotas and this cycle's spend; a Models card and a 90-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace",
       ],
     },
     themesEyebrow: "Themes",
@@ -281,7 +281,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 dispositions et 16 réglages",
+        "3 dispositions et 19 réglages",
         "Pills, Lines et Classic sur autant de lignes que vous voulez, avec quotas restants ou utilisés, alignement, largeur maximale et ajustement ou retour à la ligne.",
         "/settings/",
       ],
@@ -330,7 +330,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "Utilisation",
-        "Tableau de bord d'utilisation d'agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Models à côté d'une répartition sur 14 jours ; une carte d'activité façon GitHub à côté d'une carte Highlights avec budgets et rythme",
+        "Tableau de bord d'utilisation d'agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Quotas avec les quotas 5h et 7j actuels de Gemini et des modèles tiers et les dépenses de ce cycle ; une carte Models à côté d'une répartition sur 90 jours ; une carte d'activité façon GitHub à côté d'une carte Highlights avec budgets et rythme",
       ],
     },
     themesEyebrow: "Thèmes",
@@ -472,7 +472,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 diseños y 16 ajustes",
+        "3 diseños y 19 ajustes",
         "Pills, Lines y Classic en las filas que quieras, con cuotas restantes o usadas, alineación, ancho máximo y ajuste o salto de línea.",
         "/settings/",
       ],
@@ -521,7 +521,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "Uso",
-        "Panel de uso de agy-powerline: tarjetas Today, Last 7d y Last 30d con tokens, coste estimado y tasa de aciertos de caché; una tarjeta Models junto a un desglose de 14 días; un mapa de calor de actividad al estilo de GitHub junto a una tarjeta Highlights con presupuestos y ritmo",
+        "Panel de uso de agy-powerline: tarjetas Today, Last 7d y Last 30d con tokens, coste estimado y tasa de aciertos de caché; una tarjeta Quotas con las cuotas actuales de 5h y 7d de Gemini y de modelos de terceros y el gasto de este ciclo; una tarjeta Models junto a un desglose de 90 días; un mapa de calor de actividad al estilo de GitHub junto a una tarjeta Highlights con presupuestos y ritmo",
       ],
     },
     themesEyebrow: "Temas",
@@ -655,7 +655,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 レイアウトと 16 の設定",
+        "3 レイアウトと 19 の設定",
         "Pills、Lines、Classic を好きな行数で配置でき、残量/使用量表示、配置、最大幅、縮小または折り返しを設定できます。",
         "/settings/",
       ],
@@ -704,7 +704,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "使用量",
-        "agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Models カードと 14 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ",
+        "agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Gemini とサードパーティモデルの現在の 5h／7d クォータと今サイクルのコストを示す Quotas カード、Models カードと 90 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ",
       ],
     },
     themesEyebrow: "テーマ",
@@ -826,7 +826,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 种布局与 16 项设置",
+        "3 种布局与 19 项设置",
         "Pills、Lines 与 Classic 自由编排多行，支持按剩余或已用显示配额、行对齐、最大宽度以及压缩或换行溢出。",
         "/settings/",
       ],
@@ -872,7 +872,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "用量",
-        "agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片",
+        "agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；显示 Gemini 和第三方模型当前 5h/7d 配额及本周期费用的 Quotas 卡片；并排的 Models 卡片和 90 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片",
       ],
     },
     themesEyebrow: "主题配色",
@@ -999,7 +999,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3가지 레이아웃과 16가지 설정",
+        "3가지 레이아웃과 19가지 설정",
         "Pills, Lines, Classic을 원하는 줄 수로 배치하고, 할당량 남은 양/사용량 표시, 정렬, 최대 너비, 축소 또는 줄바꿈을 설정합니다.",
         "/settings/",
       ],
@@ -1045,7 +1045,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "사용량",
-        "agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, 나란히 놓인 Models 카드와 14일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵",
+        "agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, Gemini와 타사 모델의 현재 5h·7d 할당량과 이번 주기 비용을 보여주는 Quotas 카드, 나란히 놓인 Models 카드와 90일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵",
       ],
     },
     themesEyebrow: "테마",
@@ -1187,7 +1187,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 Layouts und 16 Einstellungen",
+        "3 Layouts und 19 Einstellungen",
         "Pills, Lines und Classic auf beliebig vielen Zeilen, mit Anzeige als Rest oder Verbrauch, Ausrichtung, maximaler Breite und Kürzen oder Umbrechen bei Überlänge.",
         "/settings/",
       ],
@@ -1236,7 +1236,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "Nutzung",
-        "agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Models-Karte neben einer 14-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo",
+        "agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Quotas-Karte mit den aktuellen 5h- und 7T-Kontingenten für Gemini und Drittanbieter-Modelle und den Kosten dieses Zyklus; eine Models-Karte neben einer 90-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo",
       ],
     },
     themesEyebrow: "Themes",

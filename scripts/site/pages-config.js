@@ -29,7 +29,7 @@ const MARKDOWN_PAGES = [
     name: "Configuration",
     title: "agy-powerline configuration - widgets, themes and options",
     description:
-      "Every agy-powerline setting: 16 bar-wide options, quota pace and forecasts, budgets, compaction limits, git links, fish paths, meters, gradients and themes.",
+      "Every agy-powerline setting: 19 bar-wide options, quota pace and forecasts, budgets, compaction limits, git links, fish paths, meters, gradients and themes.",
   },
   {
     source: "docs/troubleshooting.md",
