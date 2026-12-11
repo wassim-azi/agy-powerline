@@ -106,7 +106,7 @@ const CHROME_TEXT = {
       install: "インストール",
       docs: "ドキュメント",
       themes: "テーマ",
-      configurator: "コンフィギュレーター",
+      configurator: "設定",
     },
     getStarted: "はじめる",
     github: "GitHub の agy-powerline",

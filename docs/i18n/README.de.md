@@ -93,7 +93,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 Für ein Terminal ohne Nerd Font lässt sich der ASCII-Modus gleich bei der Installation mit `npx agy-powerline init --yes --ascii` aktivieren oder später (`Settings` über `i` in `npx agy-powerline`).
 
 <p align="center">
-  <img src="../../assets/demo.gif" alt="Interaktiver Editor von agy-powerline: Sitzungskosten per Eingabe von cost hinzufügen, Vorlagen und Themes per / filtern, Pills, Lines und Classic in der Live-Vorschau vergleichen, Meter-Stile unter Settings prüfen und das Nutzungs-Dashboard im Usage-Tab von 7 bis 90 Tage durchschalten" width="850">
+  <img src="../../assets/demo.gif" alt="Interaktiver Editor von agy-powerline: Sitzungskosten per Eingabe von cost hinzufügen, Vorlagen und Themes per / filtern, Pills, Lines und Classic in der Live-Vorschau vergleichen, Anzeigestile unter Settings prüfen und das Nutzungs-Dashboard im Usage-Tab von 7 bis 90 Tage durchschalten" width="850">
 </p>
 
 ## Anpassung

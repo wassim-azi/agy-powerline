@@ -927,7 +927,7 @@ const HOME_TEXT = {
     eyebrow: "Google Antigravity CLI 상태바",
     heroTitle: '리셋 전에 <span class="grad-text">할당량이 남는지</span> 미리 보는 agy 상태바',
     heroLead:
-      "agy 입력창 아래의 powerline 상태바에서 모델, 컨텍스트 창, Git, 그리고 소비 속도 마커가 포함된 모든 Antigravity 할당량을 확인하세요. <strong>명령어 하나</strong>로 설치됩니다.",
+      "agy 입력창 아래의 powerline 상태바에서 모델, 컨텍스트 창, Git, 그리고 페이스 마커가 포함된 모든 Antigravity 할당량을 확인하세요. <strong>명령어 하나</strong>로 설치됩니다.",
     copy: "복사",
     copyCommand: "복사:",
     copyInstall: "설치 명령어 복사",
