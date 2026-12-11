@@ -495,6 +495,27 @@ async function testConfigureCleanup() {
   }
 }
 
+// An unknown command names the installed version and how to try the latest,
+// offline: the hint is fixed text, the registry is never asked.
+function testUnknownCommandHint() {
+  const box = sandbox("unknown-command-hint");
+  try {
+    const res = runCli(["no-such-command"], { env: box.env });
+    record(
+      "an unknown command names the installed version and npx agy-powerline@latest --help",
+      res.code === 1 &&
+        res.stdout.trim() === "" &&
+        res.stderr.includes("unknown command 'no-such-command'") &&
+        res.stderr.includes("Run 'agy-powerline --help' to see available commands.") &&
+        res.stderr.includes(`This is agy-powerline ${VERSION}.`) &&
+        res.stderr.includes("'npx agy-powerline@latest --help'"),
+      JSON.stringify({ code: res.code, stdout: res.stdout, stderr: res.stderr })
+    );
+  } finally {
+    box.cleanup();
+  }
+}
+
 function testRemovedConfigureCommands() {
   const box = sandbox("removed-configure");
   try {
@@ -520,6 +541,7 @@ async function run() {
   testGuardsAndPartialInstall();
   await testConfigureCleanup();
   testRemovedConfigureCommands();
+  testUnknownCommandHint();
 }
 
 module.exports = { run };
