@@ -88,5 +88,9 @@
   },
   "overrides": {
     "minimatch": "11.0.12"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "trailingComma": "es5"
   }
 }
