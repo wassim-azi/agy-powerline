@@ -237,8 +237,8 @@ npx agy-powerline init --language ko
 | `npx agy-powerline gradient <name>`                | 각 행을 그라데이션으로 색칠(`--list`, `off`)                                   |
 | `npx agy-powerline layout <pills\|lines\|classic>` | 레이아웃 전환                                                                  |
 | `npx agy-powerline caps <style>`                   | 캡슐 모양 전환: `round`, `angled`, `slanted`, `flat`                           |
-| `npx agy-powerline export [file]`                  | 구성을 파일로 저장, 백업하거나 공유할 때 사용                                  |
-| `npx agy-powerline import <file>`                  | 변경 내용을 보여준 뒤 구성 불러오기(`--merge`)                                 |
+| `npx agy-powerline export [file\|--link]`          | 구성을 파일로 저장하거나 공유 링크 생성(`--link`)                              |
+| `npx agy-powerline import <file\|link>`            | 변경 내용을 보여준 뒤 파일 또는 공유 링크에서 구성 불러오기(`--merge`)         |
 | `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 로컬 토큰·예상 비용 대시보드(오늘, 7일, 30일, 모델별, 내역, 히트맵, 예산) 표시 |
 | `npx agy-powerline doctor`                         | 설치 상태 확인과 문제 설명                                                     |
 | `npx agy-powerline report`                         | 개인정보를 포함하지 않는 버그 리포트 작성                                      |

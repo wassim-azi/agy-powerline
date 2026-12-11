@@ -563,19 +563,22 @@ Or from the command line: `npx agy-powerline gradient sunset`, `npx agy-powerlin
 
 ## Share or back up your config
 
-`export` writes your config to a file, and `import` loads one, on another machine, after an experiment, or from the eight [ready-made configs](guides/statusline-configs.md):
+`export` writes your config to a file or builds a shareable configurator link, and `import` loads either one — on another machine, after an experiment, from a link someone posted, or from the eight [ready-made configs](guides/statusline-configs.md):
 
 ```sh
 npx agy-powerline export my-bar.json     # or: npx agy-powerline export > my-bar.json
+npx agy-powerline export --link          # prints https://agy-powerline.com/configure/#...
 npx agy-powerline import my-bar.json
+npx agy-powerline import "https://agy-powerline.com/configure/#..."
 ```
 
-- **`export [file]`** writes the config the bar uses, with the agy-powerline version that wrote it. Without a file it prints to stdout, so the output can go into a gist or an issue. It never replaces an existing file unless you pass `--force`. When the config has `exec` widgets, it says so on stderr: their commands are in the file, so check them before you share it.
-- **`import <file>`** shows what would change (theme, layout, style, gradient, settings, thresholds, clock, and the widgets row by row), lists the settings it leaves out because this version can't use them (an unknown widget id, theme or layout), and previews the bar, before asking to apply it (default No). `--yes` applies without asking.
-- **Replace or merge:** by default the file replaces your whole config, with defaults for whatever it leaves out. `--merge` changes only the settings the file has; `widgets` is then replaced as a whole when the file has it.
-- **Shell commands:** every `exec` command the file would add is printed in full first, and needs its own yes (default No). `--yes` alone doesn't accept them; `--allow-exec` does. Without a terminal to ask in, an import that adds commands is refused unless you pass `--allow-exec`.
+- **`export [file]`** writes the config the bar uses, with the agy-powerline version that wrote it. Without a file it prints JSON to stdout, so the output can go into a gist or an issue. It never replaces an existing file unless you pass `--force`. When the config has `exec` widgets, it says so on stderr: their commands are in the file, so check them before you share it.
+- **`export --link`** prints `https://agy-powerline.com/configure/#<config>` (and nothing else on stdout, so `npx agy-powerline export --link | pbcopy` works). It builds the link locally without sending anything anywhere, and encodes only the settings that differ from the defaults so links stay short. If the link exceeds 2000 characters, it still prints it and warns on stderr to use `export <file>` instead, since some chat apps and browsers cut long links. When the config has `exec` widgets, it warns on stderr that the link carries their shell commands and recipients will be asked before they run.
+- **`import <file|link>`** accepts a JSON file, a `https://agy-powerline.com/configure/#...` link, or a `#...` fragment. Links are decoded locally and never fetched; links to other hosts are refused. It shows what would change (theme, layout, style, gradient, settings, thresholds, clock, and the widgets row by row), lists the settings it leaves out because this version can't use them (an unknown widget id, theme or layout), and previews the bar, before asking to apply it (default No). `--yes` applies without asking.
+- **Replace or merge:** by default the file or link replaces your whole config, with defaults for whatever it leaves out. `--merge` changes only the settings the file or link has; `widgets` is then replaced as a whole when present.
+- **Shell commands:** every `exec` command the file or link would add is printed in full first, and needs its own yes (default No). `--yes` alone doesn't accept them; `--allow-exec` does. Without a terminal to ask in, an import that adds commands is refused unless you pass `--allow-exec`.
 - **Undo:** before writing, your config is copied to `statusline.config.json.bak` next to it; `npx agy-powerline import ~/.agy-powerline/statusline.config.json.bak` brings it back. The bar shows the imported config on its next refresh.
-- `import` refuses files over 256 KB, files that aren't a JSON object, and files exported by a newer major version of agy-powerline. Like the interactive editor, `export` and `import` refuse to work over a config that has a JSON error.
+- `import` refuses files or decoded links over 256 KB, inputs that aren't a JSON object, links to other hosts, and configs exported by a newer major version of agy-powerline. Like the interactive editor, `export` and `import` refuse to work over a config that has a JSON error.
 
 ## Terminals: ASCII mode, colors, narrow windows
 

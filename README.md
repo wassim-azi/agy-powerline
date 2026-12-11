@@ -98,7 +98,7 @@ For a Nerd Font–free terminal, turn on ASCII mode when you install, with `npx 
 
 `npx agy-powerline` opens an editor with a live preview of your bar. Use `←` `→` to switch between Widgets, Presets, Themes, Layout, Powerline, Settings and Usage, `↑` `↓` to move, Enter to pick, `q` to save and quit. The keys for each screen are shown at the bottom; the full list is in [Configuration](docs/configuration.md#configurator-keys).
 
-Prefer a browser? [Build your bar in the browser](https://agy-powerline.com/configure/) with live previews, then download or import it.
+Prefer a browser? [Build your bar in the browser](https://agy-powerline.com/configure/) with live previews, then download or import it. Share your bar with `npx agy-powerline export --link`.
 
 Changes apply to a running `agy` on its next refresh.
 
@@ -225,8 +225,8 @@ A widget with nothing to show hides itself. Widgets can be recolored, renamed, g
 | `npx agy-powerline gradient <name>`                | Color each row with a gradient (`--list`, `off`)                                                   |
 | `npx agy-powerline layout <pills\|lines\|classic>` | Switch layout                                                                                      |
 | `npx agy-powerline caps <style>`                   | Switch the pill shape: `round`, `angled`, `slanted`, `flat`                                        |
-| `npx agy-powerline export [file]`                  | Save your config to a file, to back it up or share it                                              |
-| `npx agy-powerline import <file>`                  | Load a config, after showing what changes (`--merge`)                                              |
+| `npx agy-powerline export [file\|--link]`          | Save your config to a file or build a shareable configurator link (`--link`)                       |
+| `npx agy-powerline import <file\|link>`            | Load a config from a file or share link, after showing what changes (`--merge`)                    |
 | `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Show local token & estimated USD dashboard: today, 7d, 30d, per model, breakdown, heatmap, budgets |
 | `npx agy-powerline doctor`                         | Check the install and explain what's wrong                                                         |
 | `npx agy-powerline report`                         | Write a privacy-safe bug report                                                                    |

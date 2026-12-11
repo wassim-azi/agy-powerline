@@ -292,6 +292,30 @@ async function run() {
         osPreview(null).includes("Linux")
     );
 
+    // Browser-only share link encoding/decoding (no Node Buffer available).
+    const appCode = fs.readFileSync(path.join(path.dirname(out), scriptFile), "utf8");
+    const browserSandbox = { console, TextEncoder, TextDecoder, btoa, atob };
+    browserSandbox.window = browserSandbox;
+    vm.runInContext(appCode, vm.createContext(browserSandbox));
+    const browserPage = browserSandbox.AgyPageLogic;
+    const browserShare = browserPage.buildShareUrl(
+      {
+        ...defaultConfig(),
+        theme: "dark-ocean",
+        widgets: [{ id: "model" }, { id: "customText", text: "🚀 Bar" }],
+      },
+      "https://agy-powerline.com/configure/"
+    );
+    const browserDecoded = browserPage.decodeConfig(browserShare.hash);
+    record(
+      "built configurator script encodes compact share links and decodes them in a browser environment without Buffer",
+      browserShare.url.startsWith("https://agy-powerline.com/configure/#") &&
+        !browserShare.tooLong &&
+        browserDecoded.theme === "dark-ocean" &&
+        browserDecoded.widgets[1]?.text === "🚀 Bar" &&
+        browserPage.encodeConfig(defaultConfig()) === "e30"
+    );
+
     // Widget operations
     let widgets = [{ id: "model" }, { id: "git" }];
     widgets = page.addWidget(widgets, "sessionTime", 0);

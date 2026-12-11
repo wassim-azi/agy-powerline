@@ -21,6 +21,7 @@ const BROWSER_EXTRA_FILES = [
   ["catalog.js", path.join(LIB_DIR, "catalog.js")],
   ["widget-options.js", path.join(LIB_DIR, "widget-options.js")],
   ["config-check.js", path.join(LIB_DIR, "config-check.js")],
+  ["share-link.js", path.join(LIB_DIR, "share-link.js")],
   ["ansi.js", path.join(SITE_DIR, "ansi.js")],
 ];
 
@@ -347,6 +348,7 @@ const widgetStyle = __require("entry.js", "./widget-style");
 const colors = __require("entry.js", "./colors");
 const widgetOptions = __require("entry.js", "./widget-options");
 const configCheck = __require("entry.js", "./config-check");
+const shareLink = __require("entry.js", "./share-link");
 const i18n = __require("entry.js", "./i18n");
 const ansi = __require("entry.js", "./ansi");
 
@@ -392,6 +394,12 @@ const AgyConfigurator = {
   getActiveDepth: colors.getActiveDepth,
   editFields: widgetOptions.editFields,
   droppedSettings: configCheck.droppedSettings,
+  SHARE_BASE_URL: shareLink.SHARE_BASE_URL,
+  MAX_SHARE_URL_LENGTH: shareLink.MAX_SHARE_URL_LENGTH,
+  minimalConfig: shareLink.minimalConfig,
+  encodeConfig: shareLink.encodeConfig,
+  decodeConfig: shareLink.decodeConfig,
+  buildShareUrl: shareLink.buildShareUrl,
   ansiToHtml: ansi.ansiToHtml,
 };
 

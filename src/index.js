@@ -161,25 +161,30 @@ const COMMANDS = [
   {
     name: "export",
     arg: "[file]",
-    description: "Write your config to a file (or to stdout without one) to back it up or share it",
+    description:
+      "Write your config to a file, stdout, or a shareable link (--link) to back it up or share it",
     options: {
       force: { type: "boolean", help: "replace the file if it already exists" },
+      link: {
+        type: "boolean",
+        help: "print a shareable configurator link instead of JSON (built locally)",
+      },
     },
     run: (arg, opts) => exportCommand(arg, opts),
   },
   {
     name: "import",
-    arg: "<file>",
-    description: "Load a config from a file, after showing what changes",
+    arg: "<file|link>",
+    description: "Load a config from a file or share link, after showing what changes",
     options: {
       merge: {
         type: "boolean",
-        help: "change only the settings the file has (default: replace the whole config)",
+        help: "change only the settings the file or link has (default: replace the whole config)",
       },
       yes: { type: "boolean", short: "y", help: "apply without asking" },
       "allow-exec": {
         type: "boolean",
-        help: "accept the shell commands (exec widgets) the file adds; --yes alone doesn't",
+        help: "accept the shell commands (exec widgets) the file or link adds; --yes alone doesn't",
       },
     },
     run: (arg, opts) => importCommand(arg, opts),

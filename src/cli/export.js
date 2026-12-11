@@ -8,6 +8,7 @@ const path = require("path");
 const { readConfigFile, mergeConfig, setConfigDir } = require("../lib/shared");
 const { CONFIG_SCHEMA_URL } = require("../lib/config");
 const { resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require("../lib/paths");
+const { buildShareUrl, SHARE_BASE_URL, MAX_SHARE_URL_LENGTH } = require("../lib/share-link");
 const { printInvalidConfig } = require("./config-guard");
 const { version } = require("../../package.json");
 
@@ -30,6 +31,14 @@ function execCommandCount(config) {
 }
 
 async function exportCommand(file, options = {}) {
+  if (options.link && file) {
+    console.error(
+      `${RED}error${RESET} --link prints a share link to stdout and can't be combined with a file path.`
+    );
+    process.exitCode = 1;
+    return;
+  }
+
   const installDir = resolveInstallDir();
   if (!installDir) {
     return;
@@ -41,6 +50,25 @@ async function exportCommand(file, options = {}) {
     // Exporting the defaults would look like a backup of the user's bar.
     printInvalidConfig(error);
     process.exitCode = 1;
+    return;
+  }
+
+  if (options.link) {
+    const share = buildShareUrl(config, SHARE_BASE_URL);
+    process.stdout.write(`${share.url}\n`);
+
+    // Notes go to stderr so `export --link | pbcopy` keeps stdout pure.
+    if (share.tooLong) {
+      console.error(
+        `${YELLOW}note${RESET} The link is ${share.length} characters (over ${MAX_SHARE_URL_LENGTH}); some chat apps and browsers cut long links. Use ${DIM}npx agy-powerline export <file>${RESET} instead.`
+      );
+    }
+    const commands = execCommandCount(config);
+    if (commands) {
+      console.error(
+        `${YELLOW}note${RESET} The link carries ${commands} exec widget command${commands === 1 ? "" : "s"}; check ${commands === 1 ? "it" : "them"} before sharing (recipients will be asked before ${commands === 1 ? "it runs" : "they run"}).`
+      );
+    }
     return;
   }
 

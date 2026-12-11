@@ -906,6 +906,42 @@ async function run() {
         .join(", ")
     );
 
+    const vm = require("node:vm");
+    const gaScripts = [
+      ...pages["configure/index.html"].matchAll(/<script>([\s\S]*?)<\/script[^>]*>/gi),
+    ]
+      .map((m) => m[1])
+      .filter((body) => body.includes('gtag("config"'));
+    const gaWin = {
+      location: {
+        origin: "https://agy-powerline.com",
+        pathname: "/configure/",
+        search: "?utm_source=social",
+        hash: "#SECRET_SHARED_CONFIG",
+        href: "https://agy-powerline.com/configure/?utm_source=social#SECRET_SHARED_CONFIG",
+      },
+    };
+    gaWin.window = gaWin;
+    for (const body of gaScripts) {
+      vm.runInContext(body, vm.createContext(gaWin));
+    }
+    const gaCalls = (gaWin.dataLayer || []).map((entry) => [...entry]);
+    const gaConfigCall = gaCalls.find((args) => args[0] === "config");
+    const gaSerialized = JSON.stringify(gaCalls);
+    record(
+      "GA4 passes page_location without the URL fragment so shared configurator links stay out of analytics",
+      files.every((file) =>
+        pages[file].includes(
+          "page_location: window.location.origin + window.location.pathname + window.location.search"
+        )
+      ) &&
+        gaConfigCall?.[2]?.page_location ===
+          "https://agy-powerline.com/configure/?utm_source=social" &&
+        !gaSerialized.includes("SECRET_SHARED_CONFIG") &&
+        !gaSerialized.includes("#"),
+      gaSerialized
+    );
+
     const langButtonMatches = files
       .map((file) => {
         const match = pages[file].match(

@@ -237,8 +237,8 @@ npx agy-powerline init --language ja
 | `npx agy-powerline gradient <name>`                | 各行にグラデーションを適用（`--list`、`off`）                                                             |
 | `npx agy-powerline layout <pills\|lines\|classic>` | レイアウトを切り替え                                                                                      |
 | `npx agy-powerline caps <style>`                   | カプセルの形を切り替え：`round`、`angled`、`slanted`、`flat`                                              |
-| `npx agy-powerline export [file]`                  | 設定をファイルに保存（バックアップや共有用）                                                              |
-| `npx agy-powerline import <file>`                  | 変更内容を表示したうえで設定を読み込む（`--merge`）                                                       |
+| `npx agy-powerline export [file\|--link]`          | 設定をファイルに保存、または共有リンクを生成（`--link`）                                                  |
+| `npx agy-powerline import <file\|link>`            | ファイルまたは共有リンクから変更内容を表示したうえで設定を読み込む（`--merge`）                           |
 | `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | ローカルのトークン・推定コストダッシュボード（今日・7日・30日、モデル別、内訳、ヒートマップ、予算）を表示 |
 | `npx agy-powerline doctor`                         | インストールを確認し、問題を説明                                                                          |
 | `npx agy-powerline report`                         | プライバシーに配慮したバグレポートを作成                                                                  |

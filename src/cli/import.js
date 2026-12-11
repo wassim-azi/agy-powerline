@@ -15,6 +15,7 @@ const {
   detectStyle,
 } = require("../lib/shared");
 const { resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require("../lib/paths");
+const { isShareLinkInput, parseShareLink } = require("../lib/share-link");
 const { createRl, confirm } = require("../lib/prompt");
 const { loadEditableConfig } = require("./config-guard");
 const { version } = require("../../package.json");
@@ -158,7 +159,10 @@ function fail(message, hint) {
 
 async function importCommand(file, options = {}) {
   if (!file) {
-    fail("Name the file to import.", "Usage: npx agy-powerline import <file> [--merge] [--yes]");
+    fail(
+      "Name the file or share link to import.",
+      "Usage: npx agy-powerline import <file|link> [--merge] [--yes]"
+    );
     return;
   }
 
@@ -173,7 +177,11 @@ async function importCommand(file, options = {}) {
     return;
   }
 
-  const { target, data, error } = readImportFile(file);
+  const isLink = isShareLinkInput(file);
+  const noun = isLink ? "link" : "file";
+  const { target, data, error } = isLink
+    ? parseShareLink(file, { maxBytes: MAX_IMPORT_BYTES })
+    : readImportFile(file);
   if (error) {
     fail(`Can't import ${target}: ${error}. Nothing was changed.`);
     return;
@@ -184,7 +192,7 @@ async function importCommand(file, options = {}) {
   if (fileMajor !== null && fileMajor > majorOf(version)) {
     fail(
       `${target} comes from agy-powerline ${visible(agyPowerline.version)}, newer than this one (${version}). Nothing was changed.`,
-      "Update first: npx agy-powerline@latest import <file>"
+      `Update first: npx agy-powerline@latest import <${noun}>`
     );
     return;
   }
@@ -202,7 +210,7 @@ async function importCommand(file, options = {}) {
 
   const diff = changes(current, next);
   if (!diff.length) {
-    console.log(" Nothing to change: the file matches your config.");
+    console.log(` Nothing to change: the ${noun} matches your config.`);
     console.log();
     return;
   }
@@ -221,14 +229,14 @@ async function importCommand(file, options = {}) {
   try {
     if (added.length) {
       console.log(
-        `${YELLOW} The file adds ${added.length} shell command${added.length === 1 ? "" : "s"}${RESET}, run on every refresh:`
+        `${YELLOW} The ${noun} adds ${added.length} shell command${added.length === 1 ? "" : "s"}${RESET}, run on every refresh:`
       );
       added.forEach((cmd) => console.log(`  ${CYAN}${visible(cmd)}${RESET}`));
       console.log();
       if (!options["allow-exec"]) {
         if (!rl) {
           fail(
-            "The file adds shell commands. Nothing was changed.",
+            `The ${noun} adds shell commands. Nothing was changed.`,
             "Check them above, then pass --allow-exec to import them."
           );
           return;

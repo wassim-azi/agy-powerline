@@ -277,6 +277,7 @@ function analyticsTags() {
       });
       gtag("js", new Date());
       gtag("config", "${GA_MEASUREMENT_ID}", {
+        page_location: window.location.origin + window.location.pathname + window.location.search,
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
       });

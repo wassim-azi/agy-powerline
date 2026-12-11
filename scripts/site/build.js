@@ -499,7 +499,7 @@ function configuratorPage() {
     path: "configure/",
     sources: ["scripts/configurator/template.html", "scripts/configurator/page.js"],
     html,
-    markdown: `# agy statusline configurator\n\nInteractive browser editor for \`statusline.config.json\` running 100% client-side with the real statusline renderer.\n\n## Capabilities\n- Add, reorder, and configure widgets across multiple rows\n- Switch themes, row gradients, layouts (Pills, Lines, Classic), powerline caps, and all 16 bar-wide settings\n- Preview under Normal, Caution, and Danger scenarios at configurable terminal widths\n- Share configs via URL hash or download JSON and apply with \`npx agy-powerline import statusline.config.json\`\n\nOpen [agy-powerline.com/configure/](https://agy-powerline.com/configure/).\n`,
+    markdown: `# agy statusline configurator\n\nInteractive browser editor for \`statusline.config.json\` running 100% client-side with the real statusline renderer.\n\n## Capabilities\n- Add, reorder, and configure widgets across multiple rows\n- Switch themes, row gradients, layouts (Pills, Lines, Classic), powerline caps, and all 16 bar-wide settings\n- Preview under Normal, Caution, and Danger scenarios at configurable terminal widths\n- Share configs via URL hash (\`npx agy-powerline export --link\` / \`npx agy-powerline import "<link>"\`) or download JSON and apply with \`npx agy-powerline import statusline.config.json\`\n\nOpen [agy-powerline.com/configure/](https://agy-powerline.com/configure/).\n`,
     files: { [script.path]: script.code },
     card: { title: "Build your agy statusline in the browser", label: "Configurator" },
   };
