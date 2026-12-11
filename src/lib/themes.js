@@ -283,6 +283,22 @@ const THEMES = {
     warn: "#eb6f92",
   }),
 
+  // Palette from Solarized Dark (ethanschoonover.com/solarized, MIT).
+  "dark-solarized": theme("dark", "Dark Solarized", "Solarized's violet, blue, cyan and green", {
+    text: DARK_TEXT,
+    track: "#073642",
+    model: "#898dd0",
+    fiveHour: "#879c00",
+    weekly: "#3b99dc",
+    thirdParty: "#ea6d3a",
+    context: "#2ba39a",
+    git: "#93a1a1",
+    gitDirty: "#ea6d3a",
+    meta: "#849597",
+    caution: "#b88b00",
+    warn: "#e66c6a",
+  }),
+
   "light-paper": theme("light", "Light Paper", "VS Code Light+ colors", {
     text: LIGHT_TEXT,
     track: "#c8c8c8",
@@ -456,6 +472,7 @@ const THEME_ORDER = [
   "dark-catppuccin-mocha",
   "dark-nord",
   "dark-rose-pine",
+  "dark-solarized",
   "light-paper",
   "light-sky",
   "light-sunset",
