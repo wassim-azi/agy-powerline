@@ -557,7 +557,7 @@ const THEMES_PAGE = {
   path: "themes/",
   title: `agy statusline themes - ${galleryThemes().length} themes for Antigravity CLI`,
   description:
-    "22 dark, light and color-blind Antigravity CLI statusline themes, switch in one command (npx agy-powerline theme), or make a custom WCAG theme.",
+    "24 dark, light and color-blind Antigravity CLI statusline themes, switch in one command (npx agy-powerline theme), or make a custom WCAG theme.",
 };
 
 function themesStructuredData(themes) {

@@ -58,7 +58,7 @@ No. agy-powerline reads its config only from `~/.agy-powerline` (or the folder i
 
 ## How do I change or create a custom theme?
 
-Browse all 22 built-in dark, light and color-blind themes in the [theme gallery](https://agy-powerline.com/themes/). Switch in one command (`npx agy-powerline theme dark-tokyo-night`) or pick interactively in the Themes tab (`t`) of `npx agy-powerline`—the bar updates on `agy`'s next refresh without a restart. To make a **custom theme**, select `Custom` in the Themes tab (`t`), customize colors in the [browser configurator](https://agy-powerline.com/configure/), or set `"theme": "custom"` with a `"customTheme"` palette in `~/.agy-powerline/statusline.config.json` ([Custom theme](configuration.md#custom-theme)).
+Browse all 24 built-in dark, light and color-blind themes in the [theme gallery](https://agy-powerline.com/themes/). Switch in one command (`npx agy-powerline theme dark-tokyo-night`) or pick interactively in the Themes tab (`t`) of `npx agy-powerline`—the bar updates on `agy`'s next refresh without a restart. To make a **custom theme**, select `Custom` in the Themes tab (`t`), customize colors in the [browser configurator](https://agy-powerline.com/configure/), or set `"theme": "custom"` with a `"customTheme"` palette in `~/.agy-powerline/statusline.config.json` ([Custom theme](configuration.md#custom-theme)).
 
 ## How do I share my status bar or import someone else's?
 
