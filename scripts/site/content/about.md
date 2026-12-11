@@ -35,7 +35,7 @@ Questions, bugs and ideas go to [GitHub issues](https://github.com/wassim-azi/ag
 
 ## Contributors
 
-CONTRIBUTORS_LIST
+The [contributors page](/contributors/) lists everyone who has helped build agy-powerline, grouped by kind of contribution, with the changes credited to them.
 
 Want to help? Read [CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline/blob/main/.github/CONTRIBUTING.md) and pick an issue.
 

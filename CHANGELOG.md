@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ASCII mode at install time:** `init --ascii` turns on ASCII mode at install time, including with `--yes`, for terminals without a Nerd Font. The `agy-powerline-setup` skill and the README's paste-into-agy prompt show a sample of the bar first and ask whether you see shapes or boxes, so installs from inside agy pick ASCII mode when needed (#347)
 - **Per-session disable switch:** `AGY_POWERLINE_DISABLE=1 agy` hides the bar for that agy session only, for screen sharing, streaming or demos: the statusline prints nothing and reads or writes nothing, and `settings.json` and your config stay untouched. `doctor` notes when the variable is set (#349)
 - **Docs & FAQ coverage:** expanded the FAQ, guides and theme docs for checking Antigravity usage and quota limits, switching or customizing themes, and resolving `'agy' is not recognized` / `PATH` errors (#355)
+- **Contributors page:** [agy-powerline.com/contributors](https://agy-powerline.com/contributors/) lists everyone who has contributed, grouped by kind of contribution, with the changes credited to them.
 
 ### Changed
 
