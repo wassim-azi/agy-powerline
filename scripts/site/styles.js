@@ -467,16 +467,42 @@ const SHARED_CSS = `
           display: block;
         }
       }
-      @media (max-width: 400px) {
+      @media (max-width: 640px) {
+        .theme-btn[data-theme-value="system"] {
+          display: none;
+        }
+      }
+      @media (max-width: 480px) {
         .site-header-inner {
           padding: 0 14px;
+          gap: 10px;
         }
         .header-actions {
           gap: 4px;
         }
-        .header-github,
         .lang-code {
           display: none;
+        }
+      }
+      @media (max-width: 390px) {
+        .site-header-inner {
+          padding: 0 12px;
+          gap: 8px;
+        }
+        .brand-link {
+          gap: 8px;
+          font-size: 1rem;
+        }
+        .header-actions {
+          gap: 2px;
+        }
+        .header-actions .icon-btn {
+          width: 32px;
+          height: 32px;
+        }
+        .lang-btn {
+          height: 32px;
+          padding: 0 6px;
         }
       }
 
