@@ -113,6 +113,37 @@
         font-size: 0.78rem;
         line-height: 1.4;
       }
+      .starter-configs {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 16px;
+      }
+      .starter-configs h3 {
+        margin: 0;
+      }
+      .starter-configs .form-hint {
+        margin: 0;
+      }
+      .starter-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .starter-list a {
+        display: inline-block;
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 0.82rem;
+        text-decoration: none;
+      }
+      .starter-list a:hover,
+      .starter-list a:focus-visible {
+        border-color: currentColor;
+      }
 
       /* Sections & Panels */
       .panels {
@@ -653,6 +684,17 @@
             <p class="card-subtitle">
               Pick a preset, theme palette, layout, powerline caps, or gradient.
             </p>
+            <div class="starter-configs">
+              <h3 class="form-label" id="starterConfigsTitle">Start from a ready-made bar</h3>
+              <p class="form-hint">
+                Eight complete configs for common ways of working with agy. Picking one replaces the
+                current bar; your browser's Back button brings the previous one back.
+                <a href="/guides/statusline-configs/">What each one shows</a>
+              </p>
+              <ul class="starter-list" aria-labelledby="starterConfigsTitle">
+                <!--STARTER_CONFIGS-->
+              </ul>
+            </div>
             <div class="form-grid">
               <div class="form-group">
                 <label class="form-label" for="presetSelect">Preset</label>
@@ -959,10 +1001,12 @@
           sample data, so what you see is what agy shows.
         </p>
         <p>
-          Start from a preset, add widgets from the palette, reorder them and open a widget's
-          options with the gear. Pick a theme for your terminal's background, a layout (Pills, Lines
-          or Classic) and a powerline shape. The Sample buttons show the bar when a quota is getting
-          low, and the Width slider shows how it fits a narrow window.
+          Start from a preset or one of the
+          <a href="/guides/statusline-configs/">ready-made configs</a>, add widgets from the
+          palette, reorder them and open a widget's options with the gear. Pick a theme for your
+          terminal's background, a layout (Pills, Lines or Classic) and a powerline shape. The
+          Sample buttons show the bar when a quota is getting low, and the Width slider shows how it
+          fits a narrow window.
         </p>
         <p>
           When it looks right, download the file and run

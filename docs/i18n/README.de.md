@@ -127,6 +127,8 @@ Starte mit einer Vorlage und passe sie nach Bedarf an:
 | `quotas`  | Tarif und Modell; 5h- und 7T-Kontingente nebeneinander; Drittanbieter darunter                       |
 | `full`    | Alles: Sitzung, Projekt und Git; Kontext, Tokens und Cache; beide Kontingente                        |
 
+Oder starte mit einer der [fertigen Konfigurationen](../guides/statusline-configs.md): acht vollständige Leisten für typische Arbeitsweisen, jeweils mit einem Link zum Web-Konfigurator und einem einzeiligen Import-Befehl.
+
 ### Themes
 
 | Terminal-Hintergrund  | Themes                                                                                                                                                                                                                                                                                           |

@@ -127,6 +127,8 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 | `quotas`  | 套餐和模型；5h 和 7d 配额并排显示，下方显示第三方配额                      |
 | `full`    | 全部：会话、项目和 git；上下文、Token 和缓存；两组配额                     |
 
+也可以从[现成配置](../guides/statusline-configs.md)开始：针对常见工作方式的 8 个完整状态栏，每个都附有在配置器中打开的链接和一行导入命令。
+
 ### 主题
 
 | 终端背景   | 主题                                                                                                                                                                                                                                                                                          |

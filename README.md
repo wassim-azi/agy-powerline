@@ -125,6 +125,8 @@ Start from a preset, then adjust:
 | `quotas`  | Plan and model; 5h and 7d quotas side by side; third-party below                          |
 | `full`    | Everything: session, project and git; context, tokens and cache; both quotas              |
 
+Or start from one of the [ready-made configs](docs/guides/statusline-configs.md): eight complete bars for common ways of working, each with an Open in configurator link and a one-line import.
+
 ### Themes
 
 | Terminal background | Themes                                                                                                                                                                                                                                                                                          |

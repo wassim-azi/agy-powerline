@@ -19,6 +19,7 @@ const { METER_STYLE_IDS } = require("../../src/lib/widget-style");
 const { defaultConfig, mergeConfig } = require("../../src/lib/shared");
 const { buildBrowserBundle } = require("../../scripts/configurator/bundle");
 const page = require("../../scripts/configurator/page");
+const { readyMadeConfigs } = require("../../scripts/configurator/build");
 
 const REPO_URL = "https://github.com/wassim-azi/agy-powerline";
 
@@ -47,6 +48,22 @@ async function run() {
         /<meta charset="utf-8"/i.test(html) &&
         /<meta name="viewport" content="width=device-width, initial-scale=1"/.test(html) &&
         /<\/body>\s*<\/html>\s*$/.test(html)
+    );
+
+    // The ready-made configs of the statusline-configs guide load in place, as
+    // same-page #links, so the page's hashchange handler applies them.
+    const starters = readyMadeConfigs();
+    const starterList = (html.match(/<ul class="starter-list"[\s\S]*?<\/ul>/) || [""])[0];
+    const missingStarters = starters.filter(
+      ({ hash }) => !starterList.includes(`<a href="${hash}">`)
+    );
+    record(
+      "the configurator offers all 8 ready-made configs from the guide as in-page links",
+      starters.length === 8 &&
+        missingStarters.length === 0 &&
+        starters.every(({ hash }) => page.decodeConfig(hash)) &&
+        html.includes('<a href="/guides/statusline-configs/">'),
+      `configs=${starters.length} missing=${missingStarters.map((c) => c.title).join(", ")}`
     );
 
     record(
