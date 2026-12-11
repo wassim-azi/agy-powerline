@@ -95,8 +95,8 @@ The codebase is organized into small, focused modules without heavy frameworks o
 agy-powerline/
 ├── src/
 │   ├── index.js              # CLI entry point (Node's built-in util.parseArgs)
-│   ├── cli/                  # One file per command (default, init, configure [interactive editor TUI +
-│   │                         # deprecated alias], theme, gradient, layout, preset, caps, export, import,
+│   ├── cli/                  # One file per command (default, init, configure [interactive editor TUI],
+│   │                         # theme, gradient, layout, preset, caps, export, import,
 │   │                         # doctor, report, uninstall), bundle.js (builds the one-file installed runtime),
 │   │                         # tui-style.js, repo-url.js and config-guard.js
 │   ├── lib/

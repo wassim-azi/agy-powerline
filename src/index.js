@@ -8,7 +8,6 @@ const fs = require("fs");
 const path = require("path");
 const { parseArgs } = require("util");
 const { initCommand } = require("./cli/init");
-const { deprecatedConfigureCommand } = require("./cli/configure");
 const { defaultInteractiveCommand } = require("./cli/default");
 const { themeCommand } = require("./cli/theme");
 const { layoutCommand } = require("./cli/layout");
@@ -98,13 +97,6 @@ const COMMANDS = [
         stack: opts["no-stack"] ? false : opts.stack,
         padding: opts.padding === undefined ? undefined : parseInt(opts.padding, 10),
       }),
-  },
-  {
-    name: "configure",
-    aliases: ["config"],
-    description: "Open the interactive TUI (deprecated; run 'agy-powerline' instead)",
-    options: {},
-    run: () => deprecatedConfigureCommand(),
   },
   {
     name: "theme",

@@ -231,7 +231,6 @@ Ein Widget ohne anzuzeigende Daten blendet sich automatisch aus. Widgets lassen 
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `npx agy-powerline`                                | Installieren (falls nötig), veraltete Skripte aktualisieren und Editor öffnen                   |
 | `npx agy-powerline init [--yes]`                   | Statuszeile installieren oder aktualisieren (unterstützt `--preset`, `--yes`, …)                |
-| `npx agy-powerline configure`                      | Den Editor öffnen (veraltet; Alias `config` – nutze `npx agy-powerline`)                        |
 | `npx agy-powerline preset <name>`                  | Eine Vorlage anwenden (`--list` zeigt alle an)                                                  |
 | `npx agy-powerline theme <name>`                   | Theme wechseln (`--list`, `--gallery`)                                                          |
 | `npx agy-powerline gradient <name>`                | Jede Zeile mit einem Farbverlauf einfärben (`--list`, `off`)                                    |

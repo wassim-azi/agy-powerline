@@ -231,7 +231,6 @@ npx agy-powerline init --language zh-CN
 | -------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `npx agy-powerline`                                | 安装（如有需要）、更新旧脚本并打开编辑器                                       |
 | `npx agy-powerline init [--yes]`                   | 安装或更新状态栏（支持 `--preset`、`--yes` 等）                                |
-| `npx agy-powerline configure`                      | 打开编辑器（已弃用；别名 `config`，请使用 `npx agy-powerline`）                |
 | `npx agy-powerline preset <name>`                  | 应用预设（`--list` 查看全部）                                                  |
 | `npx agy-powerline theme <name>`                   | 切换主题（`--list`、`--gallery`）                                              |
 | `npx agy-powerline gradient <name>`                | 为每行应用渐变配色（`--list`、`off`）                                          |

@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Context compaction estimates:** context figures measured against a `compactionLimit` are marked as estimates with a `~` (`150.0K/~256.0K (~58.6%)`), apart from Antigravity's own percentage, which is always shown as sent. `compactionLimit` must be a whole number of tokens from 1,024 to 100,000,000 (other values are ignored and reported by `doctor`), and a context window size outside that range in the payload counts as unknown ([context limits](docs/payload.md#context-limits)) (#330)
 - **Mobile site header:** on narrow screens, agy-powerline.com hides the header's System theme icon and keeps the GitHub icon visible in the header (#361)
 
+### Removed
+
+- `npx agy-powerline configure` and `config`, deprecated since 2.0.0, are removed; run `npx agy-powerline` to open the editor.
+
 ### Fixed
 
 - **Resilient Node launcher:** the bar no longer goes blank after the Node it was installed with is upgraded or removed (`brew upgrade node`, `nvm uninstall`, a Node.js reinstall). The launcher — now `statusline.sh` on macOS and Linux as well as `statusline.cmd` on Windows — falls back to the first `node` in your `PATH`, never from a relative `PATH` entry. `doctor` shows which Node it uses and warns when the saved one is gone, and `npx agy-powerline` saves the new one. On macOS and Linux, `init` and `npx agy-powerline` switch an existing install to the launcher and keep its render flags (#346)

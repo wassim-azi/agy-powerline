@@ -231,7 +231,6 @@ npx agy-powerline init --language ja
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `npx agy-powerline`                                | インストール（必要時）、スクリプト更新、エディター起動                                                    |
 | `npx agy-powerline init [--yes]`                   | ステータスラインをインストールまたは更新（`--preset`、`--yes` などに対応）                                |
-| `npx agy-powerline configure`                      | エディターを開く（非推奨・別名 `config`、`npx agy-powerline` を推奨）                                     |
 | `npx agy-powerline preset <name>`                  | プリセットを適用（一覧は `--list`）                                                                       |
 | `npx agy-powerline theme <name>`                   | テーマを切り替え（`--list`、`--gallery`）                                                                 |
 | `npx agy-powerline gradient <name>`                | 各行にグラデーションを適用（`--list`、`off`）                                                             |

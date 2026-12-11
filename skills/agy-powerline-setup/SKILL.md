@@ -21,6 +21,6 @@ agy-powerline is a statusline for agy. These steps install it (or update it) and
 
 - Only the user can say whether the shapes look right, and only from the terminal agy runs in: the font of that terminal draws them, and no program can see which glyph it drew. Don't judge from the printed text yourself. If agy runs over SSH or inside another app, it's the terminal the user is looking at that counts.
 - Never edit `~/.gemini/antigravity-cli/settings.json` by hand: `init` changes it safely and keeps a backup.
-- Never run `npx agy-powerline` without arguments (or `configure`): it's an interactive full-screen editor and would hang your shell tool. Suggest it to the user instead.
+- Never run `npx agy-powerline` without arguments: it's an interactive full-screen editor and would hang your shell tool. Suggest it to the user instead.
 - Never pass `--allow-exec` to `npx agy-powerline import` unless the user said yes to the exact commands `import` showed.
 - If `init` itself fails, show its error message as printed and don't try to work around it (for example by writing files yourself). `npx agy-powerline doctor` and https://github.com/wassim-azi/agy-powerline/blob/main/docs/troubleshooting.md help with the fix.

@@ -219,7 +219,6 @@ A widget with nothing to show hides itself. Widgets can be recolored, renamed, g
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `npx agy-powerline`                                | Install (if needed), update outdated scripts, and open the editor                                  |
 | `npx agy-powerline init [--yes]`                   | Install or update the statusline (supports `--preset`, `--yes`, …)                                 |
-| `npx agy-powerline configure`                      | Open the editor (deprecated; alias `config` — use `npx agy-powerline`)                             |
 | `npx agy-powerline preset <name>`                  | Apply a preset (`--list` to see them)                                                              |
 | `npx agy-powerline theme <name>`                   | Switch theme (`--list`, `--gallery`)                                                               |
 | `npx agy-powerline gradient <name>`                | Color each row with a gradient (`--list`, `off`)                                                   |
