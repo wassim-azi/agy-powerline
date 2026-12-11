@@ -35,6 +35,51 @@ function getAgy() {
   return Agy;
 }
 
+// The bar the configurator opens with when its link carries no config: three
+// rows with the context and cache hit, costs and session time, and both quota
+// windows for Gemini and the third-party models, so a first visit shows what a
+// full bar looks like. A shared link always shows its own bar instead, and
+// "Reset defaults" goes back to what `npx agy-powerline` installs
+// (defaultConfig()).
+const STARTING_CONFIG = {
+  theme: "dark-neon",
+  gradient: "ocean",
+  layout: "classic",
+  alignment: "spread",
+  rowGap: true,
+  meterStyle: "ramp",
+  zeroFiveHourWhenWeeklyEmpty: true,
+  widgets: [
+    { id: "model" },
+    { id: "separator" },
+    { id: "context" },
+    { id: "cacheHit" },
+    { id: "separator" },
+    { id: "git" },
+    { id: "lineBreak" },
+    { id: "fiveHourBar" },
+    { id: "fiveHourReset" },
+    { id: "separator" },
+    { id: "cost" },
+    { id: "costToday" },
+    { id: "sessionTime" },
+    { id: "separator" },
+    { id: "thirdPartyFiveHour", showDisabled: true },
+    { id: "lineBreak" },
+    { id: "weeklyBar" },
+    { id: "weeklyReset" },
+    { id: "separator" },
+    { id: "ram" },
+    { id: "version" },
+    { id: "separator" },
+    { id: "thirdPartyWeekly" },
+  ],
+};
+
+function startingConfig() {
+  return getAgy().mergeConfig(JSON.parse(JSON.stringify(STARTING_CONFIG)));
+}
+
 function encodeConfig(config) {
   return getAgy().encodeConfig(config);
 }
@@ -294,6 +339,7 @@ function setMaxWidth(config, value) {
 }
 
 const pageApi = {
+  startingConfig,
   encodeConfig,
   decodeConfig,
   buildShareUrl,

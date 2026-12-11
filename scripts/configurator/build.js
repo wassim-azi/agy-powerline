@@ -13,7 +13,7 @@ const crypto = require("crypto");
 const { buildBrowserBundle } = require("./bundle");
 const { injectSiteChrome, finishPage, SITE_URL, esc } = require("../site/layout");
 const { breadcrumbData } = require("../site/doc-page");
-const { renderPreview } = require("./page");
+const { renderPreview, startingConfig } = require("./page");
 const {
   THEMES,
   THEME_ORDER,
@@ -23,7 +23,7 @@ const {
 } = require("../../src/lib/themes");
 const { WIDGET_CATALOG } = require("../../src/lib/catalog");
 const { WIDGET_TAGS, METER_STYLE_IDS } = require("../../src/lib/widget-style");
-const { PRESETS, PRESET_ORDER, defaultConfig } = require("../../src/lib/config");
+const { PRESETS, PRESET_ORDER } = require("../../src/lib/config");
 const { STYLES, STYLE_ORDER } = require("../../src/lib/powerline");
 const { SUPPORTED_LANGUAGES } = require("../../src/lib/i18n");
 
@@ -163,9 +163,9 @@ function buildConfiguratorPage() {
     ],
   });
   const script = buildConfiguratorScript();
-  // The default bar, drawn at build time: crawlers see a real bar, and the
+  // The starting bar, drawn at build time: crawlers see a real bar, and the
   // page doesn't shift when the script draws it again.
-  const preview = renderPreview(defaultConfig(), {
+  const preview = renderPreview(startingConfig(), {
     sampleKind: "normal",
     terminalWidth: 96,
     colorDepth: "truecolor",
