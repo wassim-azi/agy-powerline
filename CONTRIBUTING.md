@@ -127,7 +127,7 @@ agy-powerline/
 │   └── runtime/
 │       └── statusline.js     # Runtime script executed by Antigravity on every refresh; init
 │                             # joins it with RUNTIME_FILES into one installed statusline.js
-├── docs/                     # User docs beyond the README: configuration, install, troubleshooting, payload, faq, guides/
+├── docs/                     # User docs beyond the README: configuration, install, troubleshooting, payload, faq, guides/, i18n/
 ├── skills/                   # Antigravity plugin skills (setup and customize), tested by plugin.test.js
 ├── tests/
 │   ├── shared.js             # node:test entry for the cross-platform suites
@@ -233,7 +233,7 @@ Run `npm test` to ensure it passes, then `npm run test:update` if the bar's outp
 
 ### 5. Document it
 
-Add the widget to the widget table in `README.md` (and the same row in every translation, `README.<lang>.md`; a description in English is fine if you don't speak the language) and to the Widgets list in `docs/configuration.md`, add a `CHANGELOG.md` entry, and update `src/lib/widget-options.js` (if configurable), `scripts/site/config-schema.js`, `scripts/configurator/` (`npm run configurator`), and `llms.txt` (plus `npm run site:images` if Chrome is available and the widget count / share card changed). The `readme`, `configurator`, and `site` suites check these invariants.
+Add the widget to the widget table in `README.md` (and the same row in every translation, `docs/i18n/README.<lang>.md`; a description in English is fine if you don't speak the language) and to the Widgets list in `docs/configuration.md`, add a `CHANGELOG.md` entry, and update `src/lib/widget-options.js` (if configurable), `scripts/site/config-schema.js`, `scripts/configurator/` (`npm run configurator`), and `llms.txt` (plus `npm run site:images` if Chrome is available and the widget count / share card changed). The `readme`, `configurator`, and `site` suites check these invariants.
 
 ---
 
@@ -253,7 +253,7 @@ Themes live in **one file** (`src/lib/themes.js`).
    Dark themes use bright colors with `DARK_TEXT`; light themes use deep colors with `LIGHT_TEXT` (white).
 2. Run `npm test`. The theme tests check that every color reaches 4.5:1 contrast against the pill text and the terminal background, and that `fiveHour` (ok), `caution` and `warn` (danger) are clearly different. Color-blind themes must also pass simulated protanopia, deuteranopia and tritanopia.
 3. Look at it with `node src/index.js theme --gallery` on a terminal of the matching background.
-4. Add it to the themes table in `README.md` and in every translation (`README.<lang>.md`); the `readme` test suite fails if one misses it.
+4. Add it to the themes table in `README.md` and in every translation (`docs/i18n/README.<lang>.md`); the `readme` test suite fails if one misses it.
 
 ---
 
@@ -265,7 +265,7 @@ The bar's own words (labels, `rem`, units) live in **one file** (`src/lib/i18n.j
 2. Keep it short: the bar is tight. Run `npm test`: the `i18n` suite fails on a missing or extra key, and the `fit to terminal` suite renders every preset in every language at 80 columns and fails if a widget has to go.
 3. Run `npm run test:update`: it adds the language's snapshots. Check that the diff only adds those.
 4. Look at it: `node src/index.js render --demo --language <code>`, also with `--layout lines`.
-5. A native or fluent speaker reviews every line (drafting with AI is fine) and says so in the PR. Mention `"language"` in the matching `README.<lang>.md` and add a `CHANGELOG.md` entry.
+5. A native or fluent speaker reviews every line (drafting with AI is fine) and says so in the PR. Mention `"language"` in the matching `docs/i18n/README.<lang>.md` and add a `CHANGELOG.md` entry.
 
 The usage dashboard (`npx agy-powerline usage` and the editor's `Usage` tab) has its own messages in `src/cli/usage-i18n.js` (kept out of the runtime bundle): add `USAGE_MESSAGES["<code>"]` with the keys of `USAGE_MESSAGES.en` too. The `usage dashboard languages` suite checks the keys and placeholders, that weekday names fit 3 columns and month names 4, and that the dashboard fits 50 to 120 columns in every language.
 
@@ -347,7 +347,7 @@ Pull requests are **squash-merged**: your PR becomes one commit on `main`, and t
   - Entries go under `## [Unreleased]` at the top of the file; create that section if it's missing. Never add entries to a version that's already released: a change belongs to the first release tag that contains it (`git tag --contains <commit>`).
   - One line per change, written for users, under the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) heading that fits (`### Added`, `### Changed`, `### Fixed`, `### Removed`, `### Security`), ending with the issue or PR number when there is one, e.g. `- Battery widget shows charging state (#42)`. The release notes are written from these lines.
 - Don't change `version` in `package.json`; the maintainer sets it at release time.
-- **Credits are the maintainer's job.** When merging an outside contribution, the maintainer adds `(#42, thanks @login)` to its changelog line and runs `npx all-contributors-cli@6.26.1 add <login> <types>` (types such as `code`, `doc`, `design`, `translation`), which updates `.all-contributorsrc` and the table between the `ALL-CONTRIBUTORS-LIST` markers in every README listed in its `files` (`.github/workflows/thanks.yml` thanks the contributor on merge). Leave the table and `.all-contributorsrc` as they are in your PR (a new README translation copies the table as it is and adds its file name to `files` in `.all-contributorsrc`).
+- **Credits are the maintainer's job.** When merging an outside contribution, the maintainer adds `(#42, thanks @login)` to its changelog line and runs `npx all-contributors-cli@6.26.1 add <login> <types>` (types such as `code`, `doc`, `design`, `translation`), which updates `.all-contributorsrc` and the table between the `ALL-CONTRIBUTORS-LIST` markers in every README listed in its `files` (`.github/workflows/thanks.yml` thanks the contributor on merge). Leave the table and `.all-contributorsrc` as they are in your PR (a new README translation goes in `docs/i18n/`, copies the table as it is, and adds its path to `files` in `.all-contributorsrc`).
 
 At release time the maintainer renames `## [Unreleased]` to the new version and date.
 
