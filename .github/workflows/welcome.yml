@@ -39,4 +39,4 @@ jobs:
             - User-visible changes have a line in `CHANGELOG.md` under `[Unreleased]`.
             - The pull request template is filled in.
 
-            [CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline/blob/main/CONTRIBUTING.md) has the details, including how to add a widget or a theme.
+            [CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline/blob/main/.github/CONTRIBUTING.md) has the details, including how to add a widget or a theme.

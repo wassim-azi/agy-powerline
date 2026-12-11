@@ -6,7 +6,7 @@ This document explains how to set up the development environment, the architectu
 
 ---
 
-Using an AI coding agent (Antigravity CLI, Claude Code, Codex, Cursor, Copilot, ...)? It picks up [AGENTS.md](AGENTS.md), which gives it the commands, rules and workflow below in condensed form.
+Using an AI coding agent (Antigravity CLI, Claude Code, Codex, Cursor, Copilot, ...)? It picks up [AGENTS.md](../AGENTS.md), which gives it the commands, rules and workflow below in condensed form.
 
 ## 🛠️ Quickstart & Development Setup
 
@@ -367,11 +367,11 @@ Releases are the maintainer's job:
 
 ## 🔍 Code Review
 
-Every pull request is reviewed before it's merged; `.github/CODEOWNERS` requests the maintainer's review. A review is done on GitHub: the reviewer reads the whole diff, runs anything the CI can't check (a visual change in a real terminal, the interactive editor TUI), and approves or asks for changes in comments. Pull requests are squash-merged once approved and green.
+Every pull request is reviewed before it's merged; `.github/CODEOWNERS` requests the maintainer's review (see [GOVERNANCE.md](GOVERNANCE.md) for roles, how decisions are made, and continuity). A review is done on GitHub: the reviewer reads the whole diff, runs anything the CI can't check (a visual change in a real terminal, the interactive editor TUI), and approves or asks for changes in comments. Pull requests are squash-merged once approved and green.
 
 The reviewer checks that:
 
-1. **The hard rules hold** ([AGENTS.md](AGENTS.md#hard-rules)): no runtime dependency, no network call, no shell, no config read from the current directory, `exec` only from the trusted install dir, untrusted text cleaned before it's printed, user settings written only through the safe helpers.
+1. **The hard rules hold** ([AGENTS.md](../AGENTS.md#hard-rules)): no runtime dependency, no network call, no shell, no config read from the current directory, `exec` only from the trusted install dir, untrusted text cleaned before it's printed, user settings written only through the safe helpers.
 2. **The statusline can't crash or hang**: new runtime code exits quickly on any input, and new failure paths are covered in the `robustness` suite.
 3. **Tests come with the change**: a feature has tests, a bug fix has a test that fails without it, and a snapshot diff shows only the intended change.
 4. **It works everywhere**: Linux, macOS, Windows (`cmd` and PowerShell) and WSL, with `--ascii` and `--color none`.

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI coding agents working on agy-powerline. For human guides, full step-by-step checklists, and release steps, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Instructions for AI coding agents working on agy-powerline. For human guides, full step-by-step checklists, and release steps, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 Statusline for Google Antigravity CLI (`agy`): Antigravity pipes session JSON to Node on stdin on each refresh and displays stdout. CommonJS, Node >= 20, **zero runtime dependencies**.
 
@@ -30,7 +30,7 @@ Run from repo root:
 - `src/lib/*.js`: `shared.js` (`renderStatusline()`), `session.js` (payload normalization), `quota-family.js` (model-to-quota-bucket family resolution), `context-limit.js` (context window and compaction ceiling resolution), `git.js` + `git-common.js` + `git-details.js` (`.git`/`.hg` sync & worktree/status helpers), `usage.js` (read-only conversation SQLite reader + `.usage-cache.json`), `widgets.js` (single source of truth for widget definitions, metadata, capabilities, `DROP_ORDER`, and layout-agnostic rendering), `catalog.js` (widget catalog/summaries derived from `widgets.js`), `config.js` (defaults, merging, `VALID_WIDGET_IDS`, `LAYOUT_ORDER`, presets), `config-check.js` (validation for `doctor`/tests), `widget-style.js` (`WIDGET_TAGS`, colors, `raw`, pace), `widget-options.js` (shared TUI/schema option metadata), `layouts/{pills,lines}.js` (all three layouts; `classic` renders via `lines.js`), `fit.js` (`DROP_ORDER`, fitting/wrapping), `i18n.js` (`MESSAGES`, `SUPPORTED_LANGUAGES`, `t()`), `themes.js`, `colors.js`, `powerline.js`, `text-width.js` (grapheme width, truncation, control-char sanitization), `links.js` (path/branch shortening & OSC 8 links), `formatters.js` (value/quota/git formatters & re-exports), `paths.js` (`RUNTIME_FILES`, `INSTALLED_FILES`, safe settings I/O), `exec.js`, `log.js`, `payload-dump.js`, `mock-data.js`, `run.js`, `prompt.js`.
 - `tests/`: `shared.js` (`registerSuites()` running isolated child-process workers via `suite-worker.js`, `syscalls.test.js`, `site.test.js`, `readme.test.js`, etc.), `platform/`, `fixtures/`, `snapshots/`.
 - `docs/`, `skills/`, `scripts/`: user docs (`docs/configuration.md`, `install.md`, `troubleshooting.md`, `payload.md`, `faq.md`, `guides/`), Antigravity plugin skills (`skills/agy-powerline-{setup,customize}/`), website (`scripts/site/`, `_site/`), browser configurator (`scripts/configurator/`), theme gallery (`scripts/gallery/`), hooks (`scripts/hooks/`), release archives (`scripts/release/`), demo (`scripts/demo/`).
-- Root docs: `GOVERNANCE.md`, `SECURITY.md` (update when adding a process, file write, or network call).
+- Policy docs: `.github/GOVERNANCE.md`, `SECURITY.md` (update when adding a process, file write, or network call).
 
 ## Hard rules
 

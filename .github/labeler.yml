@@ -15,9 +15,9 @@ documentation:
       - any-glob-to-any-file:
           - "docs/**"
           - "README*.md"
-          - "CONTRIBUTING.md"
+          - ".github/CONTRIBUTING.md"
           - "SECURITY.md"
-          - "CODE_OF_CONDUCT.md"
+          - ".github/CODE_OF_CONDUCT.md"
 
 theme:
   - changed-files:
