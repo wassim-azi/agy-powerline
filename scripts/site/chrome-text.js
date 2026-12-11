@@ -160,7 +160,7 @@ const CHROME_TEXT = {
       install: "설치",
       docs: "문서",
       themes: "테마",
-      configurator: "설정",
+      configurator: "설정기",
     },
     getStarted: "시작하기",
     github: "GitHub의 agy-powerline",

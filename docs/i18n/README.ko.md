@@ -18,7 +18,7 @@
 
 > 이 문서는 영어 원본 [README](../../README.md)의 번역이며, 원본보다 오래된 내용일 수 있습니다. 내용이 다를 경우 영어 원본이 우선합니다. 상세 문서([`docs/`](../))는 영어로만 제공됩니다.
 
-**Google Antigravity CLI를 위한 빠르고 자유롭게 설정 가능한 agy 스테이터스라인.**
+**Google Antigravity CLI를 위한 빠르고 자유롭게 설정 가능한 agy 상태바.**
 
 사용 중인 모델, 페이스 마커와 소진 예측이 있는 Google Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude, Sonnet) 할당량, 컨텍스트 창, 토큰과 비용, 에이전트 상태, git 브랜치 등을 한눈에 확인하세요. 인터랙티브 에디터에서 위젯, 테마, 레이아웃과 바 전체 설정을 선택하세요. 명령 한 번으로 설치되며, 의존성은 없습니다.
 
@@ -41,7 +41,7 @@
 
 | 기능                 | 제공 내용                                                                                                                                                                                                                       | 자세히 보기                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 속도 표시와 예측     | 페이스 마커로 5시간 또는 7일 할당량이 리셋 전까지 유지되는지 확인하고, `forecast`로 현재 속도라면 언제 소진되는지도 표시                                                                                                        | [할당량 가이드](../guides/antigravity-quota.md) · [계산기](https://agy-powerline.com/quota-calculator/) |
+| 페이스 표시와 예측   | 페이스 마커로 5시간 또는 7일 할당량이 리셋 전까지 유지되는지 확인하고, `forecast`로 현재 속도라면 언제 소진되는지도 표시                                                                                                        | [할당량 가이드](../guides/antigravity-quota.md) · [계산기](https://agy-powerline.com/quota-calculator/) |
 | 다중 모델 할당량     | Google Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude, Sonnet)의 5시간/7일 할당량을 남은 양 또는 사용량으로 나란히 표시                                                                                                     | [페이로드 레퍼런스](../payload.md#quota-buckets)                                                        |
 | 컨텍스트, 토큰, 비용 | 컨텍스트 창 사용량(압축 한도 기준도 가능), 세션 토큰과 캐시 적중률, 오늘·7일·30일 토큰 사용량, 예상 비용을 예산 알림과 함께 표시                                                                                                | [위젯](../configuration.md#widgets) · [사용량과 비용](../guides/antigravity-usage-and-cost.md)          |
 | 에이전트 상태        | 에이전트가 하는 일(승인을 기다리는 도구 포함), 서브에이전트와 백그라운드 작업, 대기 중인 메시지, 승인 모드, 샌드박스                                                                                                            | [페이로드 레퍼런스](../payload.md)                                                                      |
@@ -56,7 +56,7 @@
 [Node.js](https://nodejs.org/) 20 이상과 [Antigravity CLI](https://antigravity.google/docs/cli/overview)가 필요합니다. Windows, macOS, Linux, WSL에서 동작합니다([WSL 관련 참고](../install.md#wsl)).
 
 ```bash
-npx agy-powerline             # 스테이터스라인을 설치하고 에디터 열기
+npx agy-powerline             # 상태바를 설치하고 에디터 열기
 agy                           # Antigravity 시작
 ```
 
@@ -223,14 +223,14 @@ npx agy-powerline init --language ko
 | `host`                                                           | OS의 현재 사용자와 짧은 호스트명(`alex@devbox`)                                                    |
 | `customText`, `env`, `exec`                                      | 직접 입력한 텍스트, 환경 변수 또는 [셸 명령](../configuration.md#shell-command-widget-exec)의 출력 |
 
-표시할 내용이 없는 위젯은 스스로 숨습니다. 위젯은 색, 이름, 아이콘을 바꾸고 라벨을 없애거나 자체 알림 임계값을 지정할 수 있습니다. [Configuration](../configuration.md)을 참고하세요.
+표시할 내용이 없는 위젯은 스스로 숨습니다. 위젯은 색, 이름, 아이콘을 바꾸고 레이블을 없애거나 자체 알림 임계값을 지정할 수 있습니다. [Configuration](../configuration.md)을 참고하세요.
 
 ## 명령
 
 | 명령                                               | 하는 일                                                                        |
 | -------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `npx agy-powerline`                                | 설치(필요 시), 스크립트 업데이트 및 에디터 열기                                |
-| `npx agy-powerline init [--yes]`                   | 스테이터스라인 설치 또는 업데이트(`--preset`, `--yes` 등 지원)                 |
+| `npx agy-powerline init [--yes]`                   | 상태바 설치 또는 업데이트(`--preset`, `--yes` 등 지원)                         |
 | `npx agy-powerline preset <name>`                  | 프리셋 적용(`--list`로 목록 확인)                                              |
 | `npx agy-powerline theme <name>`                   | 테마 전환(`--list`, `--gallery`)                                               |
 | `npx agy-powerline gradient <name>`                | 각 행을 그라데이션으로 색칠(`--list`, `off`)                                   |
@@ -261,7 +261,7 @@ npx agy-powerline doctor       # 모든 것이 최신인지 확인
 
 ## 개인정보 및 보안
 
-- **네트워크 요청 없음, 텔레메트리 없음.** 모든 정보는 agy가 바에 넘겨주는 데이터, `.git`, OS에서 옵니다. 외부 링크는 인터랙티브 에디터의 `g` 하나뿐이며, 브라우저에서 GitHub 페이지를 엽니다. CI 테스트가 변경마다 상태 표시줄이 네트워크 모듈을 불러오지 않고, 네트워크 함수를 쓰지 않으며, git을 `protocol.allow=never`로만 실행하는지 확인합니다.
+- **네트워크 요청 없음, 텔레메트리 없음.** 모든 정보는 agy가 바에 넘겨주는 데이터, `.git`, OS에서 옵니다. 외부 링크는 인터랙티브 에디터의 `g` 하나뿐이며, 브라우저에서 GitHub 페이지를 엽니다. CI 테스트가 변경마다 상태바가 네트워크 모듈을 불러오지 않고, 네트워크 함수를 쓰지 않으며, git을 `protocol.allow=never`로만 실행하는지 확인합니다.
 - **설정은 안전합니다.** `init`과 `uninstall`은 `settings.json`을 백업하고, 해석할 수 없는 파일은 편집하지 않습니다.
 - **직접 추가하지 않는 한 아무것도 실행되지 않습니다.** ahead/behind 개수와 git 위젯의 파일/줄 수를 세는 짧은 `git` 호출 외에, 바가 실행하는 명령은 직접 설정한 `exec` 위젯뿐입니다.
 - **런타임 의존성 0**, CI에서 [npm provenance](https://docs.npmjs.com/generating-provenance-statements)와 함께 게시됩니다.
