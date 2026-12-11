@@ -27,8 +27,8 @@ Share your exact bar with one link, watch your live agy quotas in `usage`, style
 - 🤏 **Compact mode for narrow terminals:** all off by default. `"suffix": false` drops the `rem` / `used` word from quota widgets, `"badge": false` hides the context `>200k` badge (the danger color stays), `"compactLabels": true` writes `5h 72.0%` instead of `5h: 72.0%`, and `"tightPills": true` trims the space at each end of a pill (#334)
 - 🔤 **No Nerd Font? No problem:** `init --ascii` turns on ASCII mode at install time, `--yes` included. The `agy-powerline-setup` skill and the README's paste-into-agy prompt show you a sample of the bar first and ask whether you see shapes or boxes, so installs from inside agy pick ASCII mode when you need it (#347)
 - 🙈 **Hide the bar for one session:** `AGY_POWERLINE_DISABLE=1 agy` keeps the bar out of screen shares, streams and demos for that agy session only. The statusline prints nothing and reads or writes nothing, `settings.json` and your config stay untouched, and `doctor` tells you when the variable is set (#349)
-- 🌲 **Dark Gruvbox theme:** `dark-gruvbox`, based on the Gruvbox dark palette (#377)
-- 🌿 **Dark Everforest theme:** `dark-everforest`, based on the Everforest dark (medium) palette (#379)
+- 🌲 **Dark Gruvbox theme:** `dark-gruvbox`, based on the Gruvbox dark palette (#377, thanks @Cat441)
+- 🌿 **Dark Everforest theme:** `dark-everforest`, based on the Everforest dark (medium) palette (#379, thanks @Cat441)
 - 📚 **More answers in the docs:** the FAQ, guides and theme docs cover checking Antigravity usage and quota limits, switching or customizing themes, and fixing `'agy' is not recognized` / `PATH` errors (#355)
 - 💜 **Contributors page:** [agy-powerline.com/contributors](https://agy-powerline.com/contributors/) shows everyone who has contributed, grouped by kind of contribution, with the changes credited to them (#401)
 
