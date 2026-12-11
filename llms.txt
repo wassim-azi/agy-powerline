@@ -56,6 +56,7 @@
 - `dark-catppuccin-mocha`
 - `dark-nord`
 - `dark-rose-pine`
+- `dark-everforest`
 - `light-paper`
 - `light-sky`
 - `light-sunset`
@@ -178,7 +179,7 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 - [Website](https://agy-powerline.com/): live preview, features, install steps, screenshots and FAQ (also in `/fr/`, `/es/`, `/ja/`, `/zh-cn/`, `/ko/`, `/de/`)
 - [Documentation hub](https://agy-powerline.com/docs/): index of all docs, reference pages, guides and interactive tools
 - [Browser configurator](https://agy-powerline.com/configure/): edit widgets, themes, layouts and all 16 bar settings in the browser with shareable URLs
-- [Themes](https://agy-powerline.com/themes/): all 22 dark, light and color-blind safe themes with WCAG contrast numbers and color-vision simulation
+- [Themes](https://agy-powerline.com/themes/): all 23 dark, light and color-blind safe themes with WCAG contrast numbers and color-vision simulation
 - [Install](https://agy-powerline.com/install/): one-command setup, agy plugin install, no-npm archive install, WSL, upgrades and removal
 - [Configuration](https://agy-powerline.com/docs/configuration/): every widget option, editor shortcut (7 tabs including Usage), quota pace, budgets, pricing overrides and themes
 - [Widgets, with previews](https://agy-powerline.com/widgets/): every widget rendered by the real statusline code with its config snippet

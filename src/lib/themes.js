@@ -283,6 +283,22 @@ const THEMES = {
     warn: "#eb6f92",
   }),
 
+  // Palette from Everforest Dark Medium (sainnhe/everforest, MIT).
+  "dark-everforest": theme("dark", "Dark Everforest", "Soft green, aqua, orange and purple", {
+    text: DARK_TEXT,
+    track: "#3d484d",
+    model: "#d699b6",
+    fiveHour: "#a7c080",
+    weekly: "#7fbbb3",
+    thirdParty: "#e69875",
+    context: "#83c092",
+    git: "#d3c6aa",
+    gitDirty: "#e69875",
+    meta: "#9da9a0",
+    caution: "#ecc044",
+    warn: "#e67e80",
+  }),
+
   "light-paper": theme("light", "Light Paper", "VS Code Light+ colors", {
     text: LIGHT_TEXT,
     track: "#c8c8c8",
@@ -456,6 +472,7 @@ const THEME_ORDER = [
   "dark-catppuccin-mocha",
   "dark-nord",
   "dark-rose-pine",
+  "dark-everforest",
   "light-paper",
   "light-sky",
   "light-sunset",
