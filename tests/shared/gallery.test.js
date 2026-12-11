@@ -398,6 +398,12 @@ async function run() {
     "the page theme toggle reads, stores and applies system, light and dark themes",
     initialTheme === "system" && afterDark && afterLight && afterSystem
   );
+
+  record(
+    "mobile CSS hides the system theme button and keeps the header GitHub link visible",
+    /\.theme-btn\[data-theme-value="system"\]\s*\{\s*display:\s*none;\s*\}/.test(SHARED_CSS) &&
+      !/\.header-github[^}]*display:\s*none/.test(SHARED_CSS)
+  );
 }
 
 module.exports = { run };
