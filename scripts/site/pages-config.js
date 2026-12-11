@@ -96,6 +96,17 @@ const MARKDOWN_PAGES = [
       "Who builds agy-powerline, the open-source agy statusline for Google Antigravity CLI, its principles (no dependencies, no telemetry) and its contributors.",
   },
   {
+    source: "scripts/site/content/contributors.md",
+    path: "contributors/",
+    schema: "WebPage",
+    name: "Contributors",
+    edit: false,
+    card: { title: "agy-powerline contributors", label: "Contributors" },
+    title: "agy-powerline contributors - everyone who helped build it",
+    description:
+      "Everyone who has contributed to agy-powerline, the agy statusline: code, docs, translations, themes, tests and bug reports, with the changes credited to them.",
+  },
+  {
     source: "scripts/site/content/privacy.md",
     card: { title: "Analytics on the website, none in the tool", label: "Privacy Policy" },
     path: "privacy/",
@@ -203,6 +214,7 @@ const LINKS = {
   "terms/": ["Terms of Service", "MIT licensed, provided as is."],
   "changelog/": ["Changelog", "Release notes for every version."],
   "about/": ["About", "Who builds it, and why."],
+  "contributors/": ["Contributors", "Everyone who has helped build agy-powerline."],
   "configure/": ["Configurator", "Build your bar in the browser."],
   "quota-calculator/": ["Quota calculator", "Will your quota last until it resets?"],
   "themes/": ["Themes", "Every theme on dark and light terminals."],
@@ -249,7 +261,8 @@ const NEXT_STEPS = {
   "faq/": ["install/", "security/", "troubleshooting/"],
   "security/": ["privacy/", "faq/", "install/"],
   "changelog/": ["install/", "docs/configuration/", "themes/"],
-  "about/": ["install/", "security/", "changelog/"],
+  "about/": ["install/", "security/", "changelog/", "contributors/"],
+  "contributors/": ["about/", "changelog/", "install/"],
   "privacy/": ["security/", "terms/", "faq/"],
   "terms/": ["privacy/", "security/", "about/"],
   "guides/antigravity-quota/": [

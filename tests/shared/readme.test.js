@@ -9,6 +9,7 @@ const { record, runCli } = require("../helpers");
 const { VALID_WIDGET_IDS, PRESETS, LAYOUT_ORDER } = require("../../src/lib/config");
 const { THEME_ORDER } = require("../../src/lib/themes");
 const { settingsPage } = require("../../scripts/site/generated-pages");
+const { isAgentLogin } = require("../../scripts/community/credits");
 
 // The README and every docs/i18n/README.<lang>.md translation list the same
 // widgets, themes, presets and commands, and link each other from their
@@ -118,6 +119,26 @@ async function run() {
     "llms.txt lists every setting on the settings page",
     settingKeys.length > 0 && missingSettings.length === 0,
     `missing: ${missingSettings.join(", ")}`
+  );
+  // Every contributor thanked in the changelog is in the contributors list,
+  // which feeds the README tables and agy-powerline.com/contributors/.
+  const changelog = fs.readFileSync(path.join(ROOT, "CHANGELOG.md"), "utf8");
+  const rc = JSON.parse(fs.readFileSync(path.join(ROOT, ".all-contributorsrc"), "utf8"));
+  const listed = new Set((rc.contributors || []).map((c) => c.login.toLowerCase()));
+  const thanked = [...changelog.matchAll(/thanks @([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/gi)].map(
+    (m) => m[1]
+  );
+  const uncredited = [...new Set(thanked.filter((login) => !listed.has(login.toLowerCase())))];
+  const agents = [...listed, ...thanked.map((login) => login.toLowerCase())].filter(isAgentLogin);
+  record(
+    "no AI agent account is credited in .all-contributorsrc or CHANGELOG.md",
+    agents.length === 0,
+    `remove: ${[...new Set(agents)].join(", ")}`
+  );
+  record(
+    "every login thanked in CHANGELOG.md is in .all-contributorsrc",
+    thanked.length > 0 && uncredited.length === 0,
+    `missing from .all-contributorsrc: ${uncredited.join(", ")}`
   );
   record(
     "llms.txt contains no email addresses",

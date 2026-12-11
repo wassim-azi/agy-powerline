@@ -16,7 +16,7 @@ const path = require("path");
 const repo = path.join(__dirname, "..", "..");
 const { WIDGET_CATALOG } = require(path.join(repo, "src/lib/catalog"));
 const { THEMES, THEME_ORDER } = require(path.join(repo, "src/lib/themes"));
-const { renderMarkdown, stripTags } = require("./markdown");
+const { renderMarkdown, stripTags, plainText } = require("./markdown");
 const { faqPageData } = require("./doc-page");
 const { buildConfigSchema } = require("./config-schema");
 const {
@@ -133,15 +133,68 @@ function renderSource(source, extra = {}) {
   });
 }
 
+// The headings of the contributors page, in this order; any other
+// all-contributors type follows under its own name.
+const CONTRIBUTION_TYPES = [
+  ["code", "Code"],
+  ["doc", "Docs"],
+  ["translation", "Translations"],
+  ["design", "Themes and design"],
+  ["test", "Tests"],
+  ["bug", "Bug reports"],
+  ["infra", "Infrastructure"],
+];
+
+// The CHANGELOG.md lines that credit a login, as `(#42, thanks @login)`.
+function creditedLines(changelog, login) {
+  const escaped = login.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const credit = new RegExp(`thanks @${escaped}(?![A-Za-z0-9-])`, "i");
+  return changelog
+    .split(/\r?\n/)
+    .filter((line) => credit.test(line))
+    .map((line) => line.replace(/^\s*[-*]\s+/, "").trim());
+}
+
+// Code spans stay code, the rest is plain text with each #NNN linked to its
+// pull request. Remote avatars are left out on purpose: the site's CSP only
+// allows images from the site itself.
+function creditedLineHtml(line) {
+  return line
+    .split(/(`[^`]+`)/)
+    .map((part) =>
+      /^`[^`]+`$/.test(part)
+        ? `<code>${esc(part.slice(1, -1))}</code>`
+        : esc(plainText(part)).replace(
+            /#(\d+)\b/g,
+            (_m, n) => `<a href="${REPO_URL}/pull/${n}">#${n}</a>`
+          )
+    )
+    .join("");
+}
+
 function contributorsHtml() {
   const rc = JSON.parse(fs.readFileSync(path.join(repo, ".all-contributorsrc"), "utf8"));
-  const people = (rc.contributors || []).map(
-    (c) =>
-      `<li><a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span>(${esc(
-        (c.contributions || []).join(", ")
-      )})</span></li>`
-  );
-  return `<ul>${people.join("")}</ul>`;
+  const changelog = fs.readFileSync(path.join(repo, "CHANGELOG.md"), "utf8");
+  const people = rc.contributors || [];
+  const known = new Set(CONTRIBUTION_TYPES.map(([type]) => type));
+  const others = [...new Set(people.flatMap((c) => c.contributions || []))]
+    .filter((type) => !known.has(type))
+    .sort()
+    .map((type) => [type, type]);
+  return [...CONTRIBUTION_TYPES, ...others]
+    .map(([type, heading]) => {
+      const group = people.filter((c) => (c.contributions || []).includes(type));
+      if (!group.length) return "";
+      const items = group.map((c) => {
+        const lines = creditedLines(changelog, c.login);
+        const changes = lines.length
+          ? `<ul>${lines.map((line) => `<li>${creditedLineHtml(line)}</li>`).join("")}</ul>`
+          : "";
+        return `<li><a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a>${changes}</li>`;
+      });
+      return `<h2 id="${esc(`contributors-${type}`)}">${esc(heading)}</h2><ul class="contributors">${items.join("")}</ul>`;
+    })
+    .join("");
 }
 
 // Every release has its own "Added", "Fixed"...: a screen reader listing the
@@ -226,12 +279,11 @@ function pageStructuredData(page, body, { published, modified } = {}) {
 
 function markdownPage(page, { crumbs, ogType, structuredData, article, label } = {}) {
   const { html, headings } = renderSource(page.source);
-  const body =
-    page.source === "scripts/site/content/about.md"
-      ? html.replace("<p>CONTRIBUTORS_LIST</p>", contributorsHtml())
-      : page.source === "CHANGELOG.md"
-        ? versionedSections(html)
-        : html;
+  const body = html.includes("<p>CONTRIBUTORS_LIST</p>")
+    ? html.replace("<p>CONTRIBUTORS_LIST</p>", contributorsHtml())
+    : page.source === "CHANGELOG.md"
+      ? versionedSections(html)
+      : html;
   const lastmod = lastCommitDate([page.source]);
   const published =
     page.schema && page.schema !== "ProfilePage" ? firstCommitDate(page.source) : "";
