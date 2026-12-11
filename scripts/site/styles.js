@@ -255,6 +255,7 @@ const SHARED_CSS = `
         text-decoration: none;
         font-size: 0.92rem;
         font-weight: 500;
+        white-space: nowrap;
         padding: 6px 12px;
         border-radius: var(--radius-sm);
         transition:
@@ -458,12 +459,24 @@ const SHARED_CSS = `
       .nav-menu-panel .btn {
         margin-top: 6px;
       }
-      @media (max-width: 880px) {
+      .site-header .header-cta {
+        white-space: nowrap;
+      }
+      @media (max-width: 960px) {
         .site-nav,
         .site-header .header-cta {
           display: none;
         }
         .nav-menu {
+          display: block;
+        }
+      }
+      @media (max-width: 1040px) {
+        html:lang(ja) .site-nav,
+        html:lang(ja) .site-header .header-cta {
+          display: none;
+        }
+        html:lang(ja) .nav-menu {
           display: block;
         }
       }
@@ -503,6 +516,32 @@ const SHARED_CSS = `
         .lang-btn {
           height: 32px;
           padding: 0 6px;
+        }
+      }
+      @media (max-width: 350px) {
+        .site-header-inner {
+          padding: 0 10px;
+          gap: 6px;
+        }
+        .brand-link {
+          gap: 6px;
+          font-size: 0.94rem;
+        }
+        .brand-logo {
+          width: 24px;
+          height: 24px;
+        }
+        .header-actions .icon-btn {
+          width: 28px;
+          height: 28px;
+        }
+        .lang-btn {
+          height: 28px;
+          padding: 0 4px;
+        }
+        .theme-btn {
+          width: 26px;
+          height: 26px;
         }
       }
 
