@@ -231,7 +231,6 @@ Un widget sin nada que mostrar se oculta automáticamente. Los widgets se pueden
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `npx agy-powerline`                                | Instala (si hace falta), actualiza scripts y abre el editor                                                        |
 | `npx agy-powerline init [--yes]`                   | Instala o actualiza la barra de estado (admite `--preset`, `--yes`, …)                                             |
-| `npx agy-powerline configure`                      | Abre el editor (obsoleto; alias `config`, usa `npx agy-powerline`)                                                 |
 | `npx agy-powerline preset <name>`                  | Aplica un preajuste (`--list` para verlos)                                                                         |
 | `npx agy-powerline theme <name>`                   | Cambia el tema (`--list`, `--gallery`)                                                                             |
 | `npx agy-powerline gradient <name>`                | Colorea cada fila con un gradiente (`--list`, `off`)                                                               |

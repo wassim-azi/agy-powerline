@@ -8,7 +8,6 @@ const fs = require("fs");
 const path = require("path");
 const { parseArgs } = require("util");
 const { initCommand } = require("./cli/init");
-const { deprecatedConfigureCommand } = require("./cli/configure");
 const { defaultInteractiveCommand } = require("./cli/default");
 const { themeCommand } = require("./cli/theme");
 const { layoutCommand } = require("./cli/layout");
@@ -98,13 +97,6 @@ const COMMANDS = [
         stack: opts["no-stack"] ? false : opts.stack,
         padding: opts.padding === undefined ? undefined : parseInt(opts.padding, 10),
       }),
-  },
-  {
-    name: "configure",
-    aliases: ["config"],
-    description: "Open the interactive TUI (deprecated; run 'agy-powerline' instead)",
-    options: {},
-    run: () => deprecatedConfigureCommand(),
   },
   {
     name: "theme",
@@ -311,7 +303,7 @@ const COMMANDS = [
 ];
 
 function findCommand(name) {
-  return COMMANDS.find((cmd) => cmd.name === name || cmd.aliases?.includes(name));
+  return COMMANDS.find((cmd) => cmd.name === name);
 }
 
 function optionFlags(name, spec) {
@@ -326,8 +318,7 @@ function formatRows(rows) {
 
 function programHelp() {
   const rows = COMMANDS.map((cmd) => {
-    const alias = cmd.aliases?.length ? `|${cmd.aliases.join("|")}` : "";
-    const usage = `${cmd.name}${alias}${cmd.arg ? ` ${cmd.arg}` : ""}${Object.keys(cmd.options).length ? " [options]" : ""}`;
+    const usage = `${cmd.name}${cmd.arg ? ` ${cmd.arg}` : ""}${Object.keys(cmd.options).length ? " [options]" : ""}`;
     return [usage, cmd.description];
   });
   return [
@@ -356,9 +347,8 @@ function commandHelp(cmd) {
     spec.help,
   ]);
   rows.push(["-h, --help", "display help for command"]);
-  const alias = cmd.aliases?.length ? `|${cmd.aliases.join("|")}` : "";
   return [
-    `Usage: ${NAME} ${cmd.name}${alias} [options]${cmd.arg ? ` ${cmd.arg}` : ""}`,
+    `Usage: ${NAME} ${cmd.name} [options]${cmd.arg ? ` ${cmd.arg}` : ""}`,
     "",
     cmd.description,
     "",

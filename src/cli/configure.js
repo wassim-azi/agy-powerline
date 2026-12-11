@@ -31,8 +31,6 @@ const {
 const { tabAfter, isQuitKey, drawFrameLines, handleKey, handleMouse } = require("./tui/keys");
 const { sampleUsageSummary } = require("./tui/usage-screen");
 
-const DEPRECATED_CONFIGURE_DELAY_MS = 5000;
-
 function configureCommand(options = {}) {
   setConfigDir(options.configDir || resolveInstallDir());
   return runTui(options);
@@ -265,36 +263,12 @@ function start(options = {}) {
   });
 }
 
-async function deprecatedConfigureCommand(options = {}) {
-  const stdin = options.stdin || process.stdin;
-  const stdout = options.stdout || process.stdout;
-  const stderr = options.stderr || process.stderr;
-  const delayMs = options.delayMs ?? DEPRECATED_CONFIGURE_DELAY_MS;
-  const label = stderr.isTTY ? "\x1b[33mWarning:\x1b[0m" : "Warning:";
-
-  stderr.write(
-    `${label} The 'configure' parameter (and 'config') is obsolete and will be removed in the next releases. Run 'npx agy-powerline' instead.\n`
-  );
-
-  if (!stdin.isTTY || !stdout.isTTY) {
-    return configureCommand(options);
-  }
-
-  if (delayMs > 0) {
-    stderr.write(`Opening editor in ${Math.ceil(delayMs / 1000)}s...\n`);
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
-  }
-  return configureCommand(options);
-}
-
 function runTui(options = {}) {
   return start(options);
 }
 
 module.exports = {
   configureCommand,
-  deprecatedConfigureCommand,
-  DEPRECATED_CONFIGURE_DELAY_MS,
   runTui,
   renderFrame,
   tabAfter,

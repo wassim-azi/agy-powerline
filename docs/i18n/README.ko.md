@@ -231,7 +231,6 @@ npx agy-powerline init --language ko
 | -------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `npx agy-powerline`                                | 설치(필요 시), 스크립트 업데이트 및 에디터 열기                                |
 | `npx agy-powerline init [--yes]`                   | 스테이터스라인 설치 또는 업데이트(`--preset`, `--yes` 등 지원)                 |
-| `npx agy-powerline configure`                      | 에디터 열기(지원 중단 예정; `config` 별칭, `npx agy-powerline` 사용 권장)      |
 | `npx agy-powerline preset <name>`                  | 프리셋 적용(`--list`로 목록 확인)                                              |
 | `npx agy-powerline theme <name>`                   | 테마 전환(`--list`, `--gallery`)                                               |
 | `npx agy-powerline gradient <name>`                | 각 행을 그라데이션으로 색칠(`--list`, `off`)                                   |

@@ -31,5 +31,5 @@ If npx can't download the package (a network, proxy or registry error), run the 
 ## Rules
 
 - Never edit `~/.gemini/antigravity-cli/settings.json` by hand.
-- Never run `npx agy-powerline` without arguments (or `configure`): it's an interactive full-screen editor and would hang your shell tool. Suggest it to the user instead.
+- Never run `npx agy-powerline` without arguments: it's an interactive full-screen editor and would hang your shell tool. Suggest it to the user instead.
 - Never pass `--allow-exec` to `npx agy-powerline import` unless the user said yes to the exact commands `import` showed. A file or share link that adds shell commands runs them on every refresh.

@@ -231,7 +231,6 @@ Un widget qui n’a rien à afficher se masque automatiquement. Vous pouvez pers
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `npx agy-powerline`                                | Installer (si besoin), mettre à jour les scripts et ouvrir l’éditeur                                                   |
 | `npx agy-powerline init [--yes]`                   | Installer ou mettre à jour la barre d’état (prend en charge `--preset`, `--yes`, …)                                    |
-| `npx agy-powerline configure`                      | Ouvrir l’éditeur (obsolète ; alias `config`, utilisez `npx agy-powerline`)                                             |
 | `npx agy-powerline preset <name>`                  | Appliquer un préréglage (`--list` pour afficher la liste)                                                              |
 | `npx agy-powerline theme <name>`                   | Changer de thème (`--list`, `--gallery`)                                                                               |
 | `npx agy-powerline gradient <name>`                | Colorer chaque ligne avec un dégradé (`--list`, `off`)                                                                 |

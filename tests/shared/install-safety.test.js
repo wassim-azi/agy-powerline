@@ -395,27 +395,29 @@ function testCliParser() {
     unknownOpt.code === 1 && /unknown option/i.test(unknownOpt.stderr)
   );
 
-  const alias = runCli(["config", "--help"]);
-  record(
-    "the config alias names the configure command",
-    alias.code === 0 && /configure/i.test(alias.stdout)
-  );
-
   const help = runCli(["--help"]);
   record(
     "--help lists every command",
     help.code === 0 &&
       [
         "init",
-        "configure",
         "theme",
         "layout",
         "preset",
         "caps",
+        "gradient",
+        "export",
+        "import",
+        "usage",
         "doctor",
+        "report",
         "uninstall",
         "render",
-      ].every((name) => help.stdout.includes(name))
+      ].every((name) => new RegExp(`^\\s+${name}\\b`, "m").test(help.stdout))
+  );
+  record(
+    "--help does not list removed configure or config commands",
+    help.code === 0 && !/^\s+(?:configure|config)\b/m.test(help.stdout)
   );
 }
 

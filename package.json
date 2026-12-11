@@ -23,7 +23,6 @@
   ],
   "scripts": {
     "start": "node src/index.js",
-    "configure": "node src/index.js configure",
     "theme": "node src/index.js theme",
     "layout": "node src/index.js layout",
     "preset": "node src/index.js preset",
