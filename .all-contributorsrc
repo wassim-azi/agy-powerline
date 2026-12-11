@@ -5,12 +5,12 @@
   "repoHost": "https://github.com",
   "files": [
     "README.md",
-    "README.zh-CN.md",
-    "README.ja.md",
-    "README.fr.md",
-    "README.es.md",
-    "README.ko.md",
-    "README.de.md"
+    "docs/i18n/README.zh-CN.md",
+    "docs/i18n/README.ja.md",
+    "docs/i18n/README.fr.md",
+    "docs/i18n/README.es.md",
+    "docs/i18n/README.ko.md",
+    "docs/i18n/README.de.md"
   ],
   "imageSize": 64,
   "commit": false,

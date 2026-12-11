@@ -123,8 +123,7 @@ jobs:
         run: node src/index.js report
 
       # Same as release.yml: the repo-only "prepare" script is removed before
-      # packing, so the published package has no install scripts. npm always
-      # packs every README, so the translations (README.<lang>.md) ship too.
+      # packing, so the published package has no install scripts.
       - name: Verify published package
         shell: bash
         run: |

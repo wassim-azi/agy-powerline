@@ -2,7 +2,7 @@
 
 # agy-powerline
 
-[English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Français](README.fr.md) | **Español** | [한국어](README.ko.md) | [Deutsch](README.de.md)
+[English](../../README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Français](README.fr.md) | **Español** | [한국어](README.ko.md) | [Deutsch](README.de.md)
 
 [![Version](https://img.shields.io/npm/v/agy-powerline.svg)](https://www.npmjs.com/package/agy-powerline)
 [![Downloads](https://img.shields.io/npm/d18m/agy-powerline.svg?cacheSeconds=86400)](https://www.npmjs.com/package/agy-powerline)
@@ -11,26 +11,26 @@
 [![CodeQL](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/wassim-azi/agy-powerline/badge)](https://scorecard.dev/viewer/?uri=github.com/wassim-azi/agy-powerline)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#privacidad-y-seguridad)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0078D6.svg)](docs/install.md)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0078D6.svg)](../install.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Web Configurator](https://img.shields.io/badge/web%20configurator-live-00dc82.svg)](https://agy-powerline.com/configure/)
 [![Mentioned in Awesome Gemini CLI](https://img.shields.io/badge/mentioned%20in-awesome-fc60a8.svg?logo=awesomelists&logoColor=white)](https://github.com/Piebald-AI/awesome-gemini-cli)
 
-> **Nota:** esta traducción puede no estar actualizada. En caso de discrepancia, la [versión en inglés](README.md) prevalece. La documentación detallada ([`docs/`](docs/)) solo está disponible en inglés.
+> **Nota:** esta traducción puede no estar actualizada. En caso de discrepancia, la [versión en inglés](../../README.md) prevalece. La documentación detallada ([`docs/`](../)) solo está disponible en inglés.
 
 **Una línea de estado rápida y configurable para la CLI de Google Antigravity (`agy`).**
 
 Consulta de un vistazo tu modelo, las cuotas de Google Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude, Sonnet) con marcadores de ritmo y previsión de agotamiento, la ventana de contexto, los tokens y el coste, el estado del agente, la rama de Git y mucho más. Elige widgets, temas, diseño y ajustes de la barra desde un editor interactivo. Un solo comando para instalar, sin dependencias.
 
 <p align="center">
-  <img src="assets/screenshots/hero-dark.png" alt="La barra Classic de tres filas de agy-powerline con el tema dark-neon bajo el prompt de agy: modelo, contexto y aciertos de caché, rama de git; cuotas de Gemini 5h y 7d con marcadores de ritmo, coste, tiempo de sesión, RAM y versión; cuotas de Anthropic 5h y 7d agotadas, con los medidores llenos y terminando en rojo" width="900">
+  <img src="../../assets/screenshots/hero-dark.png" alt="La barra Classic de tres filas de agy-powerline con el tema dark-neon bajo el prompt de agy: modelo, contexto y aciertos de caché, rama de git; cuotas de Gemini 5h y 7d con marcadores de ritmo, coste, tiempo de sesión, RAM y versión; cuotas de Anthropic 5h y 7d agotadas, con los medidores llenos y terminando en rojo" width="900">
 </p>
 
 <details>
 <summary>Tema claro (light-sky)</summary>
 
 <p align="center">
-  <img src="assets/screenshots/hero-light.png" alt="La misma barra con el tema light-sky, en una ventana clara" width="900">
+  <img src="../../assets/screenshots/hero-light.png" alt="La misma barra con el tema light-sky, en una ventana clara" width="900">
 </p>
 
 </details>
@@ -39,34 +39,34 @@ Consulta de un vistazo tu modelo, las cuotas de Google Gemini (Hydrogen, Neon, C
 
 ## ¿Por qué agy-powerline?
 
-| Característica               | Qué obtienes                                                                                                                                                                                                                                 | Más información                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Ritmo y previsiones          | Los marcadores de ritmo muestran si tu cuota de 5h o 7d durará hasta su reinicio, y `forecast` añade cuándo se agotará a tu ritmo actual                                                                                                     | [Guía de cuotas](docs/guides/antigravity-quota.md) · [Calculadora](https://agy-powerline.com/quota-calculator/) |
-| Cuotas de varios proveedores | Las cuotas de 5h y 7d de Google Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude, Sonnet) lado a lado, como restante o como usado                                                                                                         | [Referencia del payload](docs/payload.md#quota-buckets)                                                         |
-| Contexto, tokens y coste     | La ventana de contexto usada, o medida frente a su límite de compactación, los tokens y la caché de la sesión, los tokens de hoy, de 7 o de 30 días, y el gasto estimado, con alertas de presupuesto                                         | [Widgets](docs/configuration.md#widgets) · [Uso y coste](docs/guides/antigravity-usage-and-cost.md)             |
-| Estado del agente            | Qué hace el agente (incluida una herramienta que espera tu aprobación), subagentes y tareas en segundo plano, mensajes en cola, modo de aprobación y sandbox                                                                                 | [Referencia del payload](docs/payload.md)                                                                       |
-| Git, con enlaces             | Rama, cambios, adelanto/retraso, worktree y stash, con enlaces en los que se puede hacer clic a la carpeta, la rama y el commit, y rutas abreviadas al estilo de fish                                                                        | [Opciones de widgets](docs/configuration.md#widget-options)                                                     |
-| Temas y diseños              | 22 temas con contraste WCAG AA (oscuros, claros y aptos para daltonismo) en `pills`, `lines` y `classic`, con degradados y 9 estilos de medidor                                                                                              | [Galería de temas](https://agy-powerline.com/themes/)                                                           |
-| Editor y ajustes             | `npx agy-powerline` abre un editor de panel dividido con vista previa en vivo, ratón, deshacer, escenarios de ejemplo, anchos de terminal, pestaña Usage de solo lectura y 16 ajustes para toda la barra. Los mismos ajustes en tu navegador | [Ajustes](https://agy-powerline.com/settings/) · [Configurador web](https://agy-powerline.com/configure/)       |
-| Seguridad y privacidad       | Cero dependencias en tiempo de ejecución, sin red ni telemetría, copias de seguridad de `settings.json`                                                                                                                                      | [Seguridad](SECURITY.md)                                                                                        |
-| Multiplataforma              | Funciona en Windows, macOS, Linux y WSL con diagnósticos integrados (`doctor`)                                                                                                                                                               | [Instalación](docs/install.md) · [Solución de problemas](docs/troubleshooting.md)                               |
+| Característica               | Qué obtienes                                                                                                                                                                                                                                 | Más información                                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Ritmo y previsiones          | Los marcadores de ritmo muestran si tu cuota de 5h o 7d durará hasta su reinicio, y `forecast` añade cuándo se agotará a tu ritmo actual                                                                                                     | [Guía de cuotas](../guides/antigravity-quota.md) · [Calculadora](https://agy-powerline.com/quota-calculator/) |
+| Cuotas de varios proveedores | Las cuotas de 5h y 7d de Google Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude, Sonnet) lado a lado, como restante o como usado                                                                                                         | [Referencia del payload](../payload.md#quota-buckets)                                                         |
+| Contexto, tokens y coste     | La ventana de contexto usada, o medida frente a su límite de compactación, los tokens y la caché de la sesión, los tokens de hoy, de 7 o de 30 días, y el gasto estimado, con alertas de presupuesto                                         | [Widgets](../configuration.md#widgets) · [Uso y coste](../guides/antigravity-usage-and-cost.md)               |
+| Estado del agente            | Qué hace el agente (incluida una herramienta que espera tu aprobación), subagentes y tareas en segundo plano, mensajes en cola, modo de aprobación y sandbox                                                                                 | [Referencia del payload](../payload.md)                                                                       |
+| Git, con enlaces             | Rama, cambios, adelanto/retraso, worktree y stash, con enlaces en los que se puede hacer clic a la carpeta, la rama y el commit, y rutas abreviadas al estilo de fish                                                                        | [Opciones de widgets](../configuration.md#widget-options)                                                     |
+| Temas y diseños              | 22 temas con contraste WCAG AA (oscuros, claros y aptos para daltonismo) en `pills`, `lines` y `classic`, con degradados y 9 estilos de medidor                                                                                              | [Galería de temas](https://agy-powerline.com/themes/)                                                         |
+| Editor y ajustes             | `npx agy-powerline` abre un editor de panel dividido con vista previa en vivo, ratón, deshacer, escenarios de ejemplo, anchos de terminal, pestaña Usage de solo lectura y 16 ajustes para toda la barra. Los mismos ajustes en tu navegador | [Ajustes](https://agy-powerline.com/settings/) · [Configurador web](https://agy-powerline.com/configure/)     |
+| Seguridad y privacidad       | Cero dependencias en tiempo de ejecución, sin red ni telemetría, copias de seguridad de `settings.json`                                                                                                                                      | [Seguridad](../../SECURITY.md)                                                                                |
+| Multiplataforma              | Funciona en Windows, macOS, Linux y WSL con diagnósticos integrados (`doctor`)                                                                                                                                                               | [Instalación](../install.md) · [Solución de problemas](../troubleshooting.md)                                 |
 
 ## Instalación
 
-Necesitas [Node.js](https://nodejs.org/) 20 o superior y la [CLI de Antigravity](https://antigravity.google/docs/cli/overview). Funciona en Windows, macOS, Linux y WSL ([notas sobre WSL](docs/install.md#wsl)).
+Necesitas [Node.js](https://nodejs.org/) 20 o superior y la [CLI de Antigravity](https://antigravity.google/docs/cli/overview). Funciona en Windows, macOS, Linux y WSL ([notas sobre WSL](../install.md#wsl)).
 
 ```bash
 npx agy-powerline             # instala la barra de estado y abre el editor
 agy                           # inicia Antigravity
 ```
 
-En una terminal, `npx agy-powerline` instala los scripts (o actualiza los antiguos conservando tu configuración), enlaza `settings.json` (tras crear una copia de seguridad y preguntar antes de reemplazar un `statusLine` existente) y abre el editor con vista previa en vivo. Reinicia `agy` una vez después. Para instalaciones automatizadas, usa `npx agy-powerline init --yes`. Detalles: [cómo funciona la instalación](docs/install.md).
+En una terminal, `npx agy-powerline` instala los scripts (o actualiza los antiguos conservando tu configuración), enlaza `settings.json` (tras crear una copia de seguridad y preguntar antes de reemplazar un `statusLine` existente) y abre el editor con vista previa en vivo. Reinicia `agy` una vez después. Para instalaciones automatizadas, usa `npx agy-powerline init --yes`. Detalles: [cómo funciona la instalación](../install.md).
 
 <details>
 <summary>Captura de pantalla: la barra en una sesión real de agy (Windows Terminal)</summary>
 
 <p align="center">
-  <img src="assets/screenshots/windows.png" alt="agy-powerline debajo del cuadro de entrada de agy en Windows Terminal: una conversación breve arriba, la barra Pills de tres filas abajo" width="850">
+  <img src="../../assets/screenshots/windows.png" alt="agy-powerline debajo del cuadro de entrada de agy en Windows Terminal: una conversación breve arriba, la barra Pills de tres filas abajo" width="850">
 </p>
 
 </details>
@@ -80,7 +80,7 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 /agy-powerline-setup
 ```
 
-Reinicia `agy` una vez después. Detalles: [la opción como plugin](docs/install.md#install-from-inside-agy-plugin).
+Reinicia `agy` una vez después. Detalles: [la opción como plugin](../install.md#install-from-inside-agy-plugin).
 
 O pega esto en una sesión de `agy`:
 
@@ -93,12 +93,12 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 Para una terminal sin fuentes Nerd Font, activa el modo ASCII al instalar, con `npx agy-powerline init --yes --ascii`, o más tarde (`Settings` con `i` en `npx agy-powerline`).
 
 <p align="center">
-  <img src="assets/demo.gif" alt="editor interactivo de agy-powerline: añade el coste de la sesión escribiendo cost, explora preajustes y filtra temas con /, compara los diseños Pills, Lines y Classic con vista previa en vivo, revisa los estilos de medidor en Settings y recorre el panel de uso de la pestaña Usage de 7 a 90 días" width="850">
+  <img src="../../assets/demo.gif" alt="editor interactivo de agy-powerline: añade el coste de la sesión escribiendo cost, explora preajustes y filtra temas con /, compara los diseños Pills, Lines y Classic con vista previa en vivo, revisa los estilos de medidor en Settings y recorre el panel de uso de la pestaña Usage de 7 a 90 días" width="850">
 </p>
 
 ## Personalización
 
-`npx agy-powerline` abre un editor con una vista previa en tiempo real de tu barra. Usa `←` `→` para alternar entre Widgets, Presets, Themes, Layout, Powerline, Settings y Usage, `↑` `↓` para desplazarte, Enter para seleccionar y `q` para guardar y salir. Las teclas de cada pantalla se muestran en la parte inferior; la lista completa se encuentra en [Configuración](docs/configuration.md#configurator-keys).
+`npx agy-powerline` abre un editor con una vista previa en tiempo real de tu barra. Usa `←` `→` para alternar entre Widgets, Presets, Themes, Layout, Powerline, Settings y Usage, `↑` `↓` para desplazarte, Enter para seleccionar y `q` para guardar y salir. Las teclas de cada pantalla se muestran en la parte inferior; la lista completa se encuentra en [Configuración](../configuration.md#configurator-keys).
 
 ¿Prefieres el navegador? [Construye tu barra en el navegador](https://agy-powerline.com/configure/) con vistas previas en tiempo real, y luego descárgala o impórtala.
 
@@ -109,7 +109,7 @@ Los cambios se aplican a una sesión en ejecución de `agy` en su siguiente refr
 `npx agy-powerline usage` (o la pestaña Usage del editor, `u`) muestra tu consumo de tokens y el gasto estimado de tus conversaciones locales de agy: hoy, 7 y 30 días, por modelo, un desglose de 7, 14, 30 o 90 días, un mapa de calor de actividad de 155 días y los presupuestos de tus widgets de uso. Nada sale de tu equipo.
 
 <p align="center">
-  <img src="assets/screenshots/usage.png" alt="Panel de uso de agy-powerline: tarjetas Today, Last 7d y Last 30d con tokens, coste estimado y tasa de aciertos de caché; una tarjeta Models junto a un desglose de 14 días; un mapa de calor de actividad al estilo de GitHub junto a una tarjeta Highlights con presupuestos y ritmo" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="Panel de uso de agy-powerline: tarjetas Today, Last 7d y Last 30d con tokens, coste estimado y tasa de aciertos de caché; una tarjeta Models junto a un desglose de 14 días; un mapa de calor de actividad al estilo de GitHub junto a una tarjeta Highlights con presupuestos y ritmo" width="850">
 </p>
 
 ### Preajustes
@@ -134,23 +134,23 @@ Comienza desde un preajuste y luego ajústalo:
 | Oscuro               | `dark-aurora` (predeterminado), `dark-ocean`, `dark-ember`, `dark-forest`, `dark-neon`, `dark-mono`, `dark-dracula`, `dark-onyx`, `dark-tokyo-night`, `dark-catppuccin-macchiato`, `dark-catppuccin-frappe`, `dark-catppuccin-mocha`, `dark-nord`, `dark-rose-pine` |
 | Claro                | `light-paper`, `light-sky`, `light-sunset`, `light-cream`, `light-gruvbox`, `light-tokyo-night`                                                                                                                                                                     |
 | Apto para daltonismo | `colorblind-dark`, `colorblind-light`                                                                                                                                                                                                                               |
-| Tus propios colores  | `custom` ([cómo hacerlo](docs/configuration.md#custom-theme))                                                                                                                                                                                                       |
+| Tus propios colores  | `custom` ([cómo hacerlo](../configuration.md#custom-theme))                                                                                                                                                                                                         |
 
-Previsualízalos todos en la [galería de temas](https://agy-powerline.com/themes/) o con `npx agy-powerline theme --gallery`. Para un degradado de color continuo en cada fila, añade un gradiente: `npx agy-powerline gradient <name>` con `aurora`, `sunset`, `ocean`, `forest`, `neon`, `candy`, `rainbow`, `mono` o tus propios colores ([cómo hacerlo](docs/configuration.md#gradients)).
+Previsualízalos todos en la [galería de temas](https://agy-powerline.com/themes/) o con `npx agy-powerline theme --gallery`. Para un degradado de color continuo en cada fila, añade un gradiente: `npx agy-powerline gradient <name>` con `aurora`, `sunset`, `ocean`, `forest`, `neon`, `candy`, `rainbow`, `mono` o tus propios colores ([cómo hacerlo](../configuration.md#gradients)).
 
 ### Diseños
 
 **Pills** (predeterminado): cápsulas de estilo powerline. Elige formas redondeadas, anguladas, inclinadas o planas, y opcionalmente una línea en blanco entre filas.
 
 <p align="center">
-  <img src="assets/screenshots/pills-dark.png" alt="Diseño Pills de agy-powerline con el tema dark-aurora: modelo, contexto, caché, tokens de 30 días, hora, RAM y SO; cuota de Gemini de 5h con marcador de ritmo y reinicio, cuota de Anthropic (Claude/Sonnet) de 5h, proyecto y git; cuota de Gemini de 7d y reinicio, cuota semanal de Anthropic" width="850">
+  <img src="../../assets/screenshots/pills-dark.png" alt="Diseño Pills de agy-powerline con el tema dark-aurora: modelo, contexto, caché, tokens de 30 días, hora, RAM y SO; cuota de Gemini de 5h con marcador de ritmo y reinicio, cuota de Anthropic (Claude/Sonnet) de 5h, proyecto y git; cuota de Gemini de 7d y reinicio, cuota semanal de Anthropic" width="850">
 </p>
 
 <details>
 <summary>En una terminal clara</summary>
 
 <p align="center">
-  <img src="assets/screenshots/pills-light.png" alt="Diseño Pills de agy-powerline con el tema light-paper en una terminal clara" width="850">
+  <img src="../../assets/screenshots/pills-light.png" alt="Diseño Pills de agy-powerline con el tema light-paper en una terminal clara" width="850">
 </p>
 
 </details>
@@ -158,14 +158,14 @@ Previsualízalos todos en la [galería de temas](https://agy-powerline.com/theme
 **Lines**: la misma información en texto coloreado plano.
 
 <p align="center">
-  <img src="assets/screenshots/lines-dark.png" alt="Diseño Lines de agy-powerline con el tema dark-aurora en una terminal oscura" width="850">
+  <img src="../../assets/screenshots/lines-dark.png" alt="Diseño Lines de agy-powerline con el tema dark-aurora en una terminal oscura" width="850">
 </p>
 
 <details>
 <summary>En una terminal clara</summary>
 
 <p align="center">
-  <img src="assets/screenshots/lines-light.png" alt="Diseño Lines de agy-powerline con el tema light-paper en una terminal clara" width="850">
+  <img src="../../assets/screenshots/lines-light.png" alt="Diseño Lines de agy-powerline con el tema light-paper en una terminal clara" width="850">
 </p>
 
 </details>
@@ -173,14 +173,14 @@ Previsualízalos todos en la [galería de temas](https://agy-powerline.com/theme
 **Classic**: texto coloreado plano con separadores `|` y medidores de bloques, como `███░│░░░░░`.
 
 <p align="center">
-  <img src="assets/screenshots/classic-dark.png" alt="Diseño Classic de agy-powerline con el tema dark-aurora en una terminal oscura, con medidores de bloques" width="850">
+  <img src="../../assets/screenshots/classic-dark.png" alt="Diseño Classic de agy-powerline con el tema dark-aurora en una terminal oscura, con medidores de bloques" width="850">
 </p>
 
 <details>
 <summary>En una terminal clara</summary>
 
 <p align="center">
-  <img src="assets/screenshots/classic-light.png" alt="Diseño Classic de agy-powerline con el tema light-paper en una terminal clara" width="850">
+  <img src="../../assets/screenshots/classic-light.png" alt="Diseño Classic de agy-powerline con el tema light-paper en una terminal clara" width="850">
 </p>
 
 </details>
@@ -193,7 +193,7 @@ Las palabras propias de la barra (`Modelo`, `Reinicio`, `rest.`, `entrada`/`sali
 npx agy-powerline init --language es
 ```
 
-o `"language": "es"` en `statusline.config.json` (`Settings` con `i` en el editor interactivo). El nombre del modelo, la rama y todo lo que envía agy quedan tal cual; los comandos y el editor interactivo siguen en inglés. Detalles en la [documentación de configuración](docs/configuration.md#language).
+o `"language": "es"` en `statusline.config.json` (`Settings` con `i` en el editor interactivo). El nombre del modelo, la rama y todo lo que envía agy quedan tal cual; los comandos y el editor interactivo siguen en inglés. Detalles en la [documentación de configuración](../configuration.md#language).
 
 ## Widgets
 
@@ -201,7 +201,7 @@ o `"language": "es"` en `statusline.config.json` (`Settings` con `i` en el edito
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `model`                                                          | El modelo en uso                                                                                                                      |
 | `clock`                                                          | La hora local actual (formato de 12/24 horas configurado bajo `clock`)                                                                |
-| `fiveHourBar`, `weeklyBar`                                       | Cuota restante de 5h / 7d en formato de medidor, con un [marcador de ritmo](docs/configuration.md#quota-pace-marker)                  |
+| `fiveHourBar`, `weeklyBar`                                       | Cuota restante de 5h / 7d en formato de medidor, con un [marcador de ritmo](../configuration.md#quota-pace-marker)                    |
 | `fiveHourPct`, `weeklyPct`                                       | Cuota restante de 5h / 7d como porcentaje                                                                                             |
 | `fiveHourReset`, `weeklyReset`                                   | Tiempo hasta que se reinicia la cuota, o la hora de reinicio                                                                          |
 | `quota`                                                          | La cuota más próxima a agotarse, junto con su reinicio                                                                                |
@@ -221,9 +221,9 @@ o `"language": "es"` en `statusline.config.json` (`Settings` con `i` en el edito
 | `ram`                                                            | Memoria utilizada en tu equipo                                                                                                        |
 | `os`                                                             | Sistema en el que se ejecuta agy: Windows, macOS, Linux o WSL                                                                         |
 | `host`                                                           | Usuario actual y nombre de host corto del sistema operativo (`alex@devbox`)                                                           |
-| `customText`, `env`, `exec`                                      | Tu propio texto, una variable de entorno o la salida de un [comando de shell](docs/configuration.md#shell-command-widget-exec)        |
+| `customText`, `env`, `exec`                                      | Tu propio texto, una variable de entorno o la salida de un [comando de shell](../configuration.md#shell-command-widget-exec)          |
 
-Un widget sin nada que mostrar se oculta automáticamente. Los widgets se pueden recolorear, renombrar, asignar otro icono, dejar sin etiqueta o configurar con sus propios umbrales de alerta: consulta [Configuración](docs/configuration.md).
+Un widget sin nada que mostrar se oculta automáticamente. Los widgets se pueden recolorear, renombrar, asignar otro icono, dejar sin etiqueta o configurar con sus propios umbrales de alerta: consulta [Configuración](../configuration.md).
 
 ## Comandos
 
@@ -258,7 +258,7 @@ Tus configuraciones se conservan. Reinicia `agy` después.
 
 ## Solución de problemas
 
-Ejecuta primero `npx agy-powerline doctor`: comprueba la instalación y te indica cómo solucionar lo que encuentre. Problemas comunes y cómo reportar un error: [Solución de problemas](docs/troubleshooting.md).
+Ejecuta primero `npx agy-powerline doctor`: comprueba la instalación y te indica cómo solucionar lo que encuentre. Problemas comunes y cómo reportar un error: [Solución de problemas](../troubleshooting.md).
 
 ## Privacidad y seguridad
 
@@ -267,11 +267,11 @@ Ejecuta primero `npx agy-powerline doctor`: comprueba la instalación y te indic
 - **Nada se ejecuta a menos que tú lo añadas.** Aparte de llamadas rápidas a `git` para recuentos de ahead/behind y para el número de archivos y líneas de los widgets de git que añadas, los únicos comandos que la barra ejecuta son los widgets `exec` que configures tú mismo.
 - **Cero dependencias en tiempo de ejecución**, publicado desde CI con [procedencia de npm](https://docs.npmjs.com/generating-provenance-statements).
 
-Todos los detalles: [SECURITY.md](SECURITY.md).
+Todos los detalles: [SECURITY.md](../../SECURITY.md).
 
 ## Contribuir
 
-Las contribuciones son bienvenidas. Comienza con [CONTRIBUTING.md](CONTRIBUTING.md) (configuración, arquitectura, añadir un widget o tema) y el [Código de conducta](CODE_OF_CONDUCT.md). Abre solicitudes de extracción (pull requests) contra `main`. Informa de errores en los [problemas de GitHub (issues)](https://github.com/wassim-azi/agy-powerline/issues) o comparte ideas y comentarios en [Discusiones](https://github.com/wassim-azi/agy-powerline/discussions).
+Las contribuciones son bienvenidas. Comienza con [CONTRIBUTING.md](../../CONTRIBUTING.md) (configuración, arquitectura, añadir un widget o tema) y el [Código de conducta](../../CODE_OF_CONDUCT.md). Abre solicitudes de extracción (pull requests) contra `main`. Informa de errores en los [problemas de GitHub (issues)](https://github.com/wassim-azi/agy-powerline/issues) o comparte ideas y comentarios en [Discusiones](https://github.com/wassim-azi/agy-powerline/discussions).
 
 Gracias a todas las personas que han contribuido:
 
@@ -310,4 +310,4 @@ Si agy-powerline te resulta útil, una ⭐ ayuda a que otros usuarios de agy lo 
 
 ## Licencia
 
-[MIT](LICENSE) © Wassim AZI
+[MIT](../../LICENSE) © Wassim AZI
