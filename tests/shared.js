@@ -51,4 +51,5 @@ registerSuites("shared", [
   ["command shape", "./shared/command-shape.test"],
   ["gradients", "./shared/gradient.test"],
   ["commit messages", "./shared/commit-message.test"],
+  ["text width", "./shared/text-width.test"],
 ]);
