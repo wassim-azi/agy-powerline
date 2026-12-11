@@ -60,6 +60,10 @@ No. agy-powerline reads its config only from `~/.agy-powerline` (or the folder i
 
 Browse all 22 built-in dark, light and color-blind themes in the [theme gallery](https://agy-powerline.com/themes/). Switch in one command (`npx agy-powerline theme dark-tokyo-night`) or pick interactively in the Themes tab (`t`) of `npx agy-powerline`—the bar updates on `agy`'s next refresh without a restart. To make a **custom theme**, select `Custom` in the Themes tab (`t`), customize colors in the [browser configurator](https://agy-powerline.com/configure/), or set `"theme": "custom"` with a `"customTheme"` palette in `~/.agy-powerline/statusline.config.json` ([Custom theme](configuration.md#custom-theme)).
 
+## How do I share my status bar or import someone else's?
+
+Run `npx agy-powerline export --link` to build a compact `https://agy-powerline.com/configure/#...` link locally (nothing is uploaded). Anyone can open the link in their browser to preview and tweak the bar, or apply it directly in their terminal with `npx agy-powerline import "<link>"` (links are decoded locally and never fetched). `import` previews every change, keeps a `.bak` backup of your previous config, and prints any `exec` shell commands in full before asking to add them ([Share or back up your config](configuration.md#share-or-back-up-your-config)). You can also browse eight one-click bars in [Ready-made status bar configs](guides/statusline-configs.md).
+
 ## How do I update it?
 
 To update **agy-powerline**, run `npx agy-powerline` (or `npx agy-powerline init --yes` without opening the editor), then restart `agy`. Your config is kept, and `npx agy-powerline doctor` tells you when the installed scripts are older than the CLI. If you installed via the `agy` plugin, reinstall the plugin to update its skills too ([Upgrading](install.md#upgrading)). To update **Antigravity CLI (`agy`)** itself, use the installer or package manager you originally installed `agy` with.

@@ -4,5 +4,7 @@
 ^https://github\.com/wassim-azi/agy-powerline/stargazers$
 # Star History's #… is a client-side route, not an anchor in the page.
 ^https://star-history\.com/#
+# Configurator share links encode config JSON after #, not an HTML anchor.
+^https://agy-powerline\.com/configure/#
 # Root-relative links in website pages (rendered at agy-powerline.com)
 ^/

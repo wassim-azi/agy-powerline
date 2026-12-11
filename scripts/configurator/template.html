@@ -899,7 +899,7 @@
         <div style="display: grid; gap: 6px">
           <span class="form-label">Apply in your terminal</span>
           <div class="cli-snippet">
-            <code>npx agy-powerline import statusline.config.json</code>
+            <code id="applyCmdCode">npx agy-powerline import statusline.config.json</code>
             <button type="button" class="btn-icon" id="copyCmdBtn" aria-label="Copy command">
               Copy
             </button>
@@ -1043,6 +1043,7 @@
         const toggleRowGap = document.getElementById("toggleRowGap");
         const toggleZero5hOnWeekly = document.getElementById("toggleZero5hOnWeekly");
         const configJson = document.getElementById("configJson");
+        const applyCmdCode = document.getElementById("applyCmdCode");
         const shareUrlInput = document.getElementById("shareUrlInput");
         const shareUrlRow = document.getElementById("shareUrlRow");
         const shareTooLong = document.getElementById("shareTooLong");
@@ -1207,10 +1208,16 @@
             2
           );
 
-          // Share link
+          // Share link & live one-command apply snippet
           const baseUrl = window.location.href.split("#")[0];
           const share = Page.buildShareUrl(merged, baseUrl);
+          const cliShare = Page.buildShareUrl(merged, Agy.SHARE_BASE_URL);
           shareUrlInput.value = share.url;
+          if (applyCmdCode) {
+            applyCmdCode.textContent = cliShare.tooLong
+              ? "npx agy-powerline import statusline.config.json"
+              : `npx agy-powerline import "${cliShare.url}"`;
+          }
           if (share.tooLong) {
             shareUrlRow.style.display = "none";
             shareTooLong.style.display = "block";
@@ -1701,7 +1708,10 @@
           // Copy Command
           document.getElementById("copyCmdBtn").addEventListener("click", () => {
             navigator.clipboard
-              .writeText("npx agy-powerline import statusline.config.json")
+              .writeText(
+                (applyCmdCode && applyCmdCode.textContent) ||
+                  "npx agy-powerline import statusline.config.json"
+              )
               .then(() => showToast("Copied command!"));
           });
 

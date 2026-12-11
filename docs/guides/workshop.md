@@ -66,7 +66,7 @@ Ideas to try, with the live preview:
 - Try a light theme (`t`), the Lines layout (`l`) and the slanted powerline style (`p`).
 - Make the weekly quota appear only when it gets low: `showBelow` in [Alerts and thresholds](../configuration.md#alerts-and-thresholds).
 
-Prefer a browser? The [configurator](https://agy-powerline.com/configure/) builds the same config; `npx agy-powerline import statusline.config.json` applies it. Share bars by exporting them: `npx agy-powerline export my-bar.json`.
+Prefer a browser? The [configurator](https://agy-powerline.com/configure/) builds the same config and gives you a one-line `npx agy-powerline import "<link>"` command (or a `statusline.config.json` file). Share bars with the room as one link: `npx agy-powerline export --link`.
 
 ## 5. Wrap up (5 minutes)
 
