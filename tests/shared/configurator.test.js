@@ -200,10 +200,15 @@ async function run() {
       terminalWidth: 96,
       colorDepth: "truecolor",
     }).html;
+    // The bar's RAM reads this machine's memory and its timers follow the clock,
+    // so the build's numbers and spacing can differ from a render made now.
+    const looseBar = (barHtml) => barHtml.replace(/\d+/g, "#").replace(/\s+/g, " ");
     record(
       "the configurator shows its starting bar before its script runs",
       /<div class="screen" id="previewOutput">\s*\S/.test(html) &&
-        html.includes(`<div class="screen" id="previewOutput">${startingPreview}</div>`) &&
+        looseBar(html).includes(
+          looseBar(`<div class="screen" id="previewOutput">${startingPreview}</div>`)
+        ) &&
         html.includes(">dark-neon · dark terminal<")
     );
 
