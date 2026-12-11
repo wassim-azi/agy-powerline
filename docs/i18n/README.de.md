@@ -46,7 +46,7 @@ Behalte Modell, Google-Gemini- (Hydrogen, Neon, Carbon) und Anthropic-Kontingent
 | Kontext, Tokens & Kosten | Das genutzte Kontextfenster, auf Wunsch gemessen am Komprimierungslimit, Sitzungs-Tokens und Cache-Treffer, Tokens von heute, 7 oder 30 Tagen und die geschätzten Kosten, mit Budgetwarnungen                                                 | [Widgets](../configuration.md#widgets) · [Nutzung & Kosten](../guides/antigravity-usage-and-cost.md)            |
 | Agentenstatus            | Was der Agent gerade tut (auch ein Tool, das auf deine Freigabe wartet), Subagenten und Hintergrundaufgaben, wartende Nachrichten, Freigabemodus und Sandbox                                                                                  | [Payload-Referenz](../payload.md)                                                                               |
 | Git mit Links            | Branch, Änderungen, Ahead/Behind, Worktree und Stash, mit klickbaren Links zu Ordner, Branch und Commit und fish-artig gekürzten Pfaden                                                                                                       | [Widget-Optionen](../configuration.md#widget-options)                                                           |
-| Themes & Layouts         | 22 WCAG-AA-geprüfte Themes (dunkel, hell und farbenblindfreundlich) für `pills`, `lines` und `classic`, mit Farbverläufen und 9 Meter-Stilen                                                                                                  | [Theme-Galerie](https://agy-powerline.com/themes/)                                                              |
+| Themes & Layouts         | 22 WCAG-AA-geprüfte Themes (dunkel, hell und farbenblindfreundlich) für `pills`, `lines` und `classic`, mit Farbverläufen und 9 Anzeigestilen                                                                                                 | [Theme-Galerie](https://agy-powerline.com/themes/)                                                              |
 | Editor & Einstellungen   | `npx agy-powerline` öffnet einen geteilten Live-Vorschau-Editor mit Maussteuerung, Rückgängig, Beispielszenarien, Terminalbreiten, schreibgeschütztem Usage-Tab und 16 Einstellungen für die ganze Leiste. Dieselben Einstellungen im Browser | [Einstellungen](https://agy-powerline.com/settings/) · [Web-Konfigurator](https://agy-powerline.com/configure/) |
 | Sicherheit & Datenschutz | Null Laufzeitabhängigkeiten, keine Netzwerkaufrufe, keine Telemetrie, automatische Backups von `settings.json`                                                                                                                                | [Sicherheit](../../SECURITY.md)                                                                                 |
 | Plattformübergreifend    | Läuft unter Windows, macOS, Linux und WSL mit integrierter Diagnose (`doctor`)                                                                                                                                                                | [Installation](../install.md) · [Fehlerbehebung](../troubleshooting.md)                                         |
@@ -93,7 +93,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 Für ein Terminal ohne Nerd Font lässt sich der ASCII-Modus gleich bei der Installation mit `npx agy-powerline init --yes --ascii` aktivieren oder später (`Settings` über `i` in `npx agy-powerline`).
 
 <p align="center">
-  <img src="../../assets/demo.gif" alt="Interaktiver Editor von agy-powerline: Sitzungskosten per Eingabe von cost hinzufügen, Vorlagen und Themes per / filtern, Pills, Lines und Classic in der Live-Vorschau vergleichen, Meter-Stile unter Settings prüfen und das Nutzungs-Dashboard im Usage-Tab von 7 bis 90 Tage durchschalten" width="850">
+  <img src="../../assets/demo.gif" alt="Interaktiver Editor von agy-powerline: Sitzungskosten per Eingabe von cost hinzufügen, Vorlagen und Themes per / filtern, Pills, Lines und Classic in der Live-Vorschau vergleichen, Anzeigestile unter Settings prüfen und das Nutzungs-Dashboard im Usage-Tab von 7 bis 90 Tage durchschalten" width="850">
 </p>
 
 ## Anpassung
@@ -116,16 +116,16 @@ Lieber im Browser? [Stelle deine Leiste im Browser zusammen](https://agy-powerli
 
 Starte mit einer Vorlage und passe sie nach Bedarf an:
 
-| Vorlage   | Zeigt                                                                                               |
-| --------- | --------------------------------------------------------------------------------------------------- |
-| `default` | Modell, Kontext, Git; 5h- und 7T-Kontingente mit Reset-Zeiten in einer zweiten Zeile                |
-| `compact` | Eine Zeile: kurzer Modellname, knappstes Kontingent, Kontext-%, Git                                 |
-| `minimal` | Eine Zeile: kurzer Modellname und Git; Kontext-% und Kontingent erscheinen erst bei Schwellenwert   |
-| `agent`   | Agent-Status, Subagenten, Titel, Modus, Sandbox; Modell, Kontext-%, Artefakte, knappstes Kontingent |
-| `git`     | Projekt, Branch, Worktree, Stash; Dateianzahl, Zeilenänderungen, Commit                             |
-| `tokens`  | Kontext-Tokens, Sitzungs-Tokens (Eingabe/Ausgabe), Cache-Hit; Tokens heute und über 7 Tage          |
-| `quotas`  | Tarif und Modell; 5h- und 7T-Kontingente nebeneinander; Drittanbieter darunter                      |
-| `full`    | Alles: Sitzung, Projekt und Git; Kontext, Tokens und Cache; beide Kontingente                       |
+| Vorlage   | Zeigt                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| `default` | Modell, Kontext, Git; 5h- und 7T-Kontingente mit Reset-Zeiten in einer zweiten Zeile                 |
+| `compact` | Eine Zeile: kurzer Modellname, knappstes Kontingent, Kontext-%, Git                                  |
+| `minimal` | Eine Zeile: kurzer Modellname und Git; Kontext-% und Kontingent erscheinen erst bei Schwellenwert    |
+| `agent`   | Agentenstatus, Subagenten, Titel, Modus, Sandbox; Modell, Kontext-%, Artefakte, knappstes Kontingent |
+| `git`     | Projekt, Branch, Worktree, Stash; Dateianzahl, Zeilenänderungen, Commit                              |
+| `tokens`  | Kontext-Tokens, Sitzungs-Tokens (Eingabe/Ausgabe), Cache-Hit; Tokens heute und über 7 Tage           |
+| `quotas`  | Tarif und Modell; 5h- und 7T-Kontingente nebeneinander; Drittanbieter darunter                       |
+| `full`    | Alles: Sitzung, Projekt und Git; Kontext, Tokens und Cache; beide Kontingente                        |
 
 ### Themes
 
@@ -197,31 +197,31 @@ oder `"language": "de"` in `statusline.config.json` (Tab `Settings` über `i` im
 
 ## Widgets
 
-| Widget                                                           | Zeigt                                                                                                                                |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `model`                                                          | Das aktuell verwendete Modell                                                                                                        |
-| `clock`                                                          | Aktuelle Ortszeit (12/24-Stunden-Format unter `clock` einstellbar)                                                                   |
-| `fiveHourBar`, `weeklyBar`                                       | Verbleibendes 5h- / 7T-Kontingent als Anzeige mit [Tempomarkierung](../configuration.md#quota-pace-marker)                           |
-| `fiveHourPct`, `weeklyPct`                                       | Verbleibendes 5h- / 7T-Kontingent in Prozent                                                                                         |
-| `fiveHourReset`, `weeklyReset`                                   | Verbleibende Zeit bis zum Reset des Kontingents oder die Reset-Uhrzeit                                                               |
-| `quota`                                                          | Das Kontingent, das am nächsten an der Erschöpfung liegt, samt Reset                                                                 |
-| `thirdPartyFiveHour`, `thirdPartyWeekly`                         | Kontingente für Drittanbieter-Modelle                                                                                                |
-| `context`, `contextPct`, `contextTokens`                         | Genutztes Kontextfenster: Anzeige, Prozentsatz oder Token-Anzahl                                                                     |
-| `git`                                                            | Branch, nicht committete Änderungen sowie Commits voraus/zurück (ahead/behind)                                                       |
-| `gitChanges`, `gitFiles`, `gitSha`, `gitStash`, `gitWorktree`    | Hinzugefügte/gelöschte Zeilen, gestagte/geänderte/ungetrackte/konfliktbehaftete Dateien, Commit-ID, Stashes, Worktree                |
-| `project`, `cwd`                                                 | Projektordner, aktueller Ordner                                                                                                      |
-| `agent`, `agentState`, `plan`, `sandbox`, `artifacts`, `version` | Aktiver Agent, Agent-Status (mit Bestätigungs-Flag), Tarif, Sandbox, Artefakte, CLI-Version                                          |
-| `tasks`, `queue`                                                 | Laufende Subagenten, Hintergrundaufgaben, eingereihte Benutzernachrichten                                                            |
-| `mode`                                                           | Bestätigungsmodus (z. B. `accept-edits`) und Vim-Modus                                                                               |
-| `title`                                                          | Titel der aktuellen Unterhaltung                                                                                                     |
-| `sessionTime`                                                    | Verstrichene Zeit seit Beginn der aktiven Unterhaltung                                                                               |
-| `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Sitzungs-Tokens, geschätzte Kosten (USD) und Nutzung des Prompt-Caches                                                               |
-| `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`        | Heute, in den letzten 7 rollierenden Tagen, im aktiven Quotazyklus und in den letzten 30 Tagen genutzte Tokens (Node 22.13+)         |
-| `costToday`, `costWeek`, `costCycle`, `costMonth`                | Geschätzte USD-Ausgaben heute, in den letzten 7 rollierenden Tagen, im aktiven Quotazyklus und in den letzten 30 Tagen (Node 22.13+) |
-| `ram`                                                            | Belegter Arbeitsspeicher auf deinem Rechner                                                                                          |
-| `os`                                                             | System, auf dem agy läuft: Windows, macOS, Linux oder WSL                                                                            |
-| `host`                                                           | Aktueller Benutzer und kurzer Hostname des Betriebssystems (`alex@devbox`)                                                           |
-| `customText`, `env`, `exec`                                      | Eigener Text, eine Umgebungsvariable oder die Ausgabe eines [Shell-Befehls](../configuration.md#shell-command-widget-exec)           |
+| Widget                                                           | Zeigt                                                                                                                                     |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`                                                          | Das aktuell verwendete Modell                                                                                                             |
+| `clock`                                                          | Aktuelle Ortszeit (12/24-Stunden-Format unter `clock` einstellbar)                                                                        |
+| `fiveHourBar`, `weeklyBar`                                       | Verbleibendes 5h- / 7T-Kontingent als Anzeige mit [Tempomarkierung](../configuration.md#quota-pace-marker)                                |
+| `fiveHourPct`, `weeklyPct`                                       | Verbleibendes 5h- / 7T-Kontingent in Prozent                                                                                              |
+| `fiveHourReset`, `weeklyReset`                                   | Verbleibende Zeit bis zum Reset des Kontingents oder die Reset-Uhrzeit                                                                    |
+| `quota`                                                          | Das Kontingent, das am nächsten an der Erschöpfung liegt, samt Reset                                                                      |
+| `thirdPartyFiveHour`, `thirdPartyWeekly`                         | Kontingente für Drittanbieter-Modelle                                                                                                     |
+| `context`, `contextPct`, `contextTokens`                         | Genutztes Kontextfenster: Anzeige, Prozentsatz oder Token-Anzahl                                                                          |
+| `git`                                                            | Branch, nicht committete Änderungen sowie Commits voraus/zurück (ahead/behind)                                                            |
+| `gitChanges`, `gitFiles`, `gitSha`, `gitStash`, `gitWorktree`    | Hinzugefügte/gelöschte Zeilen, gestagte/geänderte/ungetrackte/konfliktbehaftete Dateien, Commit-ID, Stashes, Worktree                     |
+| `project`, `cwd`                                                 | Projektordner, aktueller Ordner                                                                                                           |
+| `agent`, `agentState`, `plan`, `sandbox`, `artifacts`, `version` | Aktiver Agent, Agentenstatus (mit Bestätigungs-Flag), Tarif, Sandbox, Artefakte, CLI-Version                                              |
+| `tasks`, `queue`                                                 | Laufende Subagenten, Hintergrundaufgaben, eingereihte Benutzernachrichten                                                                 |
+| `mode`                                                           | Freigabemodus (z. B. `accept-edits`) und Vim-Modus                                                                                        |
+| `title`                                                          | Titel der aktuellen Unterhaltung                                                                                                          |
+| `sessionTime`                                                    | Verstrichene Zeit seit Beginn der aktiven Unterhaltung                                                                                    |
+| `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Sitzungs-Tokens, geschätzte Kosten (USD) und Nutzung des Prompt-Caches                                                                    |
+| `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`        | Heute, in den letzten 7 rollierenden Tagen, im aktiven Kontingentzyklus und in den letzten 30 Tagen genutzte Tokens (Node 22.13+)         |
+| `costToday`, `costWeek`, `costCycle`, `costMonth`                | Geschätzte USD-Ausgaben heute, in den letzten 7 rollierenden Tagen, im aktiven Kontingentzyklus und in den letzten 30 Tagen (Node 22.13+) |
+| `ram`                                                            | Belegter Arbeitsspeicher auf deinem Rechner                                                                                               |
+| `os`                                                             | System, auf dem agy läuft: Windows, macOS, Linux oder WSL                                                                                 |
+| `host`                                                           | Aktueller Benutzer und kurzer Hostname des Betriebssystems (`alex@devbox`)                                                                |
+| `customText`, `env`, `exec`                                      | Eigener Text, eine Umgebungsvariable oder die Ausgabe eines [Shell-Befehls](../configuration.md#shell-command-widget-exec)                |
 
 Ein Widget ohne anzuzeigende Daten blendet sich automatisch aus. Widgets lassen sich umfärben, umbenennen, mit einem anderen Icon versehen, ohne Label darstellen oder mit eigenen Warnschwellen versehen: siehe [Konfiguration](../configuration.md).
 
