@@ -1,0 +1,84 @@
+name: Install Problem
+description: agy-powerline won't install, or the bar doesn't show up in agy after installing
+title: "[Install]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! [Install](https://agy-powerline.com/install/) and [Troubleshooting](https://agy-powerline.com/troubleshooting/) cover the common cases, such as boxes instead of symbols, `'agy' is not recognized` and the bar not refreshing.
+
+        **Before you paste anything, remove emails, prompts, tokens and private folder or project names.** Everything in an issue is public.
+  - type: dropdown
+    id: method
+    attributes:
+      label: Install method
+      options:
+        - npx agy-powerline
+        - npm install -g agy-powerline
+        - agy plugin (installed from inside agy)
+        - Release archive (without npm)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - WSL (Ubuntu / Debian)
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: shell
+    attributes:
+      label: Shell you installed from
+      options:
+        - PowerShell
+        - cmd.exe
+        - bash
+        - zsh
+        - fish
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: Output of `node --version`. agy-powerline needs Node.js 20 or newer.
+      placeholder: v22.13.0
+    validations:
+      required: true
+  - type: input
+    id: agy
+    attributes:
+      label: Antigravity CLI version
+      description: Output of `agy --version`, if agy is installed.
+      placeholder: "1.5.28"
+    validations:
+      required: false
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `npx agy-powerline doctor --markdown`
+      description: It shows your home folder as `~`. Check it for project or folder names you'd rather not share before posting. If `npx` itself fails, paste that error here instead.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+      description: The command you ran, what you expected, and what you saw (the exact error message helps most).
+      placeholder: |
+        1. Ran `npx agy-powerline`
+        2. Expected the editor to open
+        3. Saw: ...
+    validations:
+      required: true
