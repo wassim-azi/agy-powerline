@@ -376,6 +376,27 @@ const THEMES = {
     warn: "#7b2840",
   }),
 
+  // Palette from Rosé Pine Dawn (rosepinetheme.com, MIT).
+  "light-rose-pine-dawn": theme(
+    "light",
+    "Light Rose Pine Dawn",
+    "Rose Pine's light variant: iris, pine, foam and rose",
+    {
+      text: LIGHT_TEXT,
+      track: "#dfdad9",
+      model: "#7e649b",
+      fiveHour: "#457780",
+      weekly: "#c3443e",
+      thirdParty: "#c3443e",
+      context: "#286983",
+      git: "#286983",
+      gitDirty: "#ab526c",
+      meta: "#706c8a",
+      caution: "#9e6210",
+      warn: "#ab526c",
+    }
+  ),
+
   "colorblind-dark": theme(
     "colorblind",
     "Color-blind Dark",
@@ -462,6 +483,7 @@ const THEME_ORDER = [
   "light-cream",
   "light-gruvbox",
   "light-tokyo-night",
+  "light-rose-pine-dawn",
   "colorblind-dark",
   "colorblind-light",
   "custom",
