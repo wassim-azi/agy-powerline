@@ -103,7 +103,7 @@ Nerd Font가 없는 터미널에서는 설치할 때 `npx agy-powerline init --y
 `npx agy-powerline usage`(또는 에디터의 Usage 탭, `u`)는 로컬 agy 대화의 토큰 사용량과 예상 비용을 보여줍니다. 오늘, 7일, 30일, 모델별 사용량, 7·14·30·90일 단위 내역, 155일간의 활동 히트맵, 사용량 위젯에 설정한 예산을 확인할 수 있습니다. 데이터는 컴퓨터 밖으로 나가지 않습니다.
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, 나란히 놓인 Models 카드와 14일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, Gemini와 타사 모델의 현재 5h·7d 할당량과 이번 주기 비용을 보여주는 Quotas 카드, 나란히 놓인 Models 카드와 90일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵" width="850">
 </p>
 
 ### 프리셋

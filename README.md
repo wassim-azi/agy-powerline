@@ -101,7 +101,7 @@ Changes apply to a running `agy` on its next refresh.
 `npx agy-powerline usage` (or the editor's Usage tab, `u`) shows your token use and estimated spend from local agy conversations: today, 7 and 30 days, per model, a breakdown over 7, 14, 30 or 90 days, a 155-day activity heatmap, and the budgets set on your usage widgets. Nothing leaves your machine.
 
 <p align="center">
-  <img src="assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card and a 14-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace" width="850">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Quotas card with the live Gemini and third-party 5-hour and weekly quotas and this cycle's spend; a Models card and a 90-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace" width="850">
 </p>
 
 ### Presets

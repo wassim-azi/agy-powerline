@@ -23,7 +23,7 @@ npx agy-powerline usage 7d     # or 14d, 30d, 90d
 The same dashboard is the Usage tab (`u`) of the interactive editor (`npx agy-powerline`): Enter steps the window through 7, 14, 30 and 90 days, and `r` reads the conversations again.
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card beside the 14-day usage breakdown; an activity heatmap beside Highlights with budgets and pace" width="850" height="425">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Quotas card with the live Gemini and third-party 5-hour and weekly quotas and this cycle's spend; a Models card beside the 90-day usage breakdown; an activity heatmap beside Highlights with budgets and pace" width="850" height="577">
 </p>
 
 ## What each card shows

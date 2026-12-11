@@ -103,7 +103,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 `npx agy-powerline usage`（或编辑器中的 Usage 标签页，`u`）根据本地 agy 对话显示你的 Token 用量和预估费用：今天、7 天和 30 天、按模型统计、7、14、30 或 90 天的明细、155 天的活动热力图，以及你在用量小组件上设置的预算。数据不会离开你的电脑。
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；显示 Gemini 和第三方模型当前 5h/7d 配额及本周期费用的 Quotas 卡片；并排的 Models 卡片和 90 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片" width="850">
 </p>
 
 ### 预设

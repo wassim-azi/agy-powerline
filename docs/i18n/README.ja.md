@@ -103,7 +103,7 @@ Nerd Font のないターミナルでは、インストール時に `npx agy-pow
 `npx agy-powerline usage`（またはエディターの Usage タブ、`u`）は、ローカルの agy の会話からトークン使用量と推定コストを表示します。今日・7 日間・30 日間、モデル別、7・14・30・90 日間の内訳、155 日間のアクティビティヒートマップ、使用量ウィジェットに設定した予算を確認できます。データが外部に送信されることはありません。
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Models カードと 14 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Gemini とサードパーティモデルの現在の 5h／7d クォータと今サイクルのコストを示す Quotas カード、Models カードと 90 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ" width="850">
 </p>
 
 ### プリセット

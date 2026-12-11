@@ -103,7 +103,7 @@ Les modifications s’appliquent à une session `agy` en cours lors de l’actua
 `npx agy-powerline usage` (ou l’onglet Usage de l’éditeur, `u`) affiche votre consommation de tokens et vos dépenses estimées à partir de vos conversations agy locales : aujourd’hui, 7 et 30 jours, par modèle, une répartition sur 7, 14, 30 ou 90 jours, une carte d’activité sur 155 jours et les budgets de vos widgets d’utilisation. Rien ne quitte votre machine.
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="Tableau de bord d’utilisation d’agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Models à côté d’une répartition sur 14 jours ; une carte d’activité façon GitHub à côté d’une carte Highlights avec budgets et rythme" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="Tableau de bord d’utilisation d’agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Quotas avec les quotas 5h et 7j actuels de Gemini et des modèles tiers et les dépenses de ce cycle ; une carte Models à côté d’une répartition sur 90 jours ; une carte d’activité façon GitHub à côté d’une carte Highlights avec budgets et rythme" width="850">
 </p>
 
 ### Préréglages

@@ -50,6 +50,11 @@ const WIDTHS = [50, 60, 74, 80, 100, 120];
 // off). The tab must look exactly as it did: this digest changes only when
 // someone changes the tab itself.
 const EDITOR_USAGE_TAB_SHA256 = "84573040e9be40d06e6cf447b620ef73749c77dd8cd494d976cca54d13b80216";
+// The editor's header shows the package version; the digest was taken at
+// 2.1.2, so a release must not change it. A version of another length shifts
+// the header's spacing and needs a new digest.
+const DIGEST_VERSION = "v2.1.2";
+const PACKAGE_VERSION = `v${require("../../package.json").version}`;
 
 function withDepth(depth, fn) {
   const before = getActiveDepth();
@@ -1088,7 +1093,7 @@ function checkEditorUnchanged() {
                   usageSummary: sampleUsageSummary(days, NOW_TAB),
                   columns,
                   rows: 80,
-                })
+                }).replaceAll(PACKAGE_VERSION, DIGEST_VERSION)
               );
             }
           }

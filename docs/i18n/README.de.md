@@ -103,7 +103,7 @@ Lieber im Browser? [Stelle deine Leiste im Browser zusammen](https://agy-powerli
 `npx agy-powerline usage` (oder der Usage-Tab im Editor, `u`) zeigt deinen Token-Verbrauch und die geschätzten Kosten aus deinen lokalen agy-Unterhaltungen: heute, 7 und 30 Tage, pro Modell, eine Aufschlüsselung über 7, 14, 30 oder 90 Tage, eine Aktivitäts-Heatmap über 155 Tage und die Budgets deiner Usage-Widgets. Nichts verlässt deinen Rechner.
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Models-Karte neben einer 14-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Quotas-Karte mit den aktuellen 5h- und 7T-Kontingenten für Gemini und Drittanbieter-Modelle und den Kosten dieses Zyklus; eine Models-Karte neben einer 90-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo" width="850">
 </p>
 
 ### Vorlagen (Presets)
