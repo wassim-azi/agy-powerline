@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Mobile site header:** on narrow screens, agy-powerline.com hides the header's System theme icon and keeps the GitHub icon visible in the header (#361)
 - **Website copy-button counts:** agy-powerline.com sends Google Analytics one anonymous event when a Copy button is used, naming only the kind of button (install command, another command, a code block, or the configurator's JSON, command or share link), never what was copied; the [Privacy Policy](https://agy-powerline.com/privacy/) says so. The status line and the CLI still send nothing (#404)
 - **Unknown-command hint:** an unknown command now also says which agy-powerline version is installed and points to `npx agy-powerline@latest --help`, for commands described in newer docs; it checks nothing online (#405)
-- **Configurator starting bar:** agy-powerline.com/configure, opened without a shared config, starts on a three-row Classic bar in `dark-neon` with the `ocean` gradient, costs, session time and the third-party quotas, instead of the install default; a shared link still opens its own bar, and Reset defaults returns to the bar `npx agy-powerline` installs
+- **Configurator starting bar:** agy-powerline.com/configure, opened without a shared config, starts on a three-row Classic bar in `dark-neon` with the `ocean` gradient, costs, session time and the third-party quotas, instead of the install default; a shared link still opens its own bar, and Reset defaults returns to the bar `npx agy-powerline` installs (#409)
 
 ### Removed
 
