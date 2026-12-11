@@ -17,6 +17,7 @@ const { THEME_ORDER } = require("../../src/lib/themes");
 const { WIDGET_CATALOG } = require("../../src/lib/catalog");
 const { METER_STYLE_IDS } = require("../../src/lib/widget-style");
 const { defaultConfig, mergeConfig } = require("../../src/lib/shared");
+const { droppedSettings } = require("../../src/lib/config-check");
 const { buildBrowserBundle } = require("../../scripts/configurator/bundle");
 const page = require("../../scripts/configurator/page");
 const { readyMadeConfigs } = require("../../scripts/configurator/build");
@@ -172,9 +173,43 @@ async function run() {
       (pathLike || []).join(", ")
     );
 
+    // With no config in its link, the configurator opens on a fuller bar than
+    // the install default; "Reset defaults" still returns to defaultConfig().
+    const starting = page.startingConfig();
+    const startingTemplate = fs.readFileSync(
+      path.join(ROOT, "scripts", "configurator", "template.html"),
+      "utf8"
+    );
+    const resetHandler = (startingTemplate.match(
+      /getElementById\("resetConfigBtn"\)[\s\S]*?\}\);/
+    ) || [""])[0];
     record(
-      "the configurator shows the default bar before its script runs",
-      /<div class="screen" id="previewOutput">\s*\S/.test(html)
+      "the configurator opens on its starting bar, and Reset defaults returns to the install default",
+      starting.theme === "dark-neon" &&
+        starting.layout === "classic" &&
+        starting.widgets.filter((w) => w.id === "lineBreak").length === 2 &&
+        droppedSettings(starting).length === 0 &&
+        JSON.stringify(starting) !== JSON.stringify(defaultConfig()) &&
+        /config: Page\.startingConfig\(\),/.test(startingTemplate) &&
+        /state\.config = Agy\.defaultConfig\(\);/.test(resetHandler),
+      JSON.stringify({ theme: starting.theme, dropped: droppedSettings(starting) })
+    );
+
+    const startingPreview = page.renderPreview(starting, {
+      sampleKind: "normal",
+      terminalWidth: 96,
+      colorDepth: "truecolor",
+    }).html;
+    // The bar's RAM reads this machine's memory and its timers follow the clock,
+    // so the build's numbers and spacing can differ from a render made now.
+    const looseBar = (barHtml) => barHtml.replace(/\d+/g, "#").replace(/\s+/g, " ");
+    record(
+      "the configurator shows its starting bar before its script runs",
+      /<div class="screen" id="previewOutput">\s*\S/.test(html) &&
+        looseBar(html).includes(
+          looseBar(`<div class="screen" id="previewOutput">${startingPreview}</div>`)
+        ) &&
+        html.includes(">dark-neon · dark terminal<")
     );
 
     const missingThemes = THEME_ORDER.filter((id) => !html.includes(`value="${id}"`));

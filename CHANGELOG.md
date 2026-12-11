@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Lighter home page:** the home page of agy-powerline.com loads each screenshot tab's picture, and the editor recording's poster, only when that tab is opened: about 200 KB less on first load (#408)
 - **Configurator on phones:** the preview on agy-powerline.com/configure starts at the width that fits the screen, down to 30 columns, instead of 96 (#408)
 - **Site details:** the footer of agy-powerline.com links the Contributors page, Japanese text uses Yu Gothic UI on Windows, the 404 heading wraps evenly, and the changelog page shows versions as `2.1.2 · 2026-12-06` (#408)
+- **Configurator starting bar:** agy-powerline.com/configure, opened without a shared config, starts on a three-row Classic bar in `dark-neon` with the `ocean` gradient, costs, session time and the third-party quotas, instead of the install default; a shared link still opens its own bar, and Reset defaults returns to the bar `npx agy-powerline` installs (#409)
 
 ### Removed
 
