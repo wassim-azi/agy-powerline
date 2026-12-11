@@ -11,7 +11,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { buildBrowserBundle } = require("./bundle");
-const { injectSiteChrome, finishPage, SITE_URL } = require("../site/layout");
+const { injectSiteChrome, finishPage, SITE_URL, esc } = require("../site/layout");
 const { breadcrumbData } = require("../site/doc-page");
 const { renderPreview } = require("./page");
 const {
@@ -69,6 +69,30 @@ function buildGradientOptions() {
     ...GRADIENT_ORDER.map((id) => `<option value="${id}">${GRADIENTS[id].name}</option>`),
     '<option value="custom">Custom gradient</option>',
   ].join("\n");
+}
+
+// The ready-made configs of docs/guides/statusline-configs.md, read from
+// their "Open in configurator" links so the guide stays their one source.
+// Each becomes a same-page #link: the page's hashchange handler loads it, and
+// Back returns to the bar it replaced.
+function readyMadeConfigs() {
+  const md = fs.readFileSync(path.join(repo, "docs", "guides", "statusline-configs.md"), "utf8");
+  return md
+    .split(/\n## /)
+    .slice(1)
+    .map((section) => {
+      const link = section.match(
+        /\[Open in configurator\]\(https:\/\/agy-powerline\.com\/configure\/(#[A-Za-z0-9_-]+)\)/
+      );
+      return link ? { title: section.slice(0, section.indexOf("\n")).trim(), hash: link[1] } : null;
+    })
+    .filter(Boolean);
+}
+
+function buildStarterConfigs() {
+  return readyMadeConfigs()
+    .map(({ title, hash }) => `<li><a href="${esc(hash)}">${esc(title)}</a></li>`)
+    .join("\n");
 }
 
 // Each language in its own name (English, Français), from Node's Intl.
@@ -153,6 +177,7 @@ function buildConfiguratorPage() {
       .replace("<!--PALETTE_ITEMS-->", buildPaletteItems())
       .replace("<!--THEME_OPTIONS-->", buildThemeOptions())
       .replace("<!--PRESET_OPTIONS-->", buildPresetOptions())
+      .replace("<!--STARTER_CONFIGS-->", buildStarterConfigs())
       .replace("<!--CAP_OPTIONS-->", buildCapOptions())
       .replace("<!--GRADIENT_OPTIONS-->", buildGradientOptions())
       .replace("<!--LANGUAGE_OPTIONS-->", buildLanguageOptions())
@@ -181,6 +206,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  readyMadeConfigs,
   buildConfigurator,
   buildConfiguratorPage,
   buildConfiguratorScript,

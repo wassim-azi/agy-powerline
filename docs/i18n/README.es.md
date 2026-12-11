@@ -127,6 +127,8 @@ Comienza desde un preajuste y luego ajústalo:
 | `quotas`  | Plan y modelo; cuotas de 5h y 7d lado a lado; modelos de terceros debajo                                                            |
 | `full`    | Todo: sesión, proyecto y git; contexto, tokens y caché; ambas cuotas                                                                |
 
+También puedes partir de una de las [configuraciones listas para usar](../guides/statusline-configs.md): ocho barras completas para formas de trabajo habituales, cada una con un enlace al configurador y un comando de importación de una línea.
+
 ### Temas
 
 | Fondo del terminal   | Temas                                                                                                                                                                                                                                                                                                  |

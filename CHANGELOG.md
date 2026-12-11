@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Ready-made bars in the configurator:** the Appearance tab of [agy-powerline.com/configure](https://agy-powerline.com/configure/) offers the eight [ready-made configs](docs/guides/statusline-configs.md) as one-click starting points; Back returns to the bar you had, and the README points to them from its Presets section (#402)
 - **Dark Gruvbox theme:** `dark-gruvbox`, a dark theme based on the Gruvbox dark palette (#377)
 - **Dark Everforest theme:** `dark-everforest`, a dark theme based on the Everforest dark (medium) palette (#379)
 - **Shareable configurator links:** `npx agy-powerline export --link` builds a compact `https://agy-powerline.com/configure/#...` share link locally, and `npx agy-powerline import "<link>"` (or `"#..."`) decodes and applies it locally through the existing preview, `--merge`, `.bak` backup and `--allow-exec` checks. On [agy-powerline.com/configure/](https://agy-powerline.com/configure/), the **Apply in your terminal** snippet updates live to a one-line `npx agy-powerline import` command, and all 8 [ready-made status bar configs](docs/guides/statusline-configs.md) include one-click configurator and import links (#350, #363)

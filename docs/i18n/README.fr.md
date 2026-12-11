@@ -127,6 +127,8 @@ Choisissez un préréglage comme point de départ, puis personnalisez-le :
 | `quotas`   | Offre et modèle ; quotas sur 5h et 7j côte à côte ; modèles tiers en dessous                                          |
 | `full`     | Toutes les informations : session, projet et Git ; contexte, tokens et cache ; les deux quotas                        |
 
+Vous pouvez aussi partir d'une des [configurations prêtes à l'emploi](../guides/statusline-configs.md) : huit barres complètes pour des usages courants, chacune avec un lien vers le configurateur et une commande d'import en une ligne.
+
 ### Thèmes
 
 | Fond du terminal        | Thèmes                                                                                                                                                                                                                                                                                             |
