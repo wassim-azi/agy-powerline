@@ -1,0 +1,45 @@
+name: Pull requests
+
+# Labels pull requests, welcomes a person's first one and thanks an outside
+# contributor once theirs is merged, with the credit checklist for the
+# maintainer (scripts/community/pull-requests.js and credits.js).
+# GitHub blocks pull_request_target by default in public repositories, so
+# this runs on workflow_run after "Pull request events" instead. workflow_run
+# uses this file and the scripts as they are on the default branch, with a
+# token that can label and comment on fork pull requests too. Nothing from
+# the pull request is checked out or run: the script finds the pull request
+# through the API and checks that its head is the run's commit.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs the default branch's scripts; no PR code is checked out
+    workflows: ["Pull request events"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  triage:
+    name: Label, welcome and thank
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checks out the scripts and reads CHANGELOG.md at the merge commit
+      pull-requests: write # adds labels and comments on the pull request
+    # Runs for the same pull request go one after the other, so a welcome or
+    # thank-you is never posted twice.
+    concurrency:
+      group: pull-requests-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Run data reaches the script through env, never inline, so a branch
+      # name can't inject shell.
+      - name: Label, welcome and thank
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: node scripts/community/pull-requests.js

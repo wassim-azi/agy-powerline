@@ -1,19 +1,16 @@
 name: Welcome
 
-# Greets a person's first issue or pull request with pointers to the
-# contribution rules. pull_request_target so it can comment on fork PRs: it
-# runs this file as it is on main and never checks out the PR's code.
+# Greets a person's first issue with pointers to the troubleshooting docs and
+# the good first issues. A first pull request is greeted by pull-requests.yml.
 on:
   issues:
-    types: [opened]
-  pull_request_target: # zizmor: ignore[dangerous-triggers] PR code is never checked out
     types: [opened]
 
 permissions: {}
 
-# One greeting per issue or pull request.
+# One greeting per issue.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.issue.number || github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
@@ -22,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: write # comments on a first issue
-      pull-requests: write # comments on a first pull request
     steps:
       - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
         with:
@@ -32,16 +28,3 @@ jobs:
             If it's a bug, `npx agy-powerline doctor` and `npx agy-powerline report` help a lot: the report is privacy-safe and can be pasted here as-is. See [Troubleshooting](https://github.com/wassim-azi/agy-powerline/blob/main/docs/troubleshooting.md) for more.
 
             Want to contribute code? The [good first issues](https://github.com/wassim-azi/agy-powerline/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) are ready to pick up: comment `/claim` on one to have it assigned to you for 7 days.
-          pr_message: |
-            Thanks for your first pull request to agy-powerline!
-
-            A few things that help it get merged quickly:
-
-            - `npm test`, `npm run lint` and `npm run format:check` pass. If the bar's output changed on purpose, run `npm run test:update` and check the snapshot diff.
-            - User-visible changes have a line in `CHANGELOG.md` under `[Unreleased]`.
-            - The pull request template is filled in.
-            - Branch names are `<type>/<topic>`, for example `fix/quota-reset` or `feat/battery-widget`. Commit messages follow Conventional Commits (`feat: …`, `fix: …`, at most 100 characters). `npm install` installs a hook that checks commit messages before each commit, and CI checks every commit message and the pull request title.
-
-            [CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline/blob/main/.github/CONTRIBUTING.md) has the details, including how to add a widget or a theme.
-
-            The maintainer aims to review new pull requests within 1 day.

@@ -165,7 +165,9 @@ function testWindowsNodeFallback() {
       JSON.stringify({ code: relative.code, stdout: relative.stdout.slice(0, 80) })
     );
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    // Windows can keep the copied node.exe locked for a moment after its last
+    // run exits (EBUSY, then ENOTEMPTY on the folder): rmSync retries those.
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

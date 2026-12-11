@@ -4,7 +4,7 @@ name: Workflow audit
 # token permissions, risky triggers, unpinned actions. release.yml publishes
 # to npm, so a weakness here would reach every user. actionlint checks that
 # the workflows are valid (syntax, expressions, run: scripts), which matters
-# most for the ones that rarely run, like release.yml and thanks.yml.
+# most for the ones that rarely run, like release.yml and pull-requests.yml.
 on:
   push:
     branches: [main]
