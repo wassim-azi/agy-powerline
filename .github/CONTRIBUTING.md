@@ -378,7 +378,8 @@ The reviewer checks that:
 3. **Tests come with the change**: a feature has tests, a bug fix has a test that fails without it, and a snapshot diff shows only the intended change.
 4. **It works everywhere**: Linux, macOS, Windows (`cmd` and PowerShell) and WSL, with `--ascii` and `--color none`.
 5. **The docs match**: the READMEs' tables, `docs/`, `llms.txt`, `SECURITY.md` for a new process, file write or network call, and a `CHANGELOG.md` line for a user-visible change.
-6. **The pull request is one issue's worth**: no unrelated refactors or formatting, a Conventional Commits title, and the template filled in with the commands that were really run.
+6. **The pull request is one issue's worth**: no unrelated refactors or formatting, and a Conventional Commits title.
+7. **The pull request follows the process**: the issue was assigned to the author, and the template is filled in with the commands that were really run and the screenshots the issue asks for.
 
 A change is acceptable when all of these hold and every required CI check passes. Security-sensitive changes (anything in the list in point 1, `src/runtime/`, `src/lib/exec.js`, `src/lib/paths.js` or `.github/workflows/`) get a line-by-line read, not a skim.
 
@@ -386,7 +387,7 @@ A change is acceptable when all of these hold and every required CI check passes
 
 ## 🚀 Submitting a Pull Request
 
-1. Pick an issue, for example one labelled [good first issue](https://github.com/wassim-azi/agy-powerline/labels/good%20first%20issue). Read its comments and the open pull requests first, and pick another one if someone has already claimed it; then comment on it before you start, so two people don't do the same work. One issue per pull request.
+1. Pick an issue, for example one labelled [good first issue](https://github.com/wassim-azi/agy-powerline/labels/good%20first%20issue). Read its comments and the open pull requests first. An issue that is assigned, or that someone claimed in a comment first, isn't available: pick another one. Comment on the issue and wait until the maintainer assigns it to you before you start. A pull request for an issue assigned to someone else is closed. One issue per pull request.
 2. Fork the repo and create your branch from `main`:
    ```bash
    git checkout -b feat/my-new-feature
@@ -394,6 +395,12 @@ A change is acceptable when all of these hold and every required CI check passes
 3. Make your changes and write tests.
 4. Verify that `npm test` passes with 100% success.
 5. Rebase on the latest `main`, push your branch and open a Pull Request against `main`. Push later fixes to the same pull request.
-6. Attach a screenshot or terminal capture for visual changes!
+6. Fill in the pull request template, with the commands you really ran and their results. For a visual change (theme, widget, layout), attach the screenshots the issue asks for. Pull requests without them aren't reviewed.
+
+While your pull request is open:
+
+- **At most 2 open pull requests at a time.** Finish or close one before you open another.
+- **Answer reviews within 7 days.** Answer review comments, or push the requested changes, within 7 days. A pull request with no response after 7 days may be closed. When you're ready, ask in a comment for it to be reopened, or open a new one.
+- **You're responsible for what you submit.** Tools, AI assistants included, are welcome, but you're responsible for every line you submit: read the change, run it, check it against the code and the issue, and answer review comments yourself.
 
 Bugs go in [GitHub issues](https://github.com/wassim-azi/agy-powerline/issues) (with the output of `npx agy-powerline report`); questions and ideas go in [Discussions](https://github.com/wassim-azi/agy-powerline/discussions).
