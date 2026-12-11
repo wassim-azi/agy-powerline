@@ -35,8 +35,6 @@ function getAgy() {
   return Agy;
 }
 
-const MAX_SHARE_URL_LENGTH = (Agy && Agy.MAX_SHARE_URL_LENGTH) || 2000;
-
 function encodeConfig(config) {
   return getAgy().encodeConfig(config);
 }
@@ -316,7 +314,9 @@ const pageApi = {
   getClockHour12Mode,
   setClockHour12,
   setMaxWidth,
-  MAX_SHARE_URL_LENGTH,
+  get MAX_SHARE_URL_LENGTH() {
+    return getAgy().MAX_SHARE_URL_LENGTH;
+  },
 };
 
 if (typeof globalThis !== "undefined") {

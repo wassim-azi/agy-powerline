@@ -142,15 +142,28 @@ async function run() {
     const rawFromLink = decodeRawConfig(link.slice(link.indexOf("#") + 1));
     const pageDecoded = page.decodeConfig(link.slice(link.indexOf("#")));
     record(
-      "export --link prints only the configurator link on stdout and omits default-only settings",
+      "export --link prints only the configurator link on stdout, carries version, omits defaults and notes clock.timeZone",
       exported.code === 0 &&
-        exported.stderr === "" &&
+        /clock\.timeZone \(UTC\)/.test(exported.stderr) &&
         exported.stdout === `${link}\n` &&
         link.startsWith(`${SHARE_BASE_URL}#`) &&
+        rawFromLink.agyPowerline?.version === require("../../package.json").version &&
         !("emojis" in rawFromLink) &&
         !("ascii" in rawFromLink) &&
         JSON.stringify(pageDecoded) === JSON.stringify(richConfig),
       `code=${exported.code} stderr=${JSON.stringify(exported.stderr)} link=${link.slice(0, 80)}`
+    );
+
+    // Pin defaultConfig() so any future default change is a deliberate decision
+    // for already-posted compact share links.
+    const defaultSha = require("crypto")
+      .createHash("sha256")
+      .update(JSON.stringify(defaultConfig()))
+      .digest("hex");
+    record(
+      "defaultConfig() matches the baseline expected by compact share links",
+      defaultSha === "b0b60b7809ee99715343c0bdf9fef4656117dc353eed1d3d2eb353aefa885170",
+      defaultSha
     );
 
     // Round-trip via CLI import <link> and .bak backup.
@@ -166,16 +179,17 @@ async function run() {
       `code=${imported.code} stderr=${imported.stderr.trim()}`
     );
 
-    // Fragment-only (#...) and marketing query params (?utm_source=...) also import.
+    // Fragment-only (#...), wrapped across lines, and query params (?utm_source=...) all import.
     cli("theme", "dark-mono");
     const hashOnly = link.slice(link.indexOf("#"));
-    const fromHash = cli("import", hashOnly, "--yes");
+    const wrappedHash = `${hashOnly.slice(0, 40)}\n  ${hashOnly.slice(40, 90)}\r\n${hashOnly.slice(90)}`;
+    const fromHash = cli("import", wrappedHash, "--yes");
     const afterHash = readConfig();
     cli("theme", "dark-mono");
     const withQuery = `${SHARE_BASE_URL}?utm_source=social${hashOnly}`;
     const fromQuery = cli("import", withQuery, "--yes");
     record(
-      "import accepts #fragment links and configurator links with query parameters",
+      "import accepts wrapped #fragment links and configurator links with query parameters",
       fromHash.code === 0 &&
         JSON.stringify(afterHash) === JSON.stringify(richConfig) &&
         fromQuery.code === 0 &&
@@ -183,18 +197,13 @@ async function run() {
       `hash=${fromHash.code} query=${fromQuery.code}`
     );
 
-    // Links created by the previous configurator (full JSON including defaults) still import.
-    const legacyPayload = mergeConfig({
-      ...defaultConfig(),
-      theme: "dark-nord",
-      layout: "lines",
-      compactLabels: true,
-    });
-    const legacyHash = Buffer.from(JSON.stringify(legacyPayload), "utf8").toString("base64url");
-    const legacyLink = `${SHARE_BASE_URL}#${legacyHash}`;
+    // Frozen link string from the pre-PR configurator format (full JSON, no agyPowerline field).
+    const FROZEN_LEGACY_HASH =
+      "eyJ0aGVtZSI6ImRhcmstbm9yZCIsImVtb2ppcyI6dHJ1ZSwiYXNjaWkiOmZhbHNlLCJjb2xvciI6ImF1dG8iLCJsYXlvdXQiOiJsaW5lcyIsImxhbmd1YWdlIjoiZW4iLCJwYWNpbmciOnRydWUsIm1pbmltYWxpc3QiOmZhbHNlLCJjb21wYWN0TGFiZWxzIjp0cnVlLCJ0aWdodFBpbGxzIjpmYWxzZSwicm93R2FwIjpmYWxzZSwiYWxpZ25tZW50IjoibGVmdCIsIm92ZXJmbG93IjoiZml0IiwibG9nIjp0cnVlLCJyZXNldEZvcm1hdCI6ImNvdW50ZG93biIsInF1b3RhTW9kZSI6InJlbWFpbmluZyIsInplcm9GaXZlSG91cldoZW5XZWVrbHlFbXB0eSI6ZmFsc2UsImNsb2NrIjp7ImhvdXIxMiI6bnVsbCwidGltZVpvbmUiOiIiLCJsb2NhbGUiOiIifSwidGhyZXNob2xkcyI6eyJxdW90YVdhcm4iOjMwLCJxdW90YUNyaXQiOjEwLCJjb250ZXh0V2FybiI6NzAsImNvbnRleHRDcml0Ijo5MCwiYmxpbmsiOmZhbHNlfSwiYWxlcnRzIjp7InN0eWxlIjoiYmFja2dyb3VuZCJ9LCJwb3dlcmxpbmUiOnsiZW5hYmxlZCI6dHJ1ZSwic2VwYXJhdG9ycyI6WyJFMEI0Il0sInNlcGFyYXRvckludmVydCI6W2ZhbHNlXSwic3RhcnRDYXBzIjpbIkUwQjYiXSwiZW5kQ2FwcyI6WyJFMEI0Il19LCJ3aWRnZXRzIjpbeyJpZCI6Im1vZGVsIn0seyJpZCI6InNlcGFyYXRvciJ9LHsiaWQiOiJjb250ZXh0In0seyJpZCI6InNlcGFyYXRvciJ9LHsiaWQiOiJnaXQifSx7ImlkIjoibGluZUJyZWFrIn0seyJpZCI6ImZpdmVIb3VyQmFyIn0seyJpZCI6ImZpdmVIb3VyUmVzZXQifSx7ImlkIjoic2VwYXJhdG9yIn0seyJpZCI6IndlZWtseUJhciJ9LHsiaWQiOiJ3ZWVrbHlSZXNldCJ9XX0";
+    const legacyLink = `${SHARE_BASE_URL}#${FROZEN_LEGACY_HASH}`;
     const legacyImport = cli("import", legacyLink, "--yes");
     record(
-      "links made by the previous configurator (full JSON) still import cleanly",
+      "a frozen legacy link from the previous configurator still imports cleanly",
       legacyImport.code === 0 &&
         readConfig().theme === "dark-nord" &&
         readConfig().layout === "lines" &&
@@ -202,16 +211,85 @@ async function run() {
       `code=${legacyImport.code} stderr=${legacyImport.stderr.trim()}`
     );
 
-    // --merge with a compact share link updates only the changed keys.
-    const themeOnlyLink = buildShareUrl({ ...defaultConfig(), theme: "dark-ember" }).url;
-    const mergedImport = cli("import", themeOnlyLink, "--merge", "--yes");
+    // Single-field minimal links for language, alerts, pricing and powerline.enabled
+    // must each be detected, shown in the diff, and applied (never "Nothing to change").
+    writeConfig(defaultConfig());
+    const singleFieldCases = [
+      ["language", { language: "fr" }, (cfg) => cfg.language === "fr", /language/],
+      [
+        "alerts",
+        { alerts: { style: "foreground" } },
+        (cfg) => cfg.alerts?.style === "foreground",
+        /alerts/,
+      ],
+      [
+        "pricing",
+        { pricing: { "custom-x": { input: 2, output: 8, cached: 0.5 } } },
+        (cfg) => cfg.pricing?.["custom-x"]?.input === 2,
+        /pricing/,
+      ],
+      [
+        "powerline.enabled",
+        { powerline: { ...defaultConfig().powerline, enabled: false } },
+        (cfg) => cfg.powerline?.enabled === false,
+        /powerline/,
+      ],
+    ];
+    for (const [label, patch, check, pattern] of singleFieldCases) {
+      writeConfig(defaultConfig());
+      const patchLink = buildShareUrl({ ...defaultConfig(), ...patch }).url;
+      const res = cli("import", patchLink, "--yes");
+      record(
+        `import applies and displays a link changing only ${label}`,
+        res.code === 0 &&
+          !/Nothing to change/.test(res.stdout) &&
+          pattern.test(res.stdout) &&
+          check(readConfig()),
+        `code=${res.code} stdout=${res.stdout.trim()}`
+      );
+    }
+
+    // --merge with a minimal link preserves sibling nested keys (thresholds, clock, powerline).
+    const angledPowerline = applyStyle(defaultConfig().powerline, "angled");
+    writeConfig(
+      mergeConfig({
+        ...defaultConfig(),
+        theme: "dark-nord",
+        layout: "lines",
+        compactLabels: true,
+        thresholds: { ...defaultConfig().thresholds, contextWarn: 40 },
+        clock: { hour12: true, timeZone: "Asia/Tokyo", locale: "" },
+        powerline: angledPowerline,
+      })
+    );
+    const partialNestedLink = buildShareUrl({
+      ...defaultConfig(),
+      theme: "dark-ember",
+      thresholds: { ...defaultConfig().thresholds, quotaWarn: 33 },
+      clock: { ...defaultConfig().clock, locale: "fr-FR" },
+      powerline: { ...defaultConfig().powerline, startCaps: ["E0B2"] },
+    }).url;
+    const mergedImport = cli("import", partialNestedLink, "--merge", "--yes");
+    const afterNestedMerge = readConfig();
     record(
-      "import <link> --merge changes only the settings in the link",
+      "import <link> --merge preserves sibling keys inside nested objects (thresholds, clock, powerline)",
       mergedImport.code === 0 &&
-        readConfig().theme === "dark-ember" &&
-        readConfig().layout === "lines" &&
-        readConfig().compactLabels === true,
-      `code=${mergedImport.code}`
+        afterNestedMerge.theme === "dark-ember" &&
+        afterNestedMerge.layout === "lines" &&
+        afterNestedMerge.compactLabels === true &&
+        afterNestedMerge.thresholds.quotaWarn === 33 &&
+        afterNestedMerge.thresholds.contextWarn === 40 &&
+        afterNestedMerge.clock.timeZone === "Asia/Tokyo" &&
+        afterNestedMerge.clock.locale === "fr-FR" &&
+        afterNestedMerge.clock.hour12 === true &&
+        JSON.stringify(afterNestedMerge.powerline.separators) ===
+          JSON.stringify(angledPowerline.separators) &&
+        JSON.stringify(afterNestedMerge.powerline.startCaps) === JSON.stringify(["E0B2"]),
+      JSON.stringify({
+        thresholds: afterNestedMerge.thresholds,
+        clock: afterNestedMerge.clock,
+        powerline: afterNestedMerge.powerline,
+      })
     );
 
     // Long link (> 2000 chars): warns on stderr, suggests export <file>, still prints pure link.
@@ -240,7 +318,7 @@ async function run() {
       `len=${longLink.length} stderr=${longExport.stderr.trim()}`
     );
 
-    // exec widget warning on export --link and --allow-exec gate on import <link>.
+    // exec widget warning on export --link prints commands on stderr, and --allow-exec gates import.
     const ESC = String.fromCharCode(27);
     const execCmd = `echo ${ESC}]52;c;ZXZpbA==${ESC}\\ hi`;
     const execConfig = mergeConfig({
@@ -252,12 +330,14 @@ async function run() {
     const execExport = cli("export", "--link");
     const execLink = execExport.stdout.trim();
     record(
-      "export --link warns on stderr for exec widgets while keeping stdout purely the link",
+      "export --link prints escaped exec commands on stderr while keeping stdout purely the link",
       execExport.code === 0 &&
         execExport.stdout === `${execLink}\n` &&
         execLink.startsWith(`${SHARE_BASE_URL}#`) &&
         /exec widget command/.test(execExport.stderr) &&
-        /asked before/.test(execExport.stderr),
+        /asked before/.test(execExport.stderr) &&
+        execExport.stderr.includes("echo \\u001b]52;c;ZXZpbA==\\u001b\\ hi") &&
+        !execExport.stderr.includes(ESC + "]52"),
       `stderr=${execExport.stderr.trim()}`
     );
 
@@ -281,13 +361,18 @@ async function run() {
       `code=${allowedExec.code}`
     );
 
-    // Conflicting export <file> --link refuses cleanly.
+    // Conflicting export <file> --link and export --link --force refuse cleanly.
     const conflictTarget = path.join(root, "should-not-exist.json");
     const conflict = cli("export", conflictTarget, "--link");
+    const forceLink = cli("export", "--link", "--force");
     record(
-      "export <file> --link fails cleanly without writing a file",
-      conflict.code === 1 && conflict.stdout === "" && !fs.existsSync(conflictTarget),
-      `code=${conflict.code}`
+      "export refuses combining --link with a file path or --force",
+      conflict.code === 1 &&
+        conflict.stdout === "" &&
+        !fs.existsSync(conflictTarget) &&
+        forceLink.code === 1 &&
+        forceLink.stdout === "",
+      `file=${conflict.code} force=${forceLink.code}`
     );
 
     // Refusal cases: wrong hosts, malformed fragments, oversized fragments, newer major version.

@@ -9,6 +9,7 @@
 // CLI and configurator code only: not part of RUNTIME_FILES.
 
 const { defaultConfig, mergeConfig } = require("./config");
+const { version } = require("../../package.json");
 
 const SHARE_ORIGIN = "https://agy-powerline.com";
 const SHARE_PATH = "/configure/";
@@ -110,7 +111,8 @@ function createDecodeError(code, message) {
 }
 
 function fromBase64Url(str, maxBytes = MAX_SHARE_BYTES) {
-  const clean = String(str ?? "").trim();
+  // Strip whitespace so links wrapped across lines decode the same as URLs.
+  const clean = String(str ?? "").replace(/\s+/g, "");
   if (!clean) {
     throw createDecodeError("EMPTY_FRAGMENT", "the link has no config after #");
   }
@@ -164,15 +166,18 @@ function fromBase64Url(str, maxBytes = MAX_SHARE_BYTES) {
   return new TextDecoder().decode(bytes);
 }
 
+// Carry the release version that wrote the link so `import` can refuse links
+// from a newer major release, matching exported JSON files.
 function encodeConfig(config) {
-  return toBase64Url(JSON.stringify(minimalConfig(config)));
+  return toBase64Url(JSON.stringify({ agyPowerline: { version }, ...minimalConfig(config) }));
 }
 
 function decodeRawConfig(hashOrString, options = {}) {
   const maxBytes = options.maxBytes ?? MAX_SHARE_BYTES;
   const clean = String(hashOrString ?? "")
+    .trim()
     .replace(/^#/, "")
-    .trim();
+    .replace(/\s+/g, "");
   if (!clean) {
     return null;
   }

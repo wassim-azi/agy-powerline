@@ -33,6 +33,7 @@ const MAX_IMPORT_BYTES = 256 * 1024;
 const BACKUP_SUFFIX = ".bak";
 const { visible, droppedSettings } = require("../lib/config-check");
 const SETTINGS = [
+  "language",
   "emojis",
   "ascii",
   "color",
@@ -49,6 +50,23 @@ const SETTINGS = [
   "zeroFiveHourWhenWeeklyEmpty",
   "log",
 ];
+const NESTED_MERGE_KEYS = ["clock", "thresholds", "alerts", "powerline", "customTheme", "pricing"];
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+// Under --merge, merge nested setting objects key by key so partial links or
+// files (e.g. {"thresholds": {"quotaWarn": 33}}) keep sibling settings intact.
+function mergeImportConfig(current, raw) {
+  const combined = { ...current, ...raw };
+  for (const key of NESTED_MERGE_KEYS) {
+    if (isPlainObject(current[key]) && isPlainObject(raw[key])) {
+      combined[key] = { ...current[key], ...raw[key] };
+    }
+  }
+  return mergeConfig(combined);
+}
 
 function readImportFile(file) {
   const target = path.resolve(String(file));
@@ -111,19 +129,31 @@ function changes(before, after) {
 
   compare("theme", before.theme, after.theme);
   compare("layout", before.layout, after.layout);
-  compare(
-    "style",
-    detectStyle(before.powerline) ?? "custom",
-    detectStyle(after.powerline) ?? "custom"
-  );
+  const styleBefore = detectStyle(before.powerline) ?? "custom";
+  const styleAfter = detectStyle(after.powerline) ?? "custom";
+  compare("style", styleBefore, styleAfter);
+  if (before.powerline.enabled !== after.powerline.enabled) {
+    compare(
+      "powerline",
+      before.powerline.enabled ? "on" : "off",
+      after.powerline.enabled ? "on" : "off"
+    );
+  } else if (
+    styleBefore === styleAfter &&
+    JSON.stringify(before.powerline) !== JSON.stringify(after.powerline)
+  ) {
+    compare("powerline", before.powerline, after.powerline);
+  }
   compare("gradient", before.gradient, after.gradient);
   compare("meterStyle", before.meterStyle, after.meterStyle);
   for (const key of SETTINGS) {
     compare(key, before[key], after[key]);
   }
   compare("thresholds", before.thresholds, after.thresholds);
+  compare("alerts", before.alerts, after.alerts);
   compare("clock", before.clock, after.clock);
   compare("customTheme", before.customTheme, after.customTheme);
+  compare("pricing", before.pricing, after.pricing);
 
   const rowsBefore = widgetRows(before.widgets);
   const rowsAfter = widgetRows(after.widgets);
@@ -198,7 +228,7 @@ async function importCommand(file, options = {}) {
   }
 
   const merge = Boolean(options.merge);
-  const next = mergeConfig(merge ? { ...current, ...raw } : raw);
+  const next = merge ? mergeImportConfig(current, raw) : mergeConfig(raw);
 
   console.log();
   console.log(`${BOLD} Import ${RESET}${DIM}${target}${RESET} ${merge ? "(merge)" : "(replace)"}`);
@@ -208,11 +238,14 @@ async function importCommand(file, options = {}) {
     dropped.forEach((item) => console.log(`  ${item}`));
   }
 
-  const diff = changes(current, next);
-  if (!diff.length) {
+  if (JSON.stringify(current) === JSON.stringify(next)) {
     console.log(` Nothing to change: the ${noun} matches your config.`);
     console.log();
     return;
+  }
+  const diff = changes(current, next);
+  if (!diff.length) {
+    diff.push("  (other settings changed)");
   }
   console.log(" Changes:");
   diff.forEach((line) => console.log(line));

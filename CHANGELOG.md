@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `npx agy-powerline export --link` builds a compact `https://agy-powerline.com/configure/#...` share link locally (omitting default-only settings, warning on stderr over 2000 characters or with `exec` widgets), and `npx agy-powerline import <link>` (or `#...`) decodes and applies it locally through the existing preview, `--merge`, `.bak` backup and `--allow-exec` checks without making any network call; the website strips URL fragments from GA4 `page_location` so shared configs never reach analytics (#350)
+- `npx agy-powerline export --link` builds a compact `https://agy-powerline.com/configure/#...` share link locally, and `npx agy-powerline import "<link>"` (or `"#..."`) decodes and applies it locally through the existing preview, `--merge`, `.bak` backup and `--allow-exec` checks (#350)
 - `init --ascii` turns on ASCII mode at install time, also with `--yes`, for a terminal without a Nerd Font. The `agy-powerline-setup` skill and the README's paste-into-agy prompt show a sample of the bar first and ask whether you see shapes or boxes, so an install from inside agy picks ASCII mode when you need it (#347)
 - `AGY_POWERLINE_DISABLE=1 agy` hides the bar for that agy session only, for screen sharing, streaming or a demo: the statusline prints nothing and reads or writes nothing, and `settings.json` and your config stay as they are. `doctor` notes when the variable is set (#349)
 - Documentation and FAQ updates covering checking Antigravity usage and quota limits, switching or customizing themes, and resolving `'agy' is not recognized` / `PATH` errors

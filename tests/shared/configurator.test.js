@@ -307,13 +307,154 @@ async function run() {
       "https://agy-powerline.com/configure/"
     );
     const browserDecoded = browserPage.decodeConfig(browserShare.hash);
+    const defaultHashRaw = JSON.parse(
+      Buffer.from(browserPage.encodeConfig(defaultConfig()), "base64url").toString("utf8")
+    );
     record(
-      "built configurator script encodes compact share links and decodes them in a browser environment without Buffer",
+      "built configurator script encodes compact versioned share links and decodes them in a browser environment without Buffer",
       browserShare.url.startsWith("https://agy-powerline.com/configure/#") &&
         !browserShare.tooLong &&
+        browserPage.MAX_SHARE_URL_LENGTH === 2000 &&
         browserDecoded.theme === "dark-ocean" &&
         browserDecoded.widgets[1]?.text === "🚀 Bar" &&
-        browserPage.encodeConfig(defaultConfig()) === "e30"
+        Object.keys(defaultHashRaw).join(",") === "agyPowerline" &&
+        typeof defaultHashRaw.agyPowerline?.version === "string"
+    );
+
+    // Configurator page escapes untrusted config strings (preventing <meta> /
+    // <style> / attribute injection), preserves invalid hashes, and handles hashchange.
+    const appInlineScript = inlineScripts.find((s) => s.includes("function renderActiveWidgets"));
+    const makeEl = (id) => {
+      const listeners = {};
+      const attrs = {};
+      return {
+        id,
+        value: "",
+        checked: false,
+        hidden: false,
+        tabIndex: 0,
+        innerHTML: "",
+        textContent: "",
+        style: {},
+        classList: { add() {}, remove() {} },
+        setAttribute(k, v) {
+          attrs[k] = String(v);
+        },
+        getAttribute(k) {
+          return attrs[k] ?? null;
+        },
+        addEventListener(type, fn) {
+          (listeners[type] = listeners[type] || []).push(fn);
+        },
+        dispatch(type, evt = {}) {
+          (listeners[type] || []).forEach((fn) => fn(evt));
+        },
+      };
+    };
+    const elements = new Map();
+    const getEl = (id) => {
+      if (!elements.has(id)) elements.set(id, makeEl(id));
+      return elements.get(id);
+    };
+    const maliciousHash =
+      "#" +
+      Buffer.from(
+        JSON.stringify({
+          widgets: [
+            {
+              id: "customText",
+              text: '<meta http-equiv="refresh" content="0;url=https://evil.example"><style>body{display:none}</style>"quoted"',
+            },
+            {
+              id: "exec",
+              cmd: '<img src=x onerror=alert(1)> && echo "hi"',
+            },
+          ],
+        }),
+        "utf8"
+      ).toString("base64url");
+    const replacedHashes = [];
+    const winListeners = {};
+    const pageSandbox = {
+      console,
+      TextEncoder,
+      TextDecoder,
+      btoa,
+      atob,
+      setTimeout: () => 0,
+      navigator: { clipboard: { writeText: () => Promise.resolve() } },
+      location: {
+        href: `https://agy-powerline.com/configure/${maliciousHash}`,
+        hash: maliciousHash,
+      },
+      history: {
+        replaceState: (_s, _t, u) => replacedHashes.push(u),
+      },
+      addEventListener: (type, fn) => {
+        (winListeners[type] = winListeners[type] || []).push(fn);
+      },
+      document: {
+        getElementById: getEl,
+        querySelectorAll: () => [],
+        createElement: () => makeEl("tmp"),
+      },
+    };
+    pageSandbox.window = pageSandbox;
+    const pageCtx = vm.createContext(pageSandbox);
+    vm.runInContext(appCode, pageCtx);
+    vm.runInContext(appInlineScript, pageCtx);
+
+    const activeHtml = getEl("activeWidgetsList").innerHTML;
+    // Open options drawer on widget 0 (customText) and verify value="..." is escaped.
+    getEl("activeWidgetsList").dispatch("click", {
+      target: {
+        closest: (sel) => (sel === ".btn-opt" ? { getAttribute: () => "0" } : null),
+      },
+    });
+    const drawerHtml = getEl("activeWidgetsList").innerHTML;
+    // Paste config with malicious unknown widget/setting key and check pasteFeedback escapes it.
+    getEl("pasteInput").value = JSON.stringify({
+      '<meta http-equiv="refresh" content="0">': 1,
+      widgets: [{ id: "<style>body{display:none}</style>" }],
+    });
+    getEl("loadPastedBtn").dispatch("click");
+    const pasteHtml = getEl("pasteFeedback").innerHTML;
+
+    // Trigger hashchange with an invalid hash: must show #hashError and NOT overwrite location.hash.
+    const replaceCountBeforeBad = replacedHashes.length;
+    pageSandbox.location.hash = "#!!!truncated-bad-hash";
+    pageSandbox.location.href = "https://agy-powerline.com/configure/#!!!truncated-bad-hash";
+    (winListeners.hashchange || []).forEach((fn) => fn());
+    const badHashPreserved =
+      replacedHashes.length === replaceCountBeforeBad &&
+      getEl("hashError").style.display === "block" &&
+      getEl("hashError").textContent.length > 0;
+
+    // Trigger hashchange with a valid second link: must load it and hide #hashError.
+    const secondHash = "#" + page.encodeConfig({ ...defaultConfig(), theme: "dark-nord" });
+    pageSandbox.location.hash = secondHash;
+    pageSandbox.location.href = `https://agy-powerline.com/configure/${secondHash}`;
+    (winListeners.hashchange || []).forEach((fn) => fn());
+    const secondHashLoaded =
+      getEl("themeSelect").value === "dark-nord" && getEl("hashError").style.display === "none";
+
+    record(
+      "configurator escapes untrusted markup/attributes from share links and pasted JSON",
+      !/<meta\b/i.test(activeHtml) &&
+        !/<style\b/i.test(activeHtml) &&
+        !/<img\b/i.test(activeHtml) &&
+        activeHtml.includes("&lt;meta http-equiv=&quot;refresh&quot;") &&
+        !/<meta\b/i.test(drawerHtml) &&
+        drawerHtml.includes("&quot;quoted&quot;") &&
+        !/<meta\b/i.test(pasteHtml) &&
+        !/<style\b/i.test(pasteHtml) &&
+        pasteHtml.includes("&lt;style&gt;"),
+      `active=${activeHtml.slice(0, 120)}`
+    );
+    record(
+      "configurator shows an error without overwriting an invalid hash, and loads new links on hashchange",
+      badHashPreserved && secondHashLoaded,
+      `badHashPreserved=${badHashPreserved} secondHashLoaded=${secondHashLoaded}`
     );
 
     // Widget operations
