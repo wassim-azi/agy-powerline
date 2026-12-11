@@ -683,7 +683,7 @@ async function run() {
     // media="(prefers-color-scheme)" preload can't see data-theme, so it
     // fetched the wrong image and Chrome warned it went unused.
     const heroScript =
-      [...home.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+      [...home.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)]
         .map((m) => m[1])
         .find((code) => code.includes('"/img/hero-"')) || "";
     const heroPreload = (dataTheme, scheme) => {
@@ -729,8 +729,9 @@ async function run() {
       ? fs.readFileSync(path.join(out, "site.css"), "utf8")
       : "";
     const rule = (selector, css = home) =>
-      (`\n${css}`.match(new RegExp(`\\n\\s*${selector.replace(/[.*>]/g, "\\$&")} \\{([^}]*)\\}`)) ||
-        [])[1] || "";
+      (`\n${css}`.match(
+        new RegExp(`\\n\\s*${selector.replace(/[\\^$.*+?()[\]{}|>]/g, "\\$&")} \\{([^}]*)\\}`)
+      ) || [])[1] || "";
     record(
       "the home page's screenshot tabs wrap within a phone's width",
       /flex-wrap:\s*wrap/.test(rule(".tabs", siteCss)) &&
