@@ -83,6 +83,46 @@ async function run() {
       JSON.stringify(trackCalls)
     );
 
+    // On a phone the preview starts at the columns that fit, never below the
+    // slider's minimum; a wide screen keeps 96.
+    const fitSource = (template.match(/function fitWidthToScreen\(\) \{[\s\S]*?\n {8}\}\n/) || [
+      "",
+    ])[0];
+    const fitWidth = (roomPx, charPx) => {
+      const sandbox = {
+        state: { width: 96 },
+        widthSlider: { min: "30", value: "96" },
+        widthVal: { textContent: "96 cols" },
+        previewOutput: {
+          parentElement: { clientWidth: roomPx + 32 },
+          appendChild: () => {},
+        },
+        document: {
+          createElement: () => ({
+            style: {},
+            remove: () => {},
+            getBoundingClientRect: () => ({ width: 20 * charPx }),
+          }),
+        },
+        getComputedStyle: () => ({ paddingLeft: "16px", paddingRight: "16px" }),
+      };
+      vm.runInNewContext(`${fitSource}\nfitWidthToScreen();`, sandbox);
+      return [sandbox.state.width, sandbox.widthSlider.value, sandbox.widthVal.textContent];
+    };
+    // 7.6 px a column, as Chrome draws the preview: 290 px is a 390 px phone.
+    const phone = fitSource ? fitWidth(290, 7.6) : [];
+    const tiny = fitSource ? fitWidth(200, 7.6) : [];
+    const desktop = fitSource ? fitWidth(1300, 7.6) : [];
+    record(
+      "the configurator preview starts at the width that fits the screen",
+      JSON.stringify(phone) === JSON.stringify([38, "38", "38 cols"]) &&
+        JSON.stringify(tiny) === JSON.stringify([30, "30", "30 cols"]) &&
+        JSON.stringify(desktop) === JSON.stringify([96, "96", "96 cols"]) &&
+        /min="30"/.test(template) &&
+        /setupEvents\(\);\s*fitWidthToScreen\(\);\s*loadFromHash\(/.test(template),
+      JSON.stringify({ phone, tiny, desktop })
+    );
+
     record(
       "the configurator allows only its own inline style and script",
       /http-equiv="Content-Security-Policy"/.test(html) && /default-src 'none'/.test(html)
@@ -370,7 +410,14 @@ async function run() {
         innerHTML: "",
         textContent: "",
         style: {},
+        clientWidth: 0,
         classList: { add() {}, remove() {} },
+        appendChild() {},
+        remove() {},
+        getBoundingClientRect: () => ({ width: 0 }),
+        get parentElement() {
+          return makeEl("parent");
+        },
         setAttribute(k, v) {
           attrs[k] = String(v);
         },
@@ -435,6 +482,7 @@ async function run() {
       addEventListener: (type, fn) => {
         (winListeners[type] = winListeners[type] || []).push(fn);
       },
+      getComputedStyle: () => ({}),
       document: {
         getElementById: getEl,
         querySelectorAll: () => [],

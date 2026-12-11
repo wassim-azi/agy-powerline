@@ -450,6 +450,27 @@ async function run() {
       [...broken].slice(0, 8).join(", ")
     );
 
+    // An anchor must name an id on its page, or the link lands at the top. The
+    // configurator's hash is a shared config, not an anchor.
+    const missingAnchors = new Set();
+    const idsOf = (file) => new Set([...pages[file].matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    for (const file of files) {
+      for (const m of pages[file].matchAll(/\shref="(\/[^"#?]*)?#([^"]+)"/g)) {
+        const target = m[1]
+          ? m[1].replace(/^\//, "") + (m[1].endsWith("/") ? "index.html" : "")
+          : file;
+        if (target === "configure/index.html" || !pages[target]) continue;
+        if (!idsOf(target).has(decodeURIComponent(m[2]))) {
+          missingAnchors.add(`${file} -> ${m[1] || ""}#${m[2]}`);
+        }
+      }
+    }
+    record(
+      "every link to a section inside the site names an id on that page",
+      missingAnchors.size === 0,
+      [...missingAnchors].slice(0, 8).join(", ")
+    );
+
     const home = pages["index.html"];
     const fr = pages["fr/index.html"] || "";
     const es = pages["es/index.html"] || "";
@@ -1023,6 +1044,44 @@ async function run() {
           (shot) => /width="\d+"\s+height="\d+"/.test(shot) && !shot.includes('loading="lazy"')
         ),
       `matched=${homeShotMatches.length}`
+    );
+
+    // Only the tab on show loads its picture with the page; the others, and the
+    // editor recording's poster, wait in data-* until their tab is opened.
+    const homeShotImgs = homeShotMatches.map((shot) => (shot.match(/<img\b[^>]*>/) || [""])[0]);
+    const editorVideo = (pages["index.html"].match(/<video\b[^>]*>/) || [""])[0];
+    record(
+      "home page loads only the first screenshot tab's picture, and the tab script loads the rest",
+      homeShotImgs.length === SCREENSHOTS.length &&
+        /\ssrc="\/img\//.test(homeShotImgs[0]) &&
+        homeShotImgs
+          .slice(1)
+          .every((img) => !/\s(src|srcset)="/.test(img) && /\sdata-src="\/img\//.test(img)) &&
+        !/\sposter="/.test(editorVideo) &&
+        /\sdata-poster="\/img\/[^"]+"/.test(editorVideo) &&
+        /\[data-src\], \[data-srcset\], \[data-poster\]/.test(pages["index.html"]),
+      homeShotImgs.join(" ").slice(0, 300)
+    );
+
+    const footerContributors = files.filter(
+      (file) =>
+        /<footer\b/.test(pages[file]) &&
+        !/<footer\b[\s\S]*href="\/contributors\/"[\s\S]*<\/footer>/.test(pages[file])
+    );
+    record(
+      "every page's footer links the contributors page",
+      footerContributors.length === 0,
+      footerContributors.slice(0, 5).join(", ")
+    );
+
+    // The site drops Keep a Changelog's brackets but keeps the ids the feed links to.
+    const changelogPage = pages["changelog/index.html"] || "";
+    record(
+      "the changelog page shows versions without brackets and keeps their GitHub anchors",
+      /<h2 id="212---2026-12-06">2\.1\.2 · 2026-12-06<\/h2>/.test(changelogPage) &&
+        /<a href="#212---2026-12-06">2\.1\.2 · 2026-12-06<\/a>/.test(changelogPage) &&
+        !/<h2 id="[^"]*">\[/.test(changelogPage),
+      (changelogPage.match(/<h2 id="[^"]*">[^<]*<\/h2>/) || [""])[0]
     );
 
     const cls = createClsTracker();

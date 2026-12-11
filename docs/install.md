@@ -1,6 +1,6 @@
 # Installation details
 
-What `npx agy-powerline` and `npx agy-powerline init` do, where files go, and how to set things up by hand. For the quick version, see the [README](../README.md#install).
+What `npx agy-powerline` and `npx agy-powerline init` do, where files go, and how to set things up by hand. For the quick version, see the [quick start](../README.md#install).
 
 - [What `npx agy-powerline` does](#what-npx-agy-powerline-does)
 - [What `init` does](#what-init-does)
