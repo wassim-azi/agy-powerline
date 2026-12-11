@@ -443,21 +443,26 @@ function shotsHtml(text) {
     (name, i) =>
       `<button type="button" class="tab" role="tab" id="tab-${name}" aria-controls="shot-${name}" aria-selected="${i === 0}"${i === 0 ? "" : ' tabindex="-1"'}>${text.shots[name][0]}</button>`
   ).join("");
+  // A hidden tab's image waits in data-src and data-srcset until the tab is first
+  // shown (the tab script copies them over): loading="lazy" would do the same but
+  // makes Chrome warn about lazy images in hidden tabs.
   const panels = SCREENSHOTS.map((name, i) => {
     const { width, height } = pngSize(path.join(repo, "assets", "screenshots", `${name}.png`));
+    const attrs = screenshotAttrs(name, 1000);
     return `<figure class="shot" role="tabpanel" id="shot-${name}" aria-labelledby="tab-${name}"${i === 0 ? "" : " hidden"}>
-              <img ${screenshotAttrs(name, 1000)} alt="${attr(text.shots[name][1])}" width="${width}" height="${height}" decoding="async" />
+              <img ${i === 0 ? attrs : attrs.replace(/\b(src|srcset)="/g, 'data-$1="')} alt="${attr(text.shots[name][1])}" width="${width}" height="${height}" decoding="async" />
             </figure>`;
   }).join("\n            ");
   // The editor recording plays only when asked: preload="none" keeps its
-  // 2 MB off the page until then, and the poster is its last frame.
+  // 2 MB off the page until then, and the poster (its last frame) waits in
+  // data-poster like the hidden screenshots.
   const poster = path.join(repo, "assets", "site", "demo", "editor-poster.png");
   const { width, height } = pngSize(poster);
   const [editorTab, editorLabel] = text.shots.editor;
   const editor = {
     tab: `<button type="button" class="tab" role="tab" id="tab-editor" aria-controls="shot-editor" aria-selected="false" tabindex="-1">${editorTab}</button>`,
     panel: `<figure class="shot" role="tabpanel" id="shot-editor" aria-labelledby="tab-editor" hidden>
-              <video controls muted loop playsinline preload="none" poster="/img/agy-powerline-editor-poster.png" width="${width}" height="${height}" aria-label="${attr(editorLabel)}">
+              <video controls muted loop playsinline preload="none" data-poster="/img/agy-powerline-editor-poster.png" width="${width}" height="${height}" aria-label="${attr(editorLabel)}">
                 <source src="/img/agy-powerline-editor.webm" type="video/webm" />
                 <source src="/img/agy-powerline-editor.mp4" type="video/mp4" />
               </video>

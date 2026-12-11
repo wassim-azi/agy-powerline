@@ -548,7 +548,7 @@
               <input
                 type="range"
                 id="widthSlider"
-                min="60"
+                min="30"
                 max="200"
                 value="96"
                 aria-label="Terminal width"
@@ -1830,11 +1830,39 @@
           }
         }
 
+        // A phone fits 34 to 43 columns, so a 96-column preview would show only the
+        // first pill: start at what fits. The width shapes the preview only, never
+        // the config. The preview grows with its bar, so measure the frame that
+        // scrolls it.
+        function fitWidthToScreen() {
+          const probe = document.createElement("span");
+          probe.textContent = "0".repeat(20);
+          probe.style.position = "absolute";
+          probe.style.visibility = "hidden";
+          probe.style.whiteSpace = "pre";
+          previewOutput.appendChild(probe);
+          const charWidth = probe.getBoundingClientRect().width / 20;
+          probe.remove();
+          const frame = previewOutput.parentElement;
+          const style = getComputedStyle(frame);
+          const room =
+            frame.clientWidth -
+            parseFloat(style.paddingLeft || "0") -
+            parseFloat(style.paddingRight || "0");
+          const cols = charWidth > 0 ? Math.floor(room / charWidth) : 0;
+          if (cols > 0 && cols < state.width) {
+            state.width = Math.max(Number(widthSlider.min), cols);
+            widthSlider.value = String(state.width);
+            widthVal.textContent = `${state.width} cols`;
+          }
+        }
+
         // Initialize from URL hash or default
         function init() {
           initSelectors();
           renderPalette();
           setupEvents();
+          fitWidthToScreen();
           loadFromHash(window.location.hash);
           window.addEventListener("hashchange", () => loadFromHash(window.location.hash));
         }

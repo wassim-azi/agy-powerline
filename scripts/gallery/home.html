@@ -657,6 +657,20 @@
             t.setAttribute("aria-selected", String(on));
             t.tabIndex = on ? 0 : -1;
             var panel = document.getElementById(t.getAttribute("aria-controls"));
+            if (on) {
+              // Load what the build left in data-* the first time the tab shows.
+              Array.prototype.forEach.call(
+                panel.querySelectorAll("[data-src], [data-srcset], [data-poster]"),
+                function (el) {
+                  ["srcset", "src", "poster"].forEach(function (name) {
+                    var value = el.getAttribute("data-" + name);
+                    if (value === null) return;
+                    el.setAttribute(name, value);
+                    el.removeAttribute("data-" + name);
+                  });
+                }
+              );
+            }
             panel.hidden = !on;
             // A recording left playing in a hidden tab would keep downloading.
             var video = panel.querySelector("video");

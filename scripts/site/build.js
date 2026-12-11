@@ -75,6 +75,11 @@ const INDEXNOW_KEY = "fd008e145d1b3bc2d63c1ee54ac91e80";
 
 // --- Markdown pages -------------------------------------------------------
 
+// The home page stands in for README.md on the site, but its sections have their
+// own ids: a README anchor needs a home page counterpart, or the link would land
+// at the top of the page.
+const README_ANCHORS = { install: "start" };
+
 function resolveLinkFrom(fromSource) {
   return (href) => {
     if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
@@ -85,7 +90,13 @@ function resolveLinkFrom(fromSource) {
     }
     const [file, hash = ""] = href.split("#");
     const target = path.posix.normalize(path.posix.join(path.posix.dirname(fromSource), file));
-    const anchor = hash ? `#${hash}` : "";
+    let anchor = hash ? `#${hash}` : "";
+    if (target === "README.md" && hash) {
+      if (!README_ANCHORS[hash]) {
+        throw new Error(`${fromSource}: README.md#${hash} has no home page section`);
+      }
+      anchor = `#${README_ANCHORS[hash]}`;
+    }
     if (target in SITE_PATH_OF) {
       return `/${SITE_PATH_OF[target]}${anchor}`;
     }
@@ -199,12 +210,20 @@ function contributorsHtml() {
 
 // Every release has its own "Added", "Fixed"...: a screen reader listing the
 // headings also hears which release each one belongs to.
+// "[2.1.2] - 2026-12-06" in CHANGELOG.md, as the site shows it: "2.1.2 · 2026-12-06".
+// The heading's id stays as GitHub makes it, since the feed links to it.
+function changelogHeading(text) {
+  return text.replace(/^\[([^\]]+)\](?:\s+-\s+(\S+))?$/, (_m, name, date) =>
+    date ? `${name} · ${date}` : name
+  );
+}
+
 function versionedSections(html) {
   let version = "";
   return html.replace(/<h([23]) id="[^"]*">[\s\S]*?<\/h\1>/g, (tag, level) => {
     if (level === "2") {
       version = (stripTags(tag).match(/\d+\.\d+\.\d+/) || [""])[0];
-      return tag;
+      return tag.replace(/>([^<]*)<\/h2>$/, (_m, text) => `>${changelogHeading(text)}</h2>`);
     }
     return version
       ? tag.replace(/<\/h3>$/, `<span class="sr-only"> in ${version}</span></h3>`)
@@ -278,7 +297,12 @@ function pageStructuredData(page, body, { published, modified } = {}) {
 }
 
 function markdownPage(page, { crumbs, ogType, structuredData, article, label } = {}) {
-  const { html, headings } = renderSource(page.source);
+  const rendered = renderSource(page.source);
+  const { html } = rendered;
+  const headings =
+    page.source === "CHANGELOG.md"
+      ? rendered.headings.map((h) => (h.level === 2 ? { ...h, text: changelogHeading(h.text) } : h))
+      : rendered.headings;
   const body = html.includes("<p>CONTRIBUTORS_LIST</p>")
     ? html.replace("<p>CONTRIBUTORS_LIST</p>", contributorsHtml())
     : page.source === "CHANGELOG.md"

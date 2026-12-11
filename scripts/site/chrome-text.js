@@ -237,6 +237,7 @@ function buildFooterColumns(repoUrl, npmUrl) {
       key: "project",
       links: [
         ["About", "/about/"],
+        ["Contributors", "/contributors/"],
         ["Security", "/security/"],
         ["Privacy Policy", "/privacy/"],
         ["Terms of Service", "/terms/"],
