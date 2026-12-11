@@ -882,8 +882,12 @@ const SHARED_CSS = `
       .swatch i + i {
         margin-left: -3px;
       }
+      /* Wraps rather than widening the page on a narrow phone. */
       .tabs {
         display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 100%;
         gap: 2px;
         padding: 3px;
         border-radius: 11px;

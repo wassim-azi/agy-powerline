@@ -11,6 +11,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { runInNewContext } = require("vm");
 const { spawnSync } = require("child_process");
 const { record, ROOT, NODE } = require("../helpers");
 const { KNOWN_KEYS } = require("../../src/lib/config-check");
@@ -676,18 +677,72 @@ async function run() {
       ) && !/<img[^>]*tile-icon/.test(home)
     );
 
-    // The hero artwork is the home page's LCP element: both themes' versions
-    // are preloaded at high priority, each for its own color scheme.
-    const heroPreloads = ["light", "dark"].every((scheme) =>
-      new RegExp(
-        `<link\\s+rel="preload"\\s+href="/img/hero-${scheme}\\.webp"\\s+as="image"\\s+type="image/webp"\\s+fetchpriority="high"\\s+media="\\(prefers-color-scheme: ${scheme}\\)"`
-      ).test(home)
+    // The hero artwork is the home page's LCP element. A script preloads, at
+    // high priority, only the version the CSS shows: the theme picked on the
+    // site (data-theme) wins over the system's color scheme. A static
+    // media="(prefers-color-scheme)" preload can't see data-theme, so it
+    // fetched the wrong image and Chrome warned it went unused.
+    const heroScript =
+      [...home.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+        .map((m) => m[1])
+        .find((code) => code.includes('"/img/hero-"')) || "";
+    const heroPreload = (dataTheme, scheme) => {
+      const links = [];
+      const link = { attrs: {}, setAttribute: (k, v) => (link.attrs[k] = v) };
+      runInNewContext(heroScript, {
+        document: {
+          documentElement: { getAttribute: () => dataTheme },
+          createElement: () => link,
+          head: { appendChild: (el) => links.push(el) },
+        },
+        window: { matchMedia: (q) => ({ matches: q.includes(scheme) }) },
+      });
+      return links;
+    };
+    const heroCases = ["light", "dark"].flatMap((scheme) =>
+      [null, "light", "dark"].map((dataTheme) => {
+        const links = heroPreload(dataTheme, scheme);
+        const want = dataTheme || scheme;
+        return (
+          links.length === 1 &&
+          links[0].rel === "preload" &&
+          links[0].as === "image" &&
+          links[0].href === `/img/hero-${want}.webp` &&
+          links[0].attrs.fetchpriority === "high"
+        );
+      })
     );
     record(
-      "the home page preloads its hero artwork with fetchpriority=high",
-      heroPreloads &&
+      "the home page preloads only the hero artwork its theme shows, with fetchpriority=high",
+      heroScript !== "" &&
+        heroCases.every(Boolean) &&
+        !/<link[^>]+rel="preload"[^>]+hero-/.test(home) &&
         fs.existsSync(path.join(out, "img", "hero-light.webp")) &&
-        fs.existsSync(path.join(out, "img", "hero-dark.webp"))
+        fs.existsSync(path.join(out, "img", "hero-dark.webp")),
+      JSON.stringify(heroCases)
+    );
+
+    // On a 390px phone the screenshot tabs wrap instead of widening the page:
+    // the tab bar may not grow past its container, and the screenshots grid
+    // keeps one track as wide as the container.
+    const siteCss = fs.existsSync(path.join(out, "site.css"))
+      ? fs.readFileSync(path.join(out, "site.css"), "utf8")
+      : "";
+    const rule = (selector, css = home) =>
+      (`\n${css}`.match(new RegExp(`\\n\\s*${selector.replace(/[.*>]/g, "\\$&")} \\{([^}]*)\\}`)) ||
+        [])[1] || "";
+    record(
+      "the home page's screenshot tabs wrap within a phone's width",
+      /flex-wrap:\s*wrap/.test(rule(".tabs", siteCss)) &&
+        /max-width:\s*100%/.test(rule(".tabs", siteCss)) &&
+        /grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(rule(".shots")) &&
+        /min-width:\s*0/.test(rule(".shots > *")) &&
+        /max-width:\s*100%/.test(rule(".shots > *")),
+      JSON.stringify({
+        tabs: rule(".tabs", siteCss),
+        shots: rule(".shots"),
+        items: rule(".shots > *"),
+      })
     );
 
     // Chrome tags its WebPs with a color profile; images.js drops it.

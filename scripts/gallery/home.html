@@ -9,23 +9,26 @@
     <!--SITE_CSP-->
     <!--SITE_HEAD-->
     <!-- The hero artwork is the largest thing on the first screen (LCP), so it
-         is fetched first, in the system theme's version like the CSS below. -->
-    <link
-      rel="preload"
-      href="/img/hero-light.webp"
-      as="image"
-      type="image/webp"
-      fetchpriority="high"
-      media="(prefers-color-scheme: light)"
-    />
-    <link
-      rel="preload"
-      href="/img/hero-dark.webp"
-      as="image"
-      type="image/webp"
-      fetchpriority="high"
-      media="(prefers-color-scheme: dark)"
-    />
+         is fetched first. Only the version the CSS below will show: a media
+         attribute can't see a theme picked on the site (data-theme, set by the
+         script above), and preloading the other one wastes a download and
+         makes Chrome warn that it went unused. -->
+    <script>
+      (function () {
+        var theme = document.documentElement.getAttribute("data-theme");
+        if (theme !== "light" && theme !== "dark") {
+          var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          theme = dark ? "dark" : "light";
+        }
+        var link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.type = "image/webp";
+        link.href = "/img/hero-" + theme + ".webp";
+        link.setAttribute("fetchpriority", "high");
+        document.head.appendChild(link);
+      })();
+    </script>
     <style>
       /* SITE_CSS */
 
@@ -316,10 +319,17 @@
       }
 
       /* Screenshots */
+      /* One track as wide as the container: a centered item sized to its
+         content (the tabs) would otherwise widen it past a phone's screen. */
       .shots {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         justify-items: center;
         gap: 22px;
+      }
+      .shots > * {
+        min-width: 0;
+        max-width: 100%;
       }
       .shot-stage {
         width: 100%;
