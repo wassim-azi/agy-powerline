@@ -6,21 +6,13 @@
 
 [![Version](https://img.shields.io/npm/v/agy-powerline.svg)](https://www.npmjs.com/package/agy-powerline)
 [![Downloads](https://img.shields.io/npm/d18m/agy-powerline.svg?cacheSeconds=86400)](https://www.npmjs.com/package/agy-powerline)
-[![Stars](https://img.shields.io/github/stars/wassim-azi/agy-powerline?style=flat&color=gold&cacheSeconds=86400)](https://github.com/wassim-azi/agy-powerline/stargazers)
 [![CI](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/wassim-azi/agy-powerline/badge)](https://scorecard.dev/viewer/?uri=github.com/wassim-azi/agy-powerline)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#privacidad-y-seguridad)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0078D6.svg)](../install.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Web Configurator](https://img.shields.io/badge/web%20configurator-live-00dc82.svg)](https://agy-powerline.com/configure/)
-[![Mentioned in Awesome Gemini CLI](https://img.shields.io/badge/mentioned%20in-awesome-fc60a8.svg?logo=awesomelists&logoColor=white)](https://github.com/Piebald-AI/awesome-gemini-cli)
 
 > **Nota:** esta traducción puede no estar actualizada. En caso de discrepancia, la [versión en inglés](../../README.md) prevalece. La documentación detallada ([`docs/`](../)) solo está disponible en inglés.
 
 **Una barra de estado rápida y configurable para la CLI de Google Antigravity (`agy`).**
-
-Consulta de un vistazo tu modelo, las cuotas de Google Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude, Sonnet) con marcadores de ritmo y previsión de agotamiento, la ventana de contexto, los tokens y el coste, el estado del agente, la rama de Git y mucho más. Elige widgets, temas, diseño y ajustes de la barra desde un editor interactivo. Un solo comando para instalar, sin dependencias.
 
 <p align="center">
   <img src="../../assets/screenshots/hero-dark.png" alt="La barra Classic de tres filas de agy-powerline con el tema dark-neon bajo el prompt de agy: modelo, contexto y aciertos de caché, rama de git; cuotas de Gemini 5h y 7d con marcadores de ritmo, coste, tiempo de sesión, RAM y versión; cuotas de Anthropic 5h y 7d agotadas, con los medidores llenos y terminando en rojo" width="900">
@@ -34,6 +26,8 @@ Consulta de un vistazo tu modelo, las cuotas de Google Gemini (Hydrogen, Neon, C
 </p>
 
 </details>
+
+Consulta de un vistazo tu modelo, las cuotas de Google Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude, Sonnet) con marcadores de ritmo y previsión de agotamiento, la ventana de contexto, los tokens y el coste, el estado del agente, la rama de Git y mucho más. Elige widgets, temas, diseño y ajustes de la barra desde un editor interactivo. Un solo comando para instalar, sin dependencias.
 
 </div>
 
@@ -145,7 +139,7 @@ Previsualízalos todos en la [galería de temas](https://agy-powerline.com/theme
 **Pills** (predeterminado): cápsulas de estilo powerline. Elige formas redondeadas, anguladas, inclinadas o planas, y opcionalmente una línea en blanco entre filas.
 
 <p align="center">
-  <img src="../../assets/screenshots/pills-dark.png" alt="Diseño Pills de agy-powerline con el tema dark-aurora: modelo, contexto, caché, tokens de 30 días, hora, RAM y SO; cuota de Gemini de 5h con marcador de ritmo y reinicio, cuota de Anthropic (Claude/Sonnet) de 5h, proyecto y git; cuota de Gemini de 7d y reinicio, cuota semanal de Anthropic" width="850">
+  <img src="../../assets/screenshots/pills-dark.png" alt="Diseño Pills de agy-powerline con el tema dark-aurora: modelo, contexto y aciertos de caché, rama de git; cuota de Gemini de 5h con marcador de ritmo y reinicio, coste de hoy, tiempo de sesión y cuota de Anthropic (Claude/Sonnet) de 5h; cuota de Gemini de 7d y reinicio, RAM, versión y cuota de Anthropic (Claude/Sonnet) de 7d" width="850">
 </p>
 
 <details>
@@ -175,7 +169,7 @@ Previsualízalos todos en la [galería de temas](https://agy-powerline.com/theme
 **Classic**: texto coloreado plano con separadores `|` y medidores de bloques, como `███░│░░░░░`.
 
 <p align="center">
-  <img src="../../assets/screenshots/classic-dark.png" alt="Diseño Classic de agy-powerline con el tema dark-aurora en un terminal oscuro, con medidores de bloques" width="850">
+  <img src="../../assets/screenshots/classic-dark.png" alt="Diseño Classic de agy-powerline con el tema dark-aurora en un terminal oscuro, con medidores de estilo ramp" width="850">
 </p>
 
 <details>

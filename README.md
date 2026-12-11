@@ -6,19 +6,11 @@
 
 [![Version](https://img.shields.io/npm/v/agy-powerline.svg)](https://www.npmjs.com/package/agy-powerline)
 [![Downloads](https://img.shields.io/npm/d18m/agy-powerline.svg?cacheSeconds=86400)](https://www.npmjs.com/package/agy-powerline)
-[![Stars](https://img.shields.io/github/stars/wassim-azi/agy-powerline?style=flat&color=gold&cacheSeconds=86400)](https://github.com/wassim-azi/agy-powerline/stargazers)
 [![CI](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/wassim-azi/agy-powerline/badge)](https://scorecard.dev/viewer/?uri=github.com/wassim-azi/agy-powerline)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#privacy-and-security)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0078D6.svg)](docs/install.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Web Configurator](https://img.shields.io/badge/web%20configurator-live-00dc82.svg)](https://agy-powerline.com/configure/)
-[![Mentioned in Awesome Gemini CLI](https://img.shields.io/badge/mentioned%20in-awesome-fc60a8.svg?logo=awesomelists&logoColor=white)](https://github.com/Piebald-AI/awesome-gemini-cli)
 
 **A fast, configurable agy statusline for Google Antigravity CLI.**
-
-See your model, Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) 5h/7d quotas with pace markers and run-out forecasts, context window, tokens and cost, agent state, git branch and more at a glance. Pick widgets, themes, layout and bar-wide settings in an interactive editor. One command to install, no dependencies.
 
 <p align="center">
   <img src="assets/screenshots/hero-dark.png" alt="agy-powerline's three-row Classic bar in the dark-neon theme under agy's prompt: model, context and cache hit, git branch; Gemini 5h and 7d quotas with pace markers, cost, session time, RAM and version; Anthropic 5h and 7d quotas used up, their meters full and ending in red" width="900">
@@ -32,6 +24,8 @@ See your model, Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, So
 </p>
 
 </details>
+
+See your model, Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) 5h/7d quotas with pace markers and run-out forecasts, context window, tokens and cost, agent state, git branch and more at a glance. Pick widgets, themes, layout and bar-wide settings in an interactive editor. One command to install, no dependencies.
 
 </div>
 
@@ -143,7 +137,7 @@ Preview them all in the [theme gallery](https://agy-powerline.com/themes/) or wi
 **Pills** (default): powerline-style capsules. Choose round, angled, slanted or flat shapes, and optionally a blank line between rows.
 
 <p align="center">
-  <img src="assets/screenshots/pills-dark.png" alt="agy-powerline Pills layout with the dark-aurora theme: model, context, cache hit, 30-day tokens, clock, RAM and OS; Gemini 5h quota with pace marker and reset, Anthropic (Claude/Sonnet) 5h quota, project and git; Gemini 7d quota and reset, Anthropic weekly quota" width="850">
+  <img src="assets/screenshots/pills-dark.png" alt="agy-powerline Pills layout with the dark-aurora theme: model, context and cache hit, git branch; Gemini 5h quota with pace marker and reset, today's cost, session time and Anthropic (Claude/Sonnet) 5h quota; Gemini 7d quota and reset, RAM, version and Anthropic (Claude/Sonnet) 7d quota" width="850">
 </p>
 
 <details>
@@ -173,7 +167,7 @@ Preview them all in the [theme gallery](https://agy-powerline.com/themes/) or wi
 **Classic**: plain colored text with `|` dividers and block meters, like `███░│░░░░░`.
 
 <p align="center">
-  <img src="assets/screenshots/classic-dark.png" alt="agy-powerline Classic layout with the dark-aurora theme on a dark terminal, with block meters" width="850">
+  <img src="assets/screenshots/classic-dark.png" alt="agy-powerline Classic layout with the dark-aurora theme on a dark terminal, with ramp meters" width="850">
 </p>
 
 <details>
