@@ -29,6 +29,7 @@ const {
   applyRenderOverrides,
   THEME_ORDER,
   LAYOUT_ORDER,
+  PRESETS,
   PRESET_ORDER,
 } = require("./lib/shared");
 const { STYLE_ORDER } = require("./lib/powerline");
@@ -122,7 +123,7 @@ const COMMANDS = [
   {
     name: "layout",
     arg: "[name]",
-    description: "View or switch the active layout (pills, lines)",
+    description: `View or switch the active layout (${LAYOUT_ORDER.join(", ")})`,
     options: {
       list: { type: "boolean", short: "l", help: "list all available layouts" },
     },
@@ -131,8 +132,7 @@ const COMMANDS = [
   {
     name: "preset",
     arg: "[name]",
-    description:
-      "View or apply a widget preset (default, compact, agent, git, tokens, quotas, full)",
+    description: `View or apply a widget preset (${Object.keys(PRESETS).join(", ")})`,
     options: {
       list: { type: "boolean", short: "l", help: "list all available presets" },
     },
@@ -245,7 +245,12 @@ const COMMANDS = [
     description:
       "Print a privacy-safe report (system info, config summary, problem log) to attach to a GitHub issue",
     options: {
-      output: { type: "string", short: "o", help: "write the report to this file instead" },
+      output: {
+        type: "string",
+        short: "o",
+        value: "<file>",
+        help: "write the report to this file instead",
+      },
       clear: { type: "boolean", help: "empty the problem log" },
     },
     run: (_arg, opts) => reportCommand(opts),
