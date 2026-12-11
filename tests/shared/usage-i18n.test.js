@@ -323,7 +323,7 @@ async function run() {
   record(
     "the heatmap's streak keeps each language's word order and German's singular day",
     /连续 \d+ 天（最长 \d+ 天）/.test(footer("zh-CN")) &&
-      /\d+日連続（最長 \d+日）/.test(footer("ja")) &&
+      /\d+日連続 \(最長 \d+日\)/.test(footer("ja")) &&
       /│ \d+d streak \(best \d+d\)/.test(footer("en")) &&
       de.streakLen(1) === "1 Tag" &&
       de.streakLen(3) === "3 Tage" &&

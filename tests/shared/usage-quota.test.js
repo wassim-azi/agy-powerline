@@ -49,7 +49,7 @@ const WIDTHS = [50, 60, 74, 80, 100, 120];
 // (every language, both glyph sets, three widths, two windows, color on and
 // off). The tab must look exactly as it did: this digest changes only when
 // someone changes the tab itself.
-const EDITOR_USAGE_TAB_SHA256 = "081a949ded24e61d8d3a9d8d6bb11db1075bc9f733aa238342e16b4f3af81d51";
+const EDITOR_USAGE_TAB_SHA256 = "84573040e9be40d06e6cf447b620ef73749c77dd8cd494d976cca54d13b80216";
 
 function withDepth(depth, fn) {
   const before = getActiveDepth();
