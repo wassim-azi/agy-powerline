@@ -3,7 +3,7 @@
   "name": "agy-powerline",
   "displayName": "agy-powerline",
   "version": "2.1.2",
-  "description": "Powerline statusline for agy: quota pace, context, git, tokens and cost at a glance, with 52 widgets, 22 themes and a live-preview editor",
+  "description": "Powerline statusline for agy: quota pace, context, git, tokens and cost at a glance, with 52 widgets, 23 themes and a live-preview editor",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Set up agy-powerline as my statusline",

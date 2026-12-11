@@ -376,6 +376,27 @@ const THEMES = {
     warn: "#7b2840",
   }),
 
+  // Palette from Catppuccin Latte (catppuccin.com, MIT).
+  "light-catppuccin-latte": theme(
+    "light",
+    "Light Catppuccin Latte",
+    "Catppuccin's light flavor: mauve, teal, peach and green",
+    {
+      text: LIGHT_TEXT,
+      track: "#ccd0da",
+      model: "#8839ef",
+      fiveHour: "#327e22",
+      weekly: "#1c64f5",
+      thirdParty: "#c14701",
+      context: "#18798a",
+      git: "#137b81",
+      gitDirty: "#c14701",
+      meta: "#6b6e84",
+      caution: "#9b6314",
+      warn: "#d20f39",
+    }
+  ),
+
   "colorblind-dark": theme(
     "colorblind",
     "Color-blind Dark",
@@ -462,6 +483,7 @@ const THEME_ORDER = [
   "light-cream",
   "light-gruvbox",
   "light-tokyo-night",
+  "light-catppuccin-latte",
   "colorblind-dark",
   "colorblind-light",
   "custom",
