@@ -619,6 +619,38 @@ async function run() {
         spawns.length === 0,
       `preloads=${preloads} net=${JSON.stringify(netCalls)} spawns=${JSON.stringify(spawns)}`
     );
+
+    // Every ready-made config in docs/guides/statusline-configs.md carries matching
+    // Open-in-configurator and CLI import share links that decode to its JSON block.
+    const guideMd = fs.readFileSync(
+      path.join(ROOT, "docs", "guides", "statusline-configs.md"),
+      "utf8"
+    );
+    const guideSections = guideMd.split(/\n## /).slice(2);
+    const badGuideConfigs = guideSections.filter((section) => {
+      const linkMatch = section.match(
+        /\[Open in configurator\]\((https:\/\/agy-powerline\.com\/configure\/#[A-Za-z0-9_-]+)\)/
+      );
+      const cmdMatch = section.match(
+        /npx agy-powerline import "(https:\/\/agy-powerline\.com\/configure\/#[A-Za-z0-9_-]+)"/
+      );
+      const jsonMatch = section.match(/```json\n([\s\S]*?)```/);
+      if (!linkMatch || !cmdMatch || !jsonMatch || linkMatch[1] !== cmdMatch[1]) {
+        return true;
+      }
+      const parsed = parseShareLink(linkMatch[1]);
+      if (parsed.error) return true;
+      const expected = { ...mergeConfig(JSON.parse(jsonMatch[1])) };
+      const decoded = { ...mergeConfig(parsed.data) };
+      delete expected.$schema;
+      delete decoded.$schema;
+      return JSON.stringify(decoded) !== JSON.stringify(expected);
+    });
+    record(
+      "all 8 ready-made configs in docs/guides/statusline-configs.md have valid, matching share links",
+      guideSections.length === 8 && badGuideConfigs.length === 0,
+      `sections=${guideSections.length} bad=${badGuideConfigs.length}`
+    );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

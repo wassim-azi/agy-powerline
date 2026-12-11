@@ -3,6 +3,10 @@
 [files]
 extend-exclude = ["README.*.md", "scripts/site/**"]
 
+[default]
+# Base64url share-link payloads look like arbitrary letter sequences to typos.
+extend-ignore-re = ["https://agy-powerline\\.com/configure/#[A-Za-z0-9_-]+"]
+
 [default.extend-identifiers]
 # The Nerd Font code point of a Powerline cap, which typos would read as "BA".
 E0BA = "E0BA"

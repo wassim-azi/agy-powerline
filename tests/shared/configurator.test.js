@@ -374,6 +374,7 @@ async function run() {
         "utf8"
       ).toString("base64url");
     const replacedHashes = [];
+    const copiedTexts = [];
     const winListeners = {};
     const pageSandbox = {
       console,
@@ -382,7 +383,14 @@ async function run() {
       btoa,
       atob,
       setTimeout: () => 0,
-      navigator: { clipboard: { writeText: () => Promise.resolve() } },
+      navigator: {
+        clipboard: {
+          writeText: (text) => {
+            copiedTexts.push(text);
+            return Promise.resolve();
+          },
+        },
+      },
       location: {
         href: `https://agy-powerline.com/configure/${maliciousHash}`,
         hash: maliciousHash,
@@ -430,13 +438,25 @@ async function run() {
       getEl("hashError").style.display === "block" &&
       getEl("hashError").textContent.length > 0;
 
-    // Trigger hashchange with a valid second link: must load it and hide #hashError.
+    // Trigger hashchange with a valid second link (with query params): must load it,
+    // hide #hashError, and set #applyCmdCode to the canonical agy-powerline.com command.
     const secondHash = "#" + page.encodeConfig({ ...defaultConfig(), theme: "dark-nord" });
     pageSandbox.location.hash = secondHash;
-    pageSandbox.location.href = `https://agy-powerline.com/configure/${secondHash}`;
+    pageSandbox.location.href = `http://localhost:4174/configure/?utm_source=x${secondHash}`;
     (winListeners.hashchange || []).forEach((fn) => fn());
     const secondHashLoaded =
       getEl("themeSelect").value === "dark-nord" && getEl("hashError").style.display === "none";
+    const expectedLiveCmd = `npx agy-powerline import "https://agy-powerline.com/configure/${secondHash}"`;
+    const liveCmdText = getEl("applyCmdCode").textContent;
+    getEl("copyCmdBtn").dispatch("click");
+    const copiedLiveCmd = copiedTexts[copiedTexts.length - 1];
+
+    // Oversized config (> 2000 chars) falls back to statusline.config.json in #applyCmdCode.
+    const hugeHash = "#" + page.encodeConfig(bigConfig);
+    pageSandbox.location.hash = hugeHash;
+    pageSandbox.location.href = `https://agy-powerline.com/configure/${hugeHash}`;
+    (winListeners.hashchange || []).forEach((fn) => fn());
+    const fallbackCmdText = getEl("applyCmdCode").textContent;
 
     record(
       "configurator escapes untrusted markup/attributes from share links and pasted JSON",
@@ -455,6 +475,13 @@ async function run() {
       "configurator shows an error without overwriting an invalid hash, and loads new links on hashchange",
       badHashPreserved && secondHashLoaded,
       `badHashPreserved=${badHashPreserved} secondHashLoaded=${secondHashLoaded}`
+    );
+    record(
+      "configurator updates Apply in your terminal to the canonical share link command and falls back when over 2000 chars",
+      liveCmdText === expectedLiveCmd &&
+        copiedLiveCmd === expectedLiveCmd &&
+        fallbackCmdText === "npx agy-powerline import statusline.config.json",
+      `live=${liveCmdText} fallback=${fallbackCmdText}`
     );
 
     // Widget operations
