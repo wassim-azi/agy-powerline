@@ -367,7 +367,7 @@ Releases are the maintainer's job:
 
 ## 🔍 Code Review
 
-Every pull request is reviewed before it's merged; `.github/CODEOWNERS` requests the maintainer's review. A review is done on GitHub: the reviewer reads the whole diff, runs anything the CI can't check (a visual change in a real terminal, the interactive editor TUI), and approves or asks for changes in comments. Pull requests are squash-merged once approved and green.
+Every pull request is reviewed before it's merged; `.github/CODEOWNERS` requests the maintainer's review (see [GOVERNANCE.md](GOVERNANCE.md) for roles, how decisions are made, and continuity). A review is done on GitHub: the reviewer reads the whole diff, runs anything the CI can't check (a visual change in a real terminal, the interactive editor TUI), and approves or asks for changes in comments. Pull requests are squash-merged once approved and green.
 
 The reviewer checks that:
 

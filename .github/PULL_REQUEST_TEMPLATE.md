@@ -27,6 +27,6 @@ Before submitting this PR, please make sure:
 - [ ] If a theme changed, its contrast and status-color tests still pass (part of `npm test`)
 - [ ] If terminal output changed, tested with `--ascii` (verified pure ASCII rendering)
 - [ ] If colors were modified, verified in truecolor and `--color 256` / `--color none`
-- [ ] `CHANGELOG.md` has an entry for every user-visible change (see .github/CONTRIBUTING.md → Changelog)
+- [ ] `CHANGELOG.md` has an entry for every user-visible change (see [.github/CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline/blob/main/.github/CONTRIBUTING.md#-changelog) → Changelog)
 - [ ] No runtime `dependencies` added (tools go in `devDependencies`)
 - [ ] Attached screenshot or terminal recording (for visual changes)
