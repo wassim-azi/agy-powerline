@@ -546,7 +546,7 @@ const USAGE_MESSAGES = {
     quota_5h: "5h",
     quota_7d: "7T",
     quota_resets: "Reset in {t}",
-    quota_idle: "unverbraucht, beginnt mit der nächsten Anfrage",
+    quota_idle: "ungenutzt, läuft ab nächster Anfrage",
     quota_off: "gilt derzeit nicht",
     this_cycle: "Dieser Zyklus",
     cycle_since: "seit {d}",

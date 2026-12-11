@@ -746,7 +746,7 @@ function testQuotaMode() {
       warnColorHex(usedWarnRaw) === warnColorHex(remWarnRaw)
   );
 
-  // Translation check across languages (e.g. French "util.", Japanese "使用", German "gen.").
+  // Translation check across languages (e.g. French "util.", Japanese "使用", German "verbr.").
   const frUsed = plain(
     { language: "fr", quotaMode: "used", emojis: false, widgets: [{ id: "fiveHourPct" }] },
     quotaData
