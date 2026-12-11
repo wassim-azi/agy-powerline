@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Antigravity CLI 1.5.28 target:** the 1.5.21–1.5.28 changelog adds no status line fields, models or quota buckets, so the bar renders the same. In 1.5.28 new sessions send a conversation title and a quota bucket with no count is left out instead of sent as 0; the bar already reads both (#351)
 - **Context compaction estimates:** context figures measured against a `compactionLimit` are marked as estimates with a `~` (`150.0K/~256.0K (~58.6%)`), apart from Antigravity's own percentage, which is always shown as sent. `compactionLimit` must be a whole number of tokens from 1,024 to 100,000,000 (other values are ignored and reported by `doctor`), and a context window size outside that range in the payload counts as unknown ([context limits](docs/payload.md#context-limits)) (#330)
 - **Mobile site header:** on narrow screens, agy-powerline.com hides the header's System theme icon and keeps the GitHub icon visible in the header (#361)
+- **Unknown-command hint:** an unknown command now also says which agy-powerline version is installed and points to `npx agy-powerline@latest --help`, for commands described in newer docs; it checks nothing online
 
 ### Removed
 

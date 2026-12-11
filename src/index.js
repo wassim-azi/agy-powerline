@@ -383,7 +383,15 @@ async function main(argv) {
   const cmd = findCommand(first);
 
   if (!cmd) {
-    fail(`unknown command '${first}'`, `Run '${NAME} --help' to see available commands.`);
+    // Docs on GitHub and the site can describe a command newer than the
+    // installed package (an older npx cache, a global install). Say which
+    // version this is and how to try the latest, without checking the registry.
+    fail(
+      `unknown command '${first}'`,
+      `Run '${NAME} --help' to see available commands.\n` +
+        `This is ${NAME} ${VERSION}. If the docs mention a newer command, see ` +
+        `'npx ${NAME}@latest --help'.`
+    );
     return;
   }
 
