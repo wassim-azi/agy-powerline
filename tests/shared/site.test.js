@@ -25,7 +25,7 @@ const {
 const { cardHash, stripWebpMetadata, ART_PROMPTS } = require("../../scripts/site/images");
 const { SCREENSHOTS } = require("../../scripts/gallery/build");
 const { decodePng, resizePng, encodePng } = require("../../scripts/site/png");
-const { cardSlug } = require("../../scripts/site/layout");
+const { cardSlug, SITE_SCRIPT } = require("../../scripts/site/layout");
 const { quotaPace, formatDuration } = require("../../scripts/site/quota-pace");
 const { faqPageData } = require("../../scripts/site/doc-page");
 const { renderMarkdown } = require("../../scripts/site/markdown");
@@ -1223,6 +1223,74 @@ async function run() {
     record(
       "the About page links to the contributors page",
       /<a href="\/contributors\/">/.test(pages["about/index.html"] || "")
+    );
+
+    // Copy buttons send one anonymous GA4 event naming the kind of button,
+    // after the copy succeeds, and only where gtag exists. The copied text
+    // never reaches Google Analytics.
+    const copyClick = async ({ copy = "", codeBlock = false, gtag = true, source = "" }) => {
+      const calls = [];
+      let onClick = null;
+      const classes = new Set(codeBlock ? ["copy-btn", "pre-copy"] : ["copy-btn"]);
+      const btn = {
+        classList: { contains: (c) => classes.has(c), add() {}, remove() {} },
+        getAttribute: (name) => (name === "data-copy" ? copy || null : null),
+        querySelector: () => null,
+        parentElement: { querySelector: () => ({ innerText: source }) },
+      };
+      const window = gtag ? { gtag: (...args) => calls.push(args) } : {};
+      runInNewContext(SITE_SCRIPT, {
+        window,
+        navigator: { clipboard: { writeText: () => Promise.resolve() } },
+        setTimeout: () => 0,
+        clearTimeout: () => {},
+        document: {
+          getElementById: () => ({ getAttribute: () => "", textContent: "" }),
+          querySelectorAll: () => [],
+          querySelector: () => null,
+          addEventListener: (type, fn) => {
+            if (type === "click" && !onClick) onClick = fn;
+          },
+        },
+      });
+      onClick({ target: { closest: () => btn } });
+      await new Promise((resolve) => setImmediate(resolve));
+      return calls;
+    };
+    const copyCases = [
+      [{ copy: "npx agy-powerline" }, [["event", "copy_command", { command_type: "install" }]]],
+      [
+        { copy: 'npx agy-powerline import "https://agy-powerline.com/configure/#abc"' },
+        [["event", "copy_command", { command_type: "other_command" }]],
+      ],
+      [
+        { codeBlock: true, source: "my secret path" },
+        [["event", "copy_command", { command_type: "code_block" }]],
+      ],
+      [{ copy: "npx agy-powerline", gtag: false }, []],
+    ];
+    const copyResults = [];
+    for (const [input, expected] of copyCases) {
+      const calls = await copyClick(input);
+      copyResults.push(JSON.stringify(calls) === JSON.stringify(expected));
+    }
+    record(
+      "copy buttons send only the kind of button to Google Analytics, and nothing without gtag",
+      copyResults.every(Boolean),
+      JSON.stringify(copyResults)
+    );
+    // Every GA4 event the built site can send is one of these, with constant names.
+    const eventNames = new Set(
+      Object.values(pages).flatMap((html) =>
+        [...html.matchAll(/gtag\(\s*"event",\s*([^,)]+)/g)].map((m) => m[1].trim())
+      )
+    );
+    record(
+      "the site sends only its copy events by name (Web Vitals passes its metric names)",
+      [...eventNames].every((name) => ['"copy_command"', '"configurator_copy"'].includes(name)) &&
+        eventNames.has('"copy_command"') &&
+        eventNames.has('"configurator_copy"'),
+      [...eventNames].join(", ")
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

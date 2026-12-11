@@ -1108,6 +1108,15 @@
             .replace(/'/g, "&#39;");
         }
 
+        // One anonymous GA4 event per copy, naming only which button: never the
+        // config, the share link or anything typed. Nothing is sent where the
+        // page has no Google Analytics.
+        function trackCopy(copyType) {
+          if (typeof window.gtag === "function") {
+            window.gtag("event", "configurator_copy", { copy_type: copyType });
+          }
+        }
+
         function showToast(msg) {
           toast.textContent = msg;
           toast.classList.add("show");
@@ -1733,9 +1742,10 @@
 
           // Copy JSON
           document.getElementById("copyJsonBtn").addEventListener("click", () => {
-            navigator.clipboard
-              .writeText(configJson.textContent)
-              .then(() => showToast("Copied JSON!"));
+            navigator.clipboard.writeText(configJson.textContent).then(() => {
+              showToast("Copied JSON!");
+              trackCopy("json");
+            });
           });
 
           // Download JSON
@@ -1756,14 +1766,18 @@
                 (applyCmdCode && applyCmdCode.textContent) ||
                   "npx agy-powerline import statusline.config.json"
               )
-              .then(() => showToast("Copied command!"));
+              .then(() => {
+                showToast("Copied command!");
+                trackCopy("command");
+              });
           });
 
           // Copy Share Link
           document.getElementById("copyShareBtn").addEventListener("click", () => {
-            navigator.clipboard
-              .writeText(shareUrlInput.value)
-              .then(() => showToast("Copied share link!"));
+            navigator.clipboard.writeText(shareUrlInput.value).then(() => {
+              showToast("Copied share link!");
+              trackCopy("share_link");
+            });
           });
 
           // Load Pasted Config

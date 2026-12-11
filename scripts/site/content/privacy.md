@@ -1,14 +1,14 @@
 # Privacy Policy
 
-Effective December 6, 2026.
+Effective December 11, 2026.
 
-This policy covers agy-powerline.com and the agy-powerline package (the status line and the CLI). The website uses Google Analytics to count visits. agy-powerline itself has no analytics and collects nothing about you.
+This policy covers agy-powerline.com and the agy-powerline package (the status line and the CLI). The website uses Google Analytics to count visits and copy-button clicks. agy-powerline itself has no analytics and collects nothing about you.
 
 agy-powerline is an open-source project maintained by [Wassim AZI](https://github.com/wassim-azi). There is no company, account system or mailing list behind it, and nothing is sold.
 
 ## This website
 
-- **Google Analytics, on this website only.** Every page of agy-powerline.com loads Google Analytics 4 (Google's `gtag.js`) when you open it. It sets Google Analytics cookies and sends Google the page you view, the page you came from, your browser, device, screen size, language, approximate location, and Core Web Vitals timings (`LCP`, `CLS`, `INP`), so we can see how many people visit, which pages they read, and how fast pages load and respond. Google handles this data under the [Google Privacy Policy](https://policies.google.com/privacy). The status line and the CLI never load it.
+- **Google Analytics, on this website only.** Every page of agy-powerline.com loads Google Analytics 4 (Google's `gtag.js`) when you open it. It sets Google Analytics cookies and sends Google the page you view, the page you came from, your browser, device, screen size, language, approximate location, and Core Web Vitals timings (`LCP`, `CLS`, `INP`), so we can see how many people visit, which pages they read, and how fast pages load and respond. When you press a Copy button, it also sends an event that names only the kind of button: the install command, another command or a code block on a page, or the configurator's Copy JSON, Copy command or Copy share link. What you copied, your config and your share link are never sent. Google handles this data under the [Google Privacy Policy](https://policies.google.com/privacy). The status line and the CLI never load it.
 - **No advertising.** The site denies Google's advertising storage and ad user data by default, and turns off Google Signals and ad personalization. Visit counts are not used for ads, and the site shows none.
 - **Nothing else loads from other sites.** Apart from Google Analytics, every page carries its own scripts and uses the site's own stylesheet, and a Content Security Policy stops it from loading anything from any other domain: no web fonts, no images, no other scripts from elsewhere. Links to GitHub and npm open those sites only when you click them.
 - **One setting in your browser, if you choose one.** When you press System, Light or Dark at the top of a page, your browser stores that choice under `agy-powerline-theme` (local storage), so the next page opens the same way. It never leaves your browser. Clear it with your browser's site data.
