@@ -30,6 +30,8 @@ jobs:
             Thanks for opening your first issue in agy-powerline!
 
             If it's a bug, `npx agy-powerline doctor` and `npx agy-powerline report` help a lot: the report is privacy-safe and can be pasted here as-is. See [Troubleshooting](https://github.com/wassim-azi/agy-powerline/blob/main/docs/troubleshooting.md) for more.
+
+            Want to contribute code? The [good first issues](https://github.com/wassim-azi/agy-powerline/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) are ready to pick up: comment `/claim` on one to have it assigned to you for 7 days.
           pr_message: |
             Thanks for your first pull request to agy-powerline!
 
@@ -38,5 +40,8 @@ jobs:
             - `npm test`, `npm run lint` and `npm run format:check` pass. If the bar's output changed on purpose, run `npm run test:update` and check the snapshot diff.
             - User-visible changes have a line in `CHANGELOG.md` under `[Unreleased]`.
             - The pull request template is filled in.
+            - Branch names are `<type>/<topic>`, for example `fix/quota-reset` or `feat/battery-widget`. Commit messages follow Conventional Commits (`feat: …`, `fix: …`, at most 100 characters). `npm install` installs a hook that checks commit messages before each commit, and CI checks every commit message and the pull request title.
 
             [CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline/blob/main/.github/CONTRIBUTING.md) has the details, including how to add a widget or a theme.
+
+            The maintainer aims to review new pull requests within 1 day.

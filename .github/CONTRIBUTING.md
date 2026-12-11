@@ -387,7 +387,7 @@ A change is acceptable when all of these hold and every required CI check passes
 
 ## 🚀 Submitting a Pull Request
 
-1. Pick an issue, for example one labelled [good first issue](https://github.com/wassim-azi/agy-powerline/labels/good%20first%20issue). Read its comments and the open pull requests first. An issue that is assigned, or that someone claimed in a comment first, isn't available: pick another one. Comment on the issue and wait until the maintainer assigns it to you before you start. A pull request for an issue assigned to someone else is closed. One issue per pull request.
+1. Pick an issue labelled [good first issue](https://github.com/wassim-azi/agy-powerline/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) or [help wanted](https://github.com/wassim-azi/agy-powerline/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22+no%3Aassignee) that has no assignee, and comment `/claim` on it to have it assigned to you. You hold one issue at a time, for 7 days. You get a reminder on day 4, and a linked pull request (`Closes #N` in its description) keeps the claim for as long as it's open. Comment `/unclaim` to release it. For an issue without those labels, comment on it and wait until the maintainer assigns it to you before you start. A pull request for an issue assigned to someone else is closed. One issue per pull request.
 2. Fork the repo and create your branch from `main`:
    ```bash
    git checkout -b feat/my-new-feature

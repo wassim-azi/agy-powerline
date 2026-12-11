@@ -1,0 +1,38 @@
+name: Review queue
+
+# Lists outside pull requests with green CI that have waited more than 24
+# hours for the maintainer's review in the open issue labelled review-queue,
+# and mentions the maintainer once when a pull request joins that list. The
+# rules live in scripts/community/review-queue.js. schedule and
+# workflow_dispatch runs use the default branch; no pull request's code runs.
+on:
+  schedule:
+    - cron: "41 6 * * *" # every day at 06:41 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+# A manual run while the daily one is going waits, so the alert isn't posted twice.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  queue:
+    name: Review queue
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checks out the scripts from the default branch
+      pull-requests: read # lists open pull requests, their commits and reviews
+      checks: read # reads the check runs on each pull request's head commit
+      statuses: read # reads the commit statuses on each pull request's head commit
+      issues: write # creates the label and the queue issue, edits it, comments the alert
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Update the review queue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/community/review-queue.js
