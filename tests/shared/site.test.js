@@ -1134,6 +1134,40 @@ async function run() {
           ]),
       JSON.stringify({ diffed, collectedDiff, collectedMissingExtra, collectedFallback })
     );
+
+    // The contributors page lists everyone in .all-contributorsrc with the
+    // changelog lines that credit them. No <img>: avatars would be remote
+    // images, which the CSP and externalLoads() refuse.
+    const contributorsPage = pages["contributors/index.html"] || "";
+    const rc = JSON.parse(fs.readFileSync(path.join(ROOT, ".all-contributorsrc"), "utf8"));
+    const unlisted = (rc.contributors || [])
+      .map((c) => c.login)
+      .filter((login) => !contributorsPage.includes(`href="https://github.com/${login}"`));
+    record(
+      "the contributors page lists every login in .all-contributorsrc",
+      contributorsPage !== "" && unlisted.length === 0,
+      contributorsPage ? `missing: ${unlisted.join(", ")}` : "no contributors/index.html"
+    );
+    const changelogText = fs.readFileSync(path.join(ROOT, "CHANGELOG.md"), "utf8");
+    const credited = [...changelogText.matchAll(/\(#(\d+), thanks @([A-Za-z0-9-]+)\)/g)];
+    const unlinked = credited
+      .map((m) => m[1])
+      .filter(
+        (n) =>
+          !contributorsPage.includes(
+            `<a href="https://github.com/wassim-azi/agy-powerline/pull/${n}">#${n}</a>`
+          )
+      );
+    record(
+      "the contributors page shows each credited changelog line with a link to its pull request",
+      credited.length > 0 && unlinked.length === 0,
+      `credited: ${credited.length}, unlinked: ${unlinked.join(", ")}`
+    );
+    record("the contributors page has no images", !/<img\b/i.test(contributorsPage));
+    record(
+      "the About page links to the contributors page",
+      /<a href="\/contributors\/">/.test(pages["about/index.html"] || "")
+    );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

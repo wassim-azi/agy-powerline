@@ -3,13 +3,14 @@
 
 "use strict";
 
-// The decisions behind the community workflows (claims, review queue): pure
+// The decisions behind the community workflows (claims, review queue, credits): pure
 // functions fed plain data and a fixed clock, so no network and no GitHub.
 
 const { record } = require("../helpers");
 const { nextLink, hasMarker } = require("../../scripts/community/github");
 const claims = require("../../scripts/community/claims");
 const queue = require("../../scripts/community/review-queue");
+const credits = require("../../scripts/community/credits");
 
 const MAINTAINER = "owner";
 const DAY = 24 * 60 * 60 * 1000;
@@ -402,6 +403,88 @@ function checkMarkers() {
   );
 }
 
+function checkCredits() {
+  const cases = [
+    ["docs/i18n/README.fr.md", ["translation"]],
+    ["src/lib/i18n.js", ["translation"]],
+    ["src/cli/usage-i18n.js", ["translation"]],
+    ["src/lib/themes.js", ["design"]],
+    ["tests/shared/themes.test.js", ["test"]],
+    ["docs/configuration.md", ["doc"]],
+    ["README.md", ["doc"]],
+    [".github/CONTRIBUTING.md", ["doc"]],
+    [".github/workflows/ci.yml", ["infra"]],
+    ["scripts/site/build.js", ["infra"]],
+    ["src/lib/widgets.js", ["code"]],
+    ["package.json", ["code"]],
+  ];
+  for (const [file, expected] of cases) {
+    const got = credits.suggestTypes([file]);
+    record(
+      `credits: ${file} suggests ${expected.join(",")}`,
+      got.join(",") === expected.join(","),
+      got.join(",")
+    );
+  }
+  const mixed = [
+    ["docs and tests", ["docs/faq.md", "tests/shared/cli.test.js", "CHANGELOG.md"], "doc,test"],
+    ["only CHANGELOG.md", ["CHANGELOG.md"], "code"],
+    ["no files", [], "code"],
+    [
+      "a theme with its tests and README lists",
+      ["src/lib/themes.js", "tests/snapshots/x.txt", "README.md", "src/lib/themes.js"],
+      "design,doc,test",
+    ],
+  ];
+  for (const [name, files, expected] of mixed) {
+    const got = credits.suggestTypes(files).join(",");
+    record(`credits: ${name} suggests ${expected}`, got === expected, got);
+  }
+
+  const changelog = [
+    "### Added",
+    "- `dark-x` theme (#42, Thanks @Alice)",
+    "- Clock widget (#7, thanks @alice-b)",
+    "- Battery widget (#99, thanks @other)",
+    "- Fixed thing (#420, thanks @carol)",
+  ].join("\n");
+  const credited = [
+    ["a credit in a different case", 42, "alice", true],
+    ["a different PR number on the same line", 43, "alice", false],
+    ["a login that only starts the same", 7, "alice", false],
+    ["thanks @other doesn't credit the author", 99, "alice", false],
+    ["#42 doesn't match #420", 42, "carol", false],
+    ["no line at all", 5, "alice", false],
+  ];
+  for (const [name, number, author, expected] of credited) {
+    record(
+      `credits: ${name} ${expected ? "counts" : "doesn't count"}`,
+      credits.alreadyCredited(changelog, number, author) === expected
+    );
+  }
+  record(
+    "credits: the claude account is never credited, in any case",
+    credits.isAgentLogin("claude") &&
+      credits.isAgentLogin("Claude") &&
+      !credits.isAgentLogin("alice")
+  );
+  const text = credits.checklistText({
+    maintainer: "owner",
+    author: "alice",
+    number: 42,
+    types: ["doc", "test"],
+  });
+  record(
+    "credits: the checklist lists both steps for the maintainer, with its marker",
+    text.startsWith(credits.MARKER) &&
+      text.includes("@owner: credit checklist for this pull request:") &&
+      text.includes("- [ ] Add `, thanks @alice` to this PR's line in `CHANGELOG.md`") &&
+      text.includes("`(#42, thanks @alice)`") &&
+      text.includes("- [ ] Run `npx all-contributors-cli@6.26.1 add alice doc,test`"),
+    text
+  );
+}
+
 async function run() {
   checkCommands();
   checkClaimDecision();
@@ -410,6 +493,7 @@ async function run() {
   checkClaimEvents();
   checkReviewQueue();
   checkMarkers();
+  checkCredits();
 }
 
 module.exports = { run };
