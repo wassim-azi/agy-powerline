@@ -683,7 +683,7 @@ async function run() {
     // media="(prefers-color-scheme)" preload can't see data-theme, so it
     // fetched the wrong image and Chrome warned it went unused.
     const heroScript =
-      [...home.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)]
+      [...home.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script[^>]*>/gi)]
         .map((m) => m[1])
         .find((code) => code.includes('"/img/hero-"')) || "";
     const heroPreload = (dataTheme, scheme) => {
