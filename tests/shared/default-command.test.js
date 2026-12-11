@@ -501,7 +501,7 @@ function testRemovedConfigureCommands() {
     for (const cmd of ["configure", "config"]) {
       const res = runCli([cmd], { env: box.env });
       record(
-        `removed '${cmd}' command exits 1 as an unknown command without opening TUI`,
+        `removed '${cmd}' command exits 1 as an unknown command`,
         res.code === 1 &&
           res.stderr.includes(`unknown command '${cmd}'`) &&
           res.stdout.trim() === "",

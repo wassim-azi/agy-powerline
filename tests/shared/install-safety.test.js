@@ -399,9 +399,25 @@ function testCliParser() {
   record(
     "--help lists every command",
     help.code === 0 &&
-      ["init", "theme", "layout", "preset", "caps", "doctor", "uninstall", "render"].every((name) =>
-        help.stdout.includes(name)
-      )
+      [
+        "init",
+        "theme",
+        "layout",
+        "preset",
+        "caps",
+        "gradient",
+        "export",
+        "import",
+        "usage",
+        "doctor",
+        "report",
+        "uninstall",
+        "render",
+      ].every((name) => new RegExp(`^\\s+${name}\\b`, "m").test(help.stdout))
+  );
+  record(
+    "--help does not list removed configure or config commands",
+    help.code === 0 && !/^\s+(?:configure|config)\b/m.test(help.stdout)
   );
 }
 

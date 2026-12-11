@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- `npx agy-powerline configure` and `config`, deprecated since 2.0.0, are removed; run `npx agy-powerline` to open the editor.
+- **`configure` command removed:** `npx agy-powerline configure` and its `config` alias, deprecated since 2.0.0, are gone; run `npx agy-powerline` to open the editor (#371)
 
 ### Fixed
 

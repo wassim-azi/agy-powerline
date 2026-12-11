@@ -303,7 +303,7 @@ const COMMANDS = [
 ];
 
 function findCommand(name) {
-  return COMMANDS.find((cmd) => cmd.name === name || cmd.aliases?.includes(name));
+  return COMMANDS.find((cmd) => cmd.name === name);
 }
 
 function optionFlags(name, spec) {
@@ -318,8 +318,7 @@ function formatRows(rows) {
 
 function programHelp() {
   const rows = COMMANDS.map((cmd) => {
-    const alias = cmd.aliases?.length ? `|${cmd.aliases.join("|")}` : "";
-    const usage = `${cmd.name}${alias}${cmd.arg ? ` ${cmd.arg}` : ""}${Object.keys(cmd.options).length ? " [options]" : ""}`;
+    const usage = `${cmd.name}${cmd.arg ? ` ${cmd.arg}` : ""}${Object.keys(cmd.options).length ? " [options]" : ""}`;
     return [usage, cmd.description];
   });
   return [
@@ -348,9 +347,8 @@ function commandHelp(cmd) {
     spec.help,
   ]);
   rows.push(["-h, --help", "display help for command"]);
-  const alias = cmd.aliases?.length ? `|${cmd.aliases.join("|")}` : "";
   return [
-    `Usage: ${NAME} ${cmd.name}${alias} [options]${cmd.arg ? ` ${cmd.arg}` : ""}`,
+    `Usage: ${NAME} ${cmd.name} [options]${cmd.arg ? ` ${cmd.arg}` : ""}`,
     "",
     cmd.description,
     "",
