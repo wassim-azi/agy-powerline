@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Mobile site header:** on narrow screens, agy-powerline.com hides the header's System theme icon and keeps the GitHub icon visible in the header (#361)
 - **Website copy-button counts:** agy-powerline.com sends Google Analytics one anonymous event when a Copy button is used, naming only the kind of button (install command, another command, a code block, or the configurator's JSON, command or share link), never what was copied; the [Privacy Policy](https://agy-powerline.com/privacy/) says so. The status line and the CLI still send nothing (#404)
 - **Unknown-command hint:** an unknown command now also says which agy-powerline version is installed and points to `npx agy-powerline@latest --help`, for commands described in newer docs; it checks nothing online (#405)
+- **Lighter home page:** the home page of agy-powerline.com loads each screenshot tab's picture, and the editor recording's poster, only when that tab is opened: about 200 KB less on first load (#408)
+- **Configurator on phones:** the preview on agy-powerline.com/configure starts at the width that fits the screen, down to 30 columns, instead of 96 (#408)
+- **Site details:** the footer of agy-powerline.com links the Contributors page, Japanese text uses Yu Gothic UI on Windows, the 404 heading wraps evenly, and the changelog page shows versions as `2.1.2 · 2026-12-06` (#408)
 
 ### Removed
 
@@ -45,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Browser configurator escaping & hash handling:** escaped untrusted config and paste values rendered in the configurator UI, preserved malformed `#...` share links with an inline error instead of overwriting them with the default bar, and added `hashchange` handling so pasting a new link loads it (#362)
 - **Home page on phones:** the screenshot tabs on agy-powerline.com wrap onto two rows on narrow screens instead of pushing the page wider than the screen (#403)
 - **Home page hero image:** agy-powerline.com downloads only the hero artwork for the theme you see, including a light or dark theme picked on the site against your system setting, so the other image is no longer fetched and Chrome no longer warns about an unused preload (#403)
+- **Install page link:** the "quick start" link on the Install page of agy-powerline.com opens the home page's Get started section instead of the top of the home page (#408)
+- **Theme commands on phones:** each theme's `npx agy-powerline theme <name>` command on agy-powerline.com wraps on narrow screens, so the theme name is no longer hidden (#408)
 
 ## [2.1.2] - 2026-12-06
 

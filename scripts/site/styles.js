@@ -113,6 +113,14 @@ const SHARED_CSS = `
         --font-mono:
           "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
       }
+      /* Windows draws Japanese in Yu Gothic, much thinner than the Chinese and Korean
+         faces next to it; Yu Gothic UI matches them. Only the element carrying the
+         lang attribute sets the font, so code keeps --font-mono. */
+      [lang="ja"] {
+        --font-ui: Inter, "Inter Fallback", "Yu Gothic UI", "Hiragino Sans", system-ui, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-family: var(--font-ui);
+      }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {${DARK_TOKENS}
         }

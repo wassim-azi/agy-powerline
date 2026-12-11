@@ -565,6 +565,7 @@ function build404Html() {
         margin: 0;
         font-size: clamp(2rem, 5vw, 3rem);
         letter-spacing: -0.03em;
+        text-wrap: balance;
       }
       .not-found-main p {
         margin: 0 auto;
