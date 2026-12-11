@@ -6,21 +6,13 @@
 
 [![Version](https://img.shields.io/npm/v/agy-powerline.svg)](https://www.npmjs.com/package/agy-powerline)
 [![Downloads](https://img.shields.io/npm/d18m/agy-powerline.svg?cacheSeconds=86400)](https://www.npmjs.com/package/agy-powerline)
-[![Stars](https://img.shields.io/github/stars/wassim-azi/agy-powerline?style=flat&color=gold&cacheSeconds=86400)](https://github.com/wassim-azi/agy-powerline/stargazers)
 [![CI](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/wassim-azi/agy-powerline/badge)](https://scorecard.dev/viewer/?uri=github.com/wassim-azi/agy-powerline)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#隐私与安全)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0078D6.svg)](../install.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Web Configurator](https://img.shields.io/badge/web%20configurator-live-00dc82.svg)](https://agy-powerline.com/configure/)
-[![Mentioned in Awesome Gemini CLI](https://img.shields.io/badge/mentioned%20in-awesome-fc60a8.svg?logo=awesomelists&logoColor=white)](https://github.com/Piebald-AI/awesome-gemini-cli)
 
 > 本文译自英文版 [README](../../README.md)，可能落后于英文版；如有出入，以英文版为准。详细文档（[`docs/`](../)）仅提供英文版。
 
 **为 Google Antigravity CLI（`agy`）打造的快速、可配置的状态栏。**
-
-一眼看到当前模型、带节奏标记和耗尽预测的 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）配额、上下文窗口、Token 与费用、智能体状态、git 分支等信息。在交互式编辑器中挑选组件、主题、布局和整条状态栏的设置。一条命令即可安装，零依赖。
 
 <p align="center">
   <img src="../../assets/screenshots/hero-dark.png" alt="agy 提示符下方 dark-neon 主题的三行 Classic 状态栏：模型、上下文与缓存命中率、git 分支；带节奏标记的 Gemini 5h/7d 配额、费用、会话时长、内存和版本；已用完的 Anthropic 5h/7d 配额，进度条已满并以红色结尾" width="900">
@@ -34,6 +26,8 @@
 </p>
 
 </details>
+
+一眼看到当前模型、带节奏标记和耗尽预测的 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）配额、上下文窗口、Token 与费用、智能体状态、git 分支等信息。在交互式编辑器中挑选组件、主题、布局和整条状态栏的设置。一条命令即可安装，零依赖。
 
 </div>
 
@@ -145,7 +139,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 **Pills**（默认）：powerline 风格的胶囊。可选圆角、尖角、斜角或平直形状，也可以在行与行之间留一个空行。
 
 <p align="center">
-  <img src="../../assets/screenshots/pills-dark.png" alt="agy-powerline 的 Pills 布局，dark-aurora 主题：模型、上下文、缓存命中率、30 天 Token、时钟、内存和操作系统；Gemini 5h 配额（带节奏标记和重置时间）、Anthropic（Claude/Sonnet）5h 配额、项目和 git；Gemini 7d 配额和重置时间、Anthropic 每周配额" width="850">
+  <img src="../../assets/screenshots/pills-dark.png" alt="agy-powerline 的 Pills 布局，dark-aurora 主题：模型、上下文与缓存命中率、git 分支；Gemini 5h 配额（带节奏标记和重置时间）、今日费用、会话时长和 Anthropic（Claude/Sonnet）5h 配额；Gemini 7d 配额和重置时间、内存、版本和 Anthropic（Claude/Sonnet）7d 配额" width="850">
 </p>
 
 <details>
@@ -175,7 +169,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 **Classic**：用 `|` 分隔的纯彩色文本，进度条为方块，例如 `███░│░░░░░`。
 
 <p align="center">
-  <img src="../../assets/screenshots/classic-dark.png" alt="agy-powerline 的 Classic 布局，深色终端上的 dark-aurora 主题，方块进度条" width="850">
+  <img src="../../assets/screenshots/classic-dark.png" alt="agy-powerline 的 Classic 布局，深色终端上的 dark-aurora 主题，ramp 样式进度条" width="850">
 </p>
 
 <details>

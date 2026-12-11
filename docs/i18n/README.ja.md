@@ -6,21 +6,13 @@
 
 [![Version](https://img.shields.io/npm/v/agy-powerline.svg)](https://www.npmjs.com/package/agy-powerline)
 [![Downloads](https://img.shields.io/npm/d18m/agy-powerline.svg?cacheSeconds=86400)](https://www.npmjs.com/package/agy-powerline)
-[![Stars](https://img.shields.io/github/stars/wassim-azi/agy-powerline?style=flat&color=gold&cacheSeconds=86400)](https://github.com/wassim-azi/agy-powerline/stargazers)
 [![CI](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/wassim-azi/agy-powerline/badge)](https://scorecard.dev/viewer/?uri=github.com/wassim-azi/agy-powerline)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#プライバシーとセキュリティ)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0078D6.svg)](../install.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Web Configurator](https://img.shields.io/badge/web%20configurator-live-00dc82.svg)](https://agy-powerline.com/configure/)
-[![Mentioned in Awesome Gemini CLI](https://img.shields.io/badge/mentioned%20in-awesome-fc60a8.svg?logo=awesomelists&logoColor=white)](https://github.com/Piebald-AI/awesome-gemini-cli)
 
 > この文書は英語版 [README](../../README.md) の翻訳で、最新の内容に追いついていない場合があります。内容が異なる場合は英語版が優先されます。詳しいドキュメント（[`docs/`](../)）は英語版のみです。
 
 **Google Antigravity の CLI（`agy`）向けの、高速でカスタマイズ可能なステータスライン。**
-
-使用中のモデル、ペースマーカーと枯渇予測付きの Google Gemini（Hydrogen、Neon、Carbon）および Anthropic（Claude、Sonnet）のクォータ、コンテキストウィンドウ、トークンとコスト、エージェントの状態、git ブランチなどがひと目でわかります。ウィジェット、テーマ、レイアウト、バー全体の設定は対話式のエディターで選べます。インストールはコマンドひとつ、依存パッケージはありません。
 
 <p align="center">
   <img src="../../assets/screenshots/hero-dark.png" alt="agy のプロンプトの下に表示された、dark-neon テーマの 3 行の Classic バー：モデル、コンテキストとキャッシュヒット率、git ブランチ。ペースマーカー付きの Gemini 5h／7d クォータ、コスト、セッション時間、RAM、バージョン。使い切った Anthropic 5h／7d クォータは、メーターが満杯で末尾が赤" width="900">
@@ -34,6 +26,8 @@
 </p>
 
 </details>
+
+使用中のモデル、ペースマーカーと枯渇予測付きの Google Gemini（Hydrogen、Neon、Carbon）および Anthropic（Claude、Sonnet）のクォータ、コンテキストウィンドウ、トークンとコスト、エージェントの状態、git ブランチなどがひと目でわかります。ウィジェット、テーマ、レイアウト、バー全体の設定は対話式のエディターで選べます。インストールはコマンドひとつ、依存パッケージはありません。
 
 </div>
 
@@ -145,7 +139,7 @@ Nerd Font のないターミナルでは、インストール時に `npx agy-pow
 **Pills**（デフォルト）：powerline 風のカプセル。形は丸型、山型、斜め、フラットから選べ、行の間に空行を入れることもできます。
 
 <p align="center">
-  <img src="../../assets/screenshots/pills-dark.png" alt="dark-aurora テーマの agy-powerline Pills レイアウト：モデル、コンテキスト、キャッシュヒット率、30 日間のトークン、時刻、RAM、OS；ペースマーカーとリセットまでの時間付きの Gemini 5h クォータ、Anthropic（Claude/Sonnet）の 5h クォータ、プロジェクト、git；Gemini 7d クォータとリセット、Anthropic の週間クォータ" width="850">
+  <img src="../../assets/screenshots/pills-dark.png" alt="dark-aurora テーマの agy-powerline Pills レイアウト：モデル、コンテキストとキャッシュヒット率、git ブランチ；ペースマーカーとリセットまでの時間付きの Gemini 5h クォータ、今日のコスト、セッション時間、Anthropic（Claude/Sonnet）の 5h クォータ；Gemini 7d クォータとリセット、RAM、バージョン、Anthropic（Claude/Sonnet）の 7d クォータ" width="850">
 </p>
 
 <details>
@@ -175,7 +169,7 @@ Nerd Font のないターミナルでは、インストール時に `npx agy-pow
 **Classic**：`|` で区切ったプレーンな色付きテキストと、ブロックメーター（例：`███░│░░░░░`）。
 
 <p align="center">
-  <img src="../../assets/screenshots/classic-dark.png" alt="暗いターミナルでの dark-aurora テーマの agy-powerline Classic レイアウト、ブロックメーター付き" width="850">
+  <img src="../../assets/screenshots/classic-dark.png" alt="暗いターミナルでの dark-aurora テーマの agy-powerline Classic レイアウト、ramp スタイルのメーター付き" width="850">
 </p>
 
 <details>

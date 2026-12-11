@@ -6,21 +6,13 @@
 
 [![Version](https://img.shields.io/npm/v/agy-powerline.svg)](https://www.npmjs.com/package/agy-powerline)
 [![Downloads](https://img.shields.io/npm/d18m/agy-powerline.svg?cacheSeconds=86400)](https://www.npmjs.com/package/agy-powerline)
-[![Stars](https://img.shields.io/github/stars/wassim-azi/agy-powerline?style=flat&color=gold&cacheSeconds=86400)](https://github.com/wassim-azi/agy-powerline/stargazers)
 [![CI](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml/badge.svg)](https://github.com/wassim-azi/agy-powerline/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/wassim-azi/agy-powerline/badge)](https://scorecard.dev/viewer/?uri=github.com/wassim-azi/agy-powerline)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#datenschutz-und-sicherheit)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0078D6.svg)](../install.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Web Configurator](https://img.shields.io/badge/web%20configurator-live-00dc82.svg)](https://agy-powerline.com/configure/)
-[![Mentioned in Awesome Gemini CLI](https://img.shields.io/badge/mentioned%20in-awesome-fc60a8.svg?logo=awesomelists&logoColor=white)](https://github.com/Piebald-AI/awesome-gemini-cli)
 
 > **Hinweis:** Diese Übersetzung ist möglicherweise nicht auf dem neuesten Stand. Bei Abweichungen gilt die [englische Originalversion](../../README.md). Die ausführliche Dokumentation ([`docs/`](../)) ist nur auf Englisch verfügbar.
 
 **Eine schnelle, konfigurierbare agy-Statuszeile für die Google Antigravity CLI (`agy`).**
-
-Behalte Modell, Google-Gemini- (Hydrogen, Neon, Carbon) und Anthropic-Kontingente (Claude, Sonnet) mit Tempomarkierung und Verbrauchsprognose, Kontextfenster, Tokens und Kosten, Agentenstatus, Git-Branch und vieles mehr auf einen Blick im Auge. Wähle Widgets, Themes, Layout und Einstellungen für die ganze Leiste in einem interaktiven Editor. Ein Befehl zur Installation, keine Abhängigkeiten.
 
 <p align="center">
   <img src="../../assets/screenshots/hero-dark.png" alt="Die dreizeilige Classic-Leiste von agy-powerline im Theme dark-neon unter agys Eingabezeile: Modell, Kontext und Cache-Trefferquote, Git-Branch; Gemini-5h- und -7d-Kontingente mit Tempomarkern, Kosten, Sitzungsdauer, RAM und Version; aufgebrauchte Anthropic-5h- und -7d-Kontingente, ihre Balken voll und rot auslaufend" width="900">
@@ -34,6 +26,8 @@ Behalte Modell, Google-Gemini- (Hydrogen, Neon, Carbon) und Anthropic-Kontingent
 </p>
 
 </details>
+
+Behalte Modell, Google-Gemini- (Hydrogen, Neon, Carbon) und Anthropic-Kontingente (Claude, Sonnet) mit Tempomarkierung und Verbrauchsprognose, Kontextfenster, Tokens und Kosten, Agentenstatus, Git-Branch und vieles mehr auf einen Blick im Auge. Wähle Widgets, Themes, Layout und Einstellungen für die ganze Leiste in einem interaktiven Editor. Ein Befehl zur Installation, keine Abhängigkeiten.
 
 </div>
 
@@ -145,7 +139,7 @@ Sieh dir alle Themes in der [Theme-Galerie](https://agy-powerline.com/themes/) o
 **Pills** (Standard): Kapseln im Powerline-Stil. Wähle zwischen abgerundeten, eckigen, abgeschrägten oder flachen Formen sowie optional einer Leerzeile zwischen den Zeilen.
 
 <p align="center">
-  <img src="../../assets/screenshots/pills-dark.png" alt="agy-powerline Pills-Layout mit dem Theme dark-aurora: Modell, Kontext, Cache-Trefferquote, Tokens der letzten 30 Tage, Uhrzeit, RAM und Betriebssystem; Gemini-5h-Kontingent mit Tempomarkierung und Reset, Anthropic-5h-Kontingent (Claude/Sonnet), Projekt und Git; Gemini-7T-Kontingent mit Reset, wöchentliches Anthropic-Kontingent" width="850">
+  <img src="../../assets/screenshots/pills-dark.png" alt="agy-powerline Pills-Layout mit dem Theme dark-aurora: Modell, Kontext und Cache-Trefferquote, Git-Branch; Gemini-5h-Kontingent mit Tempomarkierung und Reset, heutige Kosten, Sitzungsdauer und Anthropic-5h-Kontingent (Claude/Sonnet); Gemini-7T-Kontingent mit Reset, RAM, Version und Anthropic-7T-Kontingent (Claude/Sonnet)" width="850">
 </p>
 
 <details>
@@ -175,7 +169,7 @@ Sieh dir alle Themes in der [Theme-Galerie](https://agy-powerline.com/themes/) o
 **Classic**: schlichter farbiger Text mit `|`-Trennzeichen und Blockanzeigen wie `███░│░░░░░`.
 
 <p align="center">
-  <img src="../../assets/screenshots/classic-dark.png" alt="agy-powerline Classic-Layout mit dem Theme dark-aurora auf einem dunklen Terminal mit Blockanzeigen" width="850">
+  <img src="../../assets/screenshots/classic-dark.png" alt="agy-powerline Classic-Layout mit dem Theme dark-aurora auf einem dunklen Terminal mit Anzeigen im Stil ramp" width="850">
 </p>
 
 <details>
