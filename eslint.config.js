@@ -8,7 +8,7 @@ const globals = require("globals");
 
 module.exports = [
   {
-    ignores: ["node_modules/", "gallery.html", "_site/", "coverage/"],
+    ignores: ["_site/"],
   },
   js.configs.recommended,
   {
