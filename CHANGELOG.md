@@ -41,8 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Placeholder quota reset times:** a quota bucket with a placeholder reset time (`1970-01-01`, as agy sends for a bucket not used yet, or `0001-01-01`) shows no reset instead of `Reset: now` or a 1970 clock time (#344)
 - **Config import accuracy & `$schema` preservation:** `import` now detects and previews changes to `language`, `alerts`, `pricing` and `powerline.enabled`, merges nested settings key by key under `--merge`, and preserves your existing `$schema` line in replace mode when the imported config omits one (#362)
 - **Browser configurator escaping & hash handling:** escaped untrusted config and paste values rendered in the configurator UI, preserved malformed `#...` share links with an inline error instead of overwriting them with the default bar, and added `hashchange` handling so pasting a new link loads it (#362)
-- **Home page on phones:** the screenshot tabs on agy-powerline.com wrap onto two rows on narrow screens instead of pushing the page wider than the screen
-- **Home page hero image:** agy-powerline.com downloads only the hero artwork for the theme you see, including a light or dark theme picked on the site against your system setting, so the other image is no longer fetched and Chrome no longer warns about an unused preload
+- **Home page on phones:** the screenshot tabs on agy-powerline.com wrap onto two rows on narrow screens instead of pushing the page wider than the screen (#403)
+- **Home page hero image:** agy-powerline.com downloads only the hero artwork for the theme you see, including a light or dark theme picked on the site against your system setting, so the other image is no longer fetched and Chrome no longer warns about an unused preload (#403)
 
 ## [2.1.2] - 2026-12-06
 
