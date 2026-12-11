@@ -271,7 +271,7 @@ Alle Details: [SECURITY.md](../../SECURITY.md).
 
 ## Mitwirken
 
-Beiträge sind herzlich willkommen. Lies zuerst [CONTRIBUTING.md](../../CONTRIBUTING.md) (Entwicklungsumgebung, Architektur, Hinzufügen eines Widgets oder Themes) und den [Verhaltenskodex](../../CODE_OF_CONDUCT.md). Öffne Pull Requests gegen `main`. Melde Fehler über [GitHub Issues](https://github.com/wassim-azi/agy-powerline/issues) oder teile Ideen und Feedback in den [Discussions](https://github.com/wassim-azi/agy-powerline/discussions).
+Beiträge sind herzlich willkommen. Lies zuerst [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) (Entwicklungsumgebung, Architektur, Hinzufügen eines Widgets oder Themes) und den [Verhaltenskodex](../../.github/CODE_OF_CONDUCT.md). Öffne Pull Requests gegen `main`. Melde Fehler über [GitHub Issues](https://github.com/wassim-azi/agy-powerline/issues) oder teile Ideen und Feedback in den [Discussions](https://github.com/wassim-azi/agy-powerline/discussions).
 
 Vielen Dank an alle, die beigetragen haben:
 

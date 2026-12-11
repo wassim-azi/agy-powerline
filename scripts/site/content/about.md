@@ -37,7 +37,7 @@ Questions, bugs and ideas go to [GitHub issues](https://github.com/wassim-azi/ag
 
 CONTRIBUTORS_LIST
 
-Want to help? Read [CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline/blob/main/CONTRIBUTING.md) and pick an issue.
+Want to help? Read [CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline/blob/main/.github/CONTRIBUTING.md) and pick an issue.
 
 ## Links
 
