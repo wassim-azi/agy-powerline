@@ -3,14 +3,16 @@
 
 "use strict";
 
-// The decisions behind the community workflows (claims, review queue, credits): pure
-// functions fed plain data and a fixed clock, so no network and no GitHub.
+// The decisions behind the community workflows (claims, review queue, credits,
+// pull request labels, welcomes and thanks): pure functions fed plain data and
+// a fixed clock, or a fake GitHub client, so no network and no GitHub.
 
 const { record } = require("../helpers");
 const { nextLink, hasMarker } = require("../../scripts/community/github");
 const claims = require("../../scripts/community/claims");
 const queue = require("../../scripts/community/review-queue");
 const credits = require("../../scripts/community/credits");
+const pulls = require("../../scripts/community/pull-requests");
 
 const MAINTAINER = "owner";
 const DAY = 24 * 60 * 60 * 1000;
@@ -485,6 +487,217 @@ function checkCredits() {
   );
 }
 
+// A GitHub client that answers from plain data and keeps what was posted.
+function fakeGitHub({ pulls: prs = [], files = [], search = [], comments = [], changelog = "" }) {
+  const posted = { labels: [], comments: [] };
+  const repoPath = "/repos/owner/agy-powerline";
+  const gh = {
+    repository: "owner/agy-powerline",
+    repoPath,
+    posted,
+    list: async (route) => {
+      if (route.startsWith(`${repoPath}/pulls?`)) {
+        const head = decodeURIComponent(/head=([^&]+)/.exec(route)[1]);
+        return prs.filter((p) => `${p.head.user.login}:${p.head.ref}` === head);
+      }
+      if (/\/pulls\/\d+\/files/.test(route)) return files.map((filename) => ({ filename }));
+      throw new Error(`unexpected list ${route}`);
+    },
+    get: async (route) => {
+      if (route.startsWith("/search/issues")) return { items: search };
+      if (route.includes("/contents/CHANGELOG.md")) {
+        return { content: Buffer.from(changelog).toString("base64") };
+      }
+      throw new Error(`unexpected get ${route}`);
+    },
+    request: async (method, route, body) => {
+      posted.labels.push(...body.labels);
+      return { status: 200, data: [] };
+    },
+    comments: async () => [...comments, ...posted.comments.map((body) => ({ body }))],
+    comment: async (number, body) => {
+      posted.comments.push(body);
+      return {};
+    },
+  };
+  return gh;
+}
+
+function pullRequest(overrides = {}) {
+  return {
+    number: 12,
+    state: "open",
+    merged_at: null,
+    merge_commit_sha: null,
+    labels: [],
+    user: { login: "alice", type: "User" },
+    head: { ref: "feat/battery", sha: "a".repeat(40), user: { login: "alice" } },
+    ...overrides,
+  };
+}
+
+async function quietly(fn) {
+  const log = console.log;
+  console.log = () => {};
+  try {
+    return await fn();
+  } finally {
+    console.log = log;
+  }
+}
+
+async function checkPullRequests() {
+  const labelCases = [
+    ["a fix/ branch", { branch: "fix/quota-reset", files: ["src/lib/fit.js"] }, "bug"],
+    ["a feat/ branch", { branch: "feat/battery", files: [] }, "enhancement"],
+    ["a docs/ branch", { branch: "docs/faq", files: [] }, "documentation"],
+    ["a translated README", { branch: "x", files: ["docs/i18n/README.fr.md"] }, "documentation"],
+    ["a root README", { branch: "x", files: ["README.md"] }, "documentation"],
+    ["a README in a subfolder", { branch: "x", files: ["scripts/README.md"] }, ""],
+    ["CONTRIBUTING.md", { branch: "x", files: [".github/CONTRIBUTING.md"] }, "documentation"],
+    [
+      "a theme on a feat/ branch",
+      { branch: "feat/x", files: ["src/lib/themes.js"] },
+      "enhancement,theme",
+    ],
+    ["the widget catalog", { branch: "x", files: ["src/lib/catalog.js"] }, "widget"],
+    ["a workflow", { branch: "ci/x", files: [".github/workflows/ci.yml"] }, "github_actions"],
+    [
+      "Windows paths",
+      { branch: "x", files: ["tests\\platform\\windows.test.js"] },
+      "platform: windows",
+    ],
+    ["a branch that only contains fix/", { branch: "feat/fix/x", files: [] }, "enhancement"],
+    ["nothing that matches", { branch: "chore/deps", files: ["package.json"] }, ""],
+  ];
+  for (const [name, input, expected] of labelCases) {
+    const got = pulls.labelsFor(input).join(",");
+    record(`pull requests: ${name} is labeled "${expected}"`, got === expected, got);
+  }
+
+  const plan = (pr, extra = {}) =>
+    pulls.planFor({ pr: pullRequest(pr), files: [], maintainer: MAINTAINER, ...extra });
+  const plans = [
+    ["a first outside pull request is welcomed", plan({}), { welcome: true, thanks: false }],
+    ["a second one isn't", plan({}, { earlierPullRequests: 1 }), { welcome: false, thanks: false }],
+    [
+      "the maintainer's isn't",
+      plan({ user: { login: "Owner", type: "User" } }),
+      { welcome: false, thanks: false },
+    ],
+    [
+      "a bot's isn't",
+      plan({ user: { login: "dependabot[bot]", type: "Bot" } }),
+      { welcome: false, thanks: false },
+    ],
+    [
+      "an AI agent account's isn't",
+      plan({ user: { login: "claude", type: "User" } }),
+      { welcome: false, thanks: false },
+    ],
+    [
+      "a merged outside pull request is thanked",
+      plan({ state: "closed", merged_at: "2026-12-11T12:00:00Z" }),
+      { welcome: false, thanks: true },
+    ],
+    ["a closed, unmerged one isn't", plan({ state: "closed" }), { welcome: false, thanks: false }],
+    [
+      "the maintainer's merged one isn't",
+      plan({
+        state: "closed",
+        merged_at: "2026-12-11T12:00:00Z",
+        user: { login: "owner", type: "User" },
+      }),
+      { welcome: false, thanks: false },
+    ],
+  ];
+  for (const [name, got, expected] of plans) {
+    record(
+      `pull requests: ${name}`,
+      got.welcome === expected.welcome && got.thanks === expected.thanks,
+      JSON.stringify(got)
+    );
+  }
+  const labeled = plan({ labels: [{ name: "enhancement" }] });
+  record(
+    "pull requests: a label the pull request already has isn't added again",
+    labeled.labels.length === 0,
+    JSON.stringify(labeled.labels)
+  );
+  record(
+    "pull requests: a closed pull request gets no labels",
+    plan({ state: "closed" }).labels.length === 0
+  );
+
+  const branchOk = ["feat/x", "fix/a b", "x".repeat(255)].every((b) => {
+    try {
+      return pulls.checkBranch(b) === b;
+    } catch {
+      return false;
+    }
+  });
+  const branchBad = ["", "a\nb", "a\u0007", "x".repeat(256)].every((b) => {
+    try {
+      pulls.checkBranch(b);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  record("pull requests: branch names with control characters are refused", branchOk && branchBad);
+
+  const env = {
+    HEAD_SHA: "a".repeat(40),
+    HEAD_OWNER: "alice",
+    HEAD_BRANCH: "feat/battery",
+    GITHUB_REPOSITORY_OWNER: MAINTAINER,
+  };
+
+  const other = fakeGitHub({
+    pulls: [pullRequest({ head: { ...pullRequest().head, sha: "b".repeat(40) } })],
+  });
+  await quietly(() => pulls.main(env, other));
+  record(
+    "pull requests: a run whose commit isn't the pull request's head does nothing",
+    other.posted.labels.length === 0 && other.posted.comments.length === 0,
+    JSON.stringify(other.posted)
+  );
+
+  const first = fakeGitHub({
+    pulls: [pullRequest()],
+    files: ["src/lib/themes.js"],
+    search: [{ number: 12 }],
+  });
+  await quietly(() => pulls.main(env, first));
+  await quietly(() => pulls.main(env, first));
+  record(
+    "pull requests: a first pull request is labeled and welcomed once",
+    first.posted.labels.join(",") === "enhancement,theme,enhancement,theme" &&
+      first.posted.comments.length === 1 &&
+      first.posted.comments[0] === pulls.WELCOME_TEXT,
+    JSON.stringify(first.posted)
+  );
+
+  const merged = pullRequest({
+    state: "closed",
+    merged_at: "2026-12-11T12:00:00Z",
+    merge_commit_sha: "c".repeat(40),
+  });
+  const thanked = fakeGitHub({ pulls: [merged], files: ["docs/faq.md"], changelog: "- x (#12)" });
+  await quietly(() => pulls.main(env, thanked));
+  await quietly(() => pulls.main(env, thanked));
+  const [thanks, checklist, ...extra] = thanked.posted.comments;
+  record(
+    "pull requests: a merged outside pull request is thanked once, then gets the credit checklist once",
+    thanked.posted.labels.length === 0 &&
+      thanks === pulls.thanksText("alice") &&
+      String(checklist).startsWith(credits.MARKER) &&
+      String(checklist).includes("add alice doc") &&
+      extra.length === 0,
+    JSON.stringify(thanked.posted.comments.map((c) => c.slice(0, 60)))
+  );
+}
+
 async function run() {
   checkCommands();
   checkClaimDecision();
@@ -494,6 +707,7 @@ async function run() {
   checkReviewQueue();
   checkMarkers();
   checkCredits();
+  await checkPullRequests();
 }
 
 module.exports = { run };

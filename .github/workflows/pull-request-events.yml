@@ -1,0 +1,20 @@
+name: Pull request events
+
+# Marks that a pull request was opened, updated or closed, so "Pull requests"
+# (pull-requests.yml) runs after it to label, welcome and thank. This job has
+# no permissions and does nothing else: a fork's pull request runs its own
+# copy of this file, which is why the work happens in pull-requests.yml, as it
+# is on the default branch.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions: {}
+
+jobs:
+  mark:
+    name: Mark
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hand over to pull-requests.yml
+        run: echo "pull-requests.yml labels, welcomes and thanks from the default branch."

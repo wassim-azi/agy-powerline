@@ -3,7 +3,7 @@
 
 "use strict";
 
-// After an outside pull request is merged (.github/workflows/thanks.yml),
+// After an outside pull request is merged (.github/workflows/pull-requests.yml),
 // reminds the maintainer to credit its author in both places: the
 // CHANGELOG.md line and the contributors list (.all-contributorsrc, which
 // feeds the README tables and agy-powerline.com/contributors/). It only
