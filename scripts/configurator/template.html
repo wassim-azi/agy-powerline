@@ -506,6 +506,8 @@
         </p>
       </div>
 
+      <div id="hashError" class="alert alert-danger" role="alert" style="display: none"></div>
+
       <!-- Live Preview Card -->
       <section class="preview-card" aria-label="Live Preview">
         <div class="preview-toolbar">
@@ -964,11 +966,13 @@
         </p>
         <p>
           When it looks right, download the file and run
-          <code>npx agy-powerline import statusline.config.json</code>: it shows what will change
-          and asks before applying. Don't have agy-powerline yet? Run
+          <code>npx agy-powerline import statusline.config.json</code> — or copy the share link and
+          run <code>npx agy-powerline import "&lt;link&gt;"</code>: both show what will change and
+          ask before applying. Don't have agy-powerline yet? Run
           <code>npx agy-powerline</code> first (<a href="/install/">install guide</a>). Everything
           happens in your browser: nothing is uploaded, and a share link keeps the config after the
-          <code>#</code>, which browsers never send to a server. Every option is described in the
+          <code>#</code>, which browsers never send to a server and which this page keeps out of
+          analytics. Every option is described in the
           <a href="/docs/configuration/">configuration reference</a>.
         </p>
       </section>
@@ -1046,6 +1050,18 @@
         const toast = document.getElementById("toast");
         const pasteInput = document.getElementById("pasteInput");
         const pasteFeedback = document.getElementById("pasteFeedback");
+        const hashError = document.getElementById("hashError");
+
+        // Escape untrusted values from decoded share links or pasted JSON before
+        // inserting them into innerHTML (prevents markup/CSS/meta-refresh injection).
+        function escHtml(value) {
+          return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
 
         function showToast(msg) {
           toast.textContent = msg;
@@ -1109,7 +1125,11 @@
         }
 
         // Sync UI form controls from state.config
-        function syncControls() {
+        function syncControls({ preserveHash = false } = {}) {
+          if (!preserveHash && hashError) {
+            hashError.style.display = "none";
+            hashError.textContent = "";
+          }
           themeSelect.value = state.config.theme || "dark-aurora";
           layoutSelect.value = state.config.layout || "pills";
           languageSelect.value = state.config.language || "en";
@@ -1197,8 +1217,10 @@
           } else {
             shareUrlRow.style.display = "flex";
             shareTooLong.style.display = "none";
-            // Update URL hash without polluting browser history
-            history.replaceState(null, "", "#" + share.hash);
+            if (!preserveHash) {
+              // Update URL hash without polluting browser history
+              history.replaceState(null, "", "#" + share.hash);
+            }
           }
 
           syncTermChrome();
@@ -1247,41 +1269,47 @@
                     drawerHtml = `<div class="widget-options-drawer">${fields
                       .map((field) => {
                         const val = w[field.key];
+                        const safeLabel = escHtml(field.label);
+                        const safeKey = escHtml(field.key);
                         if (field.values) {
                           const opts = field.values
                             .map((v) => {
                               const sel = v === val || (v === undefined && val === undefined);
                               const display = field.show(v);
-                              return `<option value="${v === undefined ? "" : v}" ${sel ? "selected" : ""}>${display}</option>`;
+                              return `<option value="${escHtml(v === undefined ? "" : v)}" ${sel ? "selected" : ""}>${escHtml(display)}</option>`;
                             })
                             .join("");
-                          return `<div class="opt-row"><span class="opt-label">${field.label}</span><select class="opt-input field-select" aria-label="${field.label}" data-idx="${idx}" data-key="${field.key}">${opts}</select></div>`;
+                          return `<div class="opt-row"><span class="opt-label">${safeLabel}</span><select class="opt-input field-select" aria-label="${safeLabel}" data-idx="${idx}" data-key="${safeKey}">${opts}</select></div>`;
                         }
                         if (field.number !== undefined) {
                           const currentVal = val !== undefined ? val : field.number;
-                          return `<div class="opt-row"><span class="opt-label">${field.label}</span><input type="number" min="0" max="100" class="opt-input field-number" aria-label="${field.label}" data-idx="${idx}" data-key="${field.key}" value="${currentVal}" style="width: 70px;" /></div>`;
+                          return `<div class="opt-row"><span class="opt-label">${safeLabel}</span><input type="number" min="0" max="100" class="opt-input field-number" aria-label="${safeLabel}" data-idx="${idx}" data-key="${safeKey}" value="${escHtml(currentVal)}" style="width: 70px;" /></div>`;
                         }
                         if (field.text) {
-                          return `<div class="opt-row"><span class="opt-label">${field.label}</span><input type="text" class="opt-input field-text" aria-label="${field.label}" data-idx="${idx}" data-key="${field.key}" value="${val || ""}" style="flex: 1;" /></div>`;
+                          return `<div class="opt-row"><span class="opt-label">${safeLabel}</span><input type="text" class="opt-input field-text" aria-label="${safeLabel}" data-idx="${idx}" data-key="${safeKey}" value="${escHtml(val || "")}" style="flex: 1;" /></div>`;
                         }
                         return "";
                       })
                       .join("")}</div>`;
                   }
 
+                  const safeTagIcon = escHtml(tag.icon || "");
+                  const safeTagLabel = escHtml(tag.label || w.id);
+                  const safeExtra = escHtml(extra || "");
+
                   return `
                 <div class="widget-item" data-index="${idx}">
                   <div class="widget-main">
                     <div class="widget-info">
-                      <span class="palette-icon">${tag.icon || ""}</span>
-                      <span class="widget-label">${tag.label || w.id}</span>
-                      <span class="widget-extra">${extra || ""}</span>
+                      <span class="palette-icon">${safeTagIcon}</span>
+                      <span class="widget-label">${safeTagLabel}</span>
+                      <span class="widget-extra">${safeExtra}</span>
                     </div>
                     <div class="widget-actions">
-                      <button type="button" class="btn-icon btn-up" data-idx="${idx}" title="Move Up" aria-label="Move ${tag.label || w.id} up" ${idx === 0 ? "disabled" : ""}>↑</button>
-                      <button type="button" class="btn-icon btn-down" data-idx="${idx}" title="Move Down" aria-label="Move ${tag.label || w.id} down" ${idx === widgets.length - 1 ? "disabled" : ""}>↓</button>
-                      ${w.id !== "separator" && w.id !== "lineBreak" ? `<button type="button" class="btn-icon btn-opt" data-idx="${idx}" title="Options" aria-label="${tag.label || w.id} options" aria-expanded="${isOpen ? "true" : "false"}">${isOpen ? "▲" : "⚙"}</button>` : ""}
-                      <button type="button" class="btn-icon btn-remove" data-idx="${idx}" title="Remove" aria-label="Remove ${tag.label || w.id}">✕</button>
+                      <button type="button" class="btn-icon btn-up" data-idx="${idx}" title="Move Up" aria-label="Move ${safeTagLabel} up" ${idx === 0 ? "disabled" : ""}>↑</button>
+                      <button type="button" class="btn-icon btn-down" data-idx="${idx}" title="Move Down" aria-label="Move ${safeTagLabel} down" ${idx === widgets.length - 1 ? "disabled" : ""}>↓</button>
+                      ${w.id !== "separator" && w.id !== "lineBreak" ? `<button type="button" class="btn-icon btn-opt" data-idx="${idx}" title="Options" aria-label="${safeTagLabel} options" aria-expanded="${isOpen ? "true" : "false"}">${isOpen ? "▲" : "⚙"}</button>` : ""}
+                      <button type="button" class="btn-icon btn-remove" data-idx="${idx}" title="Remove" aria-label="Remove ${safeTagLabel}">✕</button>
                     </div>
                   </div>
                   ${drawerHtml}
@@ -1319,9 +1347,9 @@
             .map((item) => {
               const tag = Agy.WIDGET_TAGS[item.id] || { icon: "•", label: item.label };
               return `
-              <button type="button" class="btn-palette-item" data-id="${item.id}" title="${item.summary || item.label}">
-                <span class="palette-icon">${tag.icon || ""}</span>
-                <span class="palette-name">${item.label}</span>
+              <button type="button" class="btn-palette-item" data-id="${escHtml(item.id)}" title="${escHtml(item.summary || item.label)}">
+                <span class="palette-icon">${escHtml(tag.icon || "")}</span>
+                <span class="palette-name">${escHtml(item.label)}</span>
               </button>
             `;
             })
@@ -1689,7 +1717,7 @@
             const text = pasteInput.value;
             const res = Page.loadPastedConfig(text, state.config);
             if (!res.ok) {
-              pasteFeedback.innerHTML = `<div class="alert alert-danger" style="margin-top: 6px;">${res.error}</div>`;
+              pasteFeedback.innerHTML = `<div class="alert alert-danger" style="margin-top: 6px;">${escHtml(res.error)}</div>`;
               return;
             }
 
@@ -1697,7 +1725,7 @@
             let msg =
               '<div class="alert alert-success" style="margin-top: 6px;">Config loaded successfully!</div>';
             if (res.dropped && res.dropped.length) {
-              msg += `<div class="alert alert-warning" style="margin-top: 6px;"><strong>Left out</strong> (unsupported settings):<br>${res.dropped.join("<br>")}</div>`;
+              msg += `<div class="alert alert-warning" style="margin-top: 6px;"><strong>Left out</strong> (unsupported settings):<br>${res.dropped.map(escHtml).join("<br>")}</div>`;
             }
             pasteFeedback.innerHTML = msg;
             syncControls();
@@ -1705,29 +1733,42 @@
           });
         }
 
+        function loadFromHash(hash) {
+          if (!hash || hash === "#") {
+            syncControls();
+            return;
+          }
+          try {
+            const decoded = Page.decodeConfig(hash);
+            if (decoded) {
+              state.config = decoded;
+              state.openOptions.clear();
+              const t = Agy.THEMES[state.config.theme];
+              const isLight = Boolean(
+                t && (t.kind === "light" || String(state.config.theme).endsWith("-light"))
+              );
+              document.getElementById(isLight ? "termBgLight" : "termBgDark").checked = true;
+              state.termBg = isLight ? "light" : "dark";
+              syncControls();
+              return;
+            }
+            syncControls();
+          } catch (err) {
+            if (hashError) {
+              hashError.textContent = `Could not load the config from this link (${err && err.message ? err.message : "invalid link"}). Showing the current bar without changing the URL — check that the link was not cut off.`;
+              hashError.style.display = "block";
+            }
+            syncControls({ preserveHash: true });
+          }
+        }
+
         // Initialize from URL hash or default
         function init() {
           initSelectors();
           renderPalette();
           setupEvents();
-
-          if (window.location.hash) {
-            try {
-              const decoded = Page.decodeConfig(window.location.hash);
-              if (decoded) {
-                state.config = decoded;
-                const t = Agy.THEMES[state.config.theme];
-                if (t && (t.kind === "light" || String(state.config.theme).endsWith("-light"))) {
-                  document.getElementById("termBgLight").checked = true;
-                  state.termBg = "light";
-                }
-              }
-            } catch {
-              // Ignore invalid hash
-            }
-          }
-
-          syncControls();
+          loadFromHash(window.location.hash);
+          window.addEventListener("hashchange", () => loadFromHash(window.location.hash));
         }
 
         init();

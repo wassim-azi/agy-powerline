@@ -23,6 +23,7 @@ registerSuites("shared", [
   ["renderer", "./shared/renderer.test"],
   ["widgets", "./shared/widgets.test"],
   ["security", "./shared/security.test"],
+  ["share links", "./shared/share-link.test"],
   ["gallery", "./shared/gallery.test"],
   ["plugin", "./shared/plugin.test"],
   ["syscalls", "./shared/syscalls.test"],

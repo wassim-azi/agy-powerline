@@ -15,6 +15,7 @@ const {
   detectStyle,
 } = require("../lib/shared");
 const { resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require("../lib/paths");
+const { isShareLinkInput, parseShareLink } = require("../lib/share-link");
 const { createRl, confirm } = require("../lib/prompt");
 const { loadEditableConfig } = require("./config-guard");
 const { version } = require("../../package.json");
@@ -32,6 +33,7 @@ const MAX_IMPORT_BYTES = 256 * 1024;
 const BACKUP_SUFFIX = ".bak";
 const { visible, droppedSettings } = require("../lib/config-check");
 const SETTINGS = [
+  "language",
   "emojis",
   "ascii",
   "color",
@@ -48,6 +50,23 @@ const SETTINGS = [
   "zeroFiveHourWhenWeeklyEmpty",
   "log",
 ];
+const NESTED_MERGE_KEYS = ["clock", "thresholds", "alerts", "powerline", "customTheme", "pricing"];
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+// Under --merge, merge nested setting objects key by key so partial links or
+// files (e.g. {"thresholds": {"quotaWarn": 33}}) keep sibling settings intact.
+function mergeImportConfig(current, raw) {
+  const combined = { ...current, ...raw };
+  for (const key of NESTED_MERGE_KEYS) {
+    if (isPlainObject(current[key]) && isPlainObject(raw[key])) {
+      combined[key] = { ...current[key], ...raw[key] };
+    }
+  }
+  return mergeConfig(combined);
+}
 
 function readImportFile(file) {
   const target = path.resolve(String(file));
@@ -110,19 +129,31 @@ function changes(before, after) {
 
   compare("theme", before.theme, after.theme);
   compare("layout", before.layout, after.layout);
-  compare(
-    "style",
-    detectStyle(before.powerline) ?? "custom",
-    detectStyle(after.powerline) ?? "custom"
-  );
+  const styleBefore = detectStyle(before.powerline) ?? "custom";
+  const styleAfter = detectStyle(after.powerline) ?? "custom";
+  compare("style", styleBefore, styleAfter);
+  if (before.powerline.enabled !== after.powerline.enabled) {
+    compare(
+      "powerline",
+      before.powerline.enabled ? "on" : "off",
+      after.powerline.enabled ? "on" : "off"
+    );
+  } else if (
+    styleBefore === styleAfter &&
+    JSON.stringify(before.powerline) !== JSON.stringify(after.powerline)
+  ) {
+    compare("powerline", before.powerline, after.powerline);
+  }
   compare("gradient", before.gradient, after.gradient);
   compare("meterStyle", before.meterStyle, after.meterStyle);
   for (const key of SETTINGS) {
     compare(key, before[key], after[key]);
   }
   compare("thresholds", before.thresholds, after.thresholds);
+  compare("alerts", before.alerts, after.alerts);
   compare("clock", before.clock, after.clock);
   compare("customTheme", before.customTheme, after.customTheme);
+  compare("pricing", before.pricing, after.pricing);
 
   const rowsBefore = widgetRows(before.widgets);
   const rowsAfter = widgetRows(after.widgets);
@@ -158,7 +189,10 @@ function fail(message, hint) {
 
 async function importCommand(file, options = {}) {
   if (!file) {
-    fail("Name the file to import.", "Usage: npx agy-powerline import <file> [--merge] [--yes]");
+    fail(
+      "Name the file or share link to import.",
+      "Usage: npx agy-powerline import <file|link> [--merge] [--yes]"
+    );
     return;
   }
 
@@ -173,7 +207,11 @@ async function importCommand(file, options = {}) {
     return;
   }
 
-  const { target, data, error } = readImportFile(file);
+  const isLink = isShareLinkInput(file);
+  const noun = isLink ? "link" : "file";
+  const { target, data, error } = isLink
+    ? parseShareLink(file, { maxBytes: MAX_IMPORT_BYTES })
+    : readImportFile(file);
   if (error) {
     fail(`Can't import ${target}: ${error}. Nothing was changed.`);
     return;
@@ -184,13 +222,19 @@ async function importCommand(file, options = {}) {
   if (fileMajor !== null && fileMajor > majorOf(version)) {
     fail(
       `${target} comes from agy-powerline ${visible(agyPowerline.version)}, newer than this one (${version}). Nothing was changed.`,
-      "Update first: npx agy-powerline@latest import <file>"
+      `Update first: npx agy-powerline@latest import <${noun}>`
     );
     return;
   }
 
   const merge = Boolean(options.merge);
-  const next = mergeConfig(merge ? { ...current, ...raw } : raw);
+  const next = merge
+    ? mergeImportConfig(current, raw)
+    : mergeConfig(
+        raw.$schema === undefined && current.$schema !== undefined
+          ? { ...raw, $schema: current.$schema }
+          : raw
+      );
 
   console.log();
   console.log(`${BOLD} Import ${RESET}${DIM}${target}${RESET} ${merge ? "(merge)" : "(replace)"}`);
@@ -200,11 +244,15 @@ async function importCommand(file, options = {}) {
     dropped.forEach((item) => console.log(`  ${item}`));
   }
 
-  const diff = changes(current, next);
-  if (!diff.length) {
-    console.log(" Nothing to change: the file matches your config.");
+  const withoutSchema = ({ $schema: _schema, ...rest }) => rest;
+  if (JSON.stringify(withoutSchema(current)) === JSON.stringify(withoutSchema(next))) {
+    console.log(` Nothing to change: the ${noun} matches your config.`);
     console.log();
     return;
+  }
+  const diff = changes(current, next);
+  if (!diff.length) {
+    diff.push("  (other settings changed)");
   }
   console.log(" Changes:");
   diff.forEach((line) => console.log(line));
@@ -221,14 +269,14 @@ async function importCommand(file, options = {}) {
   try {
     if (added.length) {
       console.log(
-        `${YELLOW} The file adds ${added.length} shell command${added.length === 1 ? "" : "s"}${RESET}, run on every refresh:`
+        `${YELLOW} The ${noun} adds ${added.length} shell command${added.length === 1 ? "" : "s"}${RESET}, run on every refresh:`
       );
       added.forEach((cmd) => console.log(`  ${CYAN}${visible(cmd)}${RESET}`));
       console.log();
       if (!options["allow-exec"]) {
         if (!rl) {
           fail(
-            "The file adds shell commands. Nothing was changed.",
+            `The ${noun} adds shell commands. Nothing was changed.`,
             "Check them above, then pass --allow-exec to import them."
           );
           return;

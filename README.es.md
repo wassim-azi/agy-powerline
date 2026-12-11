@@ -237,8 +237,8 @@ Un widget sin nada que mostrar se oculta automáticamente. Los widgets se pueden
 | `npx agy-powerline gradient <name>`                | Colorea cada fila con un gradiente (`--list`, `off`)                                                               |
 | `npx agy-powerline layout <pills\|lines\|classic>` | Cambia el diseño                                                                                                   |
 | `npx agy-powerline caps <style>`                   | Cambia la forma de las cápsulas: `round`, `angled`, `slanted`, `flat`                                              |
-| `npx agy-powerline export [file]`                  | Guarda tu configuración en un archivo, para respaldarla o compartirla                                              |
-| `npx agy-powerline import <file>`                  | Carga una configuración, mostrando previamente los cambios (`--merge`)                                             |
+| `npx agy-powerline export [file\|--link]`          | Guarda tu configuración en un archivo o genera un enlace compartible (`--link`)                                    |
+| `npx agy-powerline import <file\|link>`            | Carga una configuración desde un archivo o enlace, mostrando previamente los cambios (`--merge`)                   |
 | `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Muestra el panel local de tokens y gasto estimado: hoy, 7d, 30d, por modelo, desglose, mapa de calor, presupuestos |
 | `npx agy-powerline doctor`                         | Comprueba la instalación y explica posibles problemas                                                              |
 | `npx agy-powerline report`                         | Genera un informe de errores seguro para la privacidad                                                             |

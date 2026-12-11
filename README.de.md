@@ -237,8 +237,8 @@ Ein Widget ohne anzuzeigende Daten blendet sich automatisch aus. Widgets lassen 
 | `npx agy-powerline gradient <name>`                | Jede Zeile mit einem Farbverlauf einfärben (`--list`, `off`)                                    |
 | `npx agy-powerline layout <pills\|lines\|classic>` | Layout wechseln                                                                                 |
 | `npx agy-powerline caps <style>`                   | Kapselform wechseln: `round`, `angled`, `slanted`, `flat`                                       |
-| `npx agy-powerline export [file]`                  | Konfiguration in eine Datei speichern, zum Sichern oder Teilen                                  |
-| `npx agy-powerline import <file>`                  | Konfiguration nach Anzeige der Änderungen laden (`--merge`)                                     |
+| `npx agy-powerline export [file\|--link]`          | Konfiguration in eine Datei speichern oder teilbaren Link erzeugen (`--link`)                   |
+| `npx agy-powerline import <file\|link>`            | Konfiguration aus Datei oder Link nach Anzeige der Änderungen laden (`--merge`)                 |
 | `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | Lokales Token- & Kostendashboard: heute, 7T, 30T, pro Modell, Aufschlüsselung, Heatmap, Budgets |
 | `npx agy-powerline doctor`                         | Installation prüfen und gefundene Probleme erklären                                             |
 | `npx agy-powerline report`                         | Datenschutzfreundlichen Fehlerbericht erstellen                                                 |

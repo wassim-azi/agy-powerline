@@ -19,6 +19,7 @@ if (typeof require !== "undefined") {
       ...require("../../src/lib/colors"),
       ...require("../../src/lib/widget-options"),
       ...require("../../src/lib/config-check"),
+      ...require("../../src/lib/share-link"),
       ...require("../../src/lib/i18n"),
       ...require("../site/ansi"),
     };
@@ -34,66 +35,16 @@ function getAgy() {
   return Agy;
 }
 
-function toBase64Url(str) {
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(str, "utf8").toString("base64url");
-  }
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) {
-    bin += String.fromCharCode(bytes[i]);
-  }
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function fromBase64Url(str) {
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(str, "base64url").toString("utf8");
-  }
-  let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
-  while (b64.length % 4) {
-    b64 += "=";
-  }
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i);
-  }
-  return new TextDecoder().decode(bytes);
-}
-
 function encodeConfig(config) {
-  const json = JSON.stringify(config);
-  return toBase64Url(json);
+  return getAgy().encodeConfig(config);
 }
 
 function decodeConfig(hashOrString) {
-  const clean = String(hashOrString ?? "")
-    .replace(/^#/, "")
-    .trim();
-  if (!clean) {
-    return null;
-  }
-  const json = fromBase64Url(clean);
-  const parsed = JSON.parse(json);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Top-level config is not an object");
-  }
-  const agy = getAgy();
-  return agy.mergeConfig(parsed);
+  return getAgy().decodeConfig(hashOrString);
 }
 
-const MAX_SHARE_URL_LENGTH = 2000;
-
 function buildShareUrl(config, baseUrl = "") {
-  const hash = encodeConfig(config);
-  const url = `${baseUrl}#${hash}`;
-  return {
-    hash,
-    url,
-    length: url.length,
-    tooLong: url.length > MAX_SHARE_URL_LENGTH,
-  };
+  return getAgy().buildShareUrl(config, baseUrl);
 }
 
 function loadPastedConfig(text, currentConfig) {
@@ -363,7 +314,9 @@ const pageApi = {
   getClockHour12Mode,
   setClockHour12,
   setMaxWidth,
-  MAX_SHARE_URL_LENGTH,
+  get MAX_SHARE_URL_LENGTH() {
+    return getAgy().MAX_SHARE_URL_LENGTH;
+  },
 };
 
 if (typeof globalThis !== "undefined") {

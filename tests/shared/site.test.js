@@ -906,6 +906,42 @@ async function run() {
         .join(", ")
     );
 
+    const vm = require("node:vm");
+    const leakedFragment = files.filter((file) => {
+      const gaScripts = [...pages[file].matchAll(/<script>([\s\S]*?)<\/script[^>]*>/gi)]
+        .map((m) => m[1])
+        .filter((body) => body.includes('gtag("config"'));
+      if (!gaScripts.length) return true;
+      const pathname = "/" + file.replace(/(^|\/)index\.html$/, "$1");
+      const gaWin = {
+        location: {
+          origin: "https://agy-powerline.com",
+          pathname,
+          search: "?utm_source=social",
+          hash: "#SECRET_SHARED_CONFIG",
+          href: `https://agy-powerline.com${pathname}?utm_source=social#SECRET_SHARED_CONFIG`,
+        },
+      };
+      gaWin.window = gaWin;
+      for (const body of gaScripts) {
+        vm.runInContext(body, vm.createContext(gaWin));
+      }
+      const gaCalls = (gaWin.dataLayer || []).map((entry) => [...entry]);
+      const gaConfigCall = gaCalls.find((args) => args[0] === "config");
+      const gaSerialized = JSON.stringify(gaCalls);
+      return (
+        gaConfigCall?.[2]?.page_location !==
+          `https://agy-powerline.com${pathname}?utm_source=social` ||
+        gaSerialized.includes("SECRET_SHARED_CONFIG") ||
+        gaSerialized.includes("#")
+      );
+    });
+    record(
+      "GA4 passes page_location without the URL fragment so shared configurator links stay out of analytics",
+      leakedFragment.length === 0,
+      leakedFragment.join(", ")
+    );
+
     const langButtonMatches = files
       .map((file) => {
         const match = pages[file].match(

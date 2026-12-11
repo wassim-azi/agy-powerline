@@ -237,8 +237,8 @@ npx agy-powerline init --language zh-CN
 | `npx agy-powerline gradient <name>`                | 为每行应用渐变配色（`--list`、`off`）                                          |
 | `npx agy-powerline layout <pills\|lines\|classic>` | 切换布局                                                                       |
 | `npx agy-powerline caps <style>`                   | 切换胶囊形状：`round`、`angled`、`slanted`、`flat`                             |
-| `npx agy-powerline export [file]`                  | 将配置保存到文件，方便备份或分享                                               |
-| `npx agy-powerline import <file>`                  | 显示变更内容后加载配置（`--merge`）                                            |
+| `npx agy-powerline export [file\|--link]`          | 将配置保存到文件，或生成可分享的配置链接（`--link`）                           |
+| `npx agy-powerline import <file\|link>`            | 显示变更内容后从文件或分享链接加载配置（`--merge`）                            |
 | `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 查看本地 token 与估算费用面板（今日、7 天、30 天、按模型、明细、热力图、预算） |
 | `npx agy-powerline doctor`                         | 检查安装并说明问题所在                                                         |
 | `npx agy-powerline report`                         | 生成保护隐私的错误报告                                                         |
