@@ -41,8 +41,8 @@ jobs:
       - name: Prettier
         run: npm run format:check
 
-  # Spelling in the English docs, comments and strings; _typos.toml says what
-  # it skips and why.
+  # Spelling in the English docs, comments and strings; .github/typos.toml says
+  # what it skips and why.
   typos:
     name: Spelling
     runs-on: ubuntu-latest
@@ -54,6 +54,8 @@ jobs:
 
       - name: typos
         uses: crate-ci/typos@276087d9a4f06398b3e04825487805e2d7375888 # v1.52.2
+        with:
+          config: .github/typos.toml
         continue-on-error: true
 
   test:
