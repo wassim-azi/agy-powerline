@@ -1,0 +1,59 @@
+name: Broke After an agy Update
+description: The bar stopped working, or shows wrong or missing values, after Antigravity CLI (agy) updated
+title: "[agy update]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! agy-powerline is tested against a specific agy release (see the [payload reference](https://agy-powerline.com/docs/payload/)), and a new agy version can change what it sends to the status line. The versions and a payload dump below let us see what changed.
+
+        **Before you paste anything, remove emails, prompts, tokens and private folder or project names.** Everything in an issue is public.
+  - type: input
+    id: agy_version
+    attributes:
+      label: agy version now
+      description: Output of `agy --version`.
+      placeholder: "1.5.29"
+    validations:
+      required: true
+  - type: input
+    id: agy_previous
+    attributes:
+      label: agy version where it last worked
+      description: If you know it.
+      placeholder: "1.5.28"
+    validations:
+      required: false
+  - type: input
+    id: powerline_version
+    attributes:
+      label: agy-powerline version
+      description: Output of `npx agy-powerline --version`.
+      placeholder: "2.1.2"
+    validations:
+      required: true
+  - type: textarea
+    id: what_changed
+    attributes:
+      label: What changed in the bar
+      description: What it showed before the update, and what it shows now (or the error). A screenshot of the bar helps; crop out anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: payload
+    attributes:
+      label: Payload dump (`AGY_POWERLINE_DEBUG`)
+      description: |
+        Set `AGY_POWERLINE_DEBUG=1` (PowerShell: `$env:AGY_POWERLINE_DEBUG="1"`, macOS/Linux: `export AGY_POWERLINE_DEBUG=1`), start agy, wait for the bar to refresh, then paste `~/.agy-powerline/last-payload.json`. It already leaves out your email, session and conversation IDs and replaces paths with placeholders ([Capturing the payload](https://agy-powerline.com/troubleshooting/#capturing-the-payload)); still read it before posting and remove anything private, such as prompts or project names.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Output of `npx agy-powerline report` (optional)
+      description: System info, a summary of your setup and the local problem log, without names, paths, email or session data. Read it before posting.
+      render: markdown
+    validations:
+      required: false
