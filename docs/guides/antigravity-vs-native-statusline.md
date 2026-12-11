@@ -35,7 +35,7 @@ Google's own example is a shell script, `statusline.sh`. On Windows, agy runs th
 | Setup                  | None                    | Write a script, set `statusLine`         | `npx agy-powerline`, then restart agy once                                                             |
 | What it shows          | Chosen by agy           | Anything in the payload you write it for | Any of 52 widgets: quotas, context, git, tokens, cost, agent state and more                            |
 | Quota pace             | Not documented          | You compute it                           | [Pace markers and run-out forecasts](antigravity-quota.md) on every quota                              |
-| Look                   | Fixed                   | Your own code                            | 23 themes, 3 layouts, powerline shapes, 7 bar languages                                                |
+| Look                   | Fixed                   | Your own code                            | 24 themes, 3 layouts, powerline shapes, 7 bar languages                                                |
 | Windows                | Yes                     | Your script must run under `cmd /c`      | cmd and PowerShell, through a `.cmd` launcher that `init` writes                                       |
 | Narrow terminals       | Handled by agy          | You handle `terminal_width`              | Drops labels, then widgets in a set order, to fit                                                      |
 | Bad input and failures | Handled by agy          | You handle them                          | Exits quickly on bad or missing input, without a stack trace                                           |

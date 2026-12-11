@@ -12,7 +12,7 @@ agy-powerline is a free, open-source status line for Google Antigravity CLI (`ag
 | Install            | `npx agy-powerline`, as an agy plugin, or from a release archive without npm ([Install](../../../docs/install.md))   |
 | Terminals          | Truecolor, 256 colors or no color; powerline symbols with a Nerd Font, ASCII mode without one                        |
 | Bar languages      | English, French, Spanish, Japanese, Simplified Chinese, Korean and German                                            |
-| Layouts and themes | Pills, Lines and Classic; 23 themes for dark and light terminals, two of them color-blind safe                       |
+| Layouts and themes | Pills, Lines and Classic; 24 themes for dark and light terminals, two of them color-blind safe                       |
 
 agy-powerline only reads what agy sends and what's on your disk. It needs no account and no API key, and works the same on every Antigravity plan: it shows the quotas agy reports for yours.
 
