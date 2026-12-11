@@ -228,7 +228,13 @@ async function importCommand(file, options = {}) {
   }
 
   const merge = Boolean(options.merge);
-  const next = merge ? mergeImportConfig(current, raw) : mergeConfig(raw);
+  const next = merge
+    ? mergeImportConfig(current, raw)
+    : mergeConfig(
+        raw.$schema === undefined && current.$schema !== undefined
+          ? { ...raw, $schema: current.$schema }
+          : raw
+      );
 
   console.log();
   console.log(`${BOLD} Import ${RESET}${DIM}${target}${RESET} ${merge ? "(merge)" : "(replace)"}`);
@@ -238,7 +244,8 @@ async function importCommand(file, options = {}) {
     dropped.forEach((item) => console.log(`  ${item}`));
   }
 
-  if (JSON.stringify(current) === JSON.stringify(next)) {
+  const withoutSchema = ({ $schema: _schema, ...rest }) => rest;
+  if (JSON.stringify(withoutSchema(current)) === JSON.stringify(withoutSchema(next))) {
     console.log(` Nothing to change: the ${noun} matches your config.`);
     console.log();
     return;

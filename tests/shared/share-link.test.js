@@ -155,18 +155,140 @@ async function run() {
     );
 
     // Pin defaultConfig() so any future default change is a deliberate decision
-    // for already-posted compact share links.
-    const defaultSha = require("crypto")
-      .createHash("sha256")
-      .update(JSON.stringify(defaultConfig()))
-      .digest("hex");
+    // for already-posted compact share links, naming the exact keys that drifted.
+    const EXPECTED_DEFAULT_CONFIG = {
+      theme: "dark-aurora",
+      emojis: true,
+      ascii: false,
+      color: "auto",
+      layout: "pills",
+      language: "en",
+      pacing: true,
+      minimalist: false,
+      compactLabels: false,
+      tightPills: false,
+      rowGap: false,
+      alignment: "left",
+      overflow: "fit",
+      log: true,
+      resetFormat: "countdown",
+      quotaMode: "remaining",
+      zeroFiveHourWhenWeeklyEmpty: false,
+      clock: { hour12: null, timeZone: "", locale: "" },
+      thresholds: {
+        quotaWarn: 30,
+        quotaCrit: 10,
+        contextWarn: 70,
+        contextCrit: 90,
+        blink: false,
+      },
+      alerts: { style: "background" },
+      powerline: {
+        enabled: true,
+        separators: ["E0B4"],
+        separatorInvert: [false],
+        startCaps: ["E0B6"],
+        endCaps: ["E0B4"],
+      },
+      widgets: [
+        { id: "model" },
+        { id: "separator" },
+        { id: "context" },
+        { id: "separator" },
+        { id: "git" },
+        { id: "lineBreak" },
+        { id: "fiveHourBar" },
+        { id: "fiveHourReset" },
+        { id: "separator" },
+        { id: "weeklyBar" },
+        { id: "weeklyReset" },
+      ],
+    };
+    const actualDefault = defaultConfig();
+    const driftedDefaultKeys = [
+      ...new Set([...Object.keys(EXPECTED_DEFAULT_CONFIG), ...Object.keys(actualDefault)]),
+    ].filter(
+      (k) => JSON.stringify(actualDefault[k]) !== JSON.stringify(EXPECTED_DEFAULT_CONFIG[k])
+    );
     record(
       "defaultConfig() matches the baseline expected by compact share links",
-      defaultSha === "b0b60b7809ee99715343c0bdf9fef4656117dc353eed1d3d2eb353aefa885170",
-      defaultSha
+      driftedDefaultKeys.length === 0,
+      `changed default keys: ${driftedDefaultKeys.join(", ")}`
+    );
+
+    // $schema preservation: replace-mode and --merge imports keep the user's
+    // $schema when the link or file has none, and matching configs are a no-op.
+    const SCHEMA_URL = "https://agy-powerline.com/schema/v1.json";
+    const bakPath = `${configPath}.bak`;
+    const schemaConfigText = JSON.stringify({ $schema: SCHEMA_URL, theme: "dark-ocean" });
+    const sameThemeLink = buildShareUrl(mergeConfig({ theme: "dark-ocean" })).url;
+    const otherThemeLink = buildShareUrl(mergeConfig({ theme: "dark-nord" })).url;
+
+    fs.rmSync(bakPath, { force: true });
+    fs.writeFileSync(configPath, schemaConfigText);
+    const sameReplace = cli("import", sameThemeLink, "--yes");
+    record(
+      "import <link> matching a config with $schema reports Nothing to change and leaves the file untouched",
+      sameReplace.code === 0 &&
+        /Nothing to change/.test(sameReplace.stdout) &&
+        !/other settings changed/.test(sameReplace.stdout) &&
+        fs.readFileSync(configPath, "utf8") === schemaConfigText &&
+        !fs.existsSync(bakPath),
+      `code=${sameReplace.code} bak=${fs.existsSync(bakPath)} stdout=${sameReplace.stdout.trim()}`
+    );
+
+    fs.rmSync(bakPath, { force: true });
+    fs.writeFileSync(configPath, schemaConfigText);
+    const diffReplace = cli("import", otherThemeLink, "--yes");
+    const afterDiffReplace = readConfig();
+    record(
+      "import <link> changing the theme on a config with $schema keeps $schema in the saved file",
+      diffReplace.code === 0 &&
+        afterDiffReplace.theme === "dark-nord" &&
+        afterDiffReplace.$schema === SCHEMA_URL,
+      `code=${diffReplace.code} schema=${afterDiffReplace.$schema}`
+    );
+
+    fs.rmSync(bakPath, { force: true });
+    fs.writeFileSync(configPath, schemaConfigText);
+    const sameMerge = cli("import", sameThemeLink, "--merge", "--yes");
+    record(
+      "import <link> --merge matching a config with $schema reports Nothing to change and creates no .bak",
+      sameMerge.code === 0 &&
+        /Nothing to change/.test(sameMerge.stdout) &&
+        fs.readFileSync(configPath, "utf8") === schemaConfigText &&
+        !fs.existsSync(bakPath),
+      `code=${sameMerge.code} bak=${fs.existsSync(bakPath)}`
+    );
+
+    fs.rmSync(bakPath, { force: true });
+    fs.writeFileSync(configPath, schemaConfigText);
+    const diffMerge = cli("import", otherThemeLink, "--merge", "--yes");
+    const afterDiffMerge = readConfig();
+    record(
+      "import <link> --merge changing the theme on a config with $schema keeps $schema",
+      diffMerge.code === 0 &&
+        afterDiffMerge.theme === "dark-nord" &&
+        afterDiffMerge.$schema === SCHEMA_URL,
+      `code=${diffMerge.code} schema=${afterDiffMerge.$schema}`
+    );
+
+    const noSchemaFile = path.join(root, "no-schema.json");
+    fs.writeFileSync(noSchemaFile, JSON.stringify({ theme: "dark-forest" }));
+    fs.rmSync(bakPath, { force: true });
+    fs.writeFileSync(configPath, schemaConfigText);
+    const fileReplace = cli("import", noSchemaFile, "--yes");
+    const afterFileReplace = readConfig();
+    record(
+      "import <file> without $schema preserves the user's existing $schema in replace mode",
+      fileReplace.code === 0 &&
+        afterFileReplace.theme === "dark-forest" &&
+        afterFileReplace.$schema === SCHEMA_URL,
+      `code=${fileReplace.code} schema=${afterFileReplace.$schema}`
     );
 
     // Round-trip via CLI import <link> and .bak backup.
+    writeConfig(richConfig);
     cli("theme", "light-paper");
     cli("layout", "pills");
     const beforeImport = fs.readFileSync(configPath, "utf8");
