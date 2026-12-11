@@ -66,6 +66,23 @@ async function run() {
       `configs=${starters.length} missing=${missingStarters.map((c) => c.title).join(", ")}`
     );
 
+    // The Copy JSON, Copy command and Copy share link buttons send one GA4
+    // event each, naming only the button: never the config or the link.
+    const template = fs.readFileSync(
+      path.join(ROOT, "scripts", "configurator", "template.html"),
+      "utf8"
+    );
+    const trackCalls = [...template.matchAll(/trackCopy\(([^)]*)\);/g)].map((m) => m[1]);
+    record(
+      "the configurator's copy buttons send only which button was used, and only with gtag",
+      JSON.stringify(trackCalls) === JSON.stringify(['"json"', '"command"', '"share_link"']) &&
+        /if \(typeof window\.gtag === "function"\) \{\s*window\.gtag\("event", "configurator_copy", \{ copy_type: copyType \}\);/.test(
+          template
+        ) &&
+        (template.match(/gtag\(/g) || []).length === 1,
+      JSON.stringify(trackCalls)
+    );
+
     record(
       "the configurator allows only its own inline style and script",
       /http-equiv="Content-Security-Policy"/.test(html) && /default-src 'none'/.test(html)

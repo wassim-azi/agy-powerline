@@ -425,6 +425,18 @@ const SITE_SCRIPT = `(function () {
     btn.querySelector(".copy-label").textContent = label("copy");
     wrap.appendChild(btn);
   });
+  // One anonymous GA4 event per successful copy, naming only what kind of
+  // button it was: never the copied text. Nothing is sent where the page has
+  // no Google Analytics (a standalone page, a content blocker).
+  function track(btn, copied) {
+    if (typeof window.gtag !== "function") return;
+    var kind = btn.classList.contains("pre-copy")
+      ? "code_block"
+      : /^npx agy-powerline(@latest)?$/.test(copied)
+        ? "install"
+        : "other_command";
+    window.gtag("event", "copy_command", { command_type: kind });
+  }
   function done(btn) {
     var text = btn.querySelector(".copy-label");
     if (text) text.textContent = label("copied");
@@ -454,7 +466,7 @@ const SITE_SCRIPT = `(function () {
     if (!text) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
-        function () { done(btn); },
+        function () { done(btn); track(btn, text); },
         function () { select(source); }
       );
     } else {
@@ -677,6 +689,7 @@ Canonical: ${SITE_URL}.well-known/security.txt
 }
 
 module.exports = {
+  SITE_SCRIPT,
   REPO_URL,
   NPM_URL,
   SITE_URL,
