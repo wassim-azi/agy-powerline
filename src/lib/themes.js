@@ -283,6 +283,22 @@ const THEMES = {
     warn: "#eb6f92",
   }),
 
+  // Palette from Gruvbox Dark (morhetz/gruvbox, MIT).
+  "dark-gruvbox": theme("dark", "Dark Gruvbox", "Retro earthy purple, aqua and orange", {
+    text: DARK_TEXT,
+    track: "#504945",
+    model: "#d3869b",
+    fiveHour: "#b8bb26",
+    weekly: "#83a598",
+    thirdParty: "#fe8019",
+    context: "#8ec07c",
+    git: "#ebdbb2",
+    gitDirty: "#fe8019",
+    meta: "#a89984",
+    caution: "#fabd2f",
+    warn: "#fb5d4b",
+  }),
+
   "light-paper": theme("light", "Light Paper", "VS Code Light+ colors", {
     text: LIGHT_TEXT,
     track: "#c8c8c8",
@@ -456,6 +472,7 @@ const THEME_ORDER = [
   "dark-catppuccin-mocha",
   "dark-nord",
   "dark-rose-pine",
+  "dark-gruvbox",
   "light-paper",
   "light-sky",
   "light-sunset",
