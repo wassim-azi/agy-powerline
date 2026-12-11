@@ -33,6 +33,8 @@ Using an AI coding agent (Antigravity CLI, Claude Code, Codex, Cursor, Copilot, 
    npm run format:check  # Prettier (npm run format fixes it)
    ```
 
+   If you also run `typos` or `lychee` locally, pass `--config .github/typos.toml` or `--config .github/lychee.toml`.
+
 4. **Test live rendering locally:**
 
    ```bash
