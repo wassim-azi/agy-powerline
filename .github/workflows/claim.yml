@@ -1,0 +1,72 @@
+name: Claims
+
+# `/claim` and `/unclaim` on issues labelled good first issue or help wanted,
+# and a daily pass that reminds a claimant on day 4 and frees the issue on
+# day 7 when no pull request is linked. The rules live in
+# scripts/community/claims.js. issue_comment, schedule and workflow_dispatch
+# runs use this file and the scripts as they are on the default branch, so
+# no pull request's code ever runs here.
+on:
+  issue_comment: # zizmor: ignore[dangerous-triggers] runs the default branch's scripts; no PR code is checked out
+    types: [created]
+  schedule:
+    - cron: "23 5 * * *" # every day at 05:23 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  command:
+    name: Claim command
+    # Expressions have no trim(), so this only skips comments that can't hold
+    # a command; the script checks that the trimmed comment starts with one.
+    if: >-
+      github.event_name == 'issue_comment' &&
+      !github.event.issue.pull_request &&
+      (contains(github.event.comment.body, '/claim') ||
+      contains(github.event.comment.body, '/unclaim'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checks out the scripts from the default branch
+      issues: write # assigns, unassigns and replies on the issue
+    # Two people claiming the same issue at once run one after the other, so
+    # the second one sees the first one's assignment.
+    concurrency:
+      group: claim-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Event data reaches the script through env, never inline, so a comment
+      # can't inject shell.
+      - name: Handle the command
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENTER: ${{ github.event.comment.user.login }}
+          COMMENTER_TYPE: ${{ github.event.comment.user.type }}
+        run: node scripts/community/claims.js command
+
+  sweep:
+    name: Claim reminders
+    if: github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checks out the scripts from the default branch
+      issues: write # comments reminders and unassigns expired claims
+    # A manual run while the daily one is going waits, so no reminder is posted twice.
+    concurrency:
+      group: claim-sweep
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Remind and free stale claims
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/community/claims.js sweep
