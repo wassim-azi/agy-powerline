@@ -4,9 +4,10 @@
 "use strict";
 
 const { visibleWidth, cutToWidth, closeLink } = require("./formatters");
-const { DROP_ORDER } = require("./widgets");
+const { DROP_ORDER, QUOTA_WIDGETS, METER_WIDGETS } = require("./widgets");
 
 const LAYOUT_IDS = new Set(["separator", "lineBreak"]);
+const isQuotaMeter = (widget) => QUOTA_WIDGETS.has(widget.id) && METER_WIDGETS.has(widget.id);
 
 // Ends a cut line; ASCII mode uses "..." so it stays plain ASCII.
 const ELLIPSIS = { unicode: "…", ascii: "..." };
@@ -47,16 +48,28 @@ function tidySeparators(row) {
   return out;
 }
 
-// Values only first (labels go, every widget stays), then subagent names
+// Short quota meters first on rows that have them (25 -> 12 cells in Lines/
+// Classic) so slightly longer translations keep their icons and reset labels,
+// then values only (labels go, every widget stays), then subagent names
 // without roles (with "names"), then the count in place of subagent names and
-// roles, then a short model name and short quota meters, then the least useful
-// widgets go one by one until the row fits or one widget is left.
+// roles, then a short model name and short remaining meters, then the least
+// useful widgets go one by one until the row fits or one widget is left.
 function fitRow(row, width, measure) {
   if (measure(row) <= width) {
     return row;
   }
 
-  let current = row.map((widget) =>
+  let current = row;
+  if (current.some(isQuotaMeter)) {
+    current = current.map((widget) =>
+      isQuotaMeter(widget) ? { ...widget, compact: true } : widget
+    );
+    if (measure(current) <= width) {
+      return current;
+    }
+  }
+
+  current = current.map((widget) =>
     LAYOUT_IDS.has(widget.id) ? widget : { ...widget, raw: true }
   );
 

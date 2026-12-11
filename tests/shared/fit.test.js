@@ -8,7 +8,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { record } = require("../helpers");
-const { SUPPORTED_LANGUAGES } = require("../../src/lib/i18n");
+const { SUPPORTED_LANGUAGES, t } = require("../../src/lib/i18n");
 const {
   renderStatusline,
   defaultConfig,
@@ -43,6 +43,7 @@ async function run() {
     testGlobalMaxWidth();
     testRowAlignment();
     testRowOverflowWrap();
+    testTranslatedQuotaLabelsAt120();
   } finally {
     if (savedNoColor === undefined) {
       delete process.env.NO_COLOR;
@@ -632,6 +633,21 @@ function testRowOverflowWrap() {
       JSON.stringify(buildConfigSchema().properties.overflow?.enum) ===
         JSON.stringify(["fit", "wrap"])
   );
+}
+
+function testTranslatedQuotaLabelsAt120() {
+  const data = { ...sampleData(), terminal_width: 120 };
+  for (const lang of ["en", "fr", "es"]) {
+    const config = { ...applyPreset(defaultConfig(), "quotas"), layout: "lines", language: lang };
+    const out = strip(renderStatusline(data, config));
+    const row2 = out.split("\n")[1] || "";
+    const resetLabel = t("tag_reset", lang);
+    record(
+      `quotas lines keeps ${resetLabel} (${lang}) on row 2 at 120 columns`,
+      row2.includes(resetLabel) && widest(out) <= 120,
+      row2
+    );
+  }
 }
 
 module.exports = { run };
