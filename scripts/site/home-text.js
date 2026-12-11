@@ -190,7 +190,7 @@ const HOME_TEXT = {
     lang: "fr",
     title: "Statusline agy pour Google Antigravity CLI - agy-powerline",
     description:
-      "agy-powerline pour Google Antigravity CLI : quotas Gemini (Hydrogen, Neon, Carbon) et Anthropic (Claude/Sonnet), rythme, contexte, jetons, coût et git.",
+      "agy-powerline pour Google Antigravity CLI : quotas Gemini (Hydrogen, Neon, Carbon) et Anthropic (Claude/Sonnet), rythme, contexte, tokens, coût et git.",
     imageAlt:
       "agy-powerline : la statusline agy qui vous dit si votre quota va tenir, avec la barre par défaut",
     eyebrow: "Statusline pour Google Antigravity CLI",
@@ -228,17 +228,17 @@ const HOME_TEXT = {
       [
         "fiveHour",
         "Quota 5 heures",
-        "Ce qu'il reste de votre quota Gemini sur 5 heures, et quand il se remet à zéro.",
+        "Ce qu'il reste de votre quota Gemini sur 5 heures, et quand il se réinitialise.",
       ],
       [
         "pace",
         "Repère de rythme",
-        "Où vous en êtes dans la fenêtre du quota. Si le remplissage dépasse le repère, vous consommez plus vite que le temps ne passe et le quota s'épuisera avant sa remise à zéro.",
+        "Où vous en êtes dans la fenêtre du quota. Si le remplissage dépasse le repère, vous consommez plus vite que le temps ne passe et le quota s'épuisera avant sa réinitialisation.",
       ],
       [
         "weekly",
         "Quota 7 jours",
-        "Votre quota hebdomadaire, avec son propre repère de rythme et sa remise à zéro.",
+        "Votre quota hebdomadaire, avec son propre repère de rythme et sa réinitialisation.",
       ],
     ],
     paceGuide: "Comment fonctionne le repère de rythme (en anglais) →",
@@ -247,7 +247,7 @@ const HOME_TEXT = {
     steps: [
       [
         "Installer",
-        "Il faut Node.js 20 ou plus récent et Antigravity CLI. Sauvegarde le <code>settings.json</code> d'agy avant de le modifier, puis ouvre l'éditeur avec aperçu en direct.",
+        "Il faut Node.js 20 ou plus récent et Antigravity CLI. La commande sauvegarde le <code>settings.json</code> d'agy avant de le modifier, puis ouvre l'éditeur avec aperçu en direct.",
         "npx agy-powerline",
       ],
       [
@@ -288,7 +288,7 @@ const HOME_TEXT = {
       [
         "widgets",
         `${n.widgets} widgets`,
-        "Contexte avec limite de compaction, jetons sur 30 jours et dépense avec alertes de budget, état de l'agent, tâches et file d'attente, liens git cliquables, chemins fish, env et commandes shell.",
+        "Contexte avec limite de compaction, tokens sur 30 jours et dépense avec alertes de budget, état de l'agent, tâches et file d'attente, liens git cliquables, chemins fish, env et commandes shell.",
         "/widgets/",
       ],
       [
@@ -318,7 +318,7 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "Disposition Pills d'agy-powerline avec le thème dark-aurora : modèle, contexte, cache, jetons sur 30 jours, heure, RAM et OS ; quota Gemini sur 5h avec repère de rythme et réinitialisation, quota Anthropic (Claude/Sonnet) sur 5h, projet et Git ; quota Gemini sur 7j et réinitialisation, quota hebdomadaire Anthropic",
+        "Disposition Pills d'agy-powerline avec le thème dark-aurora : modèle, contexte, cache, tokens sur 30 jours, heure, RAM et OS ; quota Gemini sur 5h avec repère de rythme et réinitialisation, quota Anthropic (Claude/Sonnet) sur 5h, projet et Git ; quota Gemini sur 7j et réinitialisation, quota hebdomadaire Anthropic",
       ],
       "lines-light": [
         "Lines",
@@ -369,7 +369,7 @@ const HOME_TEXT = {
       ],
       [
         "Quels quotas affiche-t-elle ?",
-        'Les quotas Google Gemini (Hydrogen, Neon, Carbon) sur 5 heures et 7 jours, et les quotas Anthropic (Claude et Sonnet) sur 5 heures et 7 jours, chacun avec sa remise à zéro. Le <a href="/guides/antigravity-quota/">guide des quotas</a> (en anglais) explique les jauges.',
+        'Les quotas Google Gemini (Hydrogen, Neon, Carbon) sur 5 heures et 7 jours, et les quotas Anthropic (Claude et Sonnet) sur 5 heures et 7 jours, chacun avec sa réinitialisation. Le <a href="/guides/antigravity-quota/">guide des quotas</a> (en anglais) explique les jauges.',
       ],
     ],
     allQuestions: "Toutes les questions (en anglais) →",
@@ -501,7 +501,7 @@ const HOME_TEXT = {
     shots: {
       editor: [
         "Editor",
-        "El editor de agy-powerline en una terminal: añade el coste de la sesión, previsualiza ajustes predefinidos, filtra temas, cambia entre Classic, Pills y Lines, muestra la pestaña Settings y recorre el panel de uso de la pestaña Usage de 7 a 90 días",
+        "El editor de agy-powerline en un terminal: añade el coste de la sesión, previsualiza ajustes predefinidos, filtra temas, cambia entre Classic, Pills y Lines, muestra la pestaña Settings y recorre el panel de uso de la pestaña Usage de 7 a 90 días",
       ],
       windows: [
         "Sesión de agy",
@@ -583,7 +583,7 @@ const HOME_TEXT = {
     copy: "コピー",
     copyCommand: "コピー：",
     copyInstall: "インストールコマンドをコピー",
-    buildInBrowser: "ブラウザでバーを作る",
+    buildInBrowser: "ブラウザーでバーを作る",
     heroFacts: ["Node.js 20+", "依存パッケージ 0", "テレメトリなし", "MIT ライセンス"],
     askAgy: "agy に何でも質問…",
     heroBarCaption:
@@ -637,7 +637,7 @@ const HOME_TEXT = {
     ],
     installGuide: "インストールの詳細（英語）→",
     featuresEyebrow: "機能",
-    featuresTitle: "Antigravity CLI のステータスバーで見たいものすべて",
+    featuresTitle: "Antigravity CLI のステータスラインで見たいものすべて",
     featuresLead:
       "Antigravity CLI の実際のステータスラインのデータをもとに作られていて、一日中動かしたままでも安全です。",
     features: (n) => [
@@ -668,7 +668,7 @@ const HOME_TEXT = {
       [
         "configure",
         "好きな方法で設定",
-        "マウス操作・元に戻す・シナリオと端末幅の切り替え・読み取り専用の Usage タブを備えた分割ペインのターミナルエディター、ブラウザコンフィギュレーター、プリセット、スキーマ付き JSON から選べます。",
+        "マウス操作・元に戻す・シナリオと端末幅の切り替え・読み取り専用の Usage タブを備えた分割ペインのターミナルエディター、ブラウザーコンフィギュレーター、プリセット、スキーマ付き JSON から選べます。",
         "/configure/",
       ],
       [
@@ -748,14 +748,14 @@ const HOME_TEXT = {
     ],
     allQuestions: "すべての質問（英語）→",
     ctaTitle: "クォータが尽きる前に気づく",
-    ctaLead: "コマンドひとつでインストールするか、先にブラウザでバーを作ってみてください。",
+    ctaLead: "コマンドひとつでインストールするか、先にブラウザーでバーを作ってみてください。",
     viewOnGithub: "GitHub で見る",
   },
   "zh-CN": {
     lang: "zh-CN",
     title: "Google Antigravity CLI 的 agy 状态栏 - agy-powerline",
     description:
-      "agy-powerline 是专为 Google Antigravity CLI（agy）打造的状态栏：展示 Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude/Sonnet）配额、节奏标记、token、花费与 Git。",
+      "agy-powerline 是专为 Google Antigravity CLI（agy）打造的状态栏：展示 Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude/Sonnet）配额、节奏标记、Token、费用与 Git。",
     imageAlt: "agy-powerline：提前预判配额是否够用的 agy 状态栏及默认外观",
     eyebrow: "Google Antigravity CLI 状态栏",
     heroTitle: '提前看出<span class="grad-text">配额是否够用</span>的 agy 状态栏',
@@ -789,7 +789,7 @@ const HOME_TEXT = {
     ],
     paceGuide: "了解节奏标记原理（英文）→",
     stepsEyebrow: "快速上手",
-    stepsTitle: "一分钟完成部署",
+    stepsTitle: "一分钟上手",
     steps: [
       [
         "安装",
@@ -833,7 +833,7 @@ const HOME_TEXT = {
       [
         "widgets",
         `${n.widgets} 个组件`,
-        "支持按压缩上限衡量的上下文、带预算提醒的 30 天 token 与花费、智能体状态与任务队列、可点击 git 链接、fish 风格路径、环境变量和 shell 命令。",
+        "支持按压缩上限衡量的上下文、带预算提醒的 30 天 Token 与费用、智能体状态与任务队列、可点击 git 链接、fish 风格路径、环境变量和 shell 命令。",
         "/widgets/",
       ],
       [
@@ -855,7 +855,7 @@ const HOME_TEXT = {
     shots: {
       editor: [
         "编辑器",
-        "终端中的 agy-powerline 编辑器：添加会话花费、预览预设、筛选主题、在 Classic、Pills 和 Lines 之间切换、Settings 选项卡，以及在 Usage 标签页中将用量仪表盘从 7 天切换到 90 天",
+        "终端中的 agy-powerline 编辑器：添加会话费用、预览预设、筛选主题、在 Classic、Pills 和 Lines 之间切换、Settings 标签页，以及在 Usage 标签页中将用量仪表盘从 7 天切换到 90 天",
       ],
       windows: [
         "agy 会话",
@@ -863,7 +863,7 @@ const HOME_TEXT = {
       ],
       "pills-dark": [
         "Pills",
-        "agy-powerline 的 Pills 布局，dark-aurora 主题：模型、上下文、缓存命中率、30 天 token、时钟、内存和操作系统；Gemini 5h 配额（带节奏标记和重置时间）、Anthropic（Claude/Sonnet）5h 配额、项目和 git；Gemini 7d 配额和重置时间、Anthropic 每周配额",
+        "agy-powerline 的 Pills 布局，dark-aurora 主题：模型、上下文、缓存命中率、30 天 Token、时钟、内存和操作系统；Gemini 5h 配额（带节奏标记和重置时间）、Anthropic（Claude/Sonnet）5h 配额、项目和 git；Gemini 7d 配额和重置时间、Anthropic 每周配额",
       ],
       "lines-light": ["Lines", "浅色终端上搭配 light-paper 主题的 agy-powerline Lines 布局"],
       "classic-dark": [
@@ -872,7 +872,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "用量",
-        "agy-powerline 用量仪表盘：显示 token、预估花费和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片",
+        "agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片",
       ],
     },
     themesEyebrow: "主题配色",
@@ -922,7 +922,7 @@ const HOME_TEXT = {
     lang: "ko",
     title: "Google Antigravity CLI용 agy 상태바 - agy-powerline",
     description:
-      "agy-powerline은 Google Antigravity CLI용 상태바입니다. Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude/Sonnet) 할당량과 속도 마커, 토큰, 비용, Git을 표시합니다.",
+      "agy-powerline은 Google Antigravity CLI용 상태바입니다. Gemini(Hydrogen, Neon, Carbon) 및 Anthropic(Claude/Sonnet) 할당량과 페이스 마커, 토큰, 비용, Git을 표시합니다.",
     imageAlt: "agy-powerline: 할당량이 리셋 전까지 남을지 미리 알려주는 agy 상태바와 기본 스타일",
     eyebrow: "Google Antigravity CLI 상태바",
     heroTitle: '리셋 전에 <span class="grad-text">할당량이 남는지</span> 미리 보는 agy 상태바',
@@ -954,18 +954,18 @@ const HOME_TEXT = {
       ["fiveHour", "5시간 할당량", "Gemini 5시간 할당량의 잔여량과 리셋 시간입니다."],
       [
         "pace",
-        "소비 속도 마커",
+        "페이스 마커",
         "할당량 주기에서 현재 경과한 시간 위치입니다. 막대가 이 마커를 넘으면 시간보다 빠르게 소비 중이므로 리셋 전에 소진됩니다.",
       ],
-      ["weekly", "7일 할당량", "독립적인 소비 속도 마커와 리셋 시간을 갖춘 주간 할당량입니다."],
+      ["weekly", "7일 할당량", "독립적인 페이스 마커와 리셋 시간을 갖춘 주간 할당량입니다."],
     ],
-    paceGuide: "속도 마커 원리 보기 (영어) →",
+    paceGuide: "페이스 마커 원리 보기 (영어) →",
     stepsEyebrow: "시작하기",
     stepsTitle: "1분 만에 설치 완료",
     steps: [
       [
         "설치",
-        "Node.js 20 이상과 Antigravity CLI가 필요합니다. 변경 전 agy의 <code>settings.json</code>을 백업하고 실시간 미리보기 편집기를 엽니다.",
+        "Node.js 20 이상과 Antigravity CLI가 필요합니다. 변경 전 agy의 <code>settings.json</code>을 백업하고 실시간 미리보기 에디터를 엽니다.",
         "npx agy-powerline",
       ],
       [
@@ -987,14 +987,14 @@ const HOME_TEXT = {
     features: (n) => [
       [
         "pace",
-        "할당량 속도와 소진 예측",
-        "속도 마커로 5시간·7일 주기 내 현재 위치를 보고, 소진 예측으로 지금 속도로 언제 바닥나는지 가늠할 수 있습니다. 잔여 30%에서 주의, 10%에서 경고 색상으로 바뀝니다.",
+        "할당량 페이스와 소진 예측",
+        "페이스 마커로 5시간·7일 주기 내 현재 위치를 보고, 소진 예측으로 지금 속도로 언제 바닥나는지 가늠할 수 있습니다. 잔여 30%에서 주의, 10%에서 경고 색상으로 바뀝니다.",
         "/guides/antigravity-quota/",
       ],
       [
         "themes",
         `${n.themes}가지 테마`,
-        "다크, 라이트, 색각 이상 친화 팔레트를 WCAG AA 대비 기준으로 검증했으며, 8가지 행 그라데이션과 9가지 미터 스타일을 제공합니다.",
+        "다크, 라이트, 색약 친화 팔레트를 WCAG AA 대비 기준으로 검증했으며, 8가지 행 그라데이션과 9가지 미터 스타일을 제공합니다.",
         "/themes/",
       ],
       [
@@ -1012,7 +1012,7 @@ const HOME_TEXT = {
       [
         "configure",
         "원하는 대로 커스터마이즈",
-        "마우스 지원, 실행 취소, 샘플 시나리오·터미널 너비 미리보기 및 읽기 전용 Usage 탭을 갖춘 분할 패널 터미널 편집기, 브라우저 설정기, 프리셋, JSON 스키마를 지원합니다.",
+        "마우스 지원, 실행 취소, 샘플 시나리오·터미널 너비 미리보기 및 읽기 전용 Usage 탭을 갖춘 분할 패널 터미널 에디터, 브라우저 설정기, 프리셋, JSON 스키마를 지원합니다.",
         "/configure/",
       ],
       [
@@ -1049,7 +1049,7 @@ const HOME_TEXT = {
       ],
     },
     themesEyebrow: "테마",
-    themesTitle: (n) => `다크, 라이트, 색각 친화 터미널을 위한 ${n}가지 테마`,
+    themesTitle: (n) => `다크, 라이트, 색약 친화 터미널을 위한 ${n}가지 테마`,
     themesLead:
       "전체 테마 갤러리(영어)에서 각 터미널 배경에 직접 렌더링된 모습과 색각 시뮬레이션을 비교해 보세요.",
     seeAllThemes: (n) => `전체 ${n}개 테마 보기`,
@@ -1096,7 +1096,7 @@ const HOME_TEXT = {
     lang: "de",
     title: "agy-Statuszeile für Google Antigravity CLI - agy-powerline",
     description:
-      "agy-powerline für Google Antigravity CLI: Gemini (Hydrogen, Neon, Carbon) und Anthropic (Claude/Sonnet) Kontingente mit Tempomarkierung, Tokens, Kosten und Git.",
+      "agy-powerline für Google Antigravity CLI: Gemini- (Hydrogen, Neon, Carbon) und Anthropic-Kontingente (Claude/Sonnet) mit Tempomarkierung, Tokens, Kosten & Git.",
     imageAlt:
       "agy-powerline: die agy-Statuszeile, die dir zeigt, ob dein Kontingent bis zum Reset reicht, mit der Standardleiste",
     eyebrow: "Statuszeile für Google Antigravity CLI",
@@ -1163,13 +1163,13 @@ const HOME_TEXT = {
       ],
       [
         "agy einmal neu starten",
-        "Die Leiste erscheint unter dem Eingabefeld und aktualisiert sich mit agy. Spätere Änderungen sind sofort ohne Neustart sichtbar.",
+        "Die Leiste erscheint unter dem Eingabefeld und aktualisiert sich mit agy. Spätere Änderungen erscheinen ohne Neustart.",
         "agy",
       ],
     ],
     installGuide: "Details zur Installation (auf Englisch) →",
     featuresEyebrow: "Funktionen",
-    featuresTitle: "Alles, was du in der Statusleiste der Antigravity CLI sehen möchtest",
+    featuresTitle: "Alles, was du in der Statuszeile der Antigravity CLI sehen möchtest",
     featuresLead:
       "Für die Antigravity CLI aus ihren echten Statuszeilen-Daten gebaut und sicher den ganzen Tag ausführbar.",
     features: (n) => [
@@ -1182,13 +1182,13 @@ const HOME_TEXT = {
       [
         "themes",
         `${n.themes} Themes`,
-        "Dunkle, helle und farbenblindfreundliche Paletten mit WCAG-AA-Kontrastprüfung, plus 8 Zeilenverläufe und 9 Meter-Stile.",
+        "Dunkle, helle und farbenblindfreundliche Paletten mit WCAG-AA-Kontrastprüfung, plus 8 Zeilenverläufe und 9 Anzeigestile.",
         "/themes/",
       ],
       [
         "layouts",
         "3 Layouts und 16 Einstellungen",
-        "Pills, Lines und Classic auf beliebig vielen Zeilen, mit Anzeige als Rest oder Verbrauch, Ausrichtung, maximaler Breite und Fit- oder Wrap-Überlauf.",
+        "Pills, Lines und Classic auf beliebig vielen Zeilen, mit Anzeige als Rest oder Verbrauch, Ausrichtung, maximaler Breite und Kürzen oder Umbrechen bei Überlänge.",
         "/settings/",
       ],
       [

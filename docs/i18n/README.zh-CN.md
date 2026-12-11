@@ -20,7 +20,7 @@
 
 **为 Google Antigravity CLI（`agy`）打造的快速、可配置的状态栏。**
 
-一眼看到当前模型、带节奏标记和耗尽预测的 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）配额、上下文窗口、token 与花费、智能体状态、git 分支等信息。在交互式编辑器中挑选组件、主题、布局和整条状态栏的设置。一条命令即可安装，零依赖。
+一眼看到当前模型、带节奏标记和耗尽预测的 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）配额、上下文窗口、Token 与费用、智能体状态、git 分支等信息。在交互式编辑器中挑选组件、主题、布局和整条状态栏的设置。一条命令即可安装，零依赖。
 
 <p align="center">
   <img src="../../assets/screenshots/hero-dark.png" alt="agy 提示符下方 dark-neon 主题的三行 Classic 状态栏：模型、上下文与缓存命中率、git 分支；带节奏标记的 Gemini 5h/7d 配额、费用、会话时长、内存和版本；已用完的 Anthropic 5h/7d 配额，进度条已满并以红色结尾" width="900">
@@ -39,17 +39,17 @@
 
 ## 为什么选择 agy-powerline？
 
-| 特性                 | 你能获得什么                                                                                                                                                        | 了解更多                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 配额节奏与预测       | 节奏标记让你一眼看出 5h 或 7d 配额能否撑到重置，`forecast` 还会显示按当前速度何时耗尽                                                                               | [配额指南](../guides/antigravity-quota.md) · [计算器](https://agy-powerline.com/quota-calculator/) |
-| 多模型方配额         | 并排显示 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）的 5h 与 7d 配额，可显示剩余量或已用量                                                | [Payload 参考](../payload.md#quota-buckets)                                                        |
-| 上下文、token 与花费 | 上下文窗口用量（也可对照压缩上限）、会话 token 与缓存命中率、今天及 7 天或 30 天内的 token 用量，以及预估花费，并支持预算提醒                                       | [组件](../configuration.md#widgets) · [用量与花费](../guides/antigravity-usage-and-cost.md)        |
-| 智能体状态           | 智能体正在做什么（包括等待你批准的工具）、子智能体与后台任务、排队中的消息、审批模式和沙盒                                                                          | [Payload 参考](../payload.md)                                                                      |
-| 带链接的 git         | 分支、改动、领先/落后、worktree 与 stash，可点击链接直达文件夹、分支和提交页面，并支持 fish 风格缩短长路径                                                          | [组件选项](../configuration.md#widget-options)                                                     |
-| 主题与布局           | 涵盖 `pills`、`lines` 和 `classic` 三种布局的 22 款 WCAG AA 主题（含深色、浅色及色盲友好配色），另有渐变和 9 种进度条样式                                           | [主题画廊](https://agy-powerline.com/themes/)                                                      |
-| 编辑器与设置         | `npx agy-powerline` 打开支持鼠标操作、撤销、示例场景与终端宽度预览、只读 Usage 用量面板标签的分栏实时预览编辑器，并提供 16 项整条状态栏设置。浏览器配置器中同样可用 | [设置](https://agy-powerline.com/settings/) · [网页配置器](https://agy-powerline.com/configure/)   |
-| 安全与隐私           | 零运行时依赖、无网络请求、无遥测，自动备份 `settings.json`                                                                                                          | [安全说明](../../SECURITY.md)                                                                      |
-| 跨平台支持           | 支持 Windows、macOS、Linux 和 WSL，内置诊断工具（`doctor`）                                                                                                         | [安装说明](../install.md) · [故障排查](../troubleshooting.md)                                      |
+| 特性                 | 你能获得什么                                                                                                                                                  | 了解更多                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 配额节奏与预测       | 节奏标记让你一眼看出 5h 或 7d 配额能否撑到重置，`forecast` 还会显示按当前速度何时耗尽                                                                         | [配额指南](../guides/antigravity-quota.md) · [计算器](https://agy-powerline.com/quota-calculator/) |
+| 多提供商配额         | 并排显示 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）的 5h 与 7d 配额，可显示剩余量或已用量                                          | [Payload 参考](../payload.md#quota-buckets)                                                        |
+| 上下文、Token 与费用 | 上下文窗口用量（也可对照压缩上限）、会话 Token 与缓存命中率、今天及 7 天或 30 天内的 Token 用量，以及预估费用，并支持预算提醒                                 | [组件](../configuration.md#widgets) · [用量与费用](../guides/antigravity-usage-and-cost.md)        |
+| 智能体状态           | 智能体正在做什么（包括等待你批准的工具）、子智能体与后台任务、排队中的消息、审批模式和沙箱                                                                    | [Payload 参考](../payload.md)                                                                      |
+| 带链接的 git         | 分支、改动、领先/落后、worktree 与 stash，可点击链接直达文件夹、分支和提交页面，并支持 fish 风格缩短长路径                                                    | [组件选项](../configuration.md#widget-options)                                                     |
+| 主题与布局           | 涵盖 `pills`、`lines` 和 `classic` 三种布局的 22 款 WCAG AA 主题（含深色、浅色及色盲友好配色），另有渐变和 9 种进度条样式                                     | [主题画廊](https://agy-powerline.com/themes/)                                                      |
+| 编辑器与设置         | `npx agy-powerline` 打开支持鼠标操作、撤销、示例场景与终端宽度预览、只读 Usage 标签页的分栏实时预览编辑器，并提供 16 项整条状态栏设置。浏览器配置器中同样可用 | [设置](https://agy-powerline.com/settings/) · [网页配置器](https://agy-powerline.com/configure/)   |
+| 安全与隐私           | 零运行时依赖、无网络请求、无遥测，自动备份 `settings.json`                                                                                                    | [安全说明](../../SECURITY.md)                                                                      |
+| 跨平台支持           | 支持 Windows、macOS、Linux 和 WSL，内置诊断工具（`doctor`）                                                                                                   | [安装说明](../install.md) · [故障排查](../troubleshooting.md)                                      |
 
 ## 安装
 
@@ -93,7 +93,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 如果终端没有 Nerd Font，可以在安装时用 `npx agy-powerline init --yes --ascii` 开启 ASCII 模式，也可以之后在 `npx agy-powerline` 中按 `i` 打开 `Settings` 开启。
 
 <p align="center">
-  <img src="../../assets/demo.gif" alt="agy-powerline 交互式编辑器：输入 cost 添加会话花费，预览预设并用 / 筛选主题，实时对比 Pills、Lines 与 Classic 布局，在 Settings 中查看进度条样式，并在 Usage 标签页中将用量仪表盘从 7 天切换到 90 天" width="850">
+  <img src="../../assets/demo.gif" alt="agy-powerline 交互式编辑器：输入 cost 添加会话费用，预览预设并用 / 筛选主题，实时对比 Pills、Lines 与 Classic 布局，在 Settings 中查看进度条样式，并在 Usage 标签页中将用量仪表盘从 7 天切换到 90 天" width="850">
 </p>
 
 ## 自定义
@@ -106,10 +106,10 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 
 ### 用量仪表盘
 
-`npx agy-powerline usage`（或编辑器中的 Usage 标签页，`u`）根据本地 agy 对话显示你的 token 用量和预估花费：今天、7 天和 30 天、按模型统计、7、14、30 或 90 天的明细、155 天的活动热力图，以及你在用量小组件上设置的预算。数据不会离开你的电脑。
+`npx agy-powerline usage`（或编辑器中的 Usage 标签页，`u`）根据本地 agy 对话显示你的 Token 用量和预估费用：今天、7 天和 30 天、按模型统计、7、14、30 或 90 天的明细、155 天的活动热力图，以及你在用量小组件上设置的预算。数据不会离开你的电脑。
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline 用量仪表盘：显示 token、预估花费和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片" width="850">
 </p>
 
 ### 预设
@@ -123,9 +123,9 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 | `minimal` | 单行：简短模型名和 git；上下文 % 和配额仅在达到阈值时显示                  |
 | `agent`   | 智能体状态、子智能体、标题、模式、沙箱；模型、上下文 %、产物、最紧张的配额 |
 | `git`     | 项目、分支、worktree、stash；文件数、改动行数、提交                        |
-| `tokens`  | 上下文 token、会话输入/输出 token、缓存命中率；今天和 7 天的 token         |
+| `tokens`  | 上下文 Token、会话输入/输出 Token、缓存命中率；今天和 7 天的 Token         |
 | `quotas`  | 套餐和模型；5h 和 7d 配额并排显示，下方显示第三方配额                      |
-| `full`    | 全部：会话、项目和 git；上下文、token 和缓存；两组配额                     |
+| `full`    | 全部：会话、项目和 git；上下文、Token 和缓存；两组配额                     |
 
 ### 主题
 
@@ -143,7 +143,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 **Pills**（默认）：powerline 风格的胶囊。可选圆角、尖角、斜角或平直形状，也可以在行与行之间留一个空行。
 
 <p align="center">
-  <img src="../../assets/screenshots/pills-dark.png" alt="agy-powerline 的 Pills 布局，dark-aurora 主题：模型、上下文、缓存命中率、30 天 token、时钟、内存和操作系统；Gemini 5h 配额（带节奏标记和重置时间）、Anthropic（Claude/Sonnet）5h 配额、项目和 git；Gemini 7d 配额和重置时间、Anthropic 每周配额" width="850">
+  <img src="../../assets/screenshots/pills-dark.png" alt="agy-powerline 的 Pills 布局，dark-aurora 主题：模型、上下文、缓存命中率、30 天 Token、时钟、内存和操作系统；Gemini 5h 配额（带节奏标记和重置时间）、Anthropic（Claude/Sonnet）5h 配额、项目和 git；Gemini 7d 配额和重置时间、Anthropic 每周配额" width="850">
 </p>
 
 <details>
@@ -206,7 +206,7 @@ npx agy-powerline init --language zh-CN
 | `fiveHourReset`、`weeklyReset`                                   | 距配额重置的时间，或重置时刻                                                                 |
 | `quota`                                                          | 最接近用完的配额及其重置时间                                                                 |
 | `thirdPartyFiveHour`、`thirdPartyWeekly`                         | 第三方模型的配额                                                                             |
-| `context`、`contextPct`、`contextTokens`                         | 已用的上下文窗口：进度条、百分比或 token 数                                                  |
+| `context`、`contextPct`、`contextTokens`                         | 已用的上下文窗口：进度条、百分比或 Token 数                                                  |
 | `git`                                                            | 分支、未提交的更改以及领先/落后的提交数                                                      |
 | `gitChanges`、`gitFiles`、`gitSha`、`gitStash`、`gitWorktree`    | 新增与删除的行数、暂存/修改/未跟踪/冲突的文件数、提交 ID、stash 数、关联的 worktree          |
 | `project`、`cwd`                                                 | 项目文件夹、当前文件夹                                                                       |
@@ -215,8 +215,8 @@ npx agy-powerline init --language zh-CN
 | `mode`                                                           | 审批模式（如 accept-edits）和 Vim 模式                                                       |
 | `title`                                                          | 对话标题                                                                                     |
 | `sessionTime`                                                    | 当前活跃对话开始以来的时长                                                                   |
-| `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`    | 会话 token 数、估算费用（USD）和提示缓存使用情况                                             |
-| `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`        | 今天、过去 7 天滚动窗口、当前配额周期和过去 30 天的 token 用量（所有对话，Node 22.13+）      |
+| `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`    | 会话 Token 数、估算费用（USD）和提示缓存使用情况                                             |
+| `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`        | 今天、过去 7 天滚动窗口、当前配额周期和过去 30 天的 Token 用量（所有对话，Node 22.13+）      |
 | `costToday`、`costWeek`、`costCycle`、`costMonth`                | 今天、过去 7 天滚动窗口、当前配额周期和过去 30 天的估算费用（USD，本地费率表，Node 22.13+）  |
 | `ram`                                                            | 本机已用内存                                                                                 |
 | `os`                                                             | agy 运行的操作系统：Windows、macOS、Linux 或 WSL                                             |
@@ -238,7 +238,7 @@ npx agy-powerline init --language zh-CN
 | `npx agy-powerline caps <style>`                   | 切换胶囊形状：`round`、`angled`、`slanted`、`flat`                             |
 | `npx agy-powerline export [file\|--link]`          | 将配置保存到文件，或生成可分享的配置链接（`--link`）                           |
 | `npx agy-powerline import <file\|link>`            | 显示变更内容后从文件或分享链接加载配置（`--merge`）                            |
-| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 查看本地 token 与估算费用面板（今日、7 天、30 天、按模型、明细、热力图、预算） |
+| `npx agy-powerline usage [7d\|14d\|30d\|90d]`      | 查看本地 Token 与估算费用面板（今日、7 天、30 天、按模型、明细、热力图、预算） |
 | `npx agy-powerline doctor`                         | 检查安装并说明问题所在                                                         |
 | `npx agy-powerline report`                         | 生成保护隐私的错误报告                                                         |
 | `npx agy-powerline uninstall [--delete]`           | 从 agy 中移除（`--delete` 会同时删除其文件）                                   |

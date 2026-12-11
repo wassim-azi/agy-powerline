@@ -18,7 +18,7 @@
 
 > **Nota:** esta traducción puede no estar actualizada. En caso de discrepancia, la [versión en inglés](../../README.md) prevalece. La documentación detallada ([`docs/`](../)) solo está disponible en inglés.
 
-**Una línea de estado rápida y configurable para la CLI de Google Antigravity (`agy`).**
+**Una barra de estado rápida y configurable para la CLI de Google Antigravity (`agy`).**
 
 Consulta de un vistazo tu modelo, las cuotas de Google Gemini (Hydrogen, Neon, Carbon) y Anthropic (Claude, Sonnet) con marcadores de ritmo y previsión de agotamiento, la ventana de contexto, los tokens y el coste, el estado del agente, la rama de Git y mucho más. Elige widgets, temas, diseño y ajustes de la barra desde un editor interactivo. Un solo comando para instalar, sin dependencias.
 
@@ -60,7 +60,7 @@ npx agy-powerline             # instala la barra de estado y abre el editor
 agy                           # inicia Antigravity
 ```
 
-En una terminal, `npx agy-powerline` instala los scripts (o actualiza los antiguos conservando tu configuración), enlaza `settings.json` (tras crear una copia de seguridad y preguntar antes de reemplazar un `statusLine` existente) y abre el editor con vista previa en vivo. Reinicia `agy` una vez después. Para instalaciones automatizadas, usa `npx agy-powerline init --yes`. Detalles: [cómo funciona la instalación](../install.md).
+En un terminal, `npx agy-powerline` instala los scripts (o actualiza los antiguos conservando tu configuración), enlaza `settings.json` (tras crear una copia de seguridad y preguntar antes de reemplazar un `statusLine` existente) y abre el editor con vista previa en vivo. Reinicia `agy` una vez después. Para instalaciones automatizadas, usa `npx agy-powerline init --yes`. Detalles: [cómo funciona la instalación](../install.md).
 
 <details>
 <summary>Captura de pantalla: la barra en una sesión real de agy (Windows Terminal)</summary>
@@ -90,7 +90,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 
 `--yes` omite las preguntas interactivas, que agy no puede responder, y reemplaza cualquier `statusLine` existente tras respaldar `settings.json`.
 
-Para una terminal sin fuentes Nerd Font, activa el modo ASCII al instalar, con `npx agy-powerline init --yes --ascii`, o más tarde (`Settings` con `i` en `npx agy-powerline`).
+Para un terminal sin fuentes Nerd Font, activa el modo ASCII al instalar, con `npx agy-powerline init --yes --ascii`, o más tarde (`Settings` con `i` en `npx agy-powerline`).
 
 <p align="center">
   <img src="../../assets/demo.gif" alt="editor interactivo de agy-powerline: añade el coste de la sesión escribiendo cost, explora preajustes y filtra temas con /, compara los diseños Pills, Lines y Classic con vista previa en vivo, revisa los estilos de medidor en Settings y recorre el panel de uso de la pestaña Usage de 7 a 90 días" width="850">
@@ -129,14 +129,14 @@ Comienza desde un preajuste y luego ajústalo:
 
 ### Temas
 
-| Fondo de la terminal | Temas                                                                                                                                                                                                                                                               |
+| Fondo del terminal   | Temas                                                                                                                                                                                                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Oscuro               | `dark-aurora` (predeterminado), `dark-ocean`, `dark-ember`, `dark-forest`, `dark-neon`, `dark-mono`, `dark-dracula`, `dark-onyx`, `dark-tokyo-night`, `dark-catppuccin-macchiato`, `dark-catppuccin-frappe`, `dark-catppuccin-mocha`, `dark-nord`, `dark-rose-pine` |
 | Claro                | `light-paper`, `light-sky`, `light-sunset`, `light-cream`, `light-gruvbox`, `light-tokyo-night`                                                                                                                                                                     |
 | Apto para daltonismo | `colorblind-dark`, `colorblind-light`                                                                                                                                                                                                                               |
 | Tus propios colores  | `custom` ([cómo hacerlo](../configuration.md#custom-theme))                                                                                                                                                                                                         |
 
-Previsualízalos todos en la [galería de temas](https://agy-powerline.com/themes/) o con `npx agy-powerline theme --gallery`. Para un degradado de color continuo en cada fila, añade un gradiente: `npx agy-powerline gradient <name>` con `aurora`, `sunset`, `ocean`, `forest`, `neon`, `candy`, `rainbow`, `mono` o tus propios colores ([cómo hacerlo](../configuration.md#gradients)).
+Previsualízalos todos en la [galería de temas](https://agy-powerline.com/themes/) o con `npx agy-powerline theme --gallery`. Para un degradado de color continuo en cada fila, añade un degradado: `npx agy-powerline gradient <name>` con `aurora`, `sunset`, `ocean`, `forest`, `neon`, `candy`, `rainbow`, `mono` o tus propios colores ([cómo hacerlo](../configuration.md#gradients)).
 
 ### Diseños
 
@@ -147,10 +147,10 @@ Previsualízalos todos en la [galería de temas](https://agy-powerline.com/theme
 </p>
 
 <details>
-<summary>En una terminal clara</summary>
+<summary>En un terminal claro</summary>
 
 <p align="center">
-  <img src="../../assets/screenshots/pills-light.png" alt="Diseño Pills de agy-powerline con el tema light-paper en una terminal clara" width="850">
+  <img src="../../assets/screenshots/pills-light.png" alt="Diseño Pills de agy-powerline con el tema light-paper en un terminal claro" width="850">
 </p>
 
 </details>
@@ -158,14 +158,14 @@ Previsualízalos todos en la [galería de temas](https://agy-powerline.com/theme
 **Lines**: la misma información en texto coloreado plano.
 
 <p align="center">
-  <img src="../../assets/screenshots/lines-dark.png" alt="Diseño Lines de agy-powerline con el tema dark-aurora en una terminal oscura" width="850">
+  <img src="../../assets/screenshots/lines-dark.png" alt="Diseño Lines de agy-powerline con el tema dark-aurora en un terminal oscuro" width="850">
 </p>
 
 <details>
-<summary>En una terminal clara</summary>
+<summary>En un terminal claro</summary>
 
 <p align="center">
-  <img src="../../assets/screenshots/lines-light.png" alt="Diseño Lines de agy-powerline con el tema light-paper en una terminal clara" width="850">
+  <img src="../../assets/screenshots/lines-light.png" alt="Diseño Lines de agy-powerline con el tema light-paper en un terminal claro" width="850">
 </p>
 
 </details>
@@ -173,14 +173,14 @@ Previsualízalos todos en la [galería de temas](https://agy-powerline.com/theme
 **Classic**: texto coloreado plano con separadores `|` y medidores de bloques, como `███░│░░░░░`.
 
 <p align="center">
-  <img src="../../assets/screenshots/classic-dark.png" alt="Diseño Classic de agy-powerline con el tema dark-aurora en una terminal oscura, con medidores de bloques" width="850">
+  <img src="../../assets/screenshots/classic-dark.png" alt="Diseño Classic de agy-powerline con el tema dark-aurora en un terminal oscuro, con medidores de bloques" width="850">
 </p>
 
 <details>
-<summary>En una terminal clara</summary>
+<summary>En un terminal claro</summary>
 
 <p align="center">
-  <img src="../../assets/screenshots/classic-light.png" alt="Diseño Classic de agy-powerline con el tema light-paper en una terminal clara" width="850">
+  <img src="../../assets/screenshots/classic-light.png" alt="Diseño Classic de agy-powerline con el tema light-paper en un terminal claro" width="850">
 </p>
 
 </details>
@@ -233,7 +233,7 @@ Un widget sin nada que mostrar se oculta automáticamente. Los widgets se pueden
 | `npx agy-powerline init [--yes]`                   | Instala o actualiza la barra de estado (admite `--preset`, `--yes`, …)                                             |
 | `npx agy-powerline preset <name>`                  | Aplica un preajuste (`--list` para verlos)                                                                         |
 | `npx agy-powerline theme <name>`                   | Cambia el tema (`--list`, `--gallery`)                                                                             |
-| `npx agy-powerline gradient <name>`                | Colorea cada fila con un gradiente (`--list`, `off`)                                                               |
+| `npx agy-powerline gradient <name>`                | Colorea cada fila con un degradado (`--list`, `off`)                                                               |
 | `npx agy-powerline layout <pills\|lines\|classic>` | Cambia el diseño                                                                                                   |
 | `npx agy-powerline caps <style>`                   | Cambia la forma de las cápsulas: `round`, `angled`, `slanted`, `flat`                                              |
 | `npx agy-powerline export [file\|--link]`          | Guarda tu configuración en un archivo o genera un enlace compartible (`--link`)                                    |
@@ -253,7 +253,7 @@ npx agy-powerline init --yes   # instala los scripts de la nueva versión
 npx agy-powerline doctor       # comprueba que todo esté actualizado
 ```
 
-Tus configuraciones se conservan. Reinicia `agy` después.
+Tu configuración se conserva. Reinicia `agy` después.
 
 ## Solución de problemas
 
@@ -262,7 +262,7 @@ Ejecuta primero `npx agy-powerline doctor`: comprueba la instalación y te indic
 ## Privacidad y seguridad
 
 - **Sin llamadas de red ni telemetría.** Todo proviene de los datos que agy envía a la barra, de `.git` y de tu sistema operativo. El único enlace saliente es la tecla `g` en el editor interactivo, que abre la página de GitHub en tu navegador. Una prueba en CI comprueba en cada cambio que la barra no carga ningún módulo de red, no usa ninguna función de red y solo ejecuta git con `protocol.allow=never`.
-- **Tus configuraciones están a salvo.** `init` y `uninstall` crean una copia de seguridad de `settings.json` y se niegan a editar un archivo que no puedan analizar.
+- **Tu configuración está a salvo.** `init` y `uninstall` crean una copia de seguridad de `settings.json` y se niegan a editar un archivo que no puedan analizar.
 - **Nada se ejecuta a menos que tú lo añadas.** Aparte de llamadas rápidas a `git` para recuentos de ahead/behind y para el número de archivos y líneas de los widgets de git que añadas, los únicos comandos que la barra ejecuta son los widgets `exec` que configures tú mismo.
 - **Cero dependencias en tiempo de ejecución**, publicado desde CI con [procedencia de npm](https://docs.npmjs.com/generating-provenance-statements).
 
