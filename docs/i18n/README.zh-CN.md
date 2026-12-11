@@ -116,16 +116,16 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 
 从一个预设开始，再按需调整：
 
-| 预设      | 显示内容                                                               |
-| --------- | ---------------------------------------------------------------------- |
-| `default` | 模型、上下文、git；第二行显示 5h 和 7d 配额及重置时间                  |
-| `compact` | 单行：简短模型名、最紧张的配额、上下文 %、git                          |
-| `minimal` | 单行：简短模型名和 git；上下文 % 和配额仅在达到阈值时显示              |
-| `agent`   | 代理状态、子代理、标题、模式、沙箱；模型、上下文 %、产物、最紧张的配额 |
-| `git`     | 项目、分支、worktree、stash；文件数、改动行数、提交                    |
-| `tokens`  | 上下文 token、会话输入/输出 token、缓存命中率；今天和 7 天的 token     |
-| `quotas`  | 套餐和模型；5h 和 7d 配额并排显示，下方显示第三方配额                  |
-| `full`    | 全部：会话、项目和 git；上下文、token 和缓存；两组配额                 |
+| 预设      | 显示内容                                                                   |
+| --------- | -------------------------------------------------------------------------- |
+| `default` | 模型、上下文、git；第二行显示 5h 和 7d 配额及重置时间                      |
+| `compact` | 单行：简短模型名、最紧张的配额、上下文 %、git                              |
+| `minimal` | 单行：简短模型名和 git；上下文 % 和配额仅在达到阈值时显示                  |
+| `agent`   | 智能体状态、子智能体、标题、模式、沙箱；模型、上下文 %、产物、最紧张的配额 |
+| `git`     | 项目、分支、worktree、stash；文件数、改动行数、提交                        |
+| `tokens`  | 上下文 token、会话输入/输出 token、缓存命中率；今天和 7 天的 token         |
+| `quotas`  | 套餐和模型；5h 和 7d 配额并排显示，下方显示第三方配额                      |
+| `full`    | 全部：会话、项目和 git；上下文、token 和缓存；两组配额                     |
 
 ### 主题
 
@@ -210,8 +210,8 @@ npx agy-powerline init --language zh-CN
 | `git`                                                            | 分支、未提交的更改以及领先/落后的提交数                                                      |
 | `gitChanges`、`gitFiles`、`gitSha`、`gitStash`、`gitWorktree`    | 新增与删除的行数、暂存/修改/未跟踪/冲突的文件数、提交 ID、stash 数、关联的 worktree          |
 | `project`、`cwd`                                                 | 项目文件夹、当前文件夹                                                                       |
-| `agent`、`agentState`、`plan`、`sandbox`、`artifacts`、`version` | 当前代理、代理状态（含确认标志）、套餐、沙箱、产物、CLI 版本                                 |
-| `tasks`、`queue`                                                 | 正在运行的子代理、后台任务和排队等待的用户消息                                               |
+| `agent`、`agentState`、`plan`、`sandbox`、`artifacts`、`version` | 当前智能体、智能体状态（含确认标志）、套餐、沙箱、产物、CLI 版本                             |
+| `tasks`、`queue`                                                 | 正在运行的子智能体、后台任务和排队等待的用户消息                                             |
 | `mode`                                                           | 审批模式（如 accept-edits）和 Vim 模式                                                       |
 | `title`                                                          | 对话标题                                                                                     |
 | `sessionTime`                                                    | 当前活跃对话开始以来的时长                                                                   |

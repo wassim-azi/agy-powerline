@@ -123,7 +123,7 @@ Starte mit einer Vorlage und passe sie nach Bedarf an:
 | `minimal` | Eine Zeile: kurzer Modellname und Git; Kontext-% und Kontingent erscheinen erst bei Schwellenwert   |
 | `agent`   | Agent-Status, Subagenten, Titel, Modus, Sandbox; Modell, Kontext-%, Artefakte, knappstes Kontingent |
 | `git`     | Projekt, Branch, Worktree, Stash; Dateianzahl, Zeilenänderungen, Commit                             |
-| `tokens`  | Kontext-Tokens, Sitzungs-Tokens (ein/aus), Cache-Hit; Tokens heute und über 7 Tage                  |
+| `tokens`  | Kontext-Tokens, Sitzungs-Tokens (Eingabe/Ausgabe), Cache-Hit; Tokens heute und über 7 Tage          |
 | `quotas`  | Tarif und Modell; 5h- und 7T-Kontingente nebeneinander; Drittanbieter darunter                      |
 | `full`    | Alles: Sitzung, Projekt und Git; Kontext, Tokens und Cache; beide Kontingente                       |
 
