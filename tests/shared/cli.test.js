@@ -672,8 +672,13 @@ function testUsageCommand() {
       fs.mkdirSync(convDir, { recursive: true });
       const secretDb = "private-session-987654.db";
       const now = Date.now();
+      // A minute ago, but never before local midnight: a run just after midnight
+      // would otherwise put the conversation on yesterday and Today would read 0.
+      const today = new Date(now).setHours(0, 0, 0, 0);
       makeConversationDb(path.join(convDir, secretDb), {
-        gens: [generator({ input: 4200, output: 800, id: "cli-e2e" }, now - 60_000)],
+        gens: [
+          generator({ input: 4200, output: 800, id: "cli-e2e" }, Math.max(now - 60_000, today)),
+        ],
         mtime: now - 30_000,
       });
 
