@@ -51,6 +51,7 @@ const HOME_TEXT = {
       ["weekly", "7-day quota", "Your weekly quota, with its own pace marker and reset time."],
     ],
     paceGuide: "How the pace marker works →",
+    usageGuide: "See your token usage and cost →",
     stepsEyebrow: "Get started",
     stepsTitle: "Up and running in a minute",
     steps: [
@@ -242,6 +243,7 @@ const HOME_TEXT = {
       ],
     ],
     paceGuide: "Comment fonctionne le repère de rythme (en anglais) →",
+    usageGuide: "Voir sa consommation de tokens et son coût (en anglais) →",
     stepsEyebrow: "Démarrer",
     stepsTitle: "Prête en une minute",
     steps: [
@@ -433,6 +435,7 @@ const HOME_TEXT = {
       ],
     ],
     paceGuide: "Cómo funciona el marcador de ritmo (en inglés) →",
+    usageGuide: "Ver tu uso de tokens y su costo (en inglés) →",
     stepsEyebrow: "Empezar",
     stepsTitle: "Lista en un minuto",
     steps: [
@@ -615,7 +618,8 @@ const HOME_TEXT = {
       ],
       ["weekly", "7 日間クォータ", "週間クォータ。専用のペースマーカーとリセット時刻が付きます。"],
     ],
-    paceGuide: "ペースマーカーの仕組み（英語）→",
+    paceGuide: "ペースマーカーの仕組み →",
+    usageGuide: "トークン使用量とコストを確認する →",
     stepsEyebrow: "はじめる",
     stepsTitle: "1 分で使い始められます",
     steps: [
@@ -645,7 +649,7 @@ const HOME_TEXT = {
         "pace",
         "ペース表示と枯渇予測",
         "ペースマーカーが 5h・7d 期間内の現在位置を示し、枯渇予測が今のペースでいつ尽きるかを見積もります。残り 30% で注意、10% で危険を示します。",
-        "/guides/antigravity-quota/",
+        "/ja/guides/antigravity-quota/",
       ],
       [
         "themes",
@@ -743,7 +747,7 @@ const HOME_TEXT = {
       ],
       [
         "どのクォータを表示しますか？",
-        'Google Gemini（Hydrogen、Neon、Carbon）の 5 時間と 7 日間のクォータ、Anthropic（Claude と Sonnet）の 5 時間と 7 日間のクォータを、それぞれのリセット時刻とともに表示します。メーターの見方は<a href="/guides/antigravity-quota/">クォータのガイド</a>（英語）で説明しています。',
+        'Google Gemini（Hydrogen、Neon、Carbon）の 5 時間と 7 日間のクォータ、Anthropic（Claude と Sonnet）の 5 時間と 7 日間のクォータを、それぞれのリセット時刻とともに表示します。メーターの見方は<a href="/ja/guides/antigravity-quota/">クォータのガイド</a>で説明しています。',
       ],
     ],
     allQuestions: "すべての質問（英語）→",
@@ -787,7 +791,8 @@ const HOME_TEXT = {
       ],
       ["weekly", "7 天配额", "每周配额，附带独立的消耗节奏标记与重置时间。"],
     ],
-    paceGuide: "了解节奏标记原理（英文）→",
+    paceGuide: "了解节奏标记原理 →",
+    usageGuide: "查看 Token 用量与费用 →",
     stepsEyebrow: "快速上手",
     stepsTitle: "一分钟上手",
     steps: [
@@ -816,7 +821,7 @@ const HOME_TEXT = {
         "pace",
         "配额节奏与耗尽预测",
         "节奏标记标出 5h 与 7d 周期内的当前位置，耗尽预测估算按当前消耗速度何时会用完。剩余 30% 转为警戒色，10% 转为危险色。",
-        "/guides/antigravity-quota/",
+        "/zh-cn/guides/antigravity-quota/",
       ],
       [
         "themes",
@@ -910,7 +915,7 @@ const HOME_TEXT = {
       ],
       [
         "会显示哪些配额？",
-        '涵盖 Google Gemini（Hydrogen、Neon、Carbon）的 5 小时与 7 天配额、以及 Anthropic（Claude 与 Sonnet）的 5 小时与 7 天配额，每一项都带有重置时间。进度条说明见<a href="/guides/antigravity-quota/">配额指南</a>（英文）。',
+        '涵盖 Google Gemini（Hydrogen、Neon、Carbon）的 5 小时与 7 天配额、以及 Anthropic（Claude 与 Sonnet）的 5 小时与 7 天配额，每一项都带有重置时间。进度条说明见<a href="/zh-cn/guides/antigravity-quota/">配额指南</a>。',
       ],
     ],
     allQuestions: "查看全部问题（英文）→",
@@ -959,7 +964,8 @@ const HOME_TEXT = {
       ],
       ["weekly", "7일 할당량", "독립적인 페이스 마커와 리셋 시간을 갖춘 주간 할당량입니다."],
     ],
-    paceGuide: "페이스 마커 원리 보기 (영어) →",
+    paceGuide: "페이스 마커 원리 보기 →",
+    usageGuide: "토큰 사용량과 비용 확인하기 →",
     stepsEyebrow: "시작하기",
     stepsTitle: "1분 만에 설치 완료",
     steps: [
@@ -989,7 +995,7 @@ const HOME_TEXT = {
         "pace",
         "할당량 페이스와 소진 예측",
         "페이스 마커로 5시간·7일 주기 내 현재 위치를 보고, 소진 예측으로 지금 속도로 언제 바닥나는지 가늠할 수 있습니다. 잔여 30%에서 주의, 10%에서 경고 색상으로 바뀝니다.",
-        "/guides/antigravity-quota/",
+        "/ko/guides/antigravity-quota/",
       ],
       [
         "themes",
@@ -1084,7 +1090,7 @@ const HOME_TEXT = {
       ],
       [
         "어떤 할당량이 표시되나요?",
-        'Google Gemini(Hydrogen, Neon, Carbon) 5시간 및 7일 할당량, Anthropic(Claude 및 Sonnet) 5시간 및 7일 할당량을 각각 리셋 시간과 함께 표시합니다. 막대 읽는 법은 <a href="/guides/antigravity-quota/">할당량 가이드</a> (영어)를 참고하세요.',
+        'Google Gemini(Hydrogen, Neon, Carbon) 5시간 및 7일 할당량, Anthropic(Claude 및 Sonnet) 5시간 및 7일 할당량을 각각 리셋 시간과 함께 표시합니다. 막대 읽는 법은 <a href="/ko/guides/antigravity-quota/">할당량 가이드</a>를 참고하세요.',
       ],
     ],
     allQuestions: "모든 질문 보기 (영어) →",
@@ -1148,6 +1154,7 @@ const HOME_TEXT = {
       ],
     ],
     paceGuide: "So funktioniert die Tempomarkierung (auf Englisch) →",
+    usageGuide: "Token-Verbrauch und Kosten ansehen (auf Englisch) →",
     stepsEyebrow: "Loslegen",
     stepsTitle: "In einer Minute einsatzbereit",
     steps: [

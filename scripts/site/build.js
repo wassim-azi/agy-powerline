@@ -40,6 +40,11 @@ const {
 const {
   buildHomeHtml,
   buildThemesHtml,
+  buildThemePageHtml,
+  buildThemes: buildThemeCards,
+  themePageMeta,
+  themePageMarkdown,
+  galleryThemes,
   THEMES_PAGE,
   SCREENSHOTS,
   screenshotUrl,
@@ -48,10 +53,14 @@ const {
   pngSize,
 } = require("../gallery/build");
 const { HOME_TEXT } = require("./home-text");
+const { styleClasses } = require("./style-classes");
 const { buildConfiguratorPage } = require("../configurator/build");
 const {
   MARKDOWN_PAGES,
   GUIDES,
+  LOCAL_GUIDES,
+  localGuideNext,
+  guideAlternates,
   SITE_PATH_OF,
   CRUMB_HOME,
   CRUMB_DOCS,
@@ -258,7 +267,7 @@ function articleStructuredData(page, { published, modified } = {}) {
     url,
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     image: absoluteUrl(cardPath(page.path)),
-    inLanguage: "en",
+    inLanguage: page.lang || "en",
     isAccessibleForFree: true,
     author,
     publisher: author,
@@ -296,7 +305,10 @@ function pageStructuredData(page, body, { published, modified } = {}) {
   return undefined;
 }
 
-function markdownPage(page, { crumbs, ogType, structuredData, article, label } = {}) {
+function markdownPage(
+  page,
+  { crumbs, ogType, structuredData, article, label, lang, alternates, next, sidebar } = {}
+) {
   const rendered = renderSource(page.source);
   const { html } = rendered;
   const headings =
@@ -317,9 +329,16 @@ function markdownPage(page, { crumbs, ogType, structuredData, article, label } =
     card: page.card || {
       title: cardTitle(page.title),
       label: label || (page.parent === "docs" ? "Docs" : page.name),
+      ...(lang && lang !== "en" ? { lang } : {}),
     },
     markdown: fs.readFileSync(path.join(repo, page.source), "utf8"),
+    ...(alternates && alternates.length ? { alternates } : {}),
+    ...(lang && lang !== "en" ? { skipLlmsFull: true } : {}),
     html: docPage({
+      lang,
+      alternates,
+      next,
+      sidebar,
       path: page.path,
       title: page.title,
       description: page.description,
@@ -355,13 +374,64 @@ function aboutStructuredData() {
   };
 }
 
+// A guide's questions section (the h2 whose id is the heading's slug, one h3
+// per question) as question and answer pairs, for its FAQPage data.
+function guideQuestions(html, id = "questions") {
+  const start = html.indexOf(`<h2 id="${id}"`);
+  if (start === -1) return [];
+  const rest = html.slice(start).replace(/^<h2[\s\S]*?<\/h2>/, "");
+  const end = rest.search(/<h2\b/);
+  return (end === -1 ? rest : rest.slice(0, end))
+    .split(/<h3\b[^>]*>/i)
+    .slice(1)
+    .map((sec) => {
+      const close = sec.indexOf("</h3>");
+      return close === -1 ? null : [sec.slice(0, close), sec.slice(close + "</h3>".length)];
+    })
+    .filter(Boolean);
+}
+
 function guidePage(guide) {
   const published = firstCommitDate(guide.source);
   const modified = lastCommitDate([guide.source]);
+  const questions = guideQuestions(renderSource(guide.source).html);
+  const url = absoluteUrl(guide.path);
   return markdownPage(guide, {
     crumbs: [CRUMB_HOME, CRUMB_GUIDES, guide],
     ogType: "article",
-    structuredData: articleStructuredData(guide, { published, modified }),
+    alternates: guideAlternates(guide.path),
+    structuredData: [
+      articleStructuredData(guide, { published, modified }),
+      ...(questions.length
+        ? [faqPageData(questions, { url, lang: "en", id: `${url}#questions` })]
+        : []),
+    ],
+    article: { published, modified },
+    label: "Guide",
+  });
+}
+
+// A translated guide: in its language, without the English sidebar, its
+// home page in that language as the first crumb.
+function localGuidePage(guide) {
+  const published = firstCommitDate(guide.source);
+  const modified = lastCommitDate([guide.source]);
+  const questions = guideQuestions(renderSource(guide.source).html, guide.faq);
+  const url = absoluteUrl(guide.path);
+  const home = SITE_LANGUAGES.find((l) => l.lang === guide.lang).href.slice(1);
+  return markdownPage(guide, {
+    crumbs: [{ name: "agy-powerline", path: home }, guide],
+    ogType: "article",
+    lang: guide.lang,
+    alternates: guideAlternates(guide.of),
+    next: localGuideNext(guide),
+    sidebar: false,
+    structuredData: [
+      articleStructuredData(guide, { published, modified }),
+      ...(questions.length
+        ? [faqPageData(questions, { url, lang: guide.lang, id: `${url}#faq` })]
+        : []),
+    ],
     article: { published, modified },
     label: "Guide",
   });
@@ -463,7 +533,11 @@ function themesMarkdown() {
 
 // Every page of the site, with what its share card shows.
 function sitePages() {
-  const markdownPages = [...MARKDOWN_PAGES.map((p) => markdownPage(p)), ...GUIDES.map(guidePage)];
+  const markdownPages = [
+    ...MARKDOWN_PAGES.map((p) => markdownPage(p)),
+    ...GUIDES.map(guidePage),
+    ...LOCAL_GUIDES.map(localGuidePage),
+  ];
   const widgetCount = WIDGET_CATALOG.filter(
     (w) => w.id !== "separator" && w.id !== "lineBreak"
   ).length;
@@ -559,6 +633,7 @@ function sitePages() {
       markdown: themesMarkdown(),
       card: { title: "Themes for the agy statusline", label: "Themes" },
     },
+    ...themePages(),
     configuratorPage(),
     docsIndexPage(),
     guidesIndexPage(),
@@ -567,6 +642,22 @@ function sitePages() {
     calculatorPage(),
     ...markdownPages,
   ];
+}
+
+// One page per theme, sharing one stylesheet and one set of rendered bars.
+function themePages() {
+  const styles = styleClasses();
+  const themes = galleryThemes();
+  const sources = ["scripts/gallery/themes.html", "scripts/gallery/build.js", "src/lib/themes.js"];
+  const built = buildThemeCards(styles);
+  return themes.map((id) => ({
+    path: themePageMeta(id).path,
+    sources,
+    html: buildThemePageHtml(id, { styles, themes: built }),
+    markdown: themePageMarkdown(id),
+    skipLlmsFull: true,
+    card: { title: `${THEMES[id].name}: a theme for the agy statusline`, label: "Theme" },
+  }));
 }
 
 function configuratorPage() {
@@ -611,6 +702,11 @@ function cardPages() {
     { path: "ko/", title: stripTags(HOME_TEXT.ko.heroTitle), label: "Antigravity CLI", lang: "ko" },
     { path: "de/", title: stripTags(HOME_TEXT.de.heroTitle), label: "Antigravity CLI", lang: "de" },
     { path: THEMES_PAGE.path, title: "Themes for the agy statusline", label: "Themes" },
+    ...galleryThemes().map((id) => ({
+      path: themePageMeta(id).path,
+      title: `${THEMES[id].name}: a theme for the agy statusline`,
+      label: "Theme",
+    })),
     {
       path: "configure/",
       title: "Build your agy statusline in the browser",
@@ -635,6 +731,7 @@ function cardPages() {
     },
     ...MARKDOWN_PAGES.map((p) => pageCard(p)),
     ...GUIDES.map((g) => pageCard(g, "Guide")),
+    ...LOCAL_GUIDES.map((g) => ({ path: g.path, ...g.card })),
   ];
 }
 

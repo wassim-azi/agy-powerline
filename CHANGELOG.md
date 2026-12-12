@@ -31,6 +31,9 @@ Share your exact bar with one link, watch your live agy quotas in `usage`, style
 - 🌿 **Dark Everforest theme:** `dark-everforest`, based on the Everforest dark (medium) palette (#379, thanks @Cat441)
 - 📚 **More answers in the docs:** the FAQ, guides and theme docs cover checking Antigravity usage and quota limits, switching or customizing themes, and fixing `'agy' is not recognized` / `PATH` errors (#355)
 - 💜 **Contributors page:** [agy-powerline.com/contributors](https://agy-powerline.com/contributors/) shows everyone who has contributed, grouped by kind of contribution, with the changes credited to them (#401)
+- 🎨 **A page for every theme:** each of the 24 themes has its own page on [agy-powerline.com/themes](https://agy-powerline.com/themes/), with its bar in all 3 layouts, its colors and contrast, the command to switch to it and a custom theme to start from it
+- 📖 **More guides:** [agy commands and flags](https://agy-powerline.com/guides/agy-commands/), a cheat sheet for agy's own commands, and the quota and usage guides answer the common questions up front, now also in Japanese, Simplified Chinese and Korean
+- ⭐ **Star on GitHub button:** the header of agy-powerline.com has a Star on GitHub button next to Get started (in the menu on phones), with a small note under it on the home page
 
 ### 🎨 Changed
 

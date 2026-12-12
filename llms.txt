@@ -200,8 +200,9 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 
 ## Guides
 - [All guides](https://agy-powerline.com/guides/): step-by-step guides for Antigravity CLI's status bar
-- [See your Antigravity quota while you work](https://agy-powerline.com/guides/antigravity-quota/): read 5h and 7d quotas, pace markers and run-out forecasts
+- [How to check your Antigravity quota and usage limits](https://agy-powerline.com/guides/antigravity-quota/): `agy usage`, 5h and 7d quotas, resets, pace markers and run-out forecasts
 - [Track your Antigravity token usage and cost](https://agy-powerline.com/guides/antigravity-usage-and-cost/): the `usage` dashboard and Usage tab, token and cost widgets, budgets, how cost is estimated, JSON and CSV export
+- [agy commands and flags](https://agy-powerline.com/guides/agy-commands/): Antigravity CLI cheat sheet: `agy changelog`, `update`, `usage`, `-p` print mode, `-c`, models, effort, modes, conversations, and fixing "agy is not recognized"
 - [Ready-made status bar configs](https://agy-powerline.com/guides/statusline-configs/): eight copy-and-import configs for common workflows
 - [Built-in status bar or a custom status line?](https://agy-powerline.com/guides/antigravity-vs-native-statusline/): compare agy's native bar, custom scripts and agy-powerline
 - [How to add a status line to Antigravity CLI](https://agy-powerline.com/guides/add-statusline-to-antigravity-cli/): `settings.json` wiring, Windows/macOS/Linux commands and minimal script

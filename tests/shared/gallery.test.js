@@ -132,8 +132,8 @@ async function run() {
   );
 
   record(
-    "the home page links to every theme on the gallery",
-    galleryThemes.every((id) => html.includes(`href="/themes/#${id}"`))
+    "the home page links to every theme's own page",
+    galleryThemes.every((id) => html.includes(`href="/themes/${id}/"`))
   );
 
   // "custom" has no colors of its own, so the gallery leaves it out.
@@ -399,10 +399,28 @@ async function run() {
     initialTheme === "system" && afterDark && afterLight && afterSystem
   );
 
+  // The header always links GitHub: the icon steps aside only between 1001
+  // and 1279 px, where the Star on GitHub button (also a GitHub link) shows.
+  const mediaBlock = (width) => {
+    const start = SHARED_CSS.indexOf(`@media (max-width: ${width}px) {`);
+    if (start === -1) return "";
+    let depth = 0;
+    for (let i = SHARED_CSS.indexOf("{", start); i < SHARED_CSS.length; i++) {
+      if (SHARED_CSS[i] === "{") depth++;
+      if (SHARED_CSS[i] === "}" && --depth === 0) return SHARED_CSS.slice(start, i + 1);
+    }
+    return "";
+  };
+  const hidesGithub = /\.header-github\s*\{\s*display:\s*none;/;
+  const outside1279 = SHARED_CSS.replace(mediaBlock(1279), "");
   record(
     "mobile CSS hides the system theme button and keeps the header GitHub link visible",
     /\.theme-btn\[data-theme-value="system"\]\s*\{\s*display:\s*none;\s*\}/.test(SHARED_CSS) &&
-      !/\.header-github[^}]*display:\s*none/.test(SHARED_CSS)
+      hidesGithub.test(mediaBlock(1279)) &&
+      !hidesGithub.test(outside1279) &&
+      /\.header-star-wrap\s*\{\s*display:\s*none;[\s\S]*\.header-github\s*\{\s*display:\s*inline-grid;/.test(
+        mediaBlock(1000)
+      )
   );
 }
 

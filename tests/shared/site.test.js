@@ -17,6 +17,7 @@ const { record, ROOT, NODE } = require("../helpers");
 const { KNOWN_KEYS } = require("../../src/lib/config-check");
 const { VALID_WIDGET_IDS, defaultConfig, mergeConfig } = require("../../src/lib/config");
 const { INDEXNOW_KEY, cardPages } = require("../../scripts/site/build");
+const { LOCAL_GUIDES } = require("../../scripts/site/pages-config");
 const {
   parseSitemapEntries,
   diffSitemapUrls,
@@ -541,7 +542,9 @@ async function run() {
         ["en", "fr", "es", "ja", "zh-CN", "ko", "de", "x-default"].every((lang) =>
           homeSitemapBlock.includes(`<xhtml:link rel="alternate" hreflang="${lang}"`)
         ) &&
-        (sitemap.match(/<xhtml:link rel="alternate" hreflang="x-default"/g) || []).length === 7,
+        // The 7 home pages, then each translated guide and the English guide it translates.
+        (sitemap.match(/<xhtml:link rel="alternate" hreflang="x-default"/g) || []).length ===
+          7 + LOCAL_GUIDES.length + new Set(LOCAL_GUIDES.map((g) => g.of)).size,
       homeSitemapBlock
     );
 

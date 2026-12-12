@@ -470,6 +470,168 @@ const SHARED_CSS = `
       .site-header .header-cta {
         white-space: nowrap;
       }
+      /* Star on GitHub: a light button, a few sparks, and on the home page a
+         note under it that fades once the page scrolls. */
+      .header-star-wrap {
+        position: relative;
+        display: inline-flex;
+      }
+      .site-header .header-star {
+        position: relative;
+        white-space: nowrap;
+        border-color: var(--line-strong);
+      }
+      .header-star svg {
+        color: var(--fg);
+        flex-shrink: 0;
+      }
+      .header-star-emoji {
+        display: inline-block;
+        transition: transform 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
+      }
+      .header-star:hover .header-star-emoji,
+      .header-star:focus-visible .header-star-emoji {
+        transform: rotate(-14deg) scale(1.18);
+      }
+      .star-sparks {
+        position: absolute;
+        left: -9px;
+        top: -11px;
+        width: 20px;
+        height: 16px;
+        pointer-events: none;
+      }
+      .star-sparks i {
+        position: absolute;
+        bottom: 0;
+        width: 3px;
+        border-radius: 2px;
+        background: #f2b81c;
+        transform-origin: bottom center;
+        animation: star-spark 3.2s ease-in-out infinite;
+      }
+      .star-sparks i:nth-child(1) {
+        left: 1px;
+        height: 7px;
+        transform: rotate(-58deg);
+      }
+      .star-sparks i:nth-child(2) {
+        left: 8px;
+        height: 9px;
+        transform: rotate(-28deg);
+        animation-delay: 0.15s;
+      }
+      .star-sparks i:nth-child(3) {
+        left: 15px;
+        height: 9px;
+        transform: rotate(-4deg);
+        animation-delay: 0.3s;
+      }
+      @keyframes star-spark {
+        0%,
+        70%,
+        100% {
+          opacity: 0.9;
+        }
+        80% {
+          opacity: 0.25;
+        }
+      }
+      .star-hint {
+        position: absolute;
+        top: calc(100% + 9px);
+        left: 14px;
+        display: flex;
+        align-items: flex-start;
+        gap: 2px;
+        white-space: nowrap;
+        pointer-events: none;
+        animation: star-hint-in 500ms ease-out 600ms both;
+        transition: opacity 250ms ease;
+      }
+      .star-hint-arrow {
+        flex-shrink: 0;
+        margin-top: -10px;
+        color: #8b5cf6;
+        animation: star-hint-nudge 3.6s ease-in-out 1.2s infinite;
+      }
+      .star-hint-text {
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--fg);
+        font-size: 0.82rem;
+        font-style: italic;
+        font-weight: 500;
+        box-shadow: 0 4px 14px rgba(20, 24, 40, 0.08);
+      }
+      html.scrolled .star-hint {
+        opacity: 0;
+      }
+      @keyframes star-hint-in {
+        from {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+      }
+      @keyframes star-hint-nudge {
+        0%,
+        80%,
+        100% {
+          transform: translate(0, 0);
+        }
+        88% {
+          transform: translate(-2px, -2px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .star-sparks i,
+        .star-hint,
+        .star-hint-arrow {
+          animation: none;
+        }
+        .header-star-emoji {
+          transition: none;
+        }
+      }
+      /* The star button is itself the GitHub link: the icon steps aside until
+         there is room for both. The note needs room under the button. */
+      @media (max-width: 1279px) {
+        .site-header .header-github {
+          display: none;
+        }
+      }
+      @media (max-width: 1239px) {
+        .star-hint {
+          display: none;
+        }
+      }
+      /* Just above the phone menu, the button keeps its icon and star; its
+         label stays for screen readers. */
+      @media (max-width: 1099px) {
+        .site-header .header-star {
+          padding-inline: 10px;
+          gap: 6px;
+        }
+        .header-star-label {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+          white-space: nowrap;
+        }
+      }
+      /* Under 1000 px (in French, the longest menu) the plain GitHub icon
+         comes back in its place. */
+      @media (max-width: 1000px) {
+        .header-star-wrap {
+          display: none;
+        }
+        .site-header .header-github {
+          display: inline-grid;
+        }
+      }
       @media (max-width: 960px) {
         .site-nav,
         .site-header .header-cta {
@@ -481,8 +643,12 @@ const SHARED_CSS = `
       }
       @media (max-width: 1040px) {
         html:lang(ja) .site-nav,
-        html:lang(ja) .site-header .header-cta {
+        html:lang(ja) .site-header .header-cta,
+        html:lang(ja) .header-star-wrap {
           display: none;
+        }
+        html:lang(ja) .site-header .header-github {
+          display: inline-grid;
         }
         html:lang(ja) .nav-menu {
           display: block;
