@@ -6,6 +6,7 @@ If agy-powerline's status bar shows boxes, question marks or gaps where powerlin
 - [Option 1: install a Nerd Font](#option-1-install-a-nerd-font)
 - [Option 2: ASCII mode](#option-2-ascii-mode)
 - [Emojis and wide characters](#emojis-and-wide-characters)
+- [Questions](#questions)
 
 ## Check what your terminal can draw
 
@@ -46,3 +47,17 @@ You can also keep a Nerd Font–free look without ASCII mode: the **flat** power
 ## Emojis and wide characters
 
 Widget icons are emojis. If they show as boxes or push the bar out of line, your terminal's emoji support is the cause, not the font. Turn icons off via **Emojis** in the Settings tab (`i`) in `npx agy-powerline` (or `"emojis": false`), or turn on **Minimalist mode** there to show values only. More on colors, narrow windows and ASCII mode: [Terminals](../configuration.md#terminals-ascii-mode-colors-narrow-windows).
+
+## Questions
+
+### Why does my agy status bar show boxes or question marks?
+
+Your terminal's font has no Nerd Font glyphs, which draw the bar's round caps, arrows and git icons. Select a Nerd Font in your terminal, or turn on ASCII mode with `npx agy-powerline init --yes --ascii`.
+
+### Which font should I use for agy-powerline?
+
+Any Nerd Font: JetBrains Mono, Fira Code and Cascadia Code all have one, at [nerdfonts.com](https://www.nerdfonts.com/). In WSL, install it on Windows and select it in Windows Terminal or VS Code.
+
+### Can I use agy-powerline without a Nerd Font?
+
+Yes. ASCII mode draws the bar with plain characters, and the Lines and Classic layouts (`npx agy-powerline layout lines`) use no powerline glyphs at all.

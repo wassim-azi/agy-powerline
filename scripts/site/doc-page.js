@@ -416,11 +416,48 @@ function breadcrumbHtml(crumbs) {
     .join("")}</ol></nav>`;
 }
 
-function tocHtml(headings) {
+// The words a doc page adds around its content, per page language.
+const DOC_TEXT = {
+  en: {
+    onThisPage: "On this page",
+    nextSteps: "Next steps",
+    updated: (date) => `Updated ${date}`,
+    edit: "Edit this page on GitHub",
+    report: "Report a problem",
+    locale: "en-GB",
+  },
+  ja: {
+    onThisPage: "このページの内容",
+    nextSteps: "次のステップ",
+    updated: (date) => `${date} 更新`,
+    edit: "GitHub でこのページを編集",
+    report: "問題を報告",
+    locale: "ja-JP",
+  },
+  "zh-CN": {
+    onThisPage: "本页内容",
+    nextSteps: "下一步",
+    updated: (date) => `更新于 ${date}`,
+    edit: "在 GitHub 上编辑此页",
+    report: "报告问题",
+    locale: "zh-CN",
+  },
+  ko: {
+    onThisPage: "이 페이지의 내용",
+    nextSteps: "다음 단계",
+    updated: (date) => `${date} 업데이트`,
+    edit: "GitHub에서 이 페이지 수정",
+    report: "문제 신고",
+    locale: "ko-KR",
+  },
+};
+const docText = (lang) => DOC_TEXT[lang] || DOC_TEXT.en;
+
+function tocHtml(headings, text = DOC_TEXT.en) {
   const items = headings.filter((h) => h.level === 2);
   if (items.length < 3) return "";
-  return `<aside class="doc-toc" aria-label="On this page">
-        <div class="doc-side-title">On this page</div>
+  return `<aside class="doc-toc" aria-label="${esc(text.onThisPage)}">
+        <div class="doc-side-title">${esc(text.onThisPage)}</div>
         <ul>
           ${items.map((h) => `<li><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`).join("\n          ")}
         </ul>
@@ -451,10 +488,10 @@ function sidebarHtml(sidebar, pagePath) {
 }
 
 // next: [[href, title, text]]
-function nextStepsHtml(next) {
+function nextStepsHtml(next, text = DOC_TEXT.en) {
   if (!next || !next.length) return "";
   return `<section class="next-steps" aria-labelledby="next-steps">
-          <h2 id="next-steps">Next steps</h2>
+          <h2 id="next-steps">${esc(text.nextSteps)}</h2>
           <ul class="card-grid">${next
             .map(
               ([href, title, text]) =>
@@ -464,8 +501,8 @@ function nextStepsHtml(next) {
         </section>`;
 }
 
-const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString("en-GB", {
+const formatDate = (iso, locale = "en-GB") =>
+  new Date(iso).toLocaleDateString(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -474,8 +511,10 @@ const formatDate = (iso) =>
 
 // page: { path, title, description, bodyHtml, headings, crumbs, currentPage,
 // structuredData, source, lastmod, extraCss, script, ogType, article,
-// sidebar, next }
+// sidebar, next, lang, alternates }
 function buildDocPage(page) {
+  const lang = page.lang || "en";
+  const text = docText(lang);
   const crumbs = page.crumbs || [{ name: "agy-powerline", path: "" }];
   const structuredData = [
     ...(crumbs.length > 1 ? [breadcrumbData(crumbs)] : []),
@@ -485,19 +524,21 @@ function buildDocPage(page) {
         ? [page.structuredData]
         : []),
   ];
-  const toc = page.toc === false ? "" : tocHtml(page.headings || []);
+  const toc = page.toc === false ? "" : tocHtml(page.headings || [], text);
   const side = sidebarHtml(page.sidebar, page.path);
   const meta = [];
-  if (page.lastmod) meta.push(`<span>Updated ${esc(formatDate(page.lastmod))}</span>`);
+  if (page.lastmod) {
+    meta.push(`<span>${esc(text.updated(formatDate(page.lastmod, text.locale)))}</span>`);
+  }
   if (page.source) {
     meta.push(
-      `<a href="${REPO_URL}/blob/main/${esc(page.source)}">Edit this page on GitHub</a>`,
-      `<a href="${REPO_URL}/issues">Report a problem</a>`
+      `<a href="${REPO_URL}/blob/main/${esc(page.source)}">${esc(text.edit)}</a>`,
+      `<a href="${REPO_URL}/issues">${esc(text.report)}</a>`
     );
   }
   const classes = ["doc-wrap", side && "has-side", toc && "has-toc"].filter(Boolean).join(" ");
   const template = `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -516,7 +557,7 @@ ${PROSE_CSS}${page.extraCss || ""}
       <article class="prose">
         ${crumbs.length > 1 ? breadcrumbHtml(crumbs) : ""}
         ${page.bodyHtml}
-        ${nextStepsHtml(page.next)}
+        ${nextStepsHtml(page.next, text)}
         ${meta.length ? `<footer class="doc-meta">${meta.join("\n          ")}</footer>` : ""}
       </article>
       ${toc}
@@ -538,6 +579,8 @@ ${PROSE_CSS}${page.extraCss || ""}
       ogType: page.ogType,
       article: page.article,
       alternateMarkdown: page.alternateMarkdown,
+      lang,
+      alternates: page.alternates || [],
     })
   );
 }

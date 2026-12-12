@@ -41,7 +41,7 @@
 | 智能体状态           | 智能体正在做什么（包括等待你批准的工具）、子智能体与后台任务、排队中的消息、审批模式和沙箱                                                                    | [Payload 参考](../payload.md)                                                                      |
 | 带链接的 git         | 分支、改动、领先/落后、worktree 与 stash，可点击链接直达文件夹、分支和提交页面，并支持 fish 风格缩短长路径                                                    | [组件选项](../configuration.md#widget-options)                                                     |
 | 主题与布局           | 涵盖 `pills`、`lines` 和 `classic` 三种布局的 24 款 WCAG AA 主题（含深色、浅色及色盲友好配色），另有渐变和 9 种进度条样式                                     | [主题画廊](https://agy-powerline.com/themes/)                                                      |
-| 编辑器与设置         | `npx agy-powerline` 打开支持鼠标操作、撤销、示例场景与终端宽度预览、只读 Usage 标签页的分栏实时预览编辑器，并提供 16 项整条状态栏设置。浏览器配置器中同样可用 | [设置](https://agy-powerline.com/settings/) · [网页配置器](https://agy-powerline.com/configure/)   |
+| 编辑器与设置         | `npx agy-powerline` 打开支持鼠标操作、撤销、示例场景与终端宽度预览、只读 Usage 标签页的分栏实时预览编辑器，并提供 19 项整条状态栏设置。浏览器配置器中同样可用 | [设置](https://agy-powerline.com/settings/) · [网页配置器](https://agy-powerline.com/configure/)   |
 | 安全与隐私           | 零运行时依赖、无网络请求、无遥测，自动备份 `settings.json`                                                                                                    | [安全说明](../../SECURITY.md)                                                                      |
 | 跨平台支持           | 支持 Windows、macOS、Linux 和 WSL，内置诊断工具（`doctor`）                                                                                                   | [安装说明](../install.md) · [故障排查](../troubleshooting.md)                                      |
 
@@ -100,10 +100,10 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 
 ### 用量仪表盘
 
-`npx agy-powerline usage`（或编辑器中的 Usage 标签页，`u`）根据本地 agy 对话显示你的 Token 用量和预估费用：今天、7 天和 30 天、按模型统计、7、14、30 或 90 天的明细、155 天的活动热力图，以及你在用量小组件上设置的预算。数据不会离开你的电脑。
+`npx agy-powerline usage`（或编辑器中的 Usage 标签页，`u`）根据本地 agy 对话显示你的 Token 用量和预估费用：今天、7 天和 30 天、按模型统计、7、14、30 或 90 天的明细、155 天的活动热力图，以及你在用量小组件上设置的预算。该命令还会显示从已安装的 agy 获取的当前 5h/7d 配额（`agy usage --json`，`--no-quota` 可跳过）。agy-powerline 本身不建立任何网络连接。
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；显示 Gemini 和第三方模型当前 5h/7d 配额及本周期费用的 Quotas 卡片；并排的 Models 卡片和 90 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片" width="850">
 </p>
 
 ### 预设
@@ -288,6 +288,9 @@ npx agy-powerline doctor       # 检查一切是否为最新
       <td align="center" valign="top" width="20%"><a href="https://www.unkletayo.dev/"><img src="https://avatars.githubusercontent.com/u/48031746?v=4&s=128" width="64" height="64" alt="Adetayo Akinsanya"/><br /><sub><b>Adetayo&nbsp;Akinsanya</b></sub></a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/rahul05ranjan"><img src="https://avatars.githubusercontent.com/u/11793455?v=4&s=128" width="64" height="64" alt="Rahul"/><br /><sub><b>Rahul</b></sub></a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/Logic769"><img src="https://avatars.githubusercontent.com/u/78853392?v=4&s=128" width="64" height="64" alt="Logic769"/><br /><sub><b>Logic769</b></sub></a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Cat441"><img src="https://avatars.githubusercontent.com/u/173510439?v=4&s=128" width="64" height="64" alt="Cat441"/><br /><sub><b>Cat441</b></sub></a></td>
     </tr>
   </tbody>
 </table>

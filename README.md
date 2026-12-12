@@ -39,7 +39,7 @@ See your model, Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, So
 | Agent awareness        | What the agent is doing (including a tool waiting for your approval), subagents and background tasks, queued messages, approval mode and sandbox                                                                             | [Payload reference](docs/payload.md)                                                                        |
 | Git, with links        | Branch, changes, ahead/behind, worktree and stash, with clickable links to the folder, branch and commit pages, and fish-style shortening of long paths                                                                      | [Widget options](docs/configuration.md#widget-options)                                                      |
 | Themes & layouts       | 24 WCAG AA themes (dark, light and color-blind safe) across `pills`, `lines` and `classic`, with gradients and 9 meter styles                                                                                                | [Theme gallery](https://agy-powerline.com/themes/)                                                          |
-| Editor & Settings      | `npx agy-powerline` opens a split-pane live-preview editor with mouse support, undo, sample scenarios, terminal-width previews, a read-only Usage dashboard tab, and 16 bar-wide settings. The same settings in your browser | [Settings](https://agy-powerline.com/settings/) · [Web configurator](https://agy-powerline.com/configure/)  |
+| Editor & Settings      | `npx agy-powerline` opens a split-pane live-preview editor with mouse support, undo, sample scenarios, terminal-width previews, a read-only Usage dashboard tab, and 19 bar-wide settings. The same settings in your browser | [Settings](https://agy-powerline.com/settings/) · [Web configurator](https://agy-powerline.com/configure/)  |
 | Security & privacy     | Zero runtime dependencies, no network calls, no telemetry, automatic `settings.json` backups                                                                                                                                 | [Security](SECURITY.md)                                                                                     |
 | Cross-platform         | Works on Windows, macOS, Linux, and WSL with built-in diagnostics (`doctor`)                                                                                                                                                 | [Install](docs/install.md) · [Troubleshooting](docs/troubleshooting.md)                                     |
 
@@ -98,10 +98,10 @@ Changes apply to a running `agy` on its next refresh.
 
 ### Usage dashboard
 
-`npx agy-powerline usage` (or the editor's Usage tab, `u`) shows your token use and estimated spend from local agy conversations: today, 7 and 30 days, per model, a breakdown over 7, 14, 30 or 90 days, a 155-day activity heatmap, and the budgets set on your usage widgets. Nothing leaves your machine.
+`npx agy-powerline usage` (or the editor's Usage tab, `u`) shows your token use and estimated spend from local agy conversations: today, 7 and 30 days, per model, a breakdown over 7, 14, 30 or 90 days, a 155-day activity heatmap, and the budgets set on your usage widgets. The command also shows your live 5-hour and weekly quotas, which it asks your installed agy for (`agy usage --json`; `--no-quota` skips it). agy-powerline itself opens no connection.
 
 <p align="center">
-  <img src="assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card and a 14-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace" width="850">
+  <img src="assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Quotas card with the live Gemini and third-party 5-hour and weekly quotas and this cycle's spend; a Models card and a 90-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace" width="850">
 </p>
 
 ### Presets
@@ -276,6 +276,9 @@ Thanks to everyone who has contributed:
       <td align="center" valign="top" width="20%"><a href="https://www.unkletayo.dev/"><img src="https://avatars.githubusercontent.com/u/48031746?v=4&s=128" width="64" height="64" alt="Adetayo Akinsanya"/><br /><sub><b>Adetayo&nbsp;Akinsanya</b></sub></a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/rahul05ranjan"><img src="https://avatars.githubusercontent.com/u/11793455?v=4&s=128" width="64" height="64" alt="Rahul"/><br /><sub><b>Rahul</b></sub></a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/Logic769"><img src="https://avatars.githubusercontent.com/u/78853392?v=4&s=128" width="64" height="64" alt="Logic769"/><br /><sub><b>Logic769</b></sub></a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Cat441"><img src="https://avatars.githubusercontent.com/u/173510439?v=4&s=128" width="64" height="64" alt="Cat441"/><br /><sub><b>Cat441</b></sub></a></td>
     </tr>
   </tbody>
 </table>

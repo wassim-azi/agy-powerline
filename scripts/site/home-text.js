@@ -51,6 +51,7 @@ const HOME_TEXT = {
       ["weekly", "7-day quota", "Your weekly quota, with its own pace marker and reset time."],
     ],
     paceGuide: "How the pace marker works →",
+    usageGuide: "See your token usage and cost →",
     stepsEyebrow: "Get started",
     stepsTitle: "Up and running in a minute",
     steps: [
@@ -90,7 +91,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 layouts and 16 settings",
+        "3 layouts and 19 settings",
         "Pills, Lines and Classic across any number of rows, with quotas as left or used, alignment, max width, and fit or wrap overflow.",
         "/settings/",
       ],
@@ -139,7 +140,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "Usage",
-        "agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card and a 14-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace",
+        "agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Quotas card with the live Gemini and third-party 5-hour and weekly quotas and this cycle's spend; a Models card and a 90-day usage breakdown side by side; a GitHub-style activity heatmap beside a Highlights card with budgets and pace",
       ],
     },
     themesEyebrow: "Themes",
@@ -242,6 +243,7 @@ const HOME_TEXT = {
       ],
     ],
     paceGuide: "Comment fonctionne le repère de rythme (en anglais) →",
+    usageGuide: "Voir sa consommation de tokens et son coût (en anglais) →",
     stepsEyebrow: "Démarrer",
     stepsTitle: "Prête en une minute",
     steps: [
@@ -281,7 +283,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 dispositions et 16 réglages",
+        "3 dispositions et 19 réglages",
         "Pills, Lines et Classic sur autant de lignes que vous voulez, avec quotas restants ou utilisés, alignement, largeur maximale et ajustement ou retour à la ligne.",
         "/settings/",
       ],
@@ -330,7 +332,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "Utilisation",
-        "Tableau de bord d'utilisation d'agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Models à côté d'une répartition sur 14 jours ; une carte d'activité façon GitHub à côté d'une carte Highlights avec budgets et rythme",
+        "Tableau de bord d'utilisation d'agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Quotas avec les quotas 5h et 7j actuels de Gemini et des modèles tiers et les dépenses de ce cycle ; une carte Models à côté d'une répartition sur 90 jours ; une carte d'activité façon GitHub à côté d'une carte Highlights avec budgets et rythme",
       ],
     },
     themesEyebrow: "Thèmes",
@@ -433,6 +435,7 @@ const HOME_TEXT = {
       ],
     ],
     paceGuide: "Cómo funciona el marcador de ritmo (en inglés) →",
+    usageGuide: "Ver tu uso de tokens y su costo (en inglés) →",
     stepsEyebrow: "Empezar",
     stepsTitle: "Lista en un minuto",
     steps: [
@@ -472,7 +475,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 diseños y 16 ajustes",
+        "3 diseños y 19 ajustes",
         "Pills, Lines y Classic en las filas que quieras, con cuotas restantes o usadas, alineación, ancho máximo y ajuste o salto de línea.",
         "/settings/",
       ],
@@ -521,7 +524,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "Uso",
-        "Panel de uso de agy-powerline: tarjetas Today, Last 7d y Last 30d con tokens, coste estimado y tasa de aciertos de caché; una tarjeta Models junto a un desglose de 14 días; un mapa de calor de actividad al estilo de GitHub junto a una tarjeta Highlights con presupuestos y ritmo",
+        "Panel de uso de agy-powerline: tarjetas Today, Last 7d y Last 30d con tokens, coste estimado y tasa de aciertos de caché; una tarjeta Quotas con las cuotas actuales de 5h y 7d de Gemini y de modelos de terceros y el gasto de este ciclo; una tarjeta Models junto a un desglose de 90 días; un mapa de calor de actividad al estilo de GitHub junto a una tarjeta Highlights con presupuestos y ritmo",
       ],
     },
     themesEyebrow: "Temas",
@@ -615,7 +618,8 @@ const HOME_TEXT = {
       ],
       ["weekly", "7 日間クォータ", "週間クォータ。専用のペースマーカーとリセット時刻が付きます。"],
     ],
-    paceGuide: "ペースマーカーの仕組み（英語）→",
+    paceGuide: "ペースマーカーの仕組み →",
+    usageGuide: "トークン使用量とコストを確認する →",
     stepsEyebrow: "はじめる",
     stepsTitle: "1 分で使い始められます",
     steps: [
@@ -645,7 +649,7 @@ const HOME_TEXT = {
         "pace",
         "ペース表示と枯渇予測",
         "ペースマーカーが 5h・7d 期間内の現在位置を示し、枯渇予測が今のペースでいつ尽きるかを見積もります。残り 30% で注意、10% で危険を示します。",
-        "/guides/antigravity-quota/",
+        "/ja/guides/antigravity-quota/",
       ],
       [
         "themes",
@@ -655,7 +659,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 レイアウトと 16 の設定",
+        "3 レイアウトと 19 の設定",
         "Pills、Lines、Classic を好きな行数で配置でき、残量/使用量表示、配置、最大幅、縮小または折り返しを設定できます。",
         "/settings/",
       ],
@@ -704,7 +708,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "使用量",
-        "agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Models カードと 14 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ",
+        "agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Gemini とサードパーティモデルの現在の 5h／7d クォータと今サイクルのコストを示す Quotas カード、Models カードと 90 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ",
       ],
     },
     themesEyebrow: "テーマ",
@@ -743,7 +747,7 @@ const HOME_TEXT = {
       ],
       [
         "どのクォータを表示しますか？",
-        'Google Gemini（Hydrogen、Neon、Carbon）の 5 時間と 7 日間のクォータ、Anthropic（Claude と Sonnet）の 5 時間と 7 日間のクォータを、それぞれのリセット時刻とともに表示します。メーターの見方は<a href="/guides/antigravity-quota/">クォータのガイド</a>（英語）で説明しています。',
+        'Google Gemini（Hydrogen、Neon、Carbon）の 5 時間と 7 日間のクォータ、Anthropic（Claude と Sonnet）の 5 時間と 7 日間のクォータを、それぞれのリセット時刻とともに表示します。メーターの見方は<a href="/ja/guides/antigravity-quota/">クォータのガイド</a>で説明しています。',
       ],
     ],
     allQuestions: "すべての質問（英語）→",
@@ -787,7 +791,8 @@ const HOME_TEXT = {
       ],
       ["weekly", "7 天配额", "每周配额，附带独立的消耗节奏标记与重置时间。"],
     ],
-    paceGuide: "了解节奏标记原理（英文）→",
+    paceGuide: "了解节奏标记原理 →",
+    usageGuide: "查看 Token 用量与费用 →",
     stepsEyebrow: "快速上手",
     stepsTitle: "一分钟上手",
     steps: [
@@ -816,7 +821,7 @@ const HOME_TEXT = {
         "pace",
         "配额节奏与耗尽预测",
         "节奏标记标出 5h 与 7d 周期内的当前位置，耗尽预测估算按当前消耗速度何时会用完。剩余 30% 转为警戒色，10% 转为危险色。",
-        "/guides/antigravity-quota/",
+        "/zh-cn/guides/antigravity-quota/",
       ],
       [
         "themes",
@@ -826,7 +831,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 种布局与 16 项设置",
+        "3 种布局与 19 项设置",
         "Pills、Lines 与 Classic 自由编排多行，支持按剩余或已用显示配额、行对齐、最大宽度以及压缩或换行溢出。",
         "/settings/",
       ],
@@ -872,7 +877,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "用量",
-        "agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；并排的 Models 卡片和 14 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片",
+        "agy-powerline 用量仪表盘：显示 Token、预估费用和缓存命中率的 Today、Last 7d 和 Last 30d 卡片；显示 Gemini 和第三方模型当前 5h/7d 配额及本周期费用的 Quotas 卡片；并排的 Models 卡片和 90 天用量明细；GitHub 风格的活动热力图旁边是显示预算和节奏的 Highlights 卡片",
       ],
     },
     themesEyebrow: "主题配色",
@@ -910,7 +915,7 @@ const HOME_TEXT = {
       ],
       [
         "会显示哪些配额？",
-        '涵盖 Google Gemini（Hydrogen、Neon、Carbon）的 5 小时与 7 天配额、以及 Anthropic（Claude 与 Sonnet）的 5 小时与 7 天配额，每一项都带有重置时间。进度条说明见<a href="/guides/antigravity-quota/">配额指南</a>（英文）。',
+        '涵盖 Google Gemini（Hydrogen、Neon、Carbon）的 5 小时与 7 天配额、以及 Anthropic（Claude 与 Sonnet）的 5 小时与 7 天配额，每一项都带有重置时间。进度条说明见<a href="/zh-cn/guides/antigravity-quota/">配额指南</a>。',
       ],
     ],
     allQuestions: "查看全部问题（英文）→",
@@ -959,7 +964,8 @@ const HOME_TEXT = {
       ],
       ["weekly", "7일 할당량", "독립적인 페이스 마커와 리셋 시간을 갖춘 주간 할당량입니다."],
     ],
-    paceGuide: "페이스 마커 원리 보기 (영어) →",
+    paceGuide: "페이스 마커 원리 보기 →",
+    usageGuide: "토큰 사용량과 비용 확인하기 →",
     stepsEyebrow: "시작하기",
     stepsTitle: "1분 만에 설치 완료",
     steps: [
@@ -989,7 +995,7 @@ const HOME_TEXT = {
         "pace",
         "할당량 페이스와 소진 예측",
         "페이스 마커로 5시간·7일 주기 내 현재 위치를 보고, 소진 예측으로 지금 속도로 언제 바닥나는지 가늠할 수 있습니다. 잔여 30%에서 주의, 10%에서 경고 색상으로 바뀝니다.",
-        "/guides/antigravity-quota/",
+        "/ko/guides/antigravity-quota/",
       ],
       [
         "themes",
@@ -999,7 +1005,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3가지 레이아웃과 16가지 설정",
+        "3가지 레이아웃과 19가지 설정",
         "Pills, Lines, Classic을 원하는 줄 수로 배치하고, 할당량 남은 양/사용량 표시, 정렬, 최대 너비, 축소 또는 줄바꿈을 설정합니다.",
         "/settings/",
       ],
@@ -1045,7 +1051,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "사용량",
-        "agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, 나란히 놓인 Models 카드와 14일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵",
+        "agy-powerline 사용량 대시보드: 토큰, 예상 비용, 캐시 적중률을 보여주는 Today, Last 7d, Last 30d 카드, Gemini와 타사 모델의 현재 5h·7d 할당량과 이번 주기 비용을 보여주는 Quotas 카드, 나란히 놓인 Models 카드와 90일 사용량 내역, 예산과 페이스를 보여주는 Highlights 카드 옆의 GitHub 스타일 활동 히트맵",
       ],
     },
     themesEyebrow: "테마",
@@ -1084,7 +1090,7 @@ const HOME_TEXT = {
       ],
       [
         "어떤 할당량이 표시되나요?",
-        'Google Gemini(Hydrogen, Neon, Carbon) 5시간 및 7일 할당량, Anthropic(Claude 및 Sonnet) 5시간 및 7일 할당량을 각각 리셋 시간과 함께 표시합니다. 막대 읽는 법은 <a href="/guides/antigravity-quota/">할당량 가이드</a> (영어)를 참고하세요.',
+        'Google Gemini(Hydrogen, Neon, Carbon) 5시간 및 7일 할당량, Anthropic(Claude 및 Sonnet) 5시간 및 7일 할당량을 각각 리셋 시간과 함께 표시합니다. 막대 읽는 법은 <a href="/ko/guides/antigravity-quota/">할당량 가이드</a>를 참고하세요.',
       ],
     ],
     allQuestions: "모든 질문 보기 (영어) →",
@@ -1148,6 +1154,7 @@ const HOME_TEXT = {
       ],
     ],
     paceGuide: "So funktioniert die Tempomarkierung (auf Englisch) →",
+    usageGuide: "Token-Verbrauch und Kosten ansehen (auf Englisch) →",
     stepsEyebrow: "Loslegen",
     stepsTitle: "In einer Minute einsatzbereit",
     steps: [
@@ -1187,7 +1194,7 @@ const HOME_TEXT = {
       ],
       [
         "layouts",
-        "3 Layouts und 16 Einstellungen",
+        "3 Layouts und 19 Einstellungen",
         "Pills, Lines und Classic auf beliebig vielen Zeilen, mit Anzeige als Rest oder Verbrauch, Ausrichtung, maximaler Breite und Kürzen oder Umbrechen bei Überlänge.",
         "/settings/",
       ],
@@ -1236,7 +1243,7 @@ const HOME_TEXT = {
       ],
       usage: [
         "Nutzung",
-        "agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Models-Karte neben einer 14-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo",
+        "agy-powerline Nutzungs-Dashboard: Karten für Today, Last 7d und Last 30d mit Tokens, geschätzten Kosten und Cache-Trefferquote; eine Quotas-Karte mit den aktuellen 5h- und 7T-Kontingenten für Gemini und Drittanbieter-Modelle und den Kosten dieses Zyklus; eine Models-Karte neben einer 90-Tage-Aufschlüsselung; eine Aktivitäts-Heatmap im GitHub-Stil neben einer Highlights-Karte mit Budgets und Tempo",
       ],
     },
     themesEyebrow: "Themes",

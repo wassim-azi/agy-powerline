@@ -1,6 +1,8 @@
 # Track your Antigravity token usage and cost
 
-Wondering where to see your Antigravity usage and limits? Antigravity CLI (`agy`) records every conversation locally with per-response token counts and models. `agy-powerline usage` combines those local totals (today, this week, quota cycle and 30 days, plus estimated spend at public API list prices) with your installed `agy`'s live 5-hour and weekly quota limits (`agy usage --json`) in one terminal dashboard, in the editor's Usage tab (`u`), and as status bar widgets. Token reading stays read-only and offline on your machine; only `npx agy-powerline usage` asks your local `agy` for live quotas (`--no-quota` disables it).
+To see your Antigravity usage, run `npx agy-powerline usage` in a terminal: it shows the tokens you used and their estimated cost today, this week, this quota cycle and over 30 days, per model and per day, next to your live 5-hour and weekly quota limits. For the quota limits alone, `agy usage` prints them.
+
+Antigravity CLI (`agy`) records every conversation locally with per-response token counts and models. `agy-powerline usage` adds up those local totals (with estimated spend at public API list prices) and asks your installed `agy` for the live quota limits (`agy usage --json`), in one terminal dashboard, in the editor's Usage tab (`u`), and as status bar widgets. Token reading stays read-only and offline on your machine; only `npx agy-powerline usage` asks your local `agy` for live quotas (`--no-quota` disables it).
 
 - [The usage dashboard](#the-usage-dashboard)
 - [What each card shows](#what-each-card-shows)
@@ -10,6 +12,7 @@ Wondering where to see your Antigravity usage and limits? Antigravity CLI (`agy`
 - [How the cost is estimated](#how-the-cost-is-estimated)
 - [Export to JSON or CSV](#export-to-json-or-csv)
 - [What it reads, and what it needs](#what-it-reads-and-what-it-needs)
+- [Questions](#questions)
 
 ## The usage dashboard
 
@@ -23,7 +26,7 @@ npx agy-powerline usage 7d     # or 14d, 30d, 90d
 The same dashboard is the Usage tab (`u`) of the interactive editor (`npx agy-powerline`): Enter steps the window through 7, 14, 30 and 90 days, and `r` reads the conversations again.
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Models card beside the 14-day usage breakdown; an activity heatmap beside Highlights with budgets and pace" width="850" height="425">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline usage dashboard: Today, Last 7d and Last 30d cards with tokens, estimated cost and cache hit; a Quotas card with the live Gemini and third-party 5-hour and weekly quotas and this cycle's spend; a Models card beside the 90-day usage breakdown; an activity heatmap beside Highlights with budgets and pace" width="850" height="577">
 </p>
 
 ## What each card shows
@@ -102,3 +105,25 @@ npx agy-powerline usage 30d --csv    # one row per day: tokens, cache hits, esti
 - No telemetry, and agy-powerline opens no network connection. The `usage` command runs your installed `agy usage --json`, which asks Google's servers with your sign-in; `--no-quota` turns that off. See [Security](../../SECURITY.md).
 - It needs Node.js 22.13 or newer, for the built-in `node:sqlite`. On older Node, the dashboard says so and the token and cost widgets stay hidden; the rest of the bar works on Node 20.
 - A conversation it can't read (locked, busy or not agy's format) is left out and counted as skipped. Conversations removed with `agy conversations clean` leave the totals with them; `agy conversations compact` keeps every count.
+
+## Questions
+
+### Where can I see my Antigravity usage?
+
+In a terminal: `agy usage` shows your quota limits, and `npx agy-powerline usage` shows them with your tokens and estimated cost. While you work: the `tokensToday`, `costToday` and quota widgets in agy's status bar. In the editor (`npx agy-powerline`): the Usage tab (`u`).
+
+### Where does Antigravity CLI store my usage?
+
+In its conversation databases, `~/.gemini/antigravity-cli/conversations/*.db` on your machine, one per conversation, with the token counts of each response. agy-powerline reads them read-only and keeps its totals in `.usage-cache.json` in its install folder.
+
+### How much does Antigravity cost?
+
+An agy plan is a subscription with usage limits, so what you pay is the plan. The dashboard's cost is what the same tokens would cost at the Gemini API and Claude API list prices: useful to compare days and models, not a bill.
+
+### Can I see my usage per model?
+
+Yes. The Models card lists each model with its tokens, its share and its estimated cost over the window, and `--json` exports the same totals for scripts.
+
+### Does agy-powerline send my usage anywhere?
+
+No. It has no telemetry and opens no network connection. Only `npx agy-powerline usage` runs your installed `agy usage --json`, which asks Google's servers for your quotas with your own sign-in; `--no-quota` turns that off.

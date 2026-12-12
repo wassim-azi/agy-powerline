@@ -41,7 +41,7 @@
 | エージェントの状況             | エージェントの動作（承認待ちのツールを含む）、サブエージェントとバックグラウンドタスク、キュー内のメッセージ、承認モード、サンドボックス                                                                                                          | [ペイロードリファレンス](../payload.md)                                                                        |
 | リンク付きの git               | ブランチ、変更、ahead/behind、worktree、stash を、フォルダー・ブランチ・コミットのページへのクリックできるリンクと、fish 風に短縮したパスで表示                                                                                                   | [ウィジェットのオプション](../configuration.md#widget-options)                                                 |
 | テーマ & レイアウト            | `pills`、`lines`、`classic` の各レイアウトで使える WCAG AA 準拠の 24 テーマ（ダーク、ライト、色覚多様性対応を含む）、グラデーション、9 種類のメータースタイル                                                                                     | [テーマギャラリー](https://agy-powerline.com/themes/)                                                          |
-| エディター & 設定              | `npx agy-powerline` でマウス操作・元に戻す・サンプルシナリオ・端末幅プレビュー・読み取り専用の Usage ダッシュボードタブを備えた分割ペインのライブプレビューエディターが開き、バー全体の 16 の設定を変更できます。ブラウザーでも同じ設定が使えます | [設定](https://agy-powerline.com/settings/) · [Web コンフィギュレーター](https://agy-powerline.com/configure/) |
+| エディター & 設定              | `npx agy-powerline` でマウス操作・元に戻す・サンプルシナリオ・端末幅プレビュー・読み取り専用の Usage ダッシュボードタブを備えた分割ペインのライブプレビューエディターが開き、バー全体の 19 の設定を変更できます。ブラウザーでも同じ設定が使えます | [設定](https://agy-powerline.com/settings/) · [Web コンフィギュレーター](https://agy-powerline.com/configure/) |
 | セキュリティ & プライバシー    | ランタイム依存パッケージ 0、ネットワーク通信なし、テレメトリなし、`settings.json` の自動バックアップ                                                                                                                                              | [セキュリティ](../../SECURITY.md)                                                                              |
 | クロスプラットフォーム         | 組み込みの診断機能（`doctor`）付きで Windows、macOS、Linux、WSL で動作                                                                                                                                                                            | [インストール](../install.md) · [トラブルシューティング](../troubleshooting.md)                                |
 
@@ -100,10 +100,10 @@ Nerd Font のないターミナルでは、インストール時に `npx agy-pow
 
 ### 使用量ダッシュボード
 
-`npx agy-powerline usage`（またはエディターの Usage タブ、`u`）は、ローカルの agy の会話からトークン使用量と推定コストを表示します。今日・7 日間・30 日間、モデル別、7・14・30・90 日間の内訳、155 日間のアクティビティヒートマップ、使用量ウィジェットに設定した予算を確認できます。データが外部に送信されることはありません。
+`npx agy-powerline usage`（またはエディターの Usage タブ、`u`）は、ローカルの agy の会話からトークン使用量と推定コストを表示します。今日・7 日間・30 日間、モデル別、7・14・30・90 日間の内訳、155 日間のアクティビティヒートマップ、使用量ウィジェットに設定した予算を確認できます。コマンドでは、インストール済みの agy から取得した現在の 5h／7d クォータも表示します（`agy usage --json`、`--no-quota` で省略）。agy-powerline 自体は通信を行いません。
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Models カードと 14 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="agy-powerline の使用量ダッシュボード：トークン、推定コスト、キャッシュヒット率を示す Today・Last 7d・Last 30d のカード、Gemini とサードパーティモデルの現在の 5h／7d クォータと今サイクルのコストを示す Quotas カード、Models カードと 90 日間の内訳、予算とペースを示す Highlights カードと GitHub 風のアクティビティヒートマップ" width="850">
 </p>
 
 ### プリセット
@@ -288,6 +288,9 @@ npx agy-powerline doctor       # すべてが最新か確認
       <td align="center" valign="top" width="20%"><a href="https://www.unkletayo.dev/"><img src="https://avatars.githubusercontent.com/u/48031746?v=4&s=128" width="64" height="64" alt="Adetayo Akinsanya"/><br /><sub><b>Adetayo&nbsp;Akinsanya</b></sub></a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/rahul05ranjan"><img src="https://avatars.githubusercontent.com/u/11793455?v=4&s=128" width="64" height="64" alt="Rahul"/><br /><sub><b>Rahul</b></sub></a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/Logic769"><img src="https://avatars.githubusercontent.com/u/78853392?v=4&s=128" width="64" height="64" alt="Logic769"/><br /><sub><b>Logic769</b></sub></a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Cat441"><img src="https://avatars.githubusercontent.com/u/173510439?v=4&s=128" width="64" height="64" alt="Cat441"/><br /><sub><b>Cat441</b></sub></a></td>
     </tr>
   </tbody>
 </table>

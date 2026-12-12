@@ -38,7 +38,7 @@ You can check your Antigravity usage limits in three ways:
 - **In your terminal (`agy usage` and `npx agy-powerline usage`):** run `agy usage` for Antigravity's built-in quota snapshot, or `npx agy-powerline usage` (Node.js 22.13+) to view a **Quotas** card alongside today's, 7-day, quota-cycle and 30-day token usage and estimated spend (or open the Usage tab, `u`, in `npx agy-powerline` for offline history).
 - **In the browser:** use the [quota pace calculator](https://agy-powerline.com/quota-calculator/) to check if a quota lasts until its reset.
 
-See [See your Antigravity quota while you work](guides/antigravity-quota.md) and [Track your Antigravity token usage and cost](guides/antigravity-usage-and-cost.md).
+See [How to check your Antigravity quota and usage limits](guides/antigravity-quota.md) and [Track your Antigravity token usage and cost](guides/antigravity-usage-and-cost.md).
 
 ## How do I see my token usage and estimated cost?
 

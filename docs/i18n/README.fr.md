@@ -41,7 +41,7 @@ Consultez d’un coup d’œil le modèle utilisé, les quotas Google Gemini (Hy
 | Suivi de l’agent          | Ce que fait l’agent (y compris un outil qui attend votre approbation), sous-agents et tâches de fond, messages en file d’attente, mode d’approbation et sandbox                                                                                      | [Référence du payload](../payload.md)                                                                           |
 | Git, avec liens           | Branche, modifications, avance/retard, worktree et stash, avec des liens cliquables vers le dossier, la branche et le commit, et des chemins raccourcis à la manière de fish                                                                         | [Options des widgets](../configuration.md#widget-options)                                                       |
 | Thèmes et dispositions    | 24 thèmes conformes WCAG AA (sombres, clairs et adaptés au daltonisme) pour `pills`, `lines` et `classic`, avec dégradés et 9 styles de jauge                                                                                                        | [Galerie de thèmes](https://agy-powerline.com/themes/)                                                          |
-| Éditeur et réglages       | `npx agy-powerline` ouvre un éditeur à double volet avec aperçu en direct, souris, annulation, scénarios d’exemple, largeurs de terminal, onglet Usage en lecture seule et 16 réglages pour toute la barre. Les mêmes réglages dans votre navigateur | [Réglages](https://agy-powerline.com/settings/) · [Configurateur web](https://agy-powerline.com/configure/)     |
+| Éditeur et réglages       | `npx agy-powerline` ouvre un éditeur à double volet avec aperçu en direct, souris, annulation, scénarios d’exemple, largeurs de terminal, onglet Usage en lecture seule et 19 réglages pour toute la barre. Les mêmes réglages dans votre navigateur | [Réglages](https://agy-powerline.com/settings/) · [Configurateur web](https://agy-powerline.com/configure/)     |
 | Sécurité et vie privée    | Aucune dépendance à l’exécution, aucun appel réseau, aucune télémétrie, sauvegarde de `settings.json`                                                                                                                                                | [Sécurité](../../SECURITY.md)                                                                                   |
 | Multiplateforme           | Fonctionne sous Windows, macOS, Linux et WSL avec diagnostic intégré (`doctor`)                                                                                                                                                                      | [Installation](../install.md) · [Dépannage](../troubleshooting.md)                                              |
 
@@ -100,10 +100,10 @@ Les modifications s’appliquent à une session `agy` en cours lors de l’actua
 
 ### Tableau de bord d’utilisation
 
-`npx agy-powerline usage` (ou l’onglet Usage de l’éditeur, `u`) affiche votre consommation de tokens et vos dépenses estimées à partir de vos conversations agy locales : aujourd’hui, 7 et 30 jours, par modèle, une répartition sur 7, 14, 30 ou 90 jours, une carte d’activité sur 155 jours et les budgets de vos widgets d’utilisation. Rien ne quitte votre machine.
+`npx agy-powerline usage` (ou l’onglet Usage de l’éditeur, `u`) affiche votre consommation de tokens et vos dépenses estimées à partir de vos conversations agy locales : aujourd’hui, 7 et 30 jours, par modèle, une répartition sur 7, 14, 30 ou 90 jours, une carte d’activité sur 155 jours et les budgets de vos widgets d’utilisation. La commande affiche aussi vos quotas 5h et 7j en direct, qu’elle demande à votre agy installé (`agy usage --json` ; `--no-quota` s’en passe). agy-powerline n’ouvre lui-même aucune connexion.
 
 <p align="center">
-  <img src="../../assets/screenshots/usage.png" alt="Tableau de bord d’utilisation d’agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Models à côté d’une répartition sur 14 jours ; une carte d’activité façon GitHub à côté d’une carte Highlights avec budgets et rythme" width="850">
+  <img src="../../assets/screenshots/usage.png" alt="Tableau de bord d’utilisation d’agy-powerline : cartes Today, Last 7d et Last 30d avec tokens, coût estimé et taux de cache ; une carte Quotas avec les quotas 5h et 7j actuels de Gemini et des modèles tiers et les dépenses de ce cycle ; une carte Models à côté d’une répartition sur 90 jours ; une carte d’activité façon GitHub à côté d’une carte Highlights avec budgets et rythme" width="850">
 </p>
 
 ### Préréglages
@@ -288,6 +288,9 @@ Merci à toutes les personnes ayant contribué au projet :
       <td align="center" valign="top" width="20%"><a href="https://www.unkletayo.dev/"><img src="https://avatars.githubusercontent.com/u/48031746?v=4&s=128" width="64" height="64" alt="Adetayo Akinsanya"/><br /><sub><b>Adetayo&nbsp;Akinsanya</b></sub></a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/rahul05ranjan"><img src="https://avatars.githubusercontent.com/u/11793455?v=4&s=128" width="64" height="64" alt="Rahul"/><br /><sub><b>Rahul</b></sub></a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/Logic769"><img src="https://avatars.githubusercontent.com/u/78853392?v=4&s=128" width="64" height="64" alt="Logic769"/><br /><sub><b>Logic769</b></sub></a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Cat441"><img src="https://avatars.githubusercontent.com/u/173510439?v=4&s=128" width="64" height="64" alt="Cat441"/><br /><sub><b>Cat441</b></sub></a></td>
     </tr>
   </tbody>
 </table>

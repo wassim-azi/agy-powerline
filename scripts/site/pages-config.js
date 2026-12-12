@@ -4,7 +4,7 @@
 "use strict";
 
 const { buildDocPage } = require("./doc-page");
-const { SITE_URL, absoluteUrl } = require("./layout");
+const { SITE_URL, absoluteUrl, SITE_LANGUAGES } = require("./layout");
 
 // Repo files with a page of their own, and the site path each one gets.
 const MARKDOWN_PAGES = [
@@ -29,7 +29,7 @@ const MARKDOWN_PAGES = [
     name: "Configuration",
     title: "agy-powerline configuration - widgets, themes and options",
     description:
-      "Every agy-powerline setting: 16 bar-wide options, quota pace and forecasts, budgets, compaction limits, git links, fish paths, meters, gradients and themes.",
+      "Every agy-powerline setting: 19 bar-wide options, quota pace and forecasts, budgets, compaction limits, git links, fish paths, meters, gradients and themes.",
   },
   {
     source: "docs/troubleshooting.md",
@@ -134,11 +134,11 @@ const GUIDES = [
   {
     source: "docs/guides/antigravity-quota.md",
     path: "guides/antigravity-quota/",
-    card: { title: "See your Antigravity quota while you work", label: "Guide" },
-    name: "See your Antigravity quota while you work",
-    title: "See Antigravity usage limits & quotas - agy-powerline",
+    card: { title: "How to check your Antigravity quota", label: "Guide" },
+    name: "How to check your Antigravity quota and usage limits",
+    title: "How to check your Antigravity quota & usage limits",
     description:
-      "See your Antigravity CLI 5h and 7d usage limits, reset timers, pace markers and run-out forecasts live in agy's status bar or via npx agy-powerline usage.",
+      "Run agy usage to see your Antigravity CLI 5-hour and weekly quotas and when they reset, or keep them in agy's status bar with pace markers and forecasts.",
   },
   {
     source: "docs/guides/antigravity-usage-and-cost.md",
@@ -147,7 +147,15 @@ const GUIDES = [
     name: "Track your Antigravity token usage and cost",
     title: "Where to see Antigravity usage & cost - agy-powerline",
     description:
-      "Check Antigravity token usage, live 5h/weekly quota limits and estimated API cost today, this week and over 30 days in a local offline terminal dashboard.",
+      "See your Antigravity usage: tokens and estimated cost per day, week and model with npx agy-powerline usage, next to your live 5h and weekly quota limits.",
+  },
+  {
+    source: "docs/guides/agy-commands.md",
+    path: "guides/agy-commands/",
+    name: "agy commands and flags",
+    title: "agy commands and flags: Antigravity CLI cheat sheet",
+    description:
+      "The common agy commands: agy changelog, update, usage, -p print mode, -c continue, models, effort and modes, conversations, and the 'agy is not recognized' fix.",
   },
   {
     source: "docs/guides/add-statusline-to-antigravity-cli.md",
@@ -199,6 +207,129 @@ const GUIDES = [
   },
 ];
 
+// The guides translated for the languages most of their readers search in.
+// of: the English guide each one translates (they are each other's hreflang
+// alternates); faq: the slug of its questions heading.
+const LOCAL_GUIDES = [
+  {
+    lang: "ja",
+    of: "guides/antigravity-quota/",
+    source: "docs/i18n/guides/antigravity-quota.ja.md",
+    path: "ja/guides/antigravity-quota/",
+    name: "Antigravity のクォータと使用量上限を確認する方法",
+    title: "Antigravity のクォータと使用量上限を確認する方法 - agy",
+    description:
+      "agy usage で Antigravity CLI の 5 時間・週間クォータの残りとリセットまでの時間を確認する方法。agy-powerline なら、ペースマーカーと使い切り予測付きで agy のステータスバーに常に表示できます。リセットの仕組みも解説。",
+    faq: "よくある質問",
+  },
+  {
+    lang: "ja",
+    of: "guides/antigravity-usage-and-cost/",
+    source: "docs/i18n/guides/antigravity-usage-and-cost.ja.md",
+    path: "ja/guides/antigravity-usage-and-cost/",
+    name: "Antigravity のトークン使用量とコストを確認する",
+    title: "Antigravity のトークン使用量とコストを確認する - agy",
+    description:
+      "npx agy-powerline usage で、Antigravity CLI のトークン使用量と推定コストを日別・週別・モデル別に、ライブの 5 時間・週間クォータ上限と並べて確認できます。オフラインで動く読み取り専用のダッシュボードです。",
+    faq: "よくある質問",
+  },
+  {
+    lang: "zh-CN",
+    of: "guides/antigravity-quota/",
+    source: "docs/i18n/guides/antigravity-quota.zh-CN.md",
+    path: "zh-cn/guides/antigravity-quota/",
+    name: "如何查看 Antigravity 配额与用量上限",
+    title: "如何查看 Antigravity 配额与用量上限 - agy-powerline",
+    description:
+      "用 agy usage 查看 Antigravity CLI 的 5 小时和每周配额还剩多少、多久后重置。agy-powerline 还能把配额一直显示在 agy 的状态栏里，带节奏标记和用完预测，让你提前知道配额能否撑到重置。本文也解答配额重置的常见问题。",
+    faq: "常见问题",
+  },
+  {
+    lang: "zh-CN",
+    of: "guides/antigravity-usage-and-cost/",
+    source: "docs/i18n/guides/antigravity-usage-and-cost.zh-CN.md",
+    path: "zh-cn/guides/antigravity-usage-and-cost/",
+    name: "查看 Antigravity 的 Token 用量与费用",
+    title: "查看 Antigravity 的 Token 用量与费用 - agy-powerline",
+    description:
+      "运行 npx agy-powerline usage，按天、按周、按模型查看 Antigravity CLI 的 Token 用量和估算费用，旁边就是实时的 5 小时和每周配额上限。只读、离线运行的本地终端仪表盘，不上传任何数据，也没有遥测。",
+    faq: "常见问题",
+  },
+  {
+    lang: "ko",
+    of: "guides/antigravity-quota/",
+    source: "docs/i18n/guides/antigravity-quota.ko.md",
+    path: "ko/guides/antigravity-quota/",
+    name: "Antigravity 할당량과 사용량 한도 확인하는 방법",
+    title: "Antigravity 할당량과 사용량 한도 확인하는 방법 - agy-powerline",
+    description:
+      "agy usage로 Antigravity CLI의 5시간·주간 할당량이 얼마나 남았는지, 언제 리셋되는지 확인하는 방법. agy-powerline을 쓰면 페이스 마커와 소진 예측과 함께 agy 상태바에 항상 표시할 수 있습니다. 리셋에 대한 질문도 정리했습니다.",
+    faq: "자주-묻는-질문",
+  },
+  {
+    lang: "ko",
+    of: "guides/antigravity-usage-and-cost/",
+    source: "docs/i18n/guides/antigravity-usage-and-cost.ko.md",
+    path: "ko/guides/antigravity-usage-and-cost/",
+    name: "Antigravity 토큰 사용량과 비용 확인하기",
+    title: "Antigravity 토큰 사용량과 비용 확인하기 - agy-powerline",
+    description:
+      "npx agy-powerline usage로 Antigravity CLI의 토큰 사용량과 예상 비용을 날짜별·주별·모델별로, 실시간 5시간·주간 할당량 한도와 나란히 확인하세요. 내 컴퓨터에서 오프라인으로 동작하는 읽기 전용 대시보드입니다.",
+    faq: "자주-묻는-질문",
+  },
+];
+
+// Next steps on a translated guide: its sibling, the home page in its
+// language, and the quota calculator (English).
+const LOCAL_TEXT = {
+  ja: {
+    home: ["agy-powerline", "インストール方法と機能の一覧。"],
+    calc: ["クォータのペース計算機", "リセットまでもつかを確認（英語）。"],
+    quota: "残りとリセット、ペースマーカーの読み方。",
+    usage: "トークンと推定コストを日別・モデル別に。",
+  },
+  "zh-CN": {
+    home: ["agy-powerline", "安装方法与全部功能。"],
+    calc: ["配额节奏计算器", "看配额能否撑到重置（英文）。"],
+    quota: "剩余、重置时间与节奏标记的读法。",
+    usage: "按天、按模型查看 Token 与估算费用。",
+  },
+  ko: {
+    home: ["agy-powerline", "설치 방법과 전체 기능."],
+    calc: ["할당량 페이스 계산기", "리셋까지 버틸지 확인(영어)."],
+    quota: "남은 양, 리셋, 페이스 마커 읽는 법.",
+    usage: "날짜별·모델별 토큰과 예상 비용.",
+  },
+};
+
+// A translated guide's share card shows its heading, in its language.
+for (const guide of LOCAL_GUIDES) {
+  guide.card = { title: guide.name, label: "Guide", lang: guide.lang };
+}
+
+function localGuideNext(guide) {
+  const text = LOCAL_TEXT[guide.lang];
+  const home = SITE_LANGUAGES.find((l) => l.lang === guide.lang).href;
+  const sibling = LOCAL_GUIDES.find((g) => g.lang === guide.lang && g !== guide);
+  const siblingText = sibling.of === "guides/antigravity-quota/" ? text.quota : text.usage;
+  return [
+    [`/${sibling.path}`, sibling.name, siblingText],
+    [home, ...text.home],
+    ["/quota-calculator/", ...text.calc],
+  ];
+}
+
+// The English guide and its translations, as hreflang alternates.
+function guideAlternates(englishPath) {
+  const local = LOCAL_GUIDES.filter((g) => g.of === englishPath);
+  if (!local.length) return [];
+  return [
+    { hreflang: "en", path: englishPath },
+    ...local.map((g) => ({ hreflang: g.lang, path: g.path })),
+    { hreflang: "x-default", path: englishPath },
+  ];
+}
+
 // The pages a docs reader moves between: the sidebar of every text page, and
 // the "Next steps" at the end of each one. [title, one line about it]
 const LINKS = {
@@ -220,6 +351,7 @@ const LINKS = {
   "themes/": ["Themes", "Every theme on dark and light terminals."],
   "guides/antigravity-quota/": ["Antigravity quota", "Read your quotas and pace markers."],
   "guides/antigravity-usage-and-cost/": ["Usage and cost", "Tokens and spend, per day and model."],
+  "guides/agy-commands/": ["agy commands", "Changelog, update, usage, -p and more."],
   "guides/add-statusline-to-antigravity-cli/": [
     "Add a status line",
     "How agy runs a status line command.",
@@ -242,6 +374,7 @@ const SIDEBAR = [
       "guides/antigravity-quota/",
       "guides/antigravity-usage-and-cost/",
       "guides/statusline-configs/",
+      "guides/agy-commands/",
       "guides/antigravity-vs-native-statusline/",
       "guides/add-statusline-to-antigravity-cli/",
       "guides/nerd-font-symbols/",
@@ -285,6 +418,11 @@ const NEXT_STEPS = {
     "guides/statusline-configs/",
     "guides/add-statusline-to-antigravity-cli/",
   ],
+  "guides/agy-commands/": [
+    "guides/antigravity-quota/",
+    "guides/add-statusline-to-antigravity-cli/",
+    "install/",
+  ],
   "guides/statusline-configs/": ["configure/", "widgets/", "docs/configuration/"],
   "guides/nerd-font-symbols/": ["troubleshooting/", "themes/", "docs/configuration/"],
   "guides/moving-from-gemini-cli/": ["install/", "guides/statusline-configs/", "themes/"],
@@ -295,18 +433,20 @@ const NEXT_STEPS = {
 };
 
 // Every text page: the docs sidebar, and where to go next.
+// A translated page passes its own next steps and no sidebar: the sidebar's
+// links are English pages.
 function docPage(options) {
   return buildDocPage({
     ...options,
-    sidebar: SIDEBAR,
-    next: (NEXT_STEPS[options.path] || []).map((p) => [`/${p}`, ...LINKS[p]]),
+    sidebar: options.sidebar === false ? [] : SIDEBAR,
+    next: options.next || (NEXT_STEPS[options.path] || []).map((p) => [`/${p}`, ...LINKS[p]]),
   });
 }
 
 // Every repo file that has a page, so links between them stay on the site.
 const SITE_PATH_OF = Object.fromEntries([
   ["README.md", ""],
-  ...[...MARKDOWN_PAGES, ...GUIDES].map((page) => [page.source, page.path]),
+  ...[...MARKDOWN_PAGES, ...GUIDES, ...LOCAL_GUIDES].map((page) => [page.source, page.path]),
 ]);
 
 const CRUMB_HOME = { name: "agy-powerline", path: "" };
@@ -347,6 +487,9 @@ function collectionStructuredData({ name, description, path: pagePath, items }) 
 module.exports = {
   MARKDOWN_PAGES,
   GUIDES,
+  LOCAL_GUIDES,
+  localGuideNext,
+  guideAlternates,
   LINKS,
   SIDEBAR,
   NEXT_STEPS,

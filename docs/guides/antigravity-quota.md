@@ -1,14 +1,26 @@
-# See your Antigravity quota while you work
+# How to check your Antigravity quota and usage limits
 
-Google Antigravity CLI (`agy`) enforces 5-hour and 7-day usage limits for each model family. You can inspect a snapshot with `agy usage` or `npx agy-powerline usage`, and with `agy-powerline` your live usage limits, reset countdowns and pace markers appear directly in `agy`'s status bar on every refresh. Install it with `npx agy-powerline` and restart `agy` once.
+To check your Antigravity quota, run `agy usage` in a terminal: Google Antigravity CLI (`agy`) prints how much of each usage limit is left and when it resets. There are two limits per model family, a 5-hour one and a 7-day (weekly) one: one pair for the Gemini models and one for the Anthropic models (Claude and Sonnet). To keep them in sight while you work, agy-powerline shows them in `agy`'s status bar on every refresh, with a reset countdown and a pace marker that tells you whether the quota lasts until the reset. Install it with `npx agy-powerline` and restart `agy` once.
 
 For token totals and estimated USD spend across conversations, see [Track your Antigravity token usage and cost](antigravity-usage-and-cost.md).
 
+- [Check your quota in one command](#check-your-quota-in-one-command)
 - [The quota windows](#the-quota-windows)
 - [Read the quota meters](#read-the-quota-meters)
 - [Show only what you need](#show-only-what-you-need)
 - [Get a warning before you run out](#get-a-warning-before-you-run-out)
 - [Check your pace without a terminal](#check-your-pace-without-a-terminal)
+- [Questions](#questions)
+
+## Check your quota in one command
+
+```bash
+agy usage                  # every quota left and its reset, as text
+agy usage --json           # the same, for scripts
+npx agy-powerline usage    # the quotas, plus your tokens and estimated cost
+```
+
+`agy usage` needs a signed-in agy (`agy login --status` tells you). `npx agy-powerline usage` asks your installed agy for the same quotas and adds what you used: see [Live quotas and the quota cycle](antigravity-usage-and-cost.md#live-quotas-and-the-quota-cycle).
 
 ## The quota windows
 
@@ -57,3 +69,25 @@ The three colors stay distinct for color-blind users in the `colorblind-dark` an
 ## Check your pace without a terminal
 
 The [quota pace calculator](https://agy-powerline.com/quota-calculator/) does the same sum as the pace marker: enter the share left and the time until the reset, and it tells you whether the quota lasts until the reset and, if not, about when it runs out.
+
+## Questions
+
+### When does the Antigravity quota reset?
+
+Each limit resets on its own clock. The 5-hour quota resets 5 hours after its window started, and a window starts with your first request. The weekly quota resets 7 days after its window started. `agy usage` shows the time left for each one, and so do the bar's reset widgets (`🔄 Reset: 2hr 47m`).
+
+### Can I reset my Antigravity quota myself?
+
+No. agy has no command that resets a quota: each one resets by itself at the time agy reports. When one runs out, wait for its reset, or switch to a model from the other family, which has its own quota.
+
+### Do Gemini and Claude share one quota?
+
+No. agy counts the Gemini models (Hydrogen, Neon, Carbon) in the `gemini-5h` and `gemini-weekly` quotas, and the Anthropic models (Claude and Sonnet) in the third-party `3p-5h` and `3p-weekly` quotas. The bar shows both pairs, and the `quota` widget follows the model in use.
+
+### How do I know if my quota will last until the reset?
+
+Compare the quota you used with the time that has passed in its window. The bar's pace marker does it for you: fill behind the marker means the quota lasts at this rate, fill past it means it runs out first. Give a percentage widget (`fiveHourPct`, `weeklyPct` or `quota`) `"forecast": "countdown"` and it also says about when it runs out ([Run-out forecast](../configuration.md#run-out-forecast-forecast)). Without a terminal, use the [quota pace calculator](https://agy-powerline.com/quota-calculator/).
+
+### Is the quota the same as the cost agy-powerline shows?
+
+No. The quota is your plan's usage limit. The cost is an estimate of what the same tokens would cost at public API prices, to compare models and days: see [How the cost is estimated](antigravity-usage-and-cost.md#how-the-cost-is-estimated).
