@@ -135,8 +135,10 @@ const SHARED_CSS = `
       *::after {
         box-sizing: border-box;
       }
+      /* clip, not hidden: hidden would make the page a scroll container and
+         the sticky header would scroll away with it. */
       html {
-        overflow-x: hidden;
+        overflow-x: clip;
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
       }
@@ -150,7 +152,7 @@ const SHARED_CSS = `
         min-height: 100vh;
         display: flex;
         flex-direction: column;
-        overflow-x: hidden;
+        overflow-x: clip;
         -webkit-font-smoothing: antialiased;
         font-feature-settings: "cv11", "ss01";
       }

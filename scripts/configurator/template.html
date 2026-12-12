@@ -550,11 +550,11 @@
                 id="widthSlider"
                 min="30"
                 max="200"
-                value="96"
+                value="140"
                 aria-label="Terminal width"
               />
               <span id="widthVal" style="font-family: var(--font-mono); font-size: 0.85rem"
-                >96 cols</span
+                >140 cols</span
               >
             </div>
             <div class="tool-item">
@@ -1039,7 +1039,7 @@
 
         const state = {
           config: Page.startingConfig(),
-          width: 96,
+          width: 140,
           sample: "normal",
           termBg: "dark",
           depth: "truecolor",
@@ -1830,7 +1830,7 @@
           }
         }
 
-        // A phone fits 34 to 43 columns, so a 96-column preview would show only the
+        // A phone fits 34 to 43 columns, so a 140-column preview would show only the
         // first pill: start at what fits. The width shapes the preview only, never
         // the config. The preview grows with its bar, so measure the frame that
         // scrolls it.

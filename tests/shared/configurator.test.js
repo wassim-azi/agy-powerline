@@ -85,15 +85,15 @@ async function run() {
     );
 
     // On a phone the preview starts at the columns that fit, never below the
-    // slider's minimum; a wide screen keeps 96.
+    // slider's minimum; a wide screen keeps 140.
     const fitSource = (template.match(/function fitWidthToScreen\(\) \{[\s\S]*?\n {8}\}\n/) || [
       "",
     ])[0];
     const fitWidth = (roomPx, charPx) => {
       const sandbox = {
-        state: { width: 96 },
-        widthSlider: { min: "30", value: "96" },
-        widthVal: { textContent: "96 cols" },
+        state: { width: 140 },
+        widthSlider: { min: "30", value: "140" },
+        widthVal: { textContent: "140 cols" },
         previewOutput: {
           parentElement: { clientWidth: roomPx + 32 },
           appendChild: () => {},
@@ -118,7 +118,9 @@ async function run() {
       "the configurator preview starts at the width that fits the screen",
       JSON.stringify(phone) === JSON.stringify([38, "38", "38 cols"]) &&
         JSON.stringify(tiny) === JSON.stringify([30, "30", "30 cols"]) &&
-        JSON.stringify(desktop) === JSON.stringify([96, "96", "96 cols"]) &&
+        JSON.stringify(desktop) === JSON.stringify([140, "140", "140 cols"]) &&
+        /width: 140,/.test(template) &&
+        /value="140"/.test(template) &&
         /min="30"/.test(template) &&
         /setupEvents\(\);\s*fitWidthToScreen\(\);\s*loadFromHash\(/.test(template),
       JSON.stringify({ phone, tiny, desktop })
