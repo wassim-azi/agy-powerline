@@ -204,13 +204,15 @@ const GALLERY_TEXT = {
   copy: "Copy",
 };
 
-function card(t, styles) {
+// onPage: the card on the theme's own page, whose name links to itself.
+function card(t, styles, { onPage = false } = {}) {
   const text = GALLERY_TEXT;
+  const href = onPage ? `#${t.id}` : `/${themePagePath(t.id)}`;
   return `
 <article class="theme" data-kind="${t.kind}" data-target="${t.target}" id="${t.id}">
   <header class="theme-head">
     <div class="theme-name">
-      <h2><a class="theme-anchor" href="#${t.id}">${esc(t.name)}</a></h2>
+      <h2><a class="theme-anchor" href="${href}">${esc(t.name)}</a></h2>
       <code class="theme-id">${t.id}</code>
     </div>
     <p class="theme-desc">${esc(t.description)}</p>
@@ -479,7 +481,7 @@ function themeStripHtml(styles) {
   return galleryThemes()
     .map(
       (id) =>
-        `<li><a class="chip" href="/themes/#${id}">${swatch(id, styles)}${esc(THEMES[id].name)}</a></li>`
+        `<li><a class="chip" href="/themes/${id}/">${swatch(id, styles)}${esc(THEMES[id].name)}</a></li>`
     )
     .join("\n            ");
 }
@@ -522,6 +524,8 @@ function buildHomeHtml({ lang = "en" } = {}) {
     themesTitle: text.themesTitle(n.themes),
     seeAllThemes: text.seeAllThemes(n.themes),
     arrow: icon("arrow", 18),
+    // The quota and usage guides are translated for these languages.
+    guideBase: { ja: "/ja", "zh-CN": "/zh-cn", ko: "/ko" }[lang] || "",
   };
   const template = fs.readFileSync(path.join(__dirname, "home.html"), "utf8");
   const filled = template.replace(/\{\{(\w+)\}\}/g, (match, key) =>
@@ -589,7 +593,7 @@ function themesStructuredData(themes) {
           "@type": "ListItem",
           position: i + 1,
           name: t.name,
-          url: absoluteUrl(`${THEMES_PAGE.path}#${t.id}`),
+          url: absoluteUrl(themePagePath(t.id)),
         })),
       },
     },
@@ -615,6 +619,244 @@ function buildThemesHtml({ standalone = false } = {}) {
   return finishPage(page.replace("<!--CARDS-->", () => cards));
 }
 
+// --- One page per theme ---------------------------------------------------------
+
+const KIND_LABEL = { dark: "Dark theme", light: "Light theme", colorblind: "Color-blind theme" };
+// The palette's roles, as docs/configuration.md#custom-theme names them.
+const COLOR_ROLES = [
+  ["text", "Text on pills"],
+  ["model", "Model"],
+  ["fiveHour", "5-hour quota, and healthy status"],
+  ["weekly", "7-day quota"],
+  ["thirdParty", "Third-party quotas"],
+  ["context", "Context"],
+  ["git", "Git"],
+  ["gitDirty", "Uncommitted changes"],
+  ["meta", "Other widgets"],
+  ["caution", "Caution: getting low"],
+  ["warn", "Danger: critical"],
+  ["track", "Empty meter dots"],
+];
+
+const themePagePath = (id) => `${THEMES_PAGE.path}${id}/`;
+
+// Search results show about 60 characters of a title and 160 of a
+// description: the first wording that fits.
+function themePageMeta(id) {
+  const t = THEMES[id];
+  const forms = [
+    `${t.description}. The ${t.name} theme for agy's status bar in Antigravity CLI: previews in all 3 layouts, its colors and how to switch.`,
+    `${t.description}. The ${t.name} theme for agy's status bar in Antigravity CLI, in all 3 layouts, with its colors.`,
+    `${t.description}: the ${t.name} theme for the agy statusline in Antigravity CLI, with previews and its colors.`,
+  ];
+  return {
+    path: themePagePath(id),
+    name: t.name,
+    title: `${t.name} theme for Antigravity CLI (agy)`,
+    description: forms.find((d) => d.length >= 120 && d.length <= 160) || forms[forms.length - 1],
+  };
+}
+
+function themePageStructuredData(t, meta) {
+  return [
+    breadcrumbData([
+      { name: "agy-powerline", path: "" },
+      { name: "Themes", path: THEMES_PAGE.path },
+      { name: t.name, path: meta.path },
+    ]),
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: meta.title,
+      description: meta.description,
+      url: absoluteUrl(meta.path),
+      inLanguage: "en",
+      isAccessibleForFree: true,
+      isPartOf: { "@id": `${SITE_URL}#website` },
+      about: { "@id": `${SITE_URL}#app` },
+      publisher: { "@id": `${SITE_URL}#author` },
+    },
+  ];
+}
+
+function themePageBody(t, themes, styles) {
+  const colors = THEMES[t.id].colors;
+  const rows = COLOR_ROLES.filter(([key]) => colors[key])
+    .map(
+      ([key, role]) =>
+        `<tr><td><span class="dot ${styles.cls(`background:${hexOf(colors[key])}`)}"></span> <code>${key}</code></td><td>${esc(role)}</td><td><code>${hexOf(colors[key])}</code></td></tr>`
+    )
+    .join("\n            ");
+  const same = themes.filter((o) => o.kind === t.kind && o.id !== t.id);
+  const others = themes.filter((o) => o.kind !== t.kind);
+  const link = (o) =>
+    `<li><a class="chip" href="/${themePagePath(o.id)}">${swatch(o.id, styles)}${esc(o.name)}</a></li>`;
+  const custom = JSON.stringify(
+    {
+      theme: "custom",
+      customTheme: { name: `My ${t.name}`, base: t.id, colors: { model: "#ff007f" } },
+    },
+    null,
+    2
+  );
+  return `
+      <header class="page-head">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <ol>
+            <li><a href="/">agy-powerline</a></li>
+            <li><a href="/${THEMES_PAGE.path}">Themes</a></li>
+            <li aria-current="page">${esc(t.name)}</li>
+          </ol>
+        </nav>
+        <p class="eyebrow">${KIND_LABEL[t.kind] || "Theme"}</p>
+        <h1>${esc(t.name)} theme for the agy statusline</h1>
+        <p>
+          ${esc(t.description)}. ${esc(t.name)} is one of agy-powerline's ${themes.length} built-in
+          themes for the status bar of Google Antigravity CLI (<code>agy</code>), made for a
+          ${t.target} terminal. Every bar below is drawn by the real statusline code. Switch to it
+          with <code>npx agy-powerline theme ${t.id}</code>, or pick it in
+          <code>npx agy-powerline</code> (<code>t</code>).
+        </p>
+      </header>
+
+      <div class="controls" role="group" aria-label="Display options">
+        <fieldset class="control">
+          <legend>Terminal background</legend>
+          <div class="seg">
+            <input type="radio" name="bg" id="bg-match" value="match" checked /><label for="bg-match">Intended</label>
+            <input type="radio" name="bg" id="bg-dark" value="dark" /><label for="bg-dark">Dark</label>
+            <input type="radio" name="bg" id="bg-light" value="light" /><label for="bg-light">Light</label>
+          </div>
+        </fieldset>
+        <fieldset class="control">
+          <legend>Color vision</legend>
+          <div class="seg">
+            <input type="radio" name="cvd" id="cvd-none" value="none" checked /><label for="cvd-none">Typical</label>
+            <input type="radio" name="cvd" id="cvd-protan" value="protan" /><label for="cvd-protan">Protanopia</label>
+            <input type="radio" name="cvd" id="cvd-deutan" value="deutan" /><label for="cvd-deutan">Deuteranopia</label>
+            <input type="radio" name="cvd" id="cvd-tritan" value="tritan" /><label for="cvd-tritan">Tritanopia</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="list">
+        ${card(t, styles, { onPage: true })}
+      </div>
+
+      <section class="theme-more">
+        <h2 id="use-it">Use ${esc(t.name)}</h2>
+        <ol>
+          <li>Install the bar once, if you haven't: <code>npx agy-powerline</code> (<a href="/install/">Install</a>).</li>
+          <li>Switch to this theme: <code>npx agy-powerline theme ${t.id}</code>. Or set <code>"theme": "${t.id}"</code> in <code>~/.agy-powerline/statusline.config.json</code>.</li>
+          <li>Try it with your own widgets first in the <a href="/configure/#${t.configHash}">configurator</a>.</li>
+        </ol>
+
+        <h2 id="colors">Its colors</h2>
+        <p>The lowest contrast is ${t.pillContrast.toFixed(1)}:1 for text on a pill and ${t.termContrast.toFixed(1)}:1 for the lines layout on a ${t.target} terminal (WCAG AA asks for 4.5:1).</p>
+        <div class="table-wrap">
+          <table class="palette">
+            <caption>${esc(t.name)} palette</caption>
+            <thead><tr><th scope="col">Role</th><th scope="col">What it colors</th><th scope="col">Color</th></tr></thead>
+            <tbody>
+            ${rows}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="make-it-yours">Make it yours</h2>
+        <p>Start a <a href="/docs/configuration/#custom-theme">custom theme</a> from ${esc(t.name)}: every color you leave out comes from it.</p>
+        <pre tabindex="0"><code>${esc(custom)}</code></pre>
+
+        <h2 id="more-themes">More ${(KIND_LABEL[t.kind] || "theme").toLowerCase()}s</h2>
+        <ul class="chips">${same.map(link).join("")}</ul>
+        <h2 id="other-themes">Other themes</h2>
+        <ul class="chips">${others.map(link).join("")}</ul>
+        <p><a href="/${THEMES_PAGE.path}">All ${themes.length} themes side by side →</a></p>
+      </section>`;
+}
+
+const THEME_PAGE_CSS = `
+      /* One card: the full width, for an 80-column bar. */
+      .list { grid-template-columns: minmax(0, 1fr) !important; max-width: 900px; }
+      .theme-more { margin: 40px 0 8px; }
+      .theme-more h2 { font-size: 1.25rem; margin: 32px 0 12px; }
+      .theme-more ol { padding-left: 1.3em; line-height: 1.7; }
+      .theme-more .table-wrap { overflow-x: auto; }
+      .theme-more table.palette { border-collapse: collapse; min-width: 420px; }
+      .theme-more .palette caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .theme-more .palette th, .theme-more .palette td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--border, rgba(127,127,127,.25)); }
+      .theme-more .palette .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
+      .theme-more pre { overflow-x: auto; padding: 14px 16px; border-radius: 10px; background: rgba(127,127,127,.12); }
+      .theme-more .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+      .theme-more .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border, rgba(127,127,127,.3)); text-decoration: none; }
+      .theme-more .swatch { display: inline-flex; gap: 2px; }
+      .theme-more .swatch i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+`;
+
+// The gallery's page, cut down to one theme: its head and styles, its SVG
+// color-vision filters, then this theme's own content and a script for the
+// two display switches.
+function buildThemePageHtml(id, { styles = styleClasses(), themes } = {}) {
+  const all = themes || buildThemes(styles);
+  const t = all.find((o) => o.id === id);
+  const meta = themePageMeta(id);
+  const template = fs.readFileSync(path.join(__dirname, "themes.html"), "utf8");
+  const head = template.slice(0, template.indexOf('<main class="wrap"'));
+  const tail = template.slice(template.indexOf("<!--SITE_FOOTER-->"));
+  const script = `<!--SITE_FOOTER-->
+
+    <script>
+      /* SITE_THEME_SCRIPT */
+    </script>
+    <script>
+      (function () {
+        const page = document.getElementById("main");
+        function apply() {
+          const bg = document.querySelector('input[name="bg"]:checked').value;
+          const cvd = document.querySelector('input[name="cvd"]:checked').value;
+          for (const card of document.querySelectorAll(".theme")) {
+            const nextBg = bg === "match" ? card.dataset.target : bg;
+            const frame = card.querySelector(".term-frame");
+            const label = card.querySelector(".term-bg-label");
+            card.querySelector(".term").dataset.bg = nextBg;
+            if (frame) frame.dataset.bg = nextBg;
+            if (label) label.textContent = page.dataset["term" + nextBg];
+          }
+          page.classList.remove("cvd-protan", "cvd-deutan", "cvd-tritan");
+          if (cvd !== "none") page.classList.add("cvd-" + cvd);
+        }
+        document.querySelectorAll(".controls input").forEach((input) => input.addEventListener("change", apply));
+        apply();
+      })();
+    </script>
+  </body>
+</html>
+`;
+  if (!tail.startsWith("<!--SITE_FOOTER-->")) throw new Error("themes.html: no SITE_FOOTER marker");
+  const html = `${head.replace("</style>", `${THEME_PAGE_CSS}    </style>`)}<main class="wrap" id="main" data-termdark="dark terminal" data-termlight="light terminal">${themePageBody(t, all, styles)}
+    </main>
+
+    ${script}`;
+  const page = injectSiteChrome(html, {
+    title: meta.title,
+    description: meta.description,
+    currentPage: "themes",
+    pagePath: meta.path,
+    alternateMarkdown: `${meta.path}index.html.md`,
+    structuredData: themePageStructuredData(t, meta),
+    pageCss: styles.css(),
+  });
+  return finishPage(page);
+}
+
+function themePageMarkdown(id) {
+  const t = THEMES[id];
+  const colors = COLOR_ROLES.filter(([key]) => t.colors[key])
+    .map(([key, role]) => `- \`${key}\` (${role}): \`${hexOf(t.colors[key])}\``)
+    .join("\n");
+  return `# ${t.name} theme for the agy statusline\n\n${t.description}. A built-in ${t.kind} theme of agy-powerline, the status bar for Google Antigravity CLI (\`agy\`).\n\nSwitch to it: \`npx agy-powerline theme ${id}\`, or set \`"theme": "${id}"\` in \`~/.agy-powerline/statusline.config.json\`.\n\n## Colors\n\n${colors}\n\nPreviews: [agy-powerline.com/${themePagePath(id)}](https://agy-powerline.com/${themePagePath(id)}). All themes: [agy-powerline.com/themes/](https://agy-powerline.com/themes/).\n`;
+}
+
 if (require.main === module) {
   const out = path.resolve(process.argv[2] || path.join(repo, "gallery.html"));
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -625,6 +867,11 @@ if (require.main === module) {
 module.exports = {
   buildHomeHtml,
   buildThemesHtml,
+  buildThemePageHtml,
+  themePageMeta,
+  themePageMarkdown,
+  galleryThemes,
+  buildThemes,
   homeStructuredData,
   THEMES_PAGE,
   SCREENSHOTS,

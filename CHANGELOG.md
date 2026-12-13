@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0] - 2026-12-12
 
 Share your exact bar with one link, watch your live agy quotas in `usage`, style alerts your way, and keep the bar alive through Node upgrades. Plus two new dark themes. 🌲
 
@@ -27,17 +27,21 @@ Share your exact bar with one link, watch your live agy quotas in `usage`, style
 - 🤏 **Compact mode for narrow terminals:** all off by default. `"suffix": false` drops the `rem` / `used` word from quota widgets, `"badge": false` hides the context `>200k` badge (the danger color stays), `"compactLabels": true` writes `5h 72.0%` instead of `5h: 72.0%`, and `"tightPills": true` trims the space at each end of a pill (#334)
 - 🔤 **No Nerd Font? No problem:** `init --ascii` turns on ASCII mode at install time, `--yes` included. The `agy-powerline-setup` skill and the README's paste-into-agy prompt show you a sample of the bar first and ask whether you see shapes or boxes, so installs from inside agy pick ASCII mode when you need it (#347)
 - 🙈 **Hide the bar for one session:** `AGY_POWERLINE_DISABLE=1 agy` keeps the bar out of screen shares, streams and demos for that agy session only. The statusline prints nothing and reads or writes nothing, `settings.json` and your config stay untouched, and `doctor` tells you when the variable is set (#349)
-- 🌲 **Dark Gruvbox theme:** `dark-gruvbox`, based on the Gruvbox dark palette (#377)
-- 🌿 **Dark Everforest theme:** `dark-everforest`, based on the Everforest dark (medium) palette (#379)
+- 🌲 **Dark Gruvbox theme:** `dark-gruvbox`, based on the Gruvbox dark palette (#377, thanks @Cat441)
+- 🌿 **Dark Everforest theme:** `dark-everforest`, based on the Everforest dark (medium) palette (#379, thanks @Cat441)
 - 📚 **More answers in the docs:** the FAQ, guides and theme docs cover checking Antigravity usage and quota limits, switching or customizing themes, and fixing `'agy' is not recognized` / `PATH` errors (#355)
 - 💜 **Contributors page:** [agy-powerline.com/contributors](https://agy-powerline.com/contributors/) shows everyone who has contributed, grouped by kind of contribution, with the changes credited to them (#401)
+- 🎨 **A page for every theme:** each of the 24 themes has its own page on [agy-powerline.com/themes](https://agy-powerline.com/themes/), with its bar in all 3 layouts, its colors and contrast, the command to switch to it and a custom theme to start from it
+- 📖 **More guides:** [agy commands and flags](https://agy-powerline.com/guides/agy-commands/), a cheat sheet for agy's own commands, and the quota and usage guides answer the common questions up front, now also in Japanese, Simplified Chinese and Korean. The guides to adding a status line, agy's built-in bar, moving from Gemini CLI and Nerd Font symbols end with the questions people ask most, and link Google's Antigravity docs
+- ⭐ **Star on GitHub button:** the header of agy-powerline.com has a Star on GitHub button next to Get started (in the menu on phones), with a small note under it on the home page
 
 ### 🎨 Changed
 
 - 🛰️ **Antigravity CLI 1.5.28 target:** the 1.5.21–1.5.28 changelog adds no status line fields, models or quota buckets, so your bar renders the same. In 1.5.28, new sessions send a conversation title and a quota bucket with no count is left out instead of sent as 0; the bar already reads both (#351)
 - 🧮 **Honest context estimates:** context figures measured against a `compactionLimit` carry a `~` to mark them as estimates (`150.0K/~256.0K (~58.6%)`), while Antigravity's own percentage always shows as sent. `compactionLimit` must be a whole number of tokens from 1,024 to 100,000,000 (other values are ignored and reported by `doctor`), and a context window size outside that range in the payload counts as unknown ([context limits](docs/payload.md#context-limits)) (#330)
 - 🎛️ **A fuller configurator starting bar:** open agy-powerline.com/configure without a shared config and you start on a three-row Classic bar in `dark-neon` with the `ocean` gradient, costs, session time and the third-party quotas, instead of the install default. A shared link still opens its own bar, and Reset defaults brings back the bar `npx agy-powerline` installs (#409)
-- 📱 **Configurator on phones:** the preview on agy-powerline.com/configure starts at the width that fits your screen, down to 30 columns, instead of 96 (#408)
+- 📱 **Configurator preview width:** the preview on agy-powerline.com/configure starts at 140 columns, or at the width that fits your screen, down to 30 columns, instead of 96 (#408)
+- 📌 **The site's header stays in view:** on every page of agy-powerline.com, the menu bar stays at the top while you scroll
 - 🪶 **Lighter home page:** agy-powerline.com loads each screenshot tab's picture, and the editor recording's poster, only when you open that tab: about 200 KB less on first load (#408)
 - 🧭 **Mobile site header:** on narrow screens, agy-powerline.com hides the header's System theme icon and keeps the GitHub icon in view (#361)
 - ✨ **Site polish:** the footer of agy-powerline.com links the Contributors page, Japanese text uses Yu Gothic UI on Windows, the 404 heading wraps evenly, the changelog page shows versions as `2.1.2 · 2026-12-06`, and the translated pages and READMEs use the same terms throughout each language (#373, #408)
@@ -50,8 +54,9 @@ Share your exact bar with one link, watch your live agy quotas in `usage`, style
 
 ### 🐛 Fixed
 
-- 🧮 **Context tokens that match agy's `/context`:** when agy auto-compacts before the model's full window, as Gemini 4 Neon does at 512K of 1M, it measures its context percentage against that point. The context widgets now work it out from the payload and show `25.9K/512.0K (5.1%)` where agy's `/context` shows 25.9k/512.0k, instead of doubling the tokens to `53.1K/1.0M`. `AGY_CLI_AUTO_COMPACT_OVERRIDE` is followed the same way, with nothing to set, and a `compactionLimit` measures agy's own count ([context limits](docs/payload.md#context-limits)) (#417)
+- 🧮 **Context tokens that match agy's `/context`:** when agy auto-compacts before the model's full window, as Gemini 4 Neon does at 512K of 1M, it measures its context percentage against that point. The context widgets now work it out from the payload and show `25.9K/512.0K (5.1%)` where agy's `/context` shows 25.9k/512.0k, instead of doubling the tokens to `53.1K/1.0M`. `AGY_CLI_AUTO_COMPACT_OVERRIDE` is followed the same way, with nothing to set, and a `compactionLimit` measures agy's own count ([context limits](docs/payload.md#context-limits)) (#417, thanks @Echokovo)
 - 🔋 **The bar survives Node upgrades:** it no longer goes blank after the Node it was installed with is upgraded or removed (`brew upgrade node`, `nvm uninstall`, a Node.js reinstall). The launcher, now `statusline.sh` on macOS and Linux as well as `statusline.cmd` on Windows, falls back to the first `node` in your `PATH`, never from a relative `PATH` entry. `doctor` shows which Node it uses and warns when the saved one is gone, and `npx agy-powerline` saves the new one. On macOS and Linux, `init` and `npx agy-powerline` switch an existing install to the launcher and keep its render flags (#346)
+- 🍺 **Homebrew Node upgrades:** with Node from Homebrew, the bar saves the link Homebrew keeps current (`/opt/homebrew/opt/node/bin/node`, else `/opt/homebrew/bin/node`) instead of the versioned `Cellar` folder that `brew upgrade node` deletes, so the launcher needs no fallback and `doctor` no longer warns after each upgrade. Also for Intel Macs (`/usr/local`), Linuxbrew and versioned formulas such as `node@22` (#415)
 - 🎯 **The right quota for the right model:** `quota`, `tokensCycle` and `costCycle` match the model to its quota buckets by exact model names, then whole-word codenames and maker names, so a name like "Neonate" no longer counts as Gemini. A known model never shows the other family's quota when its own buckets are missing or disabled, and a missing, unknown or ambiguous model shows the tightest of all buckets instead of the third-party ones ([rules](docs/payload.md#which-buckets-count-for-the-model)) (#329)
 - ⏰ **No more resets from 1970:** a quota bucket with a placeholder reset time (`1970-01-01`, as agy sends for a bucket not used yet, or `0001-01-01`) shows no reset instead of `Reset: now` or a 1970 clock time (#344)
 - 📏 **Quota labels on narrower rows:** in Lines and Classic, a quota row that is too wide shortens the meters to 12 dots before dropping icons and labels. In every language, the `default`, `full` and `quotas` presets keep their 5h/7d icons and reset times from about 85 to 120 columns, and French and Spanish keep them at 120 columns (#374)

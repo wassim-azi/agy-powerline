@@ -23,6 +23,7 @@ const { styleClasses } = require("./style-classes");
 const { esc, absoluteUrl, SITE_URL } = require("./layout");
 const {
   GUIDES,
+  LOCAL_GUIDES,
   CRUMB_HOME,
   CRUMB_DOCS,
   CRUMB_GUIDES,
@@ -126,12 +127,14 @@ function docsIndexPage() {
 
 function guidesIndexPage() {
   const body = `<h1>Guides</h1>
-        <p class="lede">Step-by-step guides for Antigravity CLI's status bar: reading your quotas, tracking token usage and cost, ready-made bars, setting up a status line, fixing symbols, and running a workshop.</p>
+        <p class="lede">Step-by-step guides for Antigravity CLI (agy) and its status bar: checking your quotas, tracking token usage and cost, agy's commands, ready-made bars, setting up a status line, fixing symbols, and running a workshop.</p>
         <h2 id="all-guides">All guides</h2>
         ${cardList(GUIDES.map((g) => [`/${g.path}`, g.name, g.description]))}
+        <h2 id="other-languages">In other languages</h2>
+        <ul>${LOCAL_GUIDES.map((g) => `<li lang="${g.lang}"><a href="/${g.path}" hreflang="${g.lang}">${esc(g.name)}</a></li>`).join("")}</ul>
         <p>Looking for every setting instead? See the <a href="/docs/">docs</a>.</p>`;
   const description =
-    "Guides for agy's status bar: quotas, token usage and cost, ready-made configs, built-in vs custom bars, setup, powerline symbols, Gemini CLI and a workshop.";
+    "Guides for agy and its status bar: quotas, token usage and cost, agy commands, ready-made configs, setup, powerline symbols, Gemini CLI and a workshop.";
   return {
     path: "guides/",
     sources: GUIDES.map((g) => g.source),

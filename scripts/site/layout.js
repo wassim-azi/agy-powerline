@@ -287,6 +287,9 @@ ${webVitalsScript()}
     </script>`;
 }
 
+// A hand-drawn arrow, curving up toward the Star on GitHub button.
+const STAR_HINT_ARROW = `<svg class="star-hint-arrow" width="30" height="26" viewBox="0 0 30 26" fill="none" aria-hidden="true"><path d="M27 20c-9 1.5-16-2-19.5-12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3.5 11.5 7.6 6l4.6 4.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
 // currentPage: install, docs, themes or configurator marks that nav link as
 // the current page; links are root-relative, so they work from any depth,
 // including the 404 page GitHub serves at any missing path.
@@ -340,12 +343,21 @@ function buildHeader({ currentPage = "", lang = "en" } = {}) {
           <div class="theme-switch" role="group" aria-label="${esc(text.pageTheme)}">
             ${themeButtons}
           </div>
+          <div class="header-star-wrap">
+            <a class="btn btn-secondary btn-sm header-star" href="${REPO_URL}">${brandIcon("github", 17)}<span class="header-star-label">${esc(text.star)}</span><span class="header-star-emoji" aria-hidden="true">⭐</span><span class="star-sparks" aria-hidden="true"><i></i><i></i><i></i></span></a>${
+              // The note under the button: home pages only, where nothing sits under the header's right side.
+              currentPage === "home"
+                ? `
+            <span class="star-hint" aria-hidden="true">${STAR_HINT_ARROW}<span class="star-hint-text">${esc(text.starHint)} ⭐</span></span>`
+                : ""
+            }
+          </div>
           <a class="btn btn-primary btn-sm header-cta" href="/install/">${esc(text.getStarted)}</a>
           <details class="nav-menu">
             <summary class="icon-btn" aria-label="${esc(text.menu)}">${icon("menu", 20)}</summary>
             <nav class="nav-menu-panel" aria-label="${esc(text.menu)}">
             ${links("menu-link")}
-              <a class="menu-link" href="${REPO_URL}">GitHub</a>
+              <a class="menu-link" href="${REPO_URL}">${esc(text.star)} <span aria-hidden="true">⭐</span></a>
               <a class="btn btn-primary" href="/install/">${esc(text.getStarted)}</a>
             </nav>
           </details>
@@ -406,6 +418,16 @@ function buildFooter({ lang = "en" } = {}) {
 // Copy buttons ([data-copy]) and a copy button on every code block of a text
 // page. The labels come from the footer, in the page's language.
 const SITE_SCRIPT = `(function () {
+  // The star note under the header fades once the page scrolls.
+  var root = document.documentElement;
+  if (!root || !root.classList || typeof window.addEventListener !== "function") return;
+  var onScroll = function () {
+    root.classList.toggle("scrolled", window.scrollY > 24);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+})();
+(function () {
   var status = document.getElementById("copyStatus");
   if (!status) return;
   var label = function (key) {

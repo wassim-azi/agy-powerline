@@ -7,6 +7,7 @@ Antigravity CLI (`agy`) has a built-in status bar under the prompt, and it can r
 - [Side by side](#side-by-side)
 - [Keep the built-in bar and add your own](#keep-the-built-in-bar-and-add-your-own)
 - [Go back to the built-in bar](#go-back-to-the-built-in-bar)
+- [Questions](#questions)
 
 ## The built-in status bar
 
@@ -55,3 +56,17 @@ npx agy-powerline init --stack
 
 - Inside agy, `/statusline delete` (or `/statusline reset`) removes the command and brings the built-in bar back. `/statusline off` and `/statusline on` switch the status line off and on.
 - `npx agy-powerline uninstall` takes agy-powerline out of `settings.json` and puts agy's own bar back, and `--delete` also removes its files ([Uninstalling](../install.md#uninstalling)).
+
+## Questions
+
+### Can I change the colors or content of agy's built-in status bar?
+
+Google's documentation describes no way to choose what the built-in bar shows, its colors or its layout; `/statusline` turns it on and off. To change them, set a status line command under `statusLine`, or install one such as agy-powerline with `npx agy-powerline`.
+
+### Can I use agy's built-in bar and a custom status line together?
+
+Yes. With `"stack_with_default": true` in `statusLine`, agy shows the command's output below its own bar. `npx agy-powerline init --stack` sets that up.
+
+### How do I go back to agy's default status bar?
+
+Type `/statusline delete` (or `/statusline reset`) in agy, or run `npx agy-powerline uninstall`, which takes agy-powerline out of `settings.json` and puts agy's own bar back.

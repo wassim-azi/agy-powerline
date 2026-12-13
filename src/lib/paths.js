@@ -170,6 +170,39 @@ function quoteForSh(value) {
 const NO_NODE_MESSAGE =
   "agy-powerline: Node.js not found. Install Node.js 20 or newer, then run npx agy-powerline.";
 
+// Homebrew keeps Node at <prefix>/Cellar/<formula>/<version>/bin/node, and
+// process.execPath is that versioned path because Node resolves its own
+// symlinks. brew upgrade deletes the folder, so the Node saved for the bar is
+// the link Homebrew keeps pointing at the current version:
+// <prefix>/opt/<formula>/bin/node, else <prefix>/bin/node, when it still leads
+// to this same Node. Any other Node is saved as it is (#415).
+const HOMEBREW_CELLAR_NODE = /^(\/.+)\/Cellar\/([^/]+)\/[^/]+\/bin\/node$/;
+
+function stableNodePath(execPath = process.execPath, options = {}) {
+  const realpath = options.realpath || fs.realpathSync;
+  const match = HOMEBREW_CELLAR_NODE.exec(String(execPath));
+  if (!match) {
+    return execPath;
+  }
+  const [, prefix, formula] = match;
+  let target;
+  try {
+    target = realpath(execPath);
+  } catch {
+    return execPath;
+  }
+  for (const link of [`${prefix}/opt/${formula}/bin/node`, `${prefix}/bin/node`]) {
+    try {
+      if (realpath(link) === target) {
+        return link;
+      }
+    } catch {
+      // No such link, or a broken one: try the next.
+    }
+  }
+  return execPath;
+}
+
 function windowsLauncherPath(installDir) {
   return path.join(installDir, "statusline.cmd");
 }
@@ -262,7 +295,7 @@ function writeWindowsLauncher(installDir, nodePath = process.execPath) {
   writeLauncherFile(windowsLauncherPath(installDir), windowsLauncherBody(nodePath));
 }
 
-function writeUnixLauncher(installDir, nodePath = process.execPath, options = {}) {
+function writeUnixLauncher(installDir, nodePath = stableNodePath(), options = {}) {
   const dest = unixLauncherPath(installDir);
   writeLauncherFile(dest, unixLauncherBody(installDir, nodePath, options));
   fs.chmodSync(dest, 0o755);
@@ -316,7 +349,7 @@ function installMetaPath(installDir) {
 function writeInstallMeta(installDir, extra = {}) {
   const body = {
     version: extra.version || require("../../package.json").version,
-    node: extra.node || process.execPath,
+    node: extra.node || stableNodePath(),
     platform: extra.platform || process.platform,
     installedAt: extra.installedAt || new Date().toISOString(),
   };
@@ -591,6 +624,7 @@ module.exports = {
   unixLauncherBody,
   writeWindowsLauncher,
   writeUnixLauncher,
+  stableNodePath,
   launcherNode,
   isExecutableFile,
   writeInstallMeta,

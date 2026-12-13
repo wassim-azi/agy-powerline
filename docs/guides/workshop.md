@@ -49,7 +49,7 @@ It installs the status bar and opens a live-preview editor where everyone picks 
 
 **Say:** the second row shows the 5-hour and 7-day quotas. The light dots fill as you use quota; the larger dot is the pace marker, where you are in the window. Fill past the marker means the quota runs out before it resets at this rate.
 
-**Try:** the [quota pace calculator](https://agy-powerline.com/quota-calculator/) with the numbers from your own bar. Then [See your Antigravity quota while you work](antigravity-quota.md) for the details.
+**Try:** the [quota pace calculator](https://agy-powerline.com/quota-calculator/) with the numbers from your own bar. Then [How to check your Antigravity quota](antigravity-quota.md) has the details.
 
 ## 4. Make it yours (10 minutes)
 

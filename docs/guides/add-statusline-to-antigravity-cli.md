@@ -7,6 +7,7 @@ Antigravity CLI (`agy`) can run a command of your choice to draw its status bar.
 - [What the command receives](#what-the-command-receives)
 - [Write your own status line](#write-your-own-status-line)
 - [Check that it works](#check-that-it-works)
+- [Questions](#questions)
 
 ## The one-command setup
 
@@ -22,7 +23,7 @@ From inside agy you can also install agy-powerline as a plugin and let its setup
 
 ## The statusLine setting
 
-`statusLine` takes a `type` of `command` and the `command` to run (plus optional `enabled`, `padding`, and `stack_with_default`). Antigravity expands a leading `~` in `command`, though full paths remain safest across shells and Windows `cmd /c`.
+`statusLine` takes a `type` of `command` and the `command` to run (plus optional `enabled`, `padding`, and `stack_with_default`). Google documents every property in [Status line customization](https://antigravity.google/docs/cli/statusline). Antigravity expands a leading `~` in `command`, though full paths remain safest across shells and Windows `cmd /c`.
 
 ```json
 {
@@ -76,7 +77,7 @@ Things to plan for, since agy runs it on every refresh:
 - **Treat every field as optional.** A field for something that isn't happening is often missing rather than empty.
 - **Exit quickly and never crash.** Print something short (or nothing) on bad input instead of a stack trace.
 - **Don't print raw text from the payload.** Branch names and titles can contain terminal control characters; strip them first.
-- **Keep it fast.** A status line that starts other programs on every refresh slows agy down; cache what you can.
+- **Keep it fast.** A status line that starts other programs on every refresh slows agy down; cache what you can. agy stops a run that takes longer than 5 seconds.
 
 agy-powerline does all of this, with themes, layouts and an editor, if you'd rather not write your own.
 
@@ -87,3 +88,25 @@ npx agy-powerline doctor
 ```
 
 `doctor` checks the install, runs the configured command with sample JSON and shows its output and timing. To see a bar without agy, run `npx agy-powerline render --demo`. If the bar doesn't show up, see [Troubleshooting](../troubleshooting.md).
+
+## Questions
+
+### Where is agy's status line setting?
+
+In `~/.gemini/antigravity-cli/settings.json` (on Windows, `%USERPROFILE%\.gemini\antigravity-cli\settings.json`), under `statusLine`. `npx agy-powerline` sets it for you and keeps a backup of the file.
+
+### How often does agy run the status line command?
+
+Whenever the agent's state changes, at most once every 300 ms, according to [Google's documentation](https://antigravity.google/docs/cli/statusline). Each run gets the session as JSON on its standard input.
+
+### Why did my status line stop showing?
+
+agy stops a run that takes longer than 5 seconds, and after 30 failed runs in a row it stops running the command for the rest of the session. Fix the command, then type `/statusline enable` in agy. `npx agy-powerline doctor` runs the configured command with sample JSON and shows its output and timing.
+
+### Does a custom status line work on Windows?
+
+Yes. agy runs the command through `cmd /c`, so point it at a `.cmd` file, without quotes around the path. `npx agy-powerline` writes that `.cmd` launcher for you, and the bar works in both cmd and PowerShell.
+
+### Can I keep agy's built-in bar as well?
+
+Yes. With `"stack_with_default": true` in `statusLine`, agy shows your command's output below its own bar. `npx agy-powerline init --stack` sets it up that way. See [agy's built-in status bar vs a custom status line](antigravity-vs-native-statusline.md).
