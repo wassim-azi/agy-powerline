@@ -17,7 +17,11 @@ const { isWsl, resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require
 const { logWarning } = require("./log");
 const { resolveLanguage, t } = require("./i18n");
 const { resolveQuotaFamily, selectBucketKeys } = require("./quota-family");
-const { isValidTokenLimit, resolveContextWindow } = require("./context-limit");
+const {
+  isValidTokenLimit,
+  resolveContextBudget,
+  resolveContextWindow,
+} = require("./context-limit");
 
 const USAGE_WIDGET_IDS = new Set([
   "tokensToday",
@@ -494,14 +498,26 @@ function extractSession(data, config, options = {}) {
   // window: the context widgets then show tokens without a denominator.
   const rawContextSize = Number(data.context_window?.context_window_size);
   const contextSize = isValidTokenLimit(rawContextSize) ? rawContextSize : 0;
+  // The window the compaction ceiling must stay under: the payload's, else
+  // the model's from context-limit.js. Never replaces contextPct.
+  const contextWindow = resolveContextWindow(contextSize, data.model);
+  // When agy auto-compacts before the window, used_percentage is a share of
+  // that smaller size, which only the payload's own figures give back.
+  const contextBudget = resolveContextBudget(
+    count(data.context_window?.total_input_tokens),
+    finiteNumber(data.context_window?.used_percentage),
+    contextWindow
+  );
+  const contextBase = contextBudget ? contextBudget.tokens : contextSize;
   const current = data.context_window?.current_usage;
-  // Context tokens are the used share of the window, so they always agree with
-  // the percentage next to them: agy's percentage also counts cached tokens and
-  // its own system prompt and tools, which no sum of current_usage reproduces.
-  // Without a window size, count what current_usage lists as in the window.
+  // Context tokens are the used share of the size agy's percentage is measured
+  // against, so they always agree with the percentage next to them: agy's
+  // percentage also counts cached tokens and its own system prompt and tools,
+  // which no sum of current_usage reproduces. Without a size, count what
+  // current_usage lists as in the window.
   const usedTokens =
-    contextSize > 0
-      ? Math.round((contextPct * contextSize) / 100)
+    contextBase > 0
+      ? Math.round((contextPct * contextBase) / 100)
       : count(current?.input_tokens) +
         count(current?.cache_read_input_tokens) +
         count(current?.cache_creation_input_tokens);
@@ -563,7 +579,10 @@ function extractSession(data, config, options = {}) {
     contextSize,
     // The window the compaction ceiling must stay under: the payload's, else
     // the model's from context-limit.js. Never replaces contextPct.
-    contextWindow: resolveContextWindow(contextSize, data.model),
+    contextWindow,
+    // The size used_percentage is a share of when agy auto-compacts before
+    // the window, else null.
+    contextBudget,
     usedTokens,
     totalTokens,
     inputTokens,

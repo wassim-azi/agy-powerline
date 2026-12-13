@@ -1,0 +1,59 @@
+{
+  "model": {
+    "id": "Gemini 4 Neon (High)",
+    "display_name": "Gemini 4 Neon (High)",
+    "effort": "high"
+  },
+  "version": "1.5.30",
+  "product": "antigravity",
+  "agent_state": "idle",
+  "plan_tier": "Google AI Pro",
+  "cwd": "/home/user/project",
+  "workspace": {
+    "current_dir": "/home/user/project",
+    "project_dir": "/home/user/project"
+  },
+  "context_window": {
+    "total_input_tokens": 25950,
+    "total_output_tokens": 43,
+    "context_window_size": 1048576,
+    "used_percentage": 5.068359375,
+    "remaining_percentage": 94.931640625,
+    "current_usage": {
+      "input_tokens": 19620,
+      "output_tokens": 43,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "exceeds_200k_tokens": false,
+  "quota": {
+    "3p-5h": {
+      "remaining_fraction": 1
+    },
+    "3p-weekly": {
+      "remaining_fraction": 0.4516272,
+      "reset_time": "2026-12-18T07:34:32.000Z",
+      "reset_in_seconds": 414643
+    },
+    "gemini-5h": {
+      "remaining_fraction": 0.803487,
+      "reset_time": "2026-12-13T15:27:24.000Z",
+      "reset_in_seconds": 11015
+    },
+    "gemini-weekly": {
+      "remaining_fraction": 0.9458717,
+      "reset_time": "2026-12-20T08:28:28.000Z",
+      "reset_in_seconds": 590679
+    }
+  },
+  "vcs": {
+    "type": "git"
+  },
+  "sandbox": {
+    "enabled": true
+  },
+  "cycle_mode": "auto",
+  "conversation_title": "title xxxx xx xxxx",
+  "terminal_width": 150
+}

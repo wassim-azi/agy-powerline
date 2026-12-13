@@ -12,6 +12,7 @@ const {
   MAX_CONTEXT_TOKENS,
   isValidTokenLimit,
   resolveContextWindow,
+  resolveContextBudget,
   resolveCompactionCeiling,
   resolveContextView,
 } = require("../../src/lib/context-limit");
@@ -232,6 +233,126 @@ function testOfficialPercentage() {
   }
 }
 
+// agy 1.5.30 measures Gemini 4 Neon's used_percentage against its 512,000
+// auto-compact point, not the 1,048,576 window it reports (#416).
+function testContextBudget() {
+  const window = { tokens: 1_048_576, source: "payload" };
+  const neon = fixture("antigravity-1.5.30-gemini-4-neon.json");
+  const fixtures = fs
+    .readdirSync(path.join(ROOT, "tests", "fixtures"))
+    .filter((name) => /^antigravity-.*\.json$/.test(name));
+  const budgets = Object.fromEntries(
+    fixtures.map((name) => [name, session(fixture(name)).contextBudget?.tokens ?? null])
+  );
+  record(
+    "a capture whose percentage is a share of less than the window gets that budget",
+    Object.entries(budgets).every(([name, tokens]) =>
+      name === "antigravity-1.5.30-gemini-4-neon.json" ? tokens === 512_000 : tokens === null
+    ),
+    JSON.stringify(budgets)
+  );
+
+  // agy measures the same 25,950 tokens against AGY_CLI_AUTO_COMPACT_OVERRIDE.
+  const overridden = {
+    ...neon,
+    context_window: { ...neon.context_window, used_percentage: 3.24375 },
+  };
+  const plain = session(neon);
+  const moved = session(overridden);
+  const plainView = resolveContextView({}, plain);
+  record(
+    "the tokens are agy's own count, and the budget is the denominator",
+    plain.usedTokens === 25_950 &&
+      plain.contextPct === neon.context_window.used_percentage &&
+      plainView.size === 512_000 &&
+      plainView.pct === neon.context_window.used_percentage &&
+      plainView.estimate === false &&
+      moved.usedTokens === 25_950 &&
+      moved.contextBudget?.tokens === 800_000 &&
+      resolveContextView({}, moved).size === 800_000,
+    JSON.stringify({ plainView, moved: moved.contextBudget })
+  );
+
+  const below = resolveContextView({ compactionLimit: 256_000 }, plain);
+  const atOrPast = [512_000, 800_000].map((compactionLimit) =>
+    resolveContextView({ compactionLimit }, plain)
+  );
+  record(
+    "a compactionLimit counts only below the budget, and measures agy's own count",
+    below.estimate === true &&
+      below.size === 256_000 &&
+      Math.abs(below.pct - (25_950 * 100) / 256_000) < 1e-9 &&
+      atOrPast.every((view) => view.estimate === false && view.size === 512_000),
+    JSON.stringify({ below, atOrPast })
+  );
+
+  for (const layout of LAYOUT_ORDER) {
+    const bar = render(
+      neon,
+      [{ id: "context" }, { id: "contextPct" }, { id: "contextTokens" }],
+      layout
+    );
+    record(
+      `${layout} shows the tokens and budget agy's /context shows`,
+      bar.includes("25.9K/512.0K") && bar.includes("5.1%") && !bar.includes("1.0M"),
+      bar
+    );
+  }
+
+  // Only a percentage agy computed from total_input_tokens comes back
+  // exactly: made-up, rounded or inconsistent figures keep the window.
+  const none = [
+    [25_950, 5.07],
+    [88_244, 14.24],
+    [88_244, 42],
+    [25_950, 0],
+    [25_950, -5],
+    [25_950, 150],
+    [25_950, NaN],
+    [0, 5.068359375],
+    [25_950.5, 5.068359375],
+    [1_000, 100],
+    [41_943, 4],
+    [2_000_000, 91.2],
+  ].map(([tokens, pct]) => resolveContextBudget(tokens, pct, window));
+  record(
+    "a budget must be a whole number below the window that gives the percentage back",
+    none.every((budget) => budget === null) &&
+      resolveContextBudget(25_950, 5.068359375, null) === null &&
+      resolveContextBudget(25_950, 5.068359375, { tokens: 512_000, source: "payload" }) === null &&
+      resolveContextBudget(25_950, 5.068359375, window)?.tokens === 512_000,
+    JSON.stringify(none)
+  );
+
+  // The previews set made-up percentages; each keeps the payload consistent,
+  // so every whole percentage still measures against the full window.
+  const { sampleData } = require("../../src/lib/mock-data");
+  const { PREVIEW_SCENARIOS } = require("../../src/cli/tui/preview");
+  const page = require("../../scripts/configurator/page");
+  const previews = [
+    sampleData(),
+    ...PREVIEW_SCENARIOS.map((scenario) => scenario.build(sampleData())),
+    ...[75, 95].map((contextUsed) => page.withQuota(sampleData(), 0.22, 0.25, contextUsed)),
+  ];
+  for (let pct = 1; pct <= 100; pct++) {
+    const data = sampleData();
+    previews.push({
+      ...data,
+      context_window: {
+        ...data.context_window,
+        total_input_tokens: Math.round((data.context_window.context_window_size * pct) / 100),
+        used_percentage: pct,
+      },
+    });
+  }
+  const budgeted = previews.filter((data) => session(data).contextBudget !== null);
+  record(
+    "the demo and preview payloads measure against the full window",
+    budgeted.length === 0,
+    JSON.stringify(budgeted.map((data) => data.context_window))
+  );
+}
+
 function testClamping() {
   const over = session(payload({ contextWindow: { used_percentage: 150 } }));
   const under = session(payload({ contextWindow: { used_percentage: -5 } }));
@@ -332,6 +453,7 @@ async function run() {
   testContextWindow();
   testCompactionCeiling();
   testOfficialPercentage();
+  testContextBudget();
   testClamping();
   testMissingWindow();
   testDoctor();
