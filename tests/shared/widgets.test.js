@@ -1757,31 +1757,6 @@ function testContextCompactionLimit() {
       buildConfigSchema().definitions.widget.properties.compactionLimit?.minimum === 1024 &&
       buildConfigSchema().definitions.widget.properties.compactionLimit?.maximum === 100_000_000
   );
-
-  // The context budget agy counts used_percentage against, next to the ceiling.
-  for (const id of contextWidgets) {
-    const field = widgetEditFields({ id }).find(({ key }) => key === "contextBudget");
-    record(
-      `configure exposes contextBudget for ${id}`,
-      Array.isArray(field?.values) &&
-        field.values.includes(512_000) &&
-        field.values.includes(800_000) &&
-        field.show(undefined) === "auto (window / env)" &&
-        field.show(512_000) === "512.0K" &&
-        field.show(1) === "auto (window / env)"
-    );
-  }
-  record(
-    "configure omits contextBudget from unrelated widgets",
-    !widgetEditFields({ id: "model" }).some(({ key }) => key === "contextBudget") &&
-      !widgetEditFields({ id: "fiveHourBar" }).some(({ key }) => key === "contextBudget")
-  );
-  record(
-    "config schema documents contextBudget as a whole token count in range",
-    buildConfigSchema().definitions.widget.properties.contextBudget?.type === "integer" &&
-      buildConfigSchema().definitions.widget.properties.contextBudget?.minimum === 1024 &&
-      buildConfigSchema().definitions.widget.properties.contextBudget?.maximum === 100_000_000
-  );
   const costFields = widgetEditFields({ id: "cost" });
   const costSplitField = costFields.find(({ key }) => key === "split");
   const costBudgetField = costFields.find(({ key }) => key === "budget");

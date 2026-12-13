@@ -17,7 +17,7 @@ const { THEME_ORDER } = require("../../src/lib/themes");
 const { WIDGET_CATALOG } = require("../../src/lib/catalog");
 const { METER_STYLE_IDS } = require("../../src/lib/widget-style");
 const { defaultConfig, mergeConfig } = require("../../src/lib/shared");
-const { droppedSettings, widgetOptionIssues } = require("../../src/lib/config-check");
+const { droppedSettings } = require("../../src/lib/config-check");
 const { buildBrowserBundle } = require("../../scripts/configurator/bundle");
 const page = require("../../scripts/configurator/page");
 const { readyMadeConfigs } = require("../../scripts/configurator/build");
@@ -615,68 +615,6 @@ async function run() {
     record(
       "widget manipulation functions add, move, remove and update widgets correctly",
       addedOk && movedOk && removedOk && updatedOk
-    );
-
-    // A <select> only carries strings, while widget option values are typed.
-    // Picking a numeric option must store the number the field was built with,
-    // or share links and doctor see "512000" instead of 512000.
-    const budgetHash =
-      "#" +
-      page.encodeConfig({
-        widgets: [{ id: "context", contextBudget: 512000 }],
-      });
-    pageSandbox.location.hash = budgetHash;
-    pageSandbox.location.href = `https://agy-powerline.com/configure/${budgetHash}`;
-    (winListeners.hashchange || []).forEach((fn) => fn());
-    const budgetList = getEl("activeWidgetsList");
-    budgetList.dispatch("click", {
-      target: { closest: (sel) => (sel === ".btn-opt" ? { getAttribute: () => "0" } : null) },
-    });
-    const budgetDrawer = budgetList.innerHTML;
-    const pickOption = (key, value) =>
-      budgetList.dispatch("change", {
-        target: {
-          tagName: "SELECT",
-          type: "select-one",
-          value,
-          getAttribute: (name) => (name === "data-idx" ? "0" : name === "data-key" ? key : null),
-        },
-      });
-    const storedWidget = () =>
-      JSON.parse(getEl("configJson").textContent).widgets.find((w) => w.id === "context");
-
-    pickOption("contextBudget", "256000");
-    const budgetPicked = storedWidget();
-    pickOption("compactionLimit", "256000");
-    const ceilingPicked = storedWidget();
-    pickOption("contextBudget", "");
-    const budgetCleared = storedWidget();
-    pickOption("contextBudget", "512000");
-    const budgetRestored = storedWidget();
-
-    const sharedBudget = page.buildShareUrl(
-      JSON.parse(getEl("configJson").textContent),
-      "https://agy-powerline.com/configure/"
-    );
-    const decodedBudget = page.decodeConfig(sharedBudget.hash);
-    const decodedWidget = decodedBudget?.widgets?.find((w) => w.id === "context");
-
-    record(
-      "the configurator's widget selects store typed numbers and leave an unset option out",
-      budgetDrawer.includes('value="512000" selected') &&
-        budgetPicked.contextBudget === 256000 &&
-        ceilingPicked.compactionLimit === 256000 &&
-        budgetCleared.contextBudget === undefined &&
-        budgetRestored.contextBudget === 512000 &&
-        getEl("shareUrlInput").value.includes("https://agy-powerline.com/configure/#"),
-      JSON.stringify({ budgetPicked, ceilingPicked, budgetCleared, budgetRestored })
-    );
-    record(
-      "a numeric widget option picked in the configurator survives the share link and passes doctor",
-      decodedWidget?.contextBudget === 512000 &&
-        decodedWidget?.compactionLimit === 256000 &&
-        widgetOptionIssues(decodedBudget).length === 0,
-      JSON.stringify({ decodedWidget, issues: decodedBudget && widgetOptionIssues(decodedBudget) })
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

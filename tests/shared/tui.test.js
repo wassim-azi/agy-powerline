@@ -237,15 +237,6 @@ function testWidgetEditor() {
       columns: 160,
     })
   );
-  const contextBudget = strip(
-    renderFrame({
-      config: { ...defaultConfig(), widgets: [{ id: "contextPct", contextBudget: 512_000 }] },
-      screen: "edit",
-      editIndex: 0,
-      cursor: 9,
-      columns: 160,
-    })
-  );
   record(
     "configure shows the quota and context visibility options and help",
     /Show below.? +always/.test(showBelow) &&
@@ -253,10 +244,7 @@ function testWidgetEditor() {
       /Show above.? +always/.test(context) &&
       /this share or more is used/.test(context) &&
       /Compaction limit.? +256\.0K/.test(contextLimit) &&
-      /soft token ceiling/.test(contextLimit) &&
-      /Context budget.? +512\.0K/.test(contextBudget) &&
-      /auto-compacts early/.test(contextBudget) &&
-      /Context budget.? +auto \(window \/ env\)/.test(context)
+      /soft token ceiling/.test(contextLimit)
   );
   record(
     "the editor explains the selected option and draws the widget with it",

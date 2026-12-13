@@ -280,6 +280,9 @@ function settingRenderData({ width = 96, remainingFiveHour, contextUsed } = {}) 
   if (contextUsed !== undefined) {
     data.context_window = {
       ...data.context_window,
+      // agy's percentage is total_input_tokens as a share of the window: keep
+      // the two in step, or the bar reads a smaller context budget.
+      total_input_tokens: Math.round((data.context_window.context_window_size * contextUsed) / 100),
       used_percentage: contextUsed,
       remaining_percentage: 100 - contextUsed,
     };

@@ -85,7 +85,7 @@ function renderBar(data, config, overrides) {
   // Valid JSON can still be null, a number or an array; read those as empty.
   const payload = data && typeof data === "object" && !Array.isArray(data) ? data : {};
   const session = sanitizeDeep(
-    extractSession(payload, resolved, { readUsage: overrides.usage === "read", env })
+    extractSession(payload, resolved, { readUsage: overrides.usage === "read" })
   );
   // Keep overrides.env isolated per render without walking the whole host environment.
   session.env = env;

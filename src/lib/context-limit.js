@@ -4,26 +4,26 @@
 "use strict";
 
 // The context limits the context widgets measure against, worked out from the
-// current payload, the widget's own settings, agy's auto-compact override and
-// the static table below. No I/O, no state, no cache: the same inputs always
-// give the same answer.
+// current payload, the widget's own settings and the static table below. No
+// I/O, no state, no cache: the same inputs always give the same answer.
 //
 // Three limits, kept apart:
 //
 // - The context window, the model's hard limit. Precedence: the payload's
 //   context_window_size, then CONTEXT_WINDOWS for a model named exactly, then
 //   none.
-// - The context budget, the size used_percentage is actually measured against
-//   when agy auto-compacts before the window: the widget's own contextBudget,
-//   else agy's documented AGY_CLI_AUTO_COMPACT_OVERRIDE (a whole token count,
-//   a K/M suffixed one, or a percentage of the window). With a budget, used
-//   tokens are read back from used_percentage as a share of the budget.
-// - The compaction ceiling, a soft limit below the budget (or the window when
-//   there is no budget) where auto-compaction starts. agy 1.5.28 sends no
-//   compaction threshold and doesn't publish them, so agy-powerline ships
-//   none: the only source is the widget's own compactionLimit, which counts
-//   only below that upper bound (a ceiling at or past it is no ceiling).
-//   Without one there is no estimate.
+// - The context budget, the size Antigravity's own used_percentage is
+//   measured against when that is less than the window: agy then counts
+//   against the point where it auto-compacts (Gemini 4 Neon's server default
+//   on agy 1.5.30 is 512,000 of a 1,048,576 window, and
+//   AGY_CLI_AUTO_COMPACT_OVERRIDE moves it). The payload names no such size,
+//   but used_percentage is total_input_tokens as a share of it, so the two
+//   give it back. Without one, used_percentage is a share of the window.
+//   Antigravity's percentage itself is never changed here.
+// - The compaction ceiling, a soft limit below that size where the user wants
+//   the bar to measure instead. The only source is the widget's own
+//   compactionLimit, which counts only below the budget, else the window (a
+//   ceiling at or past it is no ceiling). Without one there is no estimate.
 //
 // A percentage measured against the compaction ceiling is an estimate, marked
 // `estimate: true` so the bar can show it apart from Antigravity's own figure.
@@ -85,72 +85,50 @@ function resolveContextWindow(payloadSize, model) {
   return tokens ? { tokens, source: "catalog" } : null;
 }
 
-// The suffixes agy documents for AGY_CLI_AUTO_COMPACT_OVERRIDE, in decimal
-// multipliers: "800K" is 800000 tokens, not 819200.
-const OVERRIDE_SUFFIXES = { k: 1_000, m: 1_000_000 };
+// How far a percentage worked back from a whole-token budget may sit from the
+// one agy sent. agy sends the full double it computed (5.068359375), so its
+// own share comes back to within rounding; a share it didn't compute that way
+// (a preview's made-up 42%, a rounded figure) lands far outside this.
+const BUDGET_PCT_TOLERANCE = 1e-9;
 
-// agy's AGY_CLI_AUTO_COMPACT_OVERRIDE as a token budget: a whole token count
-// ("800000"), a decimal with a K or M suffix ("800K", "512.0k", "1M"), or a
-// percentage of the known window ("80%"). { tokens, source: "env" } or null:
-// a non-string, malformed, zero, negative, non-finite or out-of-range value,
-// or one past the window when the window is known, is no budget.
-function parseAutoCompactOverride(value, window) {
-  if (typeof value !== "string" || !value.trim()) {
+// A budget within 1% of the window is the window: a token count rounded from
+// the window's share (4% of 1,048,576 is 41,943) can give back an exact
+// budget a few tokens short of it.
+const BUDGET_WINDOW_SHARE = 0.99;
+
+// { tokens, source: "payload" } or null: the size agy measured usedPct
+// against, when it is less than the window. inputTokens is the payload's
+// total_input_tokens and usedPct the percentage it sent (not one the bar
+// worked out). The budget must be a whole number of tokens below the window
+// (by more than 1%) that gives back usedPct exactly; otherwise usedPct is a
+// share of the window.
+function resolveContextBudget(inputTokens, usedPct, window) {
+  if (!window || !Number.isSafeInteger(inputTokens) || inputTokens <= 0) {
     return null;
   }
-
-  let tokens = NaN;
-  if (/^[0-9]+$/.test(value)) {
-    tokens = Number(value);
-  } else {
-    const suffixed = /^([0-9]+(?:\.[0-9]+)?)([kKmM])$/.exec(value);
-    const relative = /^([0-9]+(?:\.[0-9]+)?)%$/.exec(value);
-    if (suffixed) {
-      tokens = Math.round(Number(suffixed[1]) * OVERRIDE_SUFFIXES[suffixed[2].toLowerCase()]);
-    } else if (relative) {
-      const pct = Number(relative[1]);
-      const size = Number(window?.tokens);
-      // A share needs a window to be a share of.
-      if (!(Number.isFinite(size) && size > 0 && pct > 0 && pct <= 100)) {
-        return null;
-      }
-      tokens = Math.round((size * pct) / 100);
-    }
-  }
-
-  if (!isValidTokenLimit(tokens) || (window && tokens > window.tokens)) {
+  if (typeof usedPct !== "number" || !Number.isFinite(usedPct) || usedPct <= 0 || usedPct > 100) {
     return null;
   }
-  return { tokens, source: "env" };
-}
-
-// The budget used_percentage is measured against: { tokens, source: "config" }
-// for the widget's own contextBudget, else the session's budget (agy's
-// AGY_CLI_AUTO_COMPACT_OVERRIDE, source "env"), else null. A budget past the
-// window is no budget: agy's percentage would then be a share of more tokens
-// than the model can hold.
-function resolveContextBudget(widget, window, sessionBudget = null) {
-  const limit = widget?.contextBudget;
-  if (isValidTokenLimit(limit) && (!window || limit <= window.tokens)) {
-    return { tokens: limit, source: "config" };
+  const tokens = Math.round((inputTokens * 100) / usedPct);
+  if (!isValidTokenLimit(tokens) || tokens >= window.tokens * BUDGET_WINDOW_SHARE) {
+    return null;
   }
-  const sessionTokens = sessionBudget?.tokens;
-  if (isValidTokenLimit(sessionTokens) && (!window || sessionTokens <= window.tokens)) {
-    return sessionBudget;
+  if (Math.abs((inputTokens * 100) / tokens - usedPct) > BUDGET_PCT_TOLERANCE) {
+    return null;
   }
-  return null;
+  return { tokens, source: "payload" };
 }
 
 // { tokens, source: "config" } or null: the widget's compactionLimit when it
-// is valid and below the upper bound, the budget when there is one (else the
-// window); any valid value when neither is known.
+// is valid and below the budget, else the window (any valid value when
+// neither is known).
 function resolveCompactionCeiling(widget, window, budget = null) {
   const limit = widget?.compactionLimit;
   if (!isValidTokenLimit(limit)) {
     return null;
   }
-  const upper = budget ? budget.tokens : window?.tokens;
-  if (upper && limit >= upper) {
+  const upper = budget ?? window;
+  if (upper && limit >= upper.tokens) {
     return null;
   }
   return { tokens: limit, source: "config" };
@@ -161,40 +139,14 @@ function resolveCompactionCeiling(widget, window, budget = null) {
 // ceiling, pct is the estimate against it (estimate: true) and the fixed
 // exceeds_200k_tokens danger flag gives way to the widget's thresholds.
 function resolveContextView(widget, session) {
+  const officialPct = clampPct(session?.contextPct);
   const window = session?.contextWindow ?? null;
-  const budget = resolveContextBudget(widget, window, session?.contextBudget ?? null);
-  const effectiveSize = budget ? budget.tokens : window?.source === "payload" ? window.tokens : 0;
-  // Without a percentage from the payload, the tokens current_usage lists are
-  // the used count itself: inverting the bar's own fallback share against a
-  // budget would count those tokens twice.
-  const official = session?.hasOfficialContextPct !== false;
-  const sessionTokens = Number(session?.usedTokens);
-  const countedTokens = Number(session?.currentContextTokens);
-  const fallbackTokens =
-    Number.isFinite(countedTokens) && countedTokens >= 0
-      ? countedTokens
-      : Number.isFinite(sessionTokens) && sessionTokens >= 0
-        ? sessionTokens
-        : 0;
-  const officialPct = official
-    ? clampPct(session?.contextPct)
-    : effectiveSize > 0
-      ? clampPct((fallbackTokens * 100) / effectiveSize)
-      : 0;
-  // With a budget, used_percentage is a share of it, not of the window: the
-  // tokens are that same share of the budget.
-  const usedTokens = official
-    ? budget
-      ? Math.round((officialPct * budget.tokens) / 100)
-      : Number.isFinite(sessionTokens) && sessionTokens >= 0
-        ? sessionTokens
-        : 0
-    : fallbackTokens;
+  const budget = session?.contextBudget ?? null;
   const ceiling = resolveCompactionCeiling(widget, window, budget);
+  const usedTokens = Number(session?.usedTokens);
 
-  if (ceiling && usedTokens >= 0) {
+  if (ceiling && Number.isFinite(usedTokens) && usedTokens >= 0) {
     return {
-      usedTokens,
       size: ceiling.tokens,
       pct: clampPct((usedTokens * 100) / ceiling.tokens),
       officialPct,
@@ -207,11 +159,10 @@ function resolveContextView(widget, session) {
   }
 
   return {
-    // The denominator is the budget agy measures against when there is one;
-    // otherwise only ever the payload's window: a window from the table bounds
-    // the ceiling but is never shown as Antigravity's.
-    usedTokens,
-    size: effectiveSize,
+    // The denominator is what Antigravity's percentage is a share of, and
+    // only ever comes from the payload: a window from the table bounds the
+    // ceiling but is never shown as Antigravity's.
+    size: budget ? budget.tokens : window?.source === "payload" ? window.tokens : 0,
     pct: officialPct,
     officialPct,
     estimate: false,
@@ -227,7 +178,6 @@ module.exports = {
   MAX_CONTEXT_TOKENS,
   CONTEXT_WINDOWS,
   isValidTokenLimit,
-  parseAutoCompactOverride,
   resolveContextWindow,
   resolveContextBudget,
   resolveCompactionCeiling,

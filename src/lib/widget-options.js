@@ -425,14 +425,6 @@ function editFields(widget, config = {}, options = {}) {
       show: (value) => (isValidCompactionLimit(value) ? formatTokens(value) : "off (full window)"),
       help: "Measures context %, meter and thresholds against a soft token ceiling (e.g. 256K or 512K) instead of the full 1M window, shown with a ~ as an estimate.",
     });
-    fields.push({
-      key: "contextBudget",
-      label: "Context budget",
-      values: [undefined, 256000, 512000, 800000],
-      show: (value) =>
-        isValidCompactionLimit(value) ? formatTokens(value) : "auto (window / env)",
-      help: "The size Antigravity counts context against when it auto-compacts early (e.g. 512K or 1M). Defaults to AGY_CLI_AUTO_COMPACT_OVERRIDE, else the context window.",
-    });
   }
   if (METER_WIDGETS.has(widget.id)) {
     fields.push({

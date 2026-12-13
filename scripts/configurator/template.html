@@ -1523,21 +1523,8 @@
             if (isNaN(idx) || !key) return;
 
             let val = input.value;
-            if (input.tagName === "SELECT") {
-              // A <select> only carries strings, while widget option values are
-              // typed (512000, true, undefined): map the choice back to the value
-              // the field was built with, so share links keep numbers.
-              const fields = Agy.editFields(state.config.widgets[idx], state.config, {
-                editableCmd: true,
-                cmdHelp: "Shell command to run on every refresh.",
-              });
-              const choices = fields.find((item) => item.key === key)?.values;
-              if (Array.isArray(choices) && choices.some((v) => String(v ?? "") === val)) {
-                val = choices.find((v) => String(v ?? "") === val);
-              } else if (val === "") {
-                val = undefined;
-              }
-            } else if (val === "true") val = true;
+            if (val === "" && input.tagName === "SELECT") val = undefined;
+            else if (val === "true") val = true;
             else if (val === "false") val = false;
             else if (input.type === "number") val = val ? Number(val) : undefined;
 

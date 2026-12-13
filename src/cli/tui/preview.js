@@ -30,6 +30,9 @@ const PREVIEW_SCENARIOS = [
         exceeds_200k_tokens: true,
         context_window: {
           ...base.context_window,
+          // agy's percentage is total_input_tokens as a share of the window:
+          // keep the two in step, or the bar reads a smaller context budget.
+          total_input_tokens: Math.round(base.context_window.context_window_size * 0.91),
           used_percentage: 91,
           remaining_percentage: 9,
         },

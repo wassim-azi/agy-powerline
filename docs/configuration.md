@@ -70,7 +70,7 @@ Most values come from the JSON Antigravity pipes on stdin; `host`, `os` and `ram
 - Tightest quota (`quota` e.g. `⏳ 7d 28.6% rem · 11hr 35m`: of the quota buckets for the model in use, the one closest to running out; the `gemini-*` buckets for Gemini models and for Orchestrator, whose executor runs on Gemini 4 Hydrogen; `3p-*` for Claude models; every bucket while the model is missing, unknown or ambiguous: [how the model is matched](payload.md#which-buckets-count-for-the-model))
 - 5h / 7d remaining quota meters (`fiveHourBar`, `weeklyBar`) with consumption-based fill direction, a [pace marker](#quota-pace-marker), and separate reset timers that show a countdown or the [exact reset time](#reset-times-and-clock) (`fiveHourReset`, `weeklyReset`)
 - 3P 5h / 7d remaining quota (5h hidden while `disabled` unless `"showDisabled": true` on `thirdPartyFiveHour`)
-- Context bar, %, tokens (`used_percentage`, `context_window_size`; `used_percentage` is a share of the window, unless agy auto-compacts earlier and measures it against that lower ceiling, which [`contextBudget`](#alerts-and-thresholds) and `AGY_CLI_AUTO_COMPACT_OVERRIDE` tell the bar; the tokens are the used share of the same size, so they always match the %. Without a percentage, `current_usage` input plus cached tokens)
+- Context bar, %, tokens (`used_percentage`, `context_window_size`, `total_input_tokens`; the tokens are the used share of the size agy measures against, so they always match the %: the window, or the lower point where agy auto-compacts, such as 512K for Gemini 4 Neon ([context limits](payload.md#context-limits)). Without a window size, `current_usage` input plus cached tokens)
 - Working directory (`cwd`, `~` for home), project folder (`workspace.project_dir`)
 - VCS branch with dirty marker and remote sync indicators (`git` — `vcs.branch` `*`, `⇡2 ⇣1` ahead/behind; reads `.git` directly, including packed refs and linked worktrees, and runs `git rev-list` only when the branch tracks an upstream and points at a different commit; with `gitFiles` on the bar, uncommitted files mark it dirty too, not only an unfinished merge or rebase)
   - An unfinished rebase, `git am`, merge, cherry-pick, revert or bisect shows after the branch: `🌿 ● feature|REBASE 2/5 ⇡1` in Pills, `(feature* REBASE 2/5 ⇡1)` in Lines. The labels are `REBASE 2/5` (step and total), `AM 1/3`, `MERGING`, `CHERRY-PICKING`, `REVERTING` and `BISECTING`, the same in ASCII mode and kept in raw mode. During a rebase the widget names the branch being rebased instead of a commit ID. Read from files in `.git` (a linked worktree's own state), no process. `"operation": false` hides the label.
@@ -326,14 +326,6 @@ Quota and context widgets change color as they get low or full: the theme's ok c
 ```json
 {
   "widgets": [{ "id": "context", "compactionLimit": 256000 }]
-}
-```
-
-- **Context budget (`contextBudget`)**: when agy auto-compacts before the model's full window, it reports `used_percentage` against that smaller size, so a `1M` window can read `53146` tokens while agy's `/context` reports `25950`. Adding `"contextBudget"` to `context`, `contextPct` or `contextTokens` tells the bar which size Antigravity is counting against (e.g. `512000` or `800000` tokens): the percentage stays exactly as sent, while the token count and denominator are read back from it instead of being inflated by multiplying the percentage by the full window. Set it once for a whole agy session with agy's `AGY_CLI_AUTO_COMPACT_OVERRIDE` (`800000`, `800K`, `1M` or `80%`); the widget's own `contextBudget` wins over the environment. A `compactionLimit` below the budget still wins for the estimate, and one at or above it is ignored. The value must be a whole number of tokens from `1024` to `100000000`, and at most the context window: anything else falls back to `AGY_CLI_AUTO_COMPACT_OVERRIDE`, then to the window. `doctor` reports values outside that fixed range; it checks the range alone, not the live model window. [How the limits are resolved](payload.md#context-limits).
-
-```json
-{
-  "widgets": [{ "id": "context", "contextBudget": 512000, "compactionLimit": 256000 }]
 }
 ```
 

@@ -312,7 +312,7 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
   // Context widgets share their state color and blink.
   function contextState() {
     const thresh = resolveContextThresholds(widget, config);
-    const { size, pct, estimate, exceeds200k, usedTokens } = resolveContextView(widget, session);
+    const { size, pct, estimate, exceeds200k } = resolveContextView(widget, session);
     const isCrit = exceeds200k || pct >= thresh.crit;
     const isWarn = pct >= thresh.warn;
     const level = isCrit ? "crit" : isWarn ? "warn" : "normal";
@@ -324,7 +324,7 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
       ? palette.quotaCrit || palette.red || LINES.red
       : colorForUsedPct(Math.round(pct), contextPalette, thresh);
     const over200k = contextBadge(widget, exceeds200k, session.lang);
-    return { thresh, size, pct, estimate, usedTokens, over200k, blinkSeq, color };
+    return { thresh, size, pct, estimate, over200k, blinkSeq, color };
   }
 
   if (hasNoData(id, session) || hiddenByThreshold(id, widget, session)) {
@@ -395,7 +395,7 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
       );
     },
     contextBar: () => {
-      const { thresh, size, pct, estimate, usedTokens, over200k, blinkSeq, color } = contextState();
+      const { thresh, size, pct, estimate, over200k, blinkSeq, color } = contextState();
       return (
         blinkSeq +
         fg(palette.text) +
@@ -408,7 +408,7 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
         }) +
         " " +
         fg(color) +
-        `${formatContextTokens(usedTokens, size, estimate)} ` +
+        `${formatContextTokens(session.usedTokens, size, estimate)} ` +
         `(${formatContextPct(pct, estimate)})${over200k}` +
         RESET
       );
@@ -425,13 +425,13 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
       );
     },
     contextTokens: () => {
-      const { size, estimate, usedTokens, blinkSeq, color } = contextState();
+      const { size, estimate, blinkSeq, color } = contextState();
       return (
         blinkSeq +
         fg(palette.text) +
         tag() +
         fg(color) +
-        formatContextTokens(usedTokens, size, estimate) +
+        formatContextTokens(session.usedTokens, size, estimate) +
         RESET
       );
     },

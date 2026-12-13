@@ -152,8 +152,7 @@ function overageIssues(raw) {
 
 // Widget option values the bar ignores (it falls back to the default), for
 // doctor: a budgetMode it doesn't know, a visibility threshold outside 0–100,
-// a cycle bucket it can't resolve, a compactionLimit or contextBudget it can't
-// trust.
+// a cycle bucket it can't resolve, a compactionLimit it can't trust.
 function widgetOptionIssues(raw) {
   const issues = [];
   const widgets = Array.isArray(raw?.widgets) ? raw.widgets : [];
@@ -183,13 +182,15 @@ function widgetOptionIssues(raw) {
         issues.push(`${key} ${where} (only quota, context and reset widgets alert)`);
       }
     }
-    for (const key of ["compactionLimit", "contextBudget"]) {
-      if (widget[key] !== undefined && widget[key] !== null && !isValidTokenLimit(widget[key])) {
-        issues.push(
-          `invalid ${key} ${shown(widget[key])} ${where} ` +
-            `(a whole number of tokens from ${MIN_CONTEXT_TOKENS} to ${MAX_CONTEXT_TOKENS})`
-        );
-      }
+    if (
+      widget.compactionLimit !== undefined &&
+      widget.compactionLimit !== null &&
+      !isValidTokenLimit(widget.compactionLimit)
+    ) {
+      issues.push(
+        `invalid compactionLimit ${shown(widget.compactionLimit)} ${where} ` +
+          `(a whole number of tokens from ${MIN_CONTEXT_TOKENS} to ${MAX_CONTEXT_TOKENS})`
+      );
     }
     if (widget.bucket !== undefined && !Object.hasOwn(CYCLE_BUCKET_ALIASES, widget.bucket)) {
       const ids = Object.keys(CYCLE_BUCKET_ALIASES).join(", ");
