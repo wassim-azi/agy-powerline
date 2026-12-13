@@ -17,7 +17,11 @@ const { isWsl, resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require
 const { logWarning } = require("./log");
 const { resolveLanguage, t } = require("./i18n");
 const { resolveQuotaFamily, selectBucketKeys } = require("./quota-family");
-const { isValidTokenLimit, resolveContextWindow } = require("./context-limit");
+const {
+  isValidTokenLimit,
+  parseAutoCompactOverride,
+  resolveContextWindow,
+} = require("./context-limit");
 
 const USAGE_WIDGET_IDS = new Set([
   "tokensToday",
@@ -470,6 +474,8 @@ function contextUsedPercent(data) {
 function extractSession(data, config, options = {}) {
   // The bar's own words follow config.language; payload text never changes.
   const lang = resolveLanguage(config?.language);
+  // Only agy's auto-compact override is read, never the rest of the environment.
+  const env = options.env || process.env;
   const widgets = Array.isArray(config?.widgets) ? config.widgets : [];
   const uses = (id) => widgets.some((widget) => widget?.id === id);
   const wantsGit = config?.layout === "lines" || uses("git");
@@ -489,22 +495,44 @@ function extractSession(data, config, options = {}) {
   if (git && files && gitDetails.branch === git.branch) {
     git.dirty = git.dirty || files.staged + files.modified + files.conflicts > 0;
   }
-  const contextPct = percent(contextUsedPercent(data));
+  const contextPctSent = percent(contextUsedPercent(data));
   // A window size the bar can't trust (0, a fraction, 5 tokens, 1e12) is no
   // window: the context widgets then show tokens without a denominator.
   const rawContextSize = Number(data.context_window?.context_window_size);
   const contextSize = isValidTokenLimit(rawContextSize) ? rawContextSize : 0;
+  // The window the compaction ceiling must stay under: the payload's, else
+  // the model's from context-limit.js. Never replaces contextPctSent.
+  const contextWindow = resolveContextWindow(contextSize, data.model);
+  // agy measures used_percentage against the size it auto-compacts at, which
+  // AGY_CLI_AUTO_COMPACT_OVERRIDE can move below the window.
+  const contextBudget = parseAutoCompactOverride(env?.AGY_CLI_AUTO_COMPACT_OVERRIDE, contextWindow);
   const current = data.context_window?.current_usage;
-  // Context tokens are the used share of the window, so they always agree with
-  // the percentage next to them: agy's percentage also counts cached tokens and
-  // its own system prompt and tools, which no sum of current_usage reproduces.
-  // Without a window size, count what current_usage lists as in the window.
-  const usedTokens =
-    contextSize > 0
-      ? Math.round((contextPct * contextSize) / 100)
-      : count(current?.input_tokens) +
-        count(current?.cache_read_input_tokens) +
-        count(current?.cache_creation_input_tokens);
+  const currentContextTokens =
+    count(current?.input_tokens) +
+    count(current?.cache_read_input_tokens) +
+    count(current?.cache_creation_input_tokens);
+  // Antigravity's percentage is only official when the payload sends one: the
+  // share derived from current_usage is the bar's own figure, so it must never
+  // be read back as if agy had measured it against a context budget.
+  const hasOfficialContextPct =
+    Number.isFinite(finiteNumber(data.context_window?.used_percentage)) ||
+    Number.isFinite(finiteNumber(data.context_window?.remaining_percentage));
+  const effectiveBase = contextBudget ? contextBudget.tokens : contextSize;
+  // Without an official percentage, the tokens current_usage lists are the
+  // used count, and the percentage is their share of the size in use.
+  const contextPct = hasOfficialContextPct
+    ? contextPctSent
+    : percent(effectiveBase > 0 ? (currentContextTokens * 100) / effectiveBase : 0);
+  // Context tokens are the used share of the size the percentage is measured
+  // against, so they always agree with the percentage next to them: agy's
+  // percentage also counts cached tokens and its own system prompt and tools,
+  // which no sum of current_usage reproduces. Without an official percentage,
+  // they are that sum as it is.
+  const usedTokens = hasOfficialContextPct
+    ? effectiveBase > 0
+      ? Math.round((contextPct * effectiveBase) / 100)
+      : currentContextTokens
+    : currentContextTokens;
   const requestTokens = count(current?.input_tokens) + count(current?.output_tokens);
 
   // RAM is measured here only when the ram widget is on the bar.
@@ -561,9 +589,18 @@ function extractSession(data, config, options = {}) {
     model: modelName,
     contextPct,
     contextSize,
+    // Whether the payload itself sent used_percentage or remaining_percentage:
+    // the current_usage fallback share is the bar's own figure, not agy's.
+    hasOfficialContextPct,
+    // Input plus cached tokens of the latest request, the used count when the
+    // payload sends no percentage.
+    currentContextTokens,
+    // The size used_percentage is measured against when agy auto-compacts
+    // early (AGY_CLI_AUTO_COMPACT_OVERRIDE), else null.
+    contextBudget,
     // The window the compaction ceiling must stay under: the payload's, else
     // the model's from context-limit.js. Never replaces contextPct.
-    contextWindow: resolveContextWindow(contextSize, data.model),
+    contextWindow,
     usedTokens,
     totalTokens,
     inputTokens,

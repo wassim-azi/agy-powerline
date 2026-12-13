@@ -256,7 +256,7 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
   };
   const contextState = () => {
     const thresh = resolveContextThresholds(widget, config);
-    const { size, pct, estimate, exceeds200k } = resolveContextView(widget, session);
+    const { size, pct, estimate, exceeds200k, usedTokens } = resolveContextView(widget, session);
     const level =
       exceeds200k || pct >= thresh.crit ? "crit" : pct >= thresh.warn ? "warn" : "normal";
     const blink = !ascii && shouldBlink(level, thresh.blink);
@@ -271,6 +271,7 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
       size,
       pct,
       estimate,
+      usedTokens,
       over200k,
       blink,
       ...pillAlert(level, colors.context, alert, colors, config, widget),
@@ -360,13 +361,13 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
     },
     contextBar: () => {
       const state = contextState();
-      const { size, pct, estimate, over200k, blink, color } = state;
+      const { size, pct, estimate, over200k, blink, color, usedTokens } = state;
       return withAlert(
         meterSegment(
           color,
           pct,
           meterLabel(),
-          `${close} ${formatContextTokens(session.usedTokens, size, estimate)} ` +
+          `${close} ${formatContextTokens(usedTokens, size, estimate)} ` +
             `(${formatContextPct(pct, estimate)})${over200k} `,
           false,
           blink
@@ -384,9 +385,9 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
     },
     contextTokens: () => {
       const state = contextState();
-      const { size, estimate, blink, color } = state;
+      const { size, estimate, blink, color, usedTokens } = state;
       return withAlert(
-        pill(color, lbl(formatContextTokens(session.usedTokens, size, estimate)), blink),
+        pill(color, lbl(formatContextTokens(usedTokens, size, estimate)), blink),
         state
       );
     },

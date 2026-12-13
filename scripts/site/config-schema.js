@@ -318,6 +318,13 @@ function buildConfigSchema() {
             description:
               "Context widgets: soft token ceiling (e.g. 256000 or 512000) where auto-compaction starts below context_window_size. The percentage, meter and thresholds then measure against it, shown with a ~ as an estimate; ignored at or past the context window.",
           },
+          contextBudget: {
+            type: "integer",
+            minimum: MIN_CONTEXT_TOKENS,
+            maximum: MAX_CONTEXT_TOKENS,
+            description:
+              "Context widgets: the token size Antigravity counts used_percentage against when it auto-compacts early (e.g. 512000), which AGY_CLI_AUTO_COMPACT_OVERRIDE sets for the whole session. Defaults to the override, else context_window_size; ignored past the context window.",
+          },
           pace: { type: "boolean", description: "Quota meters: show the pace marker." },
           paceDelta: {
             type: "boolean",
