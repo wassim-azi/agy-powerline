@@ -14,6 +14,8 @@ const {
   writeWindowsLauncher,
   windowsLauncherBody,
   unixLauncherBody,
+  writeUnixLauncher,
+  stableNodePath,
   launcherNode,
   readSettingsForUpdate,
 } = require("../../src/lib/paths");
@@ -57,6 +59,116 @@ function withProcVersion(value, run) {
   } finally {
     fs.readFileSync = readFileSync;
   }
+}
+
+// Homebrew's Node runs from a versioned Cellar folder that brew upgrade
+// deletes; the bar saves the link Homebrew keeps current instead (#415).
+function testStableNodePath() {
+  const links = {
+    "/opt/homebrew/Cellar/node/26.15.0/bin/node": "/opt/homebrew/Cellar/node/26.15.0/bin/node",
+    "/opt/homebrew/opt/node/bin/node": "/opt/homebrew/Cellar/node/26.15.0/bin/node",
+    "/opt/homebrew/bin/node": "/opt/homebrew/Cellar/node/26.15.0/bin/node",
+    "/opt/homebrew/Cellar/node@22/22.21.0/bin/node":
+      "/opt/homebrew/Cellar/node@22/22.21.0/bin/node",
+    "/opt/homebrew/opt/node@22/bin/node": "/opt/homebrew/Cellar/node@22/22.21.0/bin/node",
+    "/usr/local/Cellar/node/26.15.0/bin/node": "/usr/local/Cellar/node/26.15.0/bin/node",
+    "/usr/local/bin/node": "/usr/local/Cellar/node/26.15.0/bin/node",
+    "/home/linuxbrew/.linuxbrew/Cellar/node/26.15.0/bin/node":
+      "/home/linuxbrew/.linuxbrew/Cellar/node/26.15.0/bin/node",
+    "/home/linuxbrew/.linuxbrew/opt/node/bin/node":
+      "/home/linuxbrew/.linuxbrew/Cellar/node/26.15.0/bin/node",
+  };
+  const realpath = (file) => {
+    if (!Object.hasOwn(links, file)) {
+      throw Object.assign(new Error(`ENOENT: ${file}`), { code: "ENOENT" });
+    }
+    return links[file];
+  };
+  const stable = (execPath) => stableNodePath(execPath, { realpath });
+  const cases = [
+    ["/opt/homebrew/Cellar/node/26.15.0/bin/node", "/opt/homebrew/opt/node/bin/node"],
+    ["/opt/homebrew/Cellar/node@22/22.21.0/bin/node", "/opt/homebrew/opt/node@22/bin/node"],
+    ["/usr/local/Cellar/node/26.15.0/bin/node", "/usr/local/bin/node"],
+    [
+      "/home/linuxbrew/.linuxbrew/Cellar/node/26.15.0/bin/node",
+      "/home/linuxbrew/.linuxbrew/opt/node/bin/node",
+    ],
+  ];
+  const got = cases.map(([execPath]) => stable(execPath));
+  record(
+    "a Homebrew Node is saved as its opt link, else its bin link",
+    cases.every(([, want], index) => got[index] === want),
+    JSON.stringify(got)
+  );
+
+  // A link that leads to another Node, a missing one, or a Node outside a
+  // Cellar keeps the path Node runs from.
+  const otherVersion = stableNodePath("/opt/homebrew/Cellar/node/25.0.0/bin/node", {
+    realpath: (file) =>
+      file.includes("/Cellar/") ? file : "/opt/homebrew/Cellar/node/26.15.0/bin/node",
+  });
+  const unchanged = [
+    "/usr/bin/node",
+    "/home/you/.nvm/versions/node/v26.15.0/bin/node",
+    "/home/you/.volta/tools/image/node/26.15.0/bin/node",
+    "C:\\Program Files\\nodejs\\node.exe",
+    "/opt/homebrew/Cellar/node/26.15.0/libexec/node",
+  ].map((execPath) => [execPath, stable(execPath)]);
+  const unreadable = stableNodePath("/opt/homebrew/Cellar/node/26.15.0/bin/node", {
+    realpath: () => {
+      throw new Error("EACCES");
+    },
+  });
+  record(
+    "any other Node, or a link to another Node, is saved as it is",
+    otherVersion === "/opt/homebrew/Cellar/node/25.0.0/bin/node" &&
+      unchanged.every(([execPath, saved]) => saved === execPath) &&
+      unreadable === "/opt/homebrew/Cellar/node/26.15.0/bin/node",
+    JSON.stringify({ otherVersion, unchanged, unreadable })
+  );
+
+  // The same on disk, through brew upgrade: the launcher keeps finding Node
+  // without PATH once the old Cellar folder is gone.
+  if (process.platform === "win32") {
+    return;
+  }
+  withTempDir("homebrew", (root) => {
+    const prefix = path.join(root, "brew");
+    const keg = (version) => path.join(prefix, "Cellar", "node", version);
+    const install = (version) => {
+      fs.mkdirSync(path.join(keg(version), "bin"), { recursive: true });
+      fs.writeFileSync(path.join(keg(version), "bin", "node"), `#!/bin/sh\necho ${version}\n`, {
+        mode: 0o755,
+      });
+      fs.rmSync(path.join(prefix, "opt", "node"), { force: true });
+      fs.symlinkSync(path.join("..", "Cellar", "node", version), path.join(prefix, "opt", "node"));
+    };
+    fs.mkdirSync(path.join(prefix, "opt"), { recursive: true });
+    install("26.15.0");
+
+    const saved = stableNodePath(path.join(keg("26.15.0"), "bin", "node"));
+    const installDir = path.join(root, "install");
+    fs.mkdirSync(installDir);
+    writeUnixLauncher(installDir, saved, { env: {}, platform: process.platform });
+    const launch = () =>
+      require("child_process")
+        .execFileSync("/bin/sh", [path.join(installDir, "statusline.sh")], {
+          env: { PATH: "" },
+          encoding: "utf8",
+        })
+        .trim();
+    const before = launch();
+    install("26.16.0");
+    fs.rmSync(keg("26.15.0"), { recursive: true, force: true });
+    const after = launch();
+    record(
+      "after brew upgrade, statusline.sh still starts Homebrew's Node without PATH",
+      saved === path.join(prefix, "opt", "node", "bin", "node") &&
+        before === "26.15.0" &&
+        after === "26.16.0",
+      JSON.stringify({ saved, before, after })
+    );
+  });
 }
 
 async function run() {
@@ -216,6 +328,8 @@ async function run() {
     });
     record("launcherNode never picks a Windows folder's Node under WSL", wsl === null);
   });
+
+  testStableNodePath();
 
   withTempDir("settings", (root) => {
     const settings = path.join(root, "settings.json");
