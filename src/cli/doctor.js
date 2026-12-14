@@ -33,13 +33,14 @@ const {
 const { currentUserAndHost } = require("../lib/session");
 const { runStatuslineCommand } = require("../lib/run");
 const { detectColorDepth, isTruthyFlag } = require("../lib/colors");
-const { readLog, getLogPath, redact: redactText } = require("../lib/log");
+const { readLog, getLogPath, redact: redactText, jsonErrorMessage } = require("../lib/log");
 const { USAGE_PERIODS, usageAvailable } = require("../lib/usage");
 const { matchLanguage, SUPPORTED_LANGUAGES } = require("../lib/i18n");
 const {
   visible,
   overageIssues,
   pricingIssues,
+  safePricingIssues,
   widgetOptionIssues,
   droppedSettings,
 } = require("../lib/config-check");
@@ -110,6 +111,23 @@ function sanitizeLanguageDisplay(language) {
     .slice(0, 32);
 }
 
+// Redacts config read/parse errors for structured outputs: JSON parse errors
+// keep only line/column/position (newer Node versions quote invalid JSON
+// snippets), while I/O errors are passed through log.redact().
+function sanitizeConfigError(error) {
+  if (!error) {
+    return null;
+  }
+  const text = String(error);
+  if (text === "top-level value is not an object") {
+    return text;
+  }
+  if (/JSON/i.test(text) || /position \d+|line \d+ column \d+/i.test(text)) {
+    return jsonErrorMessage(text);
+  }
+  return redactText(text);
+}
+
 // Collects all diagnostic checks into a structured, JSON-serializable report.
 // `includeSpawn: false` guarantees read-only operation without running user
 // `exec` widgets; `redact: true` tildifies local paths and masks user@host.
@@ -169,14 +187,15 @@ async function collectDoctorReport(options = {}) {
       : null;
 
   const raw = configState.error ? undefined : configState.raw;
-  const badOverage = raw === undefined ? [] : overageIssues(raw);
-  const badPricing = raw === undefined ? [] : pricingIssues(raw);
+  const badOverage = raw === undefined ? [] : overageIssues(raw, { safe: shouldRedact });
+  const badPricing =
+    raw === undefined ? [] : shouldRedact ? safePricingIssues(raw) : pricingIssues(raw);
   let unusableSettings = [];
   if (raw !== undefined) {
     const shownBelow = new Set([...badOverage, ...badPricing.map(visible)]);
     unusableSettings = [
-      ...droppedSettings(raw).filter((issue) => !shownBelow.has(issue)),
-      ...widgetOptionIssues(raw),
+      ...droppedSettings(raw, { safe: shouldRedact }).filter((issue) => !shownBelow.has(issue)),
+      ...widgetOptionIssues(raw, { safe: shouldRedact }),
     ];
   }
 
@@ -221,11 +240,17 @@ async function collectDoctorReport(options = {}) {
     );
   }
 
-  if (configState.error) {
+  const configError = configState.error
+    ? shouldRedact
+      ? sanitizeConfigError(configState.error)
+      : configState.error
+    : null;
+
+  if (configError) {
     addCheck(
       "config_json",
       "fail",
-      `statusline.config.json is not valid JSON (${shouldRedact ? redactText(configState.error) : configState.error}).`,
+      `statusline.config.json is not valid JSON (${configError}).`,
       "Fix the JSON syntax or restore a backup before saving changes."
     );
   } else {
@@ -468,11 +493,7 @@ async function collectDoctorReport(options = {}) {
     config: {
       exists: configState.exists,
       valid: !configState.error,
-      error: configState.error
-        ? shouldRedact
-          ? redactText(configState.error)
-          : configState.error
-        : null,
+      error: configError,
       unsupportedLanguage,
       missingUsageSqlite,
       unusableSettings,
@@ -772,6 +793,7 @@ module.exports = {
   doctorCommand,
   collectDoctorReport,
   publicDoctorJson,
+  sanitizeConfigError,
   maskHost,
   tildify,
 };

@@ -10,10 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🚀 Added
 
 - 🧩 **Four new Antigravity plugin skills:** added `agy-powerline-troubleshoot`, `agy-powerline-usage`, `agy-powerline-quota`, and `agy-powerline-diagnostics` alongside `agy-powerline-setup` and `agy-powerline-customize`, and documented all six in the README
-- 📦 **Structured diagnostics JSON and read-only API:** added `npx agy-powerline doctor --json` and a zero-dependency read-only programmatic entry point (`require("agy-powerline")`) exposing version, redacted config, widget/theme catalogs, usage, live quota, and diagnostics builders without touching the statusline runtime bundle
+- 📦 **Structured diagnostics JSON and programmatic API:** added `npx agy-powerline doctor --json`, committed JSON Schemas (`require("agy-powerline/schemas")`), and an asynchronous, read-only-by-default Node.js entry point (`require("agy-powerline")`) exposing version, redacted config, widget/theme catalogs, usage history (writes `.usage-cache.json` only with `save: true`), diagnostics (`runDiagnostics()` without spawning commands), and policy-restricted quota status without touching the statusline runtime bundle; see [API reference](docs/api.md)
 
 ### 🎨 Changed
 
+- 📦 **Package `exports` boundary:** `package.json` now exposes `"."` (`src/api.js`), `"./schemas"` (`src/api-schemas.js`), and `"./package.json"`, which blocks undocumented deep imports such as `require("agy-powerline/src/lib/themes")`
 - 🛡️ **Audited all six plugin skills:** tightened trigger isolation and consent/backup checks (`init --yes` and `import` preview-first), standardized Node.js 20+ vs. 22.13+ guidance, corrected quota/usage/diagnostics technical details, and expanded the README skill table
 
 ## [3.0.0] - 2026-12-12

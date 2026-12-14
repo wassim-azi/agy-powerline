@@ -5,6 +5,7 @@
   "main": "src/api.js",
   "exports": {
     ".": "./src/api.js",
+    "./schemas": "./src/api-schemas.js",
     "./package.json": "./package.json"
   },
   "bin": {

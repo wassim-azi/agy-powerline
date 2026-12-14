@@ -241,7 +241,7 @@ A widget with nothing to show hides itself. Widgets can be recolored, renamed, g
 | `npx agy-powerline uninstall [--delete]`           | Remove it from agy (`--delete` also removes its files)                                             |
 | `npx agy-powerline render --demo`                  | Print the bar with sample data                                                                     |
 
-Run any command with `--help` for its options.
+Run any command with `--help` for its options. For Node.js programmatic integration and JSON Schemas (`require("agy-powerline")`), see the [Programmatic API](docs/api.md).
 
 ## Updating
 
