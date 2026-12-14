@@ -13,7 +13,7 @@ const { buildRuntimeBundle } = require("../../src/cli/bundle");
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { WIDGET_DEFINITIONS, VALID_WIDGET_IDS } = require("../../src/lib/widgets");
 const { WIDGET_CATEGORIES, WIDGET_CATEGORY_ORDER } = require("../../src/lib/catalog");
-const { THEME_ORDER, GRADIENT_ORDER } = require("../../src/lib/themes");
+const { THEMES, THEME_ORDER, GRADIENT_ORDER } = require("../../src/lib/themes");
 const { PRESET_ORDER, LAYOUT_ORDER } = require("../../src/lib/config");
 const { STYLE_ORDER } = require("../../src/lib/powerline");
 const {
@@ -390,10 +390,25 @@ async function testAsyncSignaturesAndCatalogs() {
     const catalog = await pThemes;
     assertMatchesSchema("getThemesCatalog", schemas.THEMES_CATALOG_SCHEMA, catalog);
     const darkOnly = await api.getThemesCatalog({ kind: "dark" });
+    const lightOnly = await api.getThemesCatalog({ kind: "light" });
+    const colorblindOnly = await api.getThemesCatalog({ kind: "colorblind" });
     assertMatchesSchema("getThemesCatalog (kind=dark)", schemas.THEMES_CATALOG_SCHEMA, darkOnly);
+    assertMatchesSchema("getThemesCatalog (kind=light)", schemas.THEMES_CATALOG_SCHEMA, lightOnly);
+    assertMatchesSchema(
+      "getThemesCatalog (kind=colorblind)",
+      schemas.THEMES_CATALOG_SCHEMA,
+      colorblindOnly
+    );
     const badKindThrew = await expectsRangeError(() =>
       api.getThemesCatalog({ kind: "invalid-kind" })
     );
+    const unfilteredIds = catalog.themes.map((t) => t.id).sort();
+    const combinedIds = [
+      ...darkOnly.themes.map((t) => t.id),
+      ...lightOnly.themes.map((t) => t.id),
+      ...colorblindOnly.themes.map((t) => t.id),
+    ];
+    const combinedUniqueSorted = [...new Set(combinedIds)].sort();
     record(
       "getThemesCatalog returns schemaVersion 1 catalogs and validates kind",
       catalog.schemaVersion === 1 &&
@@ -404,7 +419,15 @@ async function testAsyncSignaturesAndCatalogs() {
         catalog.gradients.length === GRADIENT_ORDER.length &&
         darkOnly.themes.length > 0 &&
         darkOnly.themes.every((t) => t.kind === "dark") &&
-        badKindThrew
+        lightOnly.themes.length > 0 &&
+        lightOnly.themes.every((t) => t.kind === "light") &&
+        colorblindOnly.themes.length > 0 &&
+        colorblindOnly.themes.every((t) => t.kind === "colorblind") &&
+        catalog.themes.every((t) => t.kind === THEMES[t.id].kind) &&
+        combinedIds.length === combinedUniqueSorted.length &&
+        JSON.stringify(combinedUniqueSorted) === JSON.stringify(unfilteredIds) &&
+        badKindThrew,
+      `dark=${darkOnly.themes.length}, light=${lightOnly.themes.length}, colorblind=${colorblindOnly.themes.length}, total=${catalog.themes.length}`
     );
 
     await pUsage;

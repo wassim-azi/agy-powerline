@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 📦 **Package `exports` boundary:** `package.json` now exposes `"."` (`src/api.js`), `"./schemas"` (`src/api-schemas.js`), and `"./package.json"`, which blocks undocumented deep imports such as `require("agy-powerline/src/lib/themes")`
 - 🛡️ **Audited all six plugin skills:** tightened trigger isolation and consent/backup checks (`init --yes` and `import` preview-first), standardized Node.js 20+ vs. 22.13+ guidance, corrected quota/usage/diagnostics technical details, and expanded the README skill table
 
+### 🐛 Fixed
+
+- 🎨 **Programmatic API theme kinds:** `getThemesCatalog()` now reads each theme's own `kind` (`dark`, `light`, or `colorblind`) instead of falling back to `"dark"` for every theme, fixing `kind: "light"` and `kind: "colorblind"` filters
+
 ## [3.0.0] - 2026-12-12
 
 Share your exact bar with one link, watch your live agy quotas in `usage`, style alerts your way, and keep the bar alive through Node upgrades. Plus two new dark themes. 🌲
