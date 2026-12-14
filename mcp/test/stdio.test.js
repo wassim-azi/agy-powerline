@@ -326,6 +326,26 @@ for (const globalName of ["fetch", "WebSocket", "EventSource"]) {
   fs.writeFileSync(filePath, code);
 }
 
+function createProcessBlockerScript(filePath, logFile) {
+  const code = `
+"use strict";
+const fs = require("fs");
+const cp = require("child_process");
+const logFile = ${JSON.stringify(logFile)};
+for (const method of ["spawn", "spawnSync", "exec", "execSync", "execFile", "execFileSync", "fork"]) {
+  Object.defineProperty(cp, method, {
+    configurable: true,
+    enumerable: true,
+    value() {
+      fs.appendFileSync(logFile, "child_process." + method + "\\n");
+      throw new Error("Process spawn blocked in test: child_process." + method);
+    },
+  });
+}
+`;
+  fs.writeFileSync(filePath, code);
+}
+
 describe("agy-powerline-mcp end-to-end over stdio", () => {
   let packed;
 
@@ -652,7 +672,7 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
     }
   });
 
-  it("enforces security boundaries: no canaries, no agy spawn, no writes, no network", async () => {
+  it("enforces security boundaries: no canaries, no child_process/agy spawn, no writes, no network", async () => {
     const box = createSandbox();
     try {
       const canaries = [
@@ -671,6 +691,7 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
             layout: "pills",
             widgets: [
               { id: "model" },
+              { id: "git" },
               {
                 id: "exec",
                 cmd: `echo ${canaries[0]}`,
@@ -700,10 +721,17 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
       const agyMarker = path.join(box.root, "agy-was-run");
       installFakeAgy(fakeBinDir, agyMarker);
 
-      // Install a preload hook that blocks all Node network modules and globals.
+      // Install preload hooks that block Node network APIs and all child_process spawners
+      // (without blocking require("child_process"), which src/lib/exec.js loads at startup).
       const blockerPath = path.join(box.root, "block-net.js");
       const netLogPath = path.join(box.root, "net-attempts.log");
       createNetworkBlockerScript(blockerPath, netLogPath);
+
+      const procBlockerPath = path.join(box.root, "block-proc.js");
+      const procLogPath = path.join(box.root, "proc-attempts.log");
+      createProcessBlockerScript(procBlockerPath, procLogPath);
+
+      const preloadArgs = ["-r", blockerPath, "-r", procBlockerPath];
 
       const env = box.env({
         PATH: `${fakeBinDir}${path.delimiter}${process.env.PATH || ""}`,
@@ -736,7 +764,7 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
             }
           }
         },
-        ["-r", blockerPath]
+        preloadArgs
       );
 
       const afterHashes = hashDirectoryFiles(box.home);
@@ -751,6 +779,11 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
         false,
         "MCP server must not load network modules or call network globals"
       );
+      assert.equal(
+        fs.existsSync(procLogPath),
+        false,
+        "MCP server must not invoke any child_process spawn/exec/fork method"
+      );
 
       // Second pass: malformed config canary must not leak into config or diagnostics output.
       const malformedCanary = "CANARY_MALFORMED_JSON_9916";
@@ -760,20 +793,30 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
       );
       const beforeMalformed = hashDirectoryFiles(box.home);
 
-      await withStdioClient(packed.binPath, env, async (client) => {
-        for (const name of ["get_statusline_config", "get_diagnostics"]) {
-          const res = await client.callTool({ name, arguments: {} });
-          assert.notEqual(res.isError, true);
-          const serialized = JSON.stringify(res);
-          assert.equal(
-            serialized.includes(malformedCanary),
-            false,
-            `Malformed config canary leaked in ${name}`
-          );
-        }
-      });
+      await withStdioClient(
+        packed.binPath,
+        env,
+        async (client) => {
+          for (const name of ["get_statusline_config", "get_diagnostics"]) {
+            const res = await client.callTool({ name, arguments: {} });
+            assert.notEqual(res.isError, true);
+            const serialized = JSON.stringify(res);
+            assert.equal(
+              serialized.includes(malformedCanary),
+              false,
+              `Malformed config canary leaked in ${name}`
+            );
+          }
+        },
+        preloadArgs
+      );
 
       assert.deepEqual(hashDirectoryFiles(box.home), beforeMalformed);
+      assert.equal(
+        fs.existsSync(procLogPath),
+        false,
+        "MCP server must not invoke child_process on malformed configs"
+      );
     } finally {
       fs.rmSync(box.root, { recursive: true, force: true });
     }

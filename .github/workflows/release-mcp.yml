@@ -67,29 +67,7 @@ jobs:
           TMP_DIR="$(mktemp -d)"
           trap 'rm -rf "$TMP_DIR"' EXIT
           npm --prefix "$TMP_DIR" install --ignore-scripts --no-audit --no-fund "agy-powerline@${ROOT_VERSION}"
-          node -e '
-            const path = require("path");
-            const { createRequire } = require("module");
-            const req = createRequire(path.join(process.argv[1], "package.json"));
-            const api = req("agy-powerline");
-            const { API_SCHEMAS } = req("agy-powerline/schemas");
-            const required = [
-              "getStatuslineConfig",
-              "getAvailableWidgets",
-              "getThemesCatalog",
-              "getUsageReport",
-              "runDiagnostics",
-            ];
-            for (const name of required) {
-              if (typeof api[name] !== "function") {
-                throw new Error(`Published agy-powerline is missing function ${name}`);
-              }
-              if (!API_SCHEMAS || typeof API_SCHEMAS[name] !== "object" || API_SCHEMAS[name] === null) {
-                throw new Error(`Published agy-powerline/schemas is missing API_SCHEMAS.${name}`);
-              }
-            }
-            console.log("Verified published agy-powerline@" + process.argv[2] + " API and schemas");
-          ' "$TMP_DIR" "$ROOT_VERSION"
+          node scripts/mcp/verify-root-api.js "$TMP_DIR"
 
       - name: Install MCP dependencies
         working-directory: mcp

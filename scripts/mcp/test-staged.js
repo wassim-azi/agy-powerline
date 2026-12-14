@@ -103,6 +103,13 @@ function main() {
 
     runNpm(["install", "--no-audit", "--no-fund", "--ignore-scripts"], mcpCopy);
 
+    // Verify the published-root contract checker against the staged install.
+    execFileSync(
+      process.execPath,
+      [path.join(REPO_ROOT, "scripts", "mcp", "verify-root-api.js"), mcpCopy],
+      { stdio: "inherit" }
+    );
+
     // 4. Run the MCP test suite against the staged copy, pointing isolation checks
     // at the real repository root so committed files are verified directly.
     execFileSync(npmBin(), ["test"], {
