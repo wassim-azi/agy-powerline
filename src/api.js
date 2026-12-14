@@ -47,7 +47,6 @@ const {
 const {
   THEMES,
   THEME_ORDER,
-  THEME_KINDS,
   THEME_ALIASES,
   COLOR_KEYS,
   GRADIENTS,
@@ -420,7 +419,7 @@ async function getThemesCatalog(options = {}) {
       return {
         id,
         name: entry.name,
-        kind: THEME_KINDS[id] || "dark",
+        kind: entry.kind,
         description: entry.description,
         aliases: [...(aliasesByTheme[id] || [])],
       };
