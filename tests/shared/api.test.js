@@ -3,11 +3,13 @@
 
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { record, runCli, NODE, ROOT } = require("../helpers");
+const { buildRuntimeBundle } = require("../../src/cli/bundle");
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { WIDGET_DEFINITIONS, VALID_WIDGET_IDS } = require("../../src/lib/widgets");
 const { WIDGET_CATEGORIES, WIDGET_CATEGORY_ORDER } = require("../../src/lib/catalog");
@@ -24,6 +26,8 @@ const { setLogDir, logWarning } = require("../../src/lib/log");
 const { makeUsageDb } = require("./syscalls.test");
 const api = require("../../src/api");
 const schemas = require("../../src/api-schemas");
+
+const RUNTIME_BUNDLE_SHA256 = "a884b2aaac8e9750cf15db8b5243928354480ffd0664506959ae2e2eb56a4a06";
 
 function makeSandbox(name) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `agy-api-${name}-`));
@@ -157,6 +161,19 @@ async function expectsRangeError(fn) {
   }
 }
 
+function walkFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFiles(full));
+    } else if (entry.isFile()) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
 function testPackageEntryAndRuntimeIsolation() {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const viaPkg = require(ROOT);
@@ -182,11 +199,54 @@ function testPackageEntryAndRuntimeIsolation() {
     JSON.stringify(RUNTIME_FILES)
   );
 
-  // Module-restriction invariant mirroring tests/shared/usage-quota.test.js:1110-1116.
-  const apiSource = fs.readFileSync(path.join(ROOT, "src", "api.js"), "utf8");
+  // Module-restriction invariant mirroring tests/shared/usage-quota.test.js:
+  // scan all of src/, allowing only src/cli/usage.js to require agy-quota.
+  const srcJsFiles = walkFiles(path.join(ROOT, "src")).filter((file) => file.endsWith(".js"));
+  const unauthorized = [];
+  let sawUsageRequire = false;
+  for (const file of srcJsFiles) {
+    const rel = path.relative(ROOT, file).split(path.sep).join("/");
+    const source = fs.readFileSync(file, "utf8");
+    if (rel === "src/cli/agy-quota.js") {
+      continue;
+    }
+    if (rel === "src/cli/usage.js") {
+      sawUsageRequire = /require\(["']\.\/agy-quota["']\)/.test(source);
+      continue;
+    }
+    if (/agy-quota|fetchAgyQuota/.test(source)) {
+      unauthorized.push(rel);
+    }
+  }
   record(
-    "src/api.js preserves Option A by never importing or calling agy-quota",
-    !/agy-quota|fetchAgyQuota/.test(apiSource)
+    "across all of src/, only src/cli/usage.js may import or call agy-quota",
+    sawUsageRequire && unauthorized.length === 0,
+    `sawUsageRequire=${sawUsageRequire}, unauthorized=${JSON.stringify(unauthorized)}`
+  );
+
+  const bundleDigest = crypto
+    .createHash("sha256")
+    .update(buildRuntimeBundle(), "utf8")
+    .digest("hex");
+  record(
+    "buildRuntimeBundle() output matches pinned SHA-256",
+    bundleDigest === RUNTIME_BUNDLE_SHA256,
+    bundleDigest
+  );
+
+  const quietLoad = spawnSync(
+    NODE,
+    ["-e", 'require("agy-powerline"); require("agy-powerline/schemas");'],
+    { cwd: ROOT, encoding: "utf8", windowsHide: true }
+  );
+  record(
+    "require('agy-powerline') writes nothing to stdout or stderr",
+    quietLoad.status === 0 && quietLoad.stdout === "" && quietLoad.stderr === "",
+    JSON.stringify({
+      status: quietLoad.status,
+      stdout: quietLoad.stdout,
+      stderr: quietLoad.stderr,
+    })
   );
 }
 
@@ -589,7 +649,7 @@ async function testUsageQuotaAndSideEffects() {
       agyEnv
     );
     record(
-      "fake agy executable is NEVER invoked by any public API function (Option A preserved)",
+      "fake agy executable is NEVER invoked by any public API function (only npx agy-powerline usage runs agy)",
       !fs.existsSync(agyMarker) &&
         agyParsed?.quota?.ok === false &&
         agyParsed?.quota?.error === "disabled_by_policy" &&
@@ -651,6 +711,11 @@ async function testUsageQuotaAndSideEffects() {
         "getUsageReport writes .usage-cache.json ONLY when save: true is passed",
         fs.existsSync(cacheFile),
         `cacheExists=${fs.existsSync(cacheFile)}`
+      );
+    } else {
+      record(
+        `getUsageReport SQLite cache/heatmap checks skipped: needs node:sqlite (Node ${process.version})`,
+        true
       );
     }
 
@@ -718,7 +783,7 @@ async function testUsageQuotaAndSideEffects() {
     for (const code of ["not_installed", "too_old", "timeout", "failed"]) {
       const errRes = await api.getQuotaReport(
         { installDir: box.installDir },
-        { nowMs, fetchQuota: async () => ({ ok: false, error: code }) }
+        { nowMs, isAvailable: () => false, fetchQuota: async () => ({ ok: false, error: code }) }
       );
       assertMatchesSchema(`getQuotaReport (error=${code})`, schemas.QUOTA_REPORT_SCHEMA, errRes);
       record(
@@ -938,6 +1003,138 @@ function testPackedPackageLoad() {
         loaded?.deepBlocked === true,
       probe.stderr || probe.stdout
     );
+
+    const esmProbe = spawnSync(
+      NODE,
+      [
+        "--input-type=module",
+        "-e",
+        `import {
+           SCHEMA_VERSION,
+           COST_ESTIMATE_NOTE,
+           getVersionInfo,
+           getStatuslineConfig,
+           getAvailableWidgets,
+           getThemesCatalog,
+           getUsageReport,
+           getQuotaReport,
+           runDiagnostics,
+         } from "agy-powerline";
+         import {
+           SCHEMA_VERSION as SCHEMAS_VERSION,
+           VERSION_INFO_SCHEMA,
+           STATUSLINE_CONFIG_SCHEMA,
+           AVAILABLE_WIDGETS_SCHEMA,
+           THEMES_CATALOG_SCHEMA,
+           USAGE_REPORT_SCHEMA,
+           QUOTA_REPORT_SCHEMA,
+           DIAGNOSTICS_SCHEMA,
+           API_SCHEMAS,
+         } from "agy-powerline/schemas";
+         const results = await Promise.all([
+           getVersionInfo(),
+           getStatuslineConfig(),
+           getAvailableWidgets(),
+           getThemesCatalog(),
+           getUsageReport(),
+           getQuotaReport(),
+           runDiagnostics(),
+         ]);
+         console.log(JSON.stringify({
+           schemaVersion: SCHEMA_VERSION,
+           schemasVersion: SCHEMAS_VERSION,
+           hasNote: typeof COST_ESTIMATE_NOTE === "string" && COST_ESTIMATE_NOTE.length > 0,
+           allSchemaV1: results.every((r) => r?.schemaVersion === 1),
+           schemaCount: Object.keys(API_SCHEMAS || {}).length,
+           hasNamedSchemas: [
+             VERSION_INFO_SCHEMA,
+             STATUSLINE_CONFIG_SCHEMA,
+             AVAILABLE_WIDGETS_SCHEMA,
+             THEMES_CATALOG_SCHEMA,
+             USAGE_REPORT_SCHEMA,
+             QUOTA_REPORT_SCHEMA,
+             DIAGNOSTICS_SCHEMA,
+           ].every((s) => s && typeof s === "object" && s.$schema),
+         }));`,
+      ],
+      { cwd: consumerDir, env: box.env, encoding: "utf8", windowsHide: true }
+    );
+    const esmLoaded = esmProbe.status === 0 ? JSON.parse(esmProbe.stdout) : null;
+    record(
+      "ESM named exports work from both 'agy-powerline' and 'agy-powerline/schemas'",
+      esmProbe.status === 0 &&
+        esmLoaded?.schemaVersion === 1 &&
+        esmLoaded?.schemasVersion === 1 &&
+        esmLoaded?.hasNote === true &&
+        esmLoaded?.allSchemaV1 === true &&
+        esmLoaded?.schemaCount === 7 &&
+        esmLoaded?.hasNamedSchemas === true,
+      esmProbe.stderr || esmProbe.stdout
+    );
+  } finally {
+    box.cleanup();
+  }
+}
+
+function hashDirectoryFiles(rootDir) {
+  const map = {};
+  const files = walkFiles(rootDir)
+    .map((file) => [path.relative(rootDir, file).split(path.sep).join("/"), file])
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  for (const [rel, full] of files) {
+    map[rel] = crypto.createHash("sha256").update(fs.readFileSync(full)).digest("hex");
+  }
+  return map;
+}
+
+function testDefaultApiCallsLeaveHomeUnchanged() {
+  const box = makeSandbox("home-immutable");
+  try {
+    const init = runCli(["init", "--yes"], { env: box.env });
+    setLogDir(box.installDir, true);
+    logWarning("IMMUTABLE_TEST", { message: "sample note" });
+    setLogDir(null);
+
+    if (usageAvailableInProcess()) {
+      const convDir = path.join(box.home, ".gemini", "antigravity-cli", "conversations");
+      fs.mkdirSync(convDir, { recursive: true });
+      makeUsageDb(path.join(convDir, "conv.db"), Date.now());
+    }
+
+    const beforeHashes = hashDirectoryFiles(box.home);
+    const res = runInSandbox(
+      `const api = require(${JSON.stringify(ROOT)});
+       (async () => {
+         const out = [
+           await api.getVersionInfo(),
+           await api.getStatuslineConfig(),
+           await api.getAvailableWidgets(),
+           await api.getThemesCatalog(),
+           await api.getUsageReport(),
+           await api.getQuotaReport(),
+           await api.runDiagnostics(),
+         ];
+         console.log(JSON.stringify({ count: out.length, allV1: out.every((x) => x?.schemaVersion === 1) }));
+       })();`,
+      box.env
+    );
+    const afterHashes = hashDirectoryFiles(box.home);
+
+    const beforeKeys = Object.keys(beforeHashes);
+    const afterKeys = Object.keys(afterHashes);
+    const changed = afterKeys.filter((k) => beforeHashes[k] !== afterHashes[k]);
+    const removed = beforeKeys.filter((k) => !Object.hasOwn(afterHashes, k));
+    record(
+      "calling every public API function with default options leaves every file hash in sandbox HOME unchanged",
+      init.code === 0 &&
+        res.count === 7 &&
+        res.allV1 === true &&
+        beforeKeys.length > 0 &&
+        changed.length === 0 &&
+        removed.length === 0 &&
+        beforeKeys.length === afterKeys.length,
+      `before=${beforeKeys.length}, after=${afterKeys.length}, changed=${JSON.stringify(changed)}, removed=${JSON.stringify(removed)}`
+    );
   } finally {
     box.cleanup();
   }
@@ -949,6 +1146,7 @@ async function run() {
   await testConfigAndDiagnosticRedaction();
   await testUsageQuotaAndSideEffects();
   await testRunDiagnosticsSecurityBoundaries();
+  testDefaultApiCallsLeaveHomeUnchanged();
   testPackedPackageLoad();
 }
 

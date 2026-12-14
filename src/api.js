@@ -561,8 +561,8 @@ async function getUsageReport(options = {}, deps = {}) {
   };
 }
 
-// Preserves the CLI-only policy for `agy usage --json` (Option A): public calls
-// never invoke `agy`. Writes `.usage-cache.json` ONLY when `options.save === true`.
+// Preserves the CLI-only policy for `agy usage --json`: the API never runs
+// `agy` (only `npx agy-powerline usage` does). Writes `.usage-cache.json` ONLY when `options.save === true`.
 async function getQuotaReport(options = {}, deps = {}) {
   const opts = asObject(options);
   const internalDeps = asObject(deps);
