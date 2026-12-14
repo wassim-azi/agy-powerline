@@ -45,6 +45,10 @@ function spawnCapture(file, args, input, timeoutMs = 15000, env = process.env) {
       finish(code);
     });
 
+    // A child that exits immediately (for example a missing launcher script)
+    // can close stdin before the payload finishes writing, emitting EPIPE.
+    child.stdin.on("error", () => {});
+
     if (input) {
       child.stdin.write(input);
     }

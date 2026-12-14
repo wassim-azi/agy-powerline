@@ -413,6 +413,22 @@ async function testDiagnosticsAndDoctorJson() {
         brokenJson.checks.some((c) => c.id === "config_json" && c.status === "fail"),
       JSON.stringify({ code: brokenCli.code, checks: brokenJson.checks })
     );
+
+    // A fast-exiting command (e.g. a missing launcher) must not crash with EPIPE
+    // while writing a large payload to stdin.
+    const { runStatuslineCommand } = require("../../src/lib/run");
+    const bigPayload = "x".repeat(256 * 1024);
+    const missingLauncher = path.join(box.installDir, "does-not-exist-launcher");
+    const epipeResult = await runStatuslineCommand(
+      process.platform === "win32" ? `"${missingLauncher}.cmd"` : `'${missingLauncher}.sh'`,
+      bigPayload,
+      { env: box.env }
+    );
+    record(
+      "runStatuslineCommand resolves cleanly without EPIPE when a command exits before reading stdin",
+      typeof epipeResult.code === "number" && epipeResult.code !== 0,
+      JSON.stringify({ code: epipeResult.code, stderr: epipeResult.stderr.slice(0, 120) })
+    );
   } finally {
     box.cleanup();
   }
