@@ -3,10 +3,22 @@
 
 "use strict";
 
-// Read-only programmatic API for agy-powerline.
+// Programmatic data API for agy-powerline.
 // Reuses existing library and CLI data builders without touching stdout,
 // mutating process.exitCode, or bundling into the statusline runtime
 // (this file is intentionally excluded from RUNTIME_FILES).
+//
+// Side-effect boundaries:
+// - getVersionInfo(), getStatuslineConfig(), getAvailableWidgets(), and
+//   getThemesCatalog() are strictly read-only and never access the network.
+// - runDiagnostics() is read-only by default (includeSpawn: false) and never
+//   executes user exec widgets unless includeSpawn: true is explicitly passed.
+// - getUsageReport() reads local conversation SQLite DBs and, inside a trusted
+//   install dir, may update .usage-cache.json unless options.save === false.
+// - getQuotaReport() delegates live quota lookup to the locally installed
+//   `agy usage --json` CLI (which contacts Google's servers with the user's
+//   sign-in) and may update .usage-cache.json for cycle totals unless
+//   options.save === false or options.includeCycle === false.
 
 const { version: CLI_VERSION } = require("../package.json");
 const { resolveInstallDir, isTrustedInstallDir, readInstallMeta, isWsl } = require("./lib/paths");
@@ -84,8 +96,9 @@ function getVersionInfo(options = {}) {
   };
 }
 
-// Clones config and masks user shell commands in `exec` widgets so read-only
-// consumers never accidentally leak embedded commands or secrets.
+// Clones config and masks user shell commands in `exec` widgets (`cmd`, plus
+// legacy/compat `command`) so read-only consumers never leak embedded commands
+// or secrets.
 function redactConfig(config) {
   if (!config || typeof config !== "object") {
     return config;
@@ -95,8 +108,16 @@ function redactConfig(config) {
     cloned.widgets = cloned.widgets.map((widget) => {
       if (widget && typeof widget === "object" && widget.id === "exec") {
         const next = { ...widget };
+        let hasCommand = false;
+        if (typeof next.cmd === "string") {
+          hasCommand = hasCommand || Boolean(next.cmd.trim());
+          next.cmd = "[redacted]";
+        }
         if (typeof next.command === "string") {
+          hasCommand = hasCommand || Boolean(next.command.trim());
           next.command = "[redacted]";
+        }
+        if (hasCommand) {
           next.hasCommand = true;
         }
         return next;
@@ -295,6 +316,9 @@ function getThemesCatalog(options = {}) {
   };
 }
 
+// Reads local SQLite conversation history (Node 22.13+).
+// Pass `save: false` to prevent writing `.usage-cache.json` inside the install
+// directory (defaults to `isTrustedInstallDir(installDir)`).
 function getUsageReport(options = {}) {
   const windowArg = options.window ?? "30d";
   const days = parseUsageWindow(windowArg);
@@ -306,13 +330,14 @@ function getUsageReport(options = {}) {
 
   const installDir = options.installDir || resolveInstallDir();
   const trusted = isTrustedInstallDir(installDir);
+  const save = options.save !== undefined ? Boolean(options.save) : trusted;
   const summary = withConfigDir(installDir, () => {
     const config = readConfigFile().config ?? defaultConfig();
     return collectUsageSummary(config, {
       days,
       heatmapDays: HEATMAP_DAYS,
       forceRefresh: Boolean(options.refresh),
-      save: options.save !== undefined ? Boolean(options.save) : trusted,
+      save,
       ...(Number.isFinite(options.now) ? { now: options.now } : {}),
       ...(typeof options.isAvailable === "function" ? { isAvailable: options.isAvailable } : {}),
     });
@@ -358,23 +383,30 @@ function enrichQuotaBuckets(buckets, lang) {
   return out;
 }
 
+// Queries live quotas via the locally installed `agy usage --json` CLI (agy
+// contacts Google's servers with the user's sign-in; agy-powerline opens no
+// socket itself). Pass `save: false` to avoid writing `.usage-cache.json`, or
+// `includeCycle: false` to skip local SQLite cycle aggregation altogether.
 function getQuotaReport(options = {}) {
   const installDir = options.installDir || resolveInstallDir();
   const trusted = isTrustedInstallDir(installDir);
+  const save = options.save !== undefined ? Boolean(options.save) : trusted;
+  const includeCycle = options.includeCycle !== false;
   const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now();
   const fetchQuota = options.fetchQuota || fetchAgyQuota;
 
   const { config, summary } = withConfigDir(installDir, () => {
     const cfg = readConfigFile().config ?? defaultConfig();
-    const sum = usageAvailable()
-      ? collectUsageSummary(cfg, {
-          days: 7,
-          heatmapDays: 7,
-          forceRefresh: false,
-          save: options.save !== undefined ? Boolean(options.save) : trusted,
-          now: nowMs,
-        })
-      : { available: false };
+    const sum =
+      includeCycle && usageAvailable()
+        ? collectUsageSummary(cfg, {
+            days: 7,
+            heatmapDays: 7,
+            forceRefresh: false,
+            save,
+            now: nowMs,
+          })
+        : { available: false };
     return { config: cfg, summary: sum };
   });
 

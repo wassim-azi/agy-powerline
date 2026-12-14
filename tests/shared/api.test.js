@@ -132,7 +132,8 @@ function testConfigRedactionAndValidation() {
       unknownTopLevelKey: true,
       widgets: [
         { id: "model" },
-        { id: "exec", command: "curl -H 'Authorization: Bearer secret-token' https://example.com" },
+        { id: "exec", cmd: "curl -H 'Authorization: Bearer real-cmd-secret' https://example.com" },
+        { id: "exec", command: "echo legacy-command-secret" },
         { id: "env", var: "MY_CUSTOM_ENV" },
       ],
     };
@@ -143,16 +144,20 @@ function testConfigRedactionAndValidation() {
     );
 
     const res = api.getStatuslineConfig({ installDir: box.installDir });
-    const execWidget = res.config?.widgets?.find((w) => w.id === "exec");
+    const execWidgets = (res.config?.widgets || []).filter((w) => w.id === "exec");
     const serialized = JSON.stringify(res);
     record(
-      "getStatuslineConfig redacts exec commands by default and reports dropped settings",
+      "getStatuslineConfig redacts real exec cmd (and legacy command) properties and reports dropped settings",
       res.exists === true &&
         res.valid === true &&
         res.parseError === null &&
-        execWidget?.command === "[redacted]" &&
-        execWidget?.hasCommand === true &&
-        !serialized.includes("secret-token") &&
+        execWidgets.length === 2 &&
+        execWidgets[0].cmd === "[redacted]" &&
+        execWidgets[0].hasCommand === true &&
+        execWidgets[1].command === "[redacted]" &&
+        execWidgets[1].hasCommand === true &&
+        !serialized.includes("real-cmd-secret") &&
+        !serialized.includes("legacy-command-secret") &&
         res.warnings.unusableSettings.length > 0,
       serialized.slice(0, 300)
     );
@@ -196,30 +201,54 @@ function testUsageAndQuotaReports() {
       JSON.stringify(unavailable)
     );
 
-    // Real sandboxed SQLite usage check via child process so HOME is isolated.
+    // Real sandboxed SQLite usage check via child process so HOME is isolated,
+    // verifying both data totals and explicit `save: false` cache suppression.
     if (api.getVersionInfo().sqliteAvailable) {
+      fs.writeFileSync(
+        path.join(box.installDir, "statusline.config.json"),
+        JSON.stringify({ theme: "dark-neon" }),
+        "utf8"
+      );
       const convDir = path.join(box.home, ".gemini", "antigravity-cli", "conversations");
       fs.mkdirSync(convDir, { recursive: true });
       const nowMs = Date.now();
       makeUsageDb(path.join(convDir, "conv-secret-id.db"), nowMs);
-      const probe = spawnSync(
+      const cacheFile = path.join(box.installDir, ".usage-cache.json");
+
+      const probeNoSave = spawnSync(
         NODE,
         [
           "-e",
-          `const api = require(${JSON.stringify(ROOT)}); console.log(JSON.stringify(api.getUsageReport({ window: "7d" })));`,
+          `const api = require(${JSON.stringify(ROOT)}); console.log(JSON.stringify(api.getUsageReport({ window: "7d", save: false })));`,
         ],
         { env: box.env, encoding: "utf8", windowsHide: true }
       );
-      const parsed = probe.status === 0 ? JSON.parse(probe.stdout) : null;
+      const parsed = probeNoSave.status === 0 ? JSON.parse(probeNoSave.stdout) : null;
+      const cacheSkipped = !fs.existsSync(cacheFile);
       record(
-        "getUsageReport reads local SQLite totals without leaking DB filenames",
-        probe.status === 0 &&
+        "getUsageReport reads local SQLite totals without leaking DB filenames and honors save: false",
+        probeNoSave.status === 0 &&
           parsed?.available === true &&
           parsed?.totals?.today?.input === 1200 &&
           parsed?.totals?.today?.output === 300 &&
-          !probe.stdout.includes("conv-secret-id.db") &&
-          parsed?.costNote === api.COST_ESTIMATE_NOTE,
-        probe.stderr || probe.stdout.slice(0, 300)
+          !probeNoSave.stdout.includes("conv-secret-id.db") &&
+          parsed?.costNote === api.COST_ESTIMATE_NOTE &&
+          cacheSkipped,
+        `cacheSkipped=${cacheSkipped}; ${probeNoSave.stderr || probeNoSave.stdout.slice(0, 300)}`
+      );
+
+      const probeSave = spawnSync(
+        NODE,
+        [
+          "-e",
+          `const api = require(${JSON.stringify(ROOT)}); api.getUsageReport({ window: "7d", save: true });`,
+        ],
+        { env: box.env, encoding: "utf8", windowsHide: true }
+      );
+      record(
+        "getUsageReport writes .usage-cache.json when save: true",
+        probeSave.status === 0 && fs.existsSync(cacheFile),
+        probeSave.stderr || `cacheExists=${fs.existsSync(cacheFile)}`
       );
     }
 
@@ -266,6 +295,33 @@ function testUsageAndQuotaReports() {
       JSON.stringify(quotaOk)
     );
 
+    const quotaNoCycle = api.getQuotaReport({
+      installDir: box.installDir,
+      nowMs,
+      save: false,
+      includeCycle: false,
+      fetchQuota: () => ({
+        ok: true,
+        fetchedAt: new Date(nowMs).toISOString(),
+        buckets: {
+          "gemini-5h": {
+            group: "gemini",
+            window: "5h",
+            remaining_fraction: 0.75,
+            reset_in_seconds: 9000,
+            reset_time: new Date(nowMs + 9000 * 1000).toISOString(),
+          },
+        },
+      }),
+    });
+    record(
+      "getQuotaReport skips SQLite cycle totals when includeCycle: false",
+      quotaNoCycle.ok === true &&
+        quotaNoCycle.cycle === null &&
+        quotaNoCycle.buckets?.["gemini-5h"]?.remainingPct === 75,
+      JSON.stringify(quotaNoCycle)
+    );
+
     const quotaErr = api.getQuotaReport({
       installDir: box.installDir,
       nowMs,
@@ -285,7 +341,7 @@ function testUsageAndQuotaReports() {
 async function testDiagnosticsAndDoctorJson() {
   const box = makeSandbox("doctor");
   try {
-    // Plant an exec widget that creates a sentinel file if executed.
+    // Plant a real exec widget (`cmd`) that creates a sentinel file if executed.
     const sentinel = path.join(box.root, "exec-ran.txt");
     const init = runCli(["init", "--yes"], { env: box.env });
     fs.writeFileSync(
@@ -296,7 +352,7 @@ async function testDiagnosticsAndDoctorJson() {
           { id: "model" },
           {
             id: "exec",
-            command: `${JSON.stringify(NODE)} -e "require('fs').writeFileSync(${JSON.stringify(sentinel)}, 'ran')"`,
+            cmd: `${JSON.stringify(NODE)} -e "require('fs').writeFileSync(${JSON.stringify(sentinel)}, 'ran')"`,
           },
         ],
       }),
@@ -362,12 +418,110 @@ async function testDiagnosticsAndDoctorJson() {
   }
 }
 
+function findNpmCli() {
+  const candidates = [
+    process.env.npm_execpath,
+    path.join(path.dirname(NODE), "..", "lib", "node_modules", "npm", "bin", "npm-cli.js"),
+    path.join(path.dirname(NODE), "node_modules", "npm", "bin", "npm-cli.js"),
+  ].filter(Boolean);
+  return candidates.find((file) => fs.existsSync(file)) || null;
+}
+
+function testPackedPackageLoad() {
+  const npmCli = findNpmCli();
+  const hasTar =
+    spawnSync("tar", ["--version"], { encoding: "utf8", windowsHide: true }).status === 0;
+  if (!npmCli || !hasTar) {
+    record(
+      "published npm tarball loads cleanly via require('agy-powerline') in isolation",
+      false,
+      `npmCli=${npmCli}, hasTar=${hasTar}`
+    );
+    return;
+  }
+
+  const box = makeSandbox("pack");
+  try {
+    const packDir = path.join(box.root, "pack");
+    const consumerDir = path.join(box.root, "consumer");
+    const installedPkgDir = path.join(consumerDir, "node_modules", "agy-powerline");
+    fs.mkdirSync(packDir, { recursive: true });
+    fs.mkdirSync(installedPkgDir, { recursive: true });
+
+    const pack = spawnSync(
+      NODE,
+      [npmCli, "pack", "--pack-destination", packDir, "--ignore-scripts"],
+      { cwd: ROOT, env: box.env, encoding: "utf8", windowsHide: true }
+    );
+    const tgzName = fs.readdirSync(packDir).find((f) => f.endsWith(".tgz"));
+    if (pack.status !== 0 || !tgzName) {
+      record(
+        "published npm tarball loads cleanly via require('agy-powerline') in isolation",
+        false,
+        pack.stderr || pack.stdout || "no tarball produced"
+      );
+      return;
+    }
+
+    const extract = spawnSync(
+      "tar",
+      ["-xzf", path.join(packDir, tgzName), "-C", installedPkgDir, "--strip-components=1"],
+      { encoding: "utf8", windowsHide: true }
+    );
+    const probe =
+      extract.status === 0
+        ? spawnSync(
+            NODE,
+            [
+              "-e",
+              [
+                'const api = require("agy-powerline");',
+                "const ver = api.getVersionInfo();",
+                "const widgets = api.getAvailableWidgets();",
+                "const themes = api.getThemesCatalog();",
+                "const cfg = api.getStatuslineConfig();",
+                "api.runDiagnostics().then((diag) => {",
+                "  console.log(JSON.stringify({ cliVersion: ver.cliVersion, widgetCount: widgets.count, themeCount: themes.themes.length, configValid: cfg.valid, diagStatus: diag.status }));",
+                "});",
+              ].join(" "),
+            ],
+            { cwd: consumerDir, env: box.env, encoding: "utf8", windowsHide: true }
+          )
+        : null;
+
+    let parsed = null;
+    if (probe && probe.status === 0) {
+      try {
+        parsed = JSON.parse(probe.stdout);
+      } catch {
+        parsed = null;
+      }
+    }
+
+    record(
+      "published npm tarball loads cleanly via require('agy-powerline') in isolation",
+      extract.status === 0 &&
+        probe?.status === 0 &&
+        parsed !== null &&
+        typeof parsed.cliVersion === "string" &&
+        parsed.widgetCount === WIDGET_DEFINITIONS.length &&
+        parsed.themeCount === THEME_ORDER.filter((id) => id !== "custom").length &&
+        parsed.configValid === true &&
+        typeof parsed.diagStatus === "string",
+      extract.stderr || probe?.stderr || probe?.stdout || "extract failed"
+    );
+  } finally {
+    box.cleanup();
+  }
+}
+
 async function run() {
   testPackageEntryAndRuntimeIsolation();
   testVersionAndCatalogs();
   testConfigRedactionAndValidation();
   testUsageAndQuotaReports();
   await testDiagnosticsAndDoctorJson();
+  testPackedPackageLoad();
 }
 
 module.exports = { run };
