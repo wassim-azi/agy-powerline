@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### 🚀 Added
+
+- 🔌 **Read-only MCP server (`agy-powerline-mcp`):** added the opt-in stdio MCP server package in [`/mcp`](mcp/README.md) exposing `get_statusline_config`, `list_widgets`, `get_themes_catalog`, `get_usage_report`, and `get_diagnostics` on top of the programmatic API with strict schemas, no writes, no subprocesses, and no network access
+
 ## [3.1.0] - 2026-12-16
 
 Use agy-powerline from your own scripts and JSON Schemas, inspect setups with `doctor --json`, keep usage and cost totals accurate after `/fork`, and lean on four new agy plugin skills. 📦

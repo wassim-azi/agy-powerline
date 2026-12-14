@@ -1,0 +1,191 @@
+name: Release MCP
+
+# Publishes agy-powerline-mcp from /mcp when a GitHub release with an `mcp-v*`
+# tag is published from a commit on main. Uses npm trusted publishing (OIDC)
+# with provenance, verifies the exact published root agy-powerline API contract,
+# and smoke-tests the packed tarball over stdio before publishing.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish agy-powerline-mcp to npm
+    if: ${{ startsWith(github.event.release.tag_name, 'mcp-v') }}
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write # required for npm trusted publishing and provenance
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # full history, to check the tag is on main
+
+      - name: Check the release commit is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::The release tag points to a commit that is not on main. Merge the release pull request into main first, then tag main."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+          # Always install from scratch so no cached artifact can leak into the release.
+          package-manager-cache: false
+
+      - name: Check the release tag matches mcp/package.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          TAG_VERSION="${TAG#mcp-v}"
+          PKG_VERSION="$(node -p "require('./mcp/package.json').version")"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Release tag $TAG (version $TAG_VERSION) does not match mcp/package.json version $PKG_VERSION"
+            exit 1
+          fi
+
+      - name: Verify published root agy-powerline API contract
+        run: |
+          ROOT_VERSION="$(node -p "require('./mcp/package.json').dependencies['agy-powerline'] || ''")"
+          if ! printf '%s' "$ROOT_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::mcp/package.json must pin dependencies['agy-powerline'] to an exact version (got: $ROOT_VERSION)"
+            exit 1
+          fi
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          npm --prefix "$TMP_DIR" install --ignore-scripts --no-audit --no-fund "agy-powerline@${ROOT_VERSION}"
+          node -e '
+            const path = require("path");
+            const { createRequire } = require("module");
+            const req = createRequire(path.join(process.argv[1], "package.json"));
+            const api = req("agy-powerline");
+            const { API_SCHEMAS } = req("agy-powerline/schemas");
+            const required = [
+              "getStatuslineConfig",
+              "getAvailableWidgets",
+              "getThemesCatalog",
+              "getUsageReport",
+              "runDiagnostics",
+            ];
+            for (const name of required) {
+              if (typeof api[name] !== "function") {
+                throw new Error(`Published agy-powerline is missing function ${name}`);
+              }
+              if (!API_SCHEMAS || typeof API_SCHEMAS[name] !== "object" || API_SCHEMAS[name] === null) {
+                throw new Error(`Published agy-powerline/schemas is missing API_SCHEMAS.${name}`);
+              }
+            }
+            console.log("Verified published agy-powerline@" + process.argv[2] + " API and schemas");
+          ' "$TMP_DIR" "$ROOT_VERSION"
+
+      - name: Install MCP dependencies
+        working-directory: mcp
+        run: npm ci --ignore-scripts
+
+      - name: Run MCP tests
+        working-directory: mcp
+        run: npm test
+
+      - name: Pack the MCP tarball
+        id: pack
+        working-directory: mcp
+        run: |
+          TARBALL="$(node -p "const p = require('./package.json'); p.name + '-' + p.version + '.tgz'")"
+          npm pack --ignore-scripts
+          test -f "$TARBALL"
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke-test the packed MCP tarball over stdio
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          SANDBOX_HOME="$TMP_DIR/home"
+          mkdir -p "$TMP_DIR/app" "$SANDBOX_HOME/.agy-powerline" "$SANDBOX_HOME/.gemini/antigravity-cli"
+          npm --prefix "$TMP_DIR/app" install --ignore-scripts --no-audit --no-fund "$PWD/mcp/$TARBALL"
+          HOME="$SANDBOX_HOME" USERPROFILE="$SANDBOX_HOME" AGY_POWERLINE_HOME="$SANDBOX_HOME/.agy-powerline" \
+            node -e '
+              const assert = require("assert");
+              const { spawn } = require("child_process");
+              const bin = process.argv[1];
+              const child = spawn(process.execPath, [bin], { stdio: ["pipe", "pipe", "pipe"] });
+              let out = "";
+              let err = "";
+              child.stdout.on("data", (d) => { out += d.toString("utf8"); });
+              child.stderr.on("data", (d) => { err += d.toString("utf8"); });
+
+              const send = (msg) => child.stdin.write(JSON.stringify(msg) + "\n");
+              const waitLines = (n) => new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error("Timed out waiting for " + n + " MCP messages; stderr=" + err)), 10000);
+                const check = () => {
+                  const lines = out.split(/\r?\n/).filter(Boolean);
+                  if (lines.length >= n) {
+                    clearTimeout(timer);
+                    resolve(lines.map((l) => JSON.parse(l)));
+                  }
+                };
+                child.stdout.on("data", check);
+                check();
+              });
+
+              (async () => {
+                send({
+                  jsonrpc: "2.0",
+                  id: 1,
+                  method: "initialize",
+                  params: {
+                    protocolVersion: "2025-03-26",
+                    capabilities: {},
+                    clientInfo: { name: "release-smoke", version: "1.0.0" },
+                  },
+                });
+                const [initRes] = await waitLines(1);
+                assert.strictEqual(initRes.id, 1);
+                assert.strictEqual(initRes.result.serverInfo.name, "agy-powerline-mcp");
+
+                send({ jsonrpc: "2.0", method: "notifications/initialized" });
+                send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
+                const [, listRes] = await waitLines(2);
+                assert.deepStrictEqual(
+                  listRes.result.tools.map((t) => t.name).sort(),
+                  ["get_diagnostics", "get_statusline_config", "get_themes_catalog", "get_usage_report", "list_widgets"]
+                );
+
+                send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_diagnostics", arguments: {} } });
+                const [, , diagRes] = await waitLines(3);
+                assert.notStrictEqual(diagRes.result.isError, true);
+                assert.strictEqual(diagRes.result.structuredContent.schemaVersion, 1);
+
+                child.stdin.end();
+                const code = await new Promise((resolve, reject) => {
+                  const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("Smoke-test server hung on EOF")); }, 5000);
+                  child.once("exit", (c) => { clearTimeout(timer); resolve(c); });
+                });
+                assert.strictEqual(code, 0, "Expected exit code 0, got " + code + " stderr=" + err);
+                console.log("Stdio smoke test passed");
+              })().catch((e) => {
+                child.kill("SIGKILL");
+                console.error(e);
+                process.exit(1);
+              });
+            ' "$TMP_DIR/app/node_modules/agy-powerline-mcp/bin/agy-powerline-mcp.js"
+
+      - name: Publish with provenance
+        working-directory: mcp
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: npm publish "./$TARBALL" --provenance --access public
