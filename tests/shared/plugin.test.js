@@ -4,8 +4,10 @@
 "use strict";
 
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
-const { record, runCli } = require("../helpers");
+const { spawnSync } = require("child_process");
+const { NODE, record, runCli } = require("../helpers");
 const { WIDGET_CATALOG } = require("../../src/lib/catalog");
 const { THEME_ORDER } = require("../../src/lib/themes");
 
@@ -16,6 +18,14 @@ const { THEME_ORDER } = require("../../src/lib/themes");
 // agent which commands to run, so those commands and flags must exist.
 const ROOT = path.join(__dirname, "..", "..");
 const SKILLS = path.join(ROOT, "skills");
+const EXPECTED_SKILLS = [
+  "agy-powerline-setup",
+  "agy-powerline-customize",
+  "agy-powerline-troubleshoot",
+  "agy-powerline-usage",
+  "agy-powerline-quota",
+  "agy-powerline-diagnostics",
+];
 const SCHEMA_KEYS = [
   "$schema",
   "name",
@@ -61,24 +71,30 @@ function logoProblems(manifest) {
 }
 
 function frontmatter(text) {
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
   if (!match) {
     return null;
   }
   const fields = {};
   for (const line of match[1].split(/\r?\n/)) {
-    const pair = line.match(/^([a-z]+):\s*(.*)$/);
-    if (pair) {
-      fields[pair[1]] = pair[2].trim();
+    const pair = line.match(/^([a-z]+):\s*(.+)$/);
+    if (!pair) {
+      return null;
     }
+    fields[pair[1]] = pair[2].trim();
   }
-  return fields;
+  return { fields, body: match[2].trim() };
 }
 
 // "--yes" and friends for one command, from its --help.
 function commandFlags(name) {
   const help = runCli(["help", name]).stdout;
   return new Set([...help.matchAll(/--([a-z-]+)/g)].map((match) => match[1]));
+}
+
+function toolAvailable(cmd, args) {
+  const res = spawnSync(cmd, args, { encoding: "utf8", windowsHide: true });
+  return !res.error && res.status === 0;
 }
 
 async function run() {
@@ -136,17 +152,40 @@ async function run() {
     `${widgets} widgets, ${themes} themes: ${manifest?.description}`
   );
 
-  const dirs = fs
-    .readdirSync(SKILLS)
-    .filter((name) => fs.statSync(path.join(SKILLS, name)).isDirectory());
+  const entries = fs.readdirSync(SKILLS, { withFileTypes: true });
+  const dirs = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  const nonDirs = entries.filter((entry) => !entry.isDirectory()).map((entry) => entry.name);
+  const missingSkills = EXPECTED_SKILLS.filter((name) => !dirs.includes(name));
+  record(
+    "skills/ contains all expected Antigravity skill folders and no stray files",
+    nonDirs.length === 0 && missingSkills.length === 0,
+    [
+      nonDirs.length ? `non-dirs: ${nonDirs.join(", ")}` : "",
+      missingSkills.length ? `missing: ${missingSkills.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("; ")
+  );
+
   const bad = [];
+  const withEmails = [];
   const mentioned = [];
   for (const dir of dirs) {
     const file = path.join(SKILLS, dir, "SKILL.md");
     const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-    const fields = frontmatter(text);
-    if (!fields?.description || fields.name !== dir || !/^[a-z0-9-]+$/.test(dir)) {
+    const parsed = frontmatter(text);
+    const fields = parsed?.fields;
+    if (
+      !parsed ||
+      !parsed.body ||
+      !fields?.description ||
+      fields.name !== dir ||
+      !/^[a-z0-9-]+$/.test(dir)
+    ) {
       bad.push(dir);
+    }
+    if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text)) {
+      withEmails.push(dir);
     }
     for (const match of text.matchAll(
       /(?:npx (?:-y )?agy-powerline(?:@latest)?|src\/index\.js) ([a-z]+)([^`\n|]*)/g
@@ -159,9 +198,18 @@ async function run() {
     }
   }
   record(
-    "every skill has a description and a name equal to its folder",
-    dirs.length >= 2 && bad.length === 0,
+    "every skill has valid frontmatter, a description, a name equal to its folder, and a body",
+    dirs.length >= EXPECTED_SKILLS.length && bad.length === 0,
     bad.join(", ")
+  );
+  record("no skill contains an email address", withEmails.length === 0, withEmails.join(", "));
+
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  const missingInReadme = dirs.filter((dir) => !readme.includes(`\`${dir}\``));
+  record(
+    "README.md documents every skill in skills/",
+    missingInReadme.length === 0,
+    `missing: ${missingInReadme.join(", ")}`
   );
 
   const help = runCli(["--help"]).stdout;
@@ -183,6 +231,68 @@ async function run() {
     mentioned.length > 5 && unknown.length === 0,
     JSON.stringify(unknown)
   );
+
+  const archiveScript = fs.readFileSync(
+    path.join(ROOT, "scripts", "release", "plugin-archives.js"),
+    "utf8"
+  );
+  let archiveCheckOk = /"skills"/.test(archiveScript);
+  let archiveDetail = 'scripts/release/plugin-archives.js does not copy "skills"';
+  if (archiveCheckOk && toolAvailable("tar", ["--version"]) && toolAvailable("zip", ["-v"])) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agy-plugin-archive-test-"));
+    try {
+      const built = spawnSync(
+        NODE,
+        [path.join(ROOT, "scripts", "release", "plugin-archives.js"), tmp],
+        { encoding: "utf8", windowsHide: true }
+      );
+      if (built.status !== 0) {
+        archiveCheckOk = false;
+        archiveDetail = built.stderr || built.stdout || `exit ${built.status}`;
+      } else {
+        const [tarName, zipName] = built.stdout.trim().split(/\r?\n/);
+        const tarEntries = new Set(
+          spawnSync("tar", ["-tzf", path.join(tmp, tarName)], { encoding: "utf8" })
+            .stdout.trim()
+            .split(/\r?\n/)
+        );
+        const zipEntries = new Set(
+          spawnSync("zip", ["-Z1", path.join(tmp, zipName)], { encoding: "utf8" })
+            .stdout.trim()
+            .split(/\r?\n/)
+        );
+        const missingArchiveEntries = dirs.flatMap((dir) => {
+          const entry = `agy-powerline/skills/${dir}/SKILL.md`;
+          const missingIn = [];
+          if (!tarEntries.has(entry)) missingIn.push(`tar:${entry}`);
+          if (!zipEntries.has(entry)) missingIn.push(`zip:${entry}`);
+          return missingIn;
+        });
+        // Check zip list using unzip -Z1 if `zip -Z1` is unsupported by Info-ZIP.
+        if (
+          missingArchiveEntries.some((m) => m.startsWith("zip:")) &&
+          toolAvailable("unzip", ["-v"])
+        ) {
+          const unzipEntries = new Set(
+            spawnSync("unzip", ["-Z1", path.join(tmp, zipName)], { encoding: "utf8" })
+              .stdout.trim()
+              .split(/\r?\n/)
+          );
+          const filtered = missingArchiveEntries.filter(
+            (m) => !m.startsWith("zip:") || !unzipEntries.has(m.slice(4))
+          );
+          archiveCheckOk = filtered.length === 0;
+          archiveDetail = filtered.join(", ");
+        } else {
+          archiveCheckOk = missingArchiveEntries.length === 0;
+          archiveDetail = missingArchiveEntries.join(", ");
+        }
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+  record("plugin release archives include every skill's SKILL.md", archiveCheckOk, archiveDetail);
 }
 
 module.exports = { run };

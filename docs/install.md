@@ -73,7 +73,7 @@ On Windows, `init` refuses an install folder whose path contains `&`, `(`, `^`, 
 
 ## Install from inside agy (plugin)
 
-The repository is also an agy plugin with two skills:
+The repository is also an agy plugin with six skills:
 
 ```sh
 agy plugin install https://github.com/wassim-azi/agy-powerline   # or /plugin install … inside agy
@@ -81,6 +81,10 @@ agy plugin install https://github.com/wassim-azi/agy-powerline   # or /plugin in
 
 - **`agy-powerline-setup`** checks that Node.js is 20 or newer, runs `npx -y agy-powerline@latest init --yes`, then `npx agy-powerline doctor`, sums up the result and asks you to restart agy once. If npx can't reach npm, it runs the same commands from the plugin's own copy instead ([Install without npm](#install-without-npm)). Run it with `/agy-powerline-setup`, or just ask agy to set up agy-powerline.
 - **`agy-powerline-customize`** maps requests such as "make it light", "show only one line" or "add a gradient" to the `theme`, `preset`, `layout`, `caps`, `gradient`, `export` and `import` commands: it lists the choices first, then applies one and shows the preview.
+- **`agy-powerline-troubleshoot`** triages missing bars, invalid `statusline.config.json`, Node/npm errors, missing Nerd Font glyphs, and Windows/macOS/Linux/WSL quirks using `doctor`, `report`, and `render --demo`.
+- **`agy-powerline-usage`** summarizes today, 7d, 30d, and 90d token usage, cache hits, model breakdowns, and offline estimated API costs via `usage` (requires Node.js 22.13+).
+- **`agy-powerline-quota`** inspects Gemini and third-party 5h/weekly quotas, reset countdowns, pace markers, run-out forecasts, and quota widget options.
+- **`agy-powerline-diagnostics`** runs a structured, read-only health check across Node.js, install files, config, `settings.json`, launcher execution, and environment.
 
 The skills run commands through agy's shell tool, so agy asks you before each one, as for any command. They never edit `settings.json` by hand, never start `npx agy-powerline` without arguments (an interactive editor) and never pass `--allow-exec` to `import` without your yes to the commands shown.
 

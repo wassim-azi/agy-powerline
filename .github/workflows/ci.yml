@@ -153,7 +153,11 @@ jobs:
           unzip -Z1 "$ZIP" | sort > zip.txt
           for entry in agy-powerline/plugin.json agy-powerline/assets/logo.svg agy-powerline/package.json \
             agy-powerline/src/index.js agy-powerline/skills/agy-powerline-setup/SKILL.md \
-            agy-powerline/skills/agy-powerline-customize/SKILL.md; do
+            agy-powerline/skills/agy-powerline-customize/SKILL.md \
+            agy-powerline/skills/agy-powerline-troubleshoot/SKILL.md \
+            agy-powerline/skills/agy-powerline-usage/SKILL.md \
+            agy-powerline/skills/agy-powerline-quota/SKILL.md \
+            agy-powerline/skills/agy-powerline-diagnostics/SKILL.md; do
             grep -qx "$entry" tar.txt || { echo "::error::$entry missing from $TAR"; exit 1; }
             grep -qx "$entry" zip.txt || { echo "::error::$entry missing from $ZIP"; exit 1; }
           done

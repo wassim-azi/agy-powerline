@@ -65,7 +65,7 @@ In a terminal, `npx agy-powerline` installs the scripts (or updates outdated one
 
 ### Install from inside agy
 
-agy-powerline is also an agy plugin. Add it, then run its setup skill in an `agy` session; it runs `init` and `doctor` for you:
+agy-powerline is also an agy plugin with six skills. Add it, then run its setup skill in an `agy` session; it runs `init` and `doctor` for you:
 
 ```text
 agy plugin install https://github.com/wassim-azi/agy-powerline
@@ -73,6 +73,17 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 ```
 
 Restart `agy` once afterwards. Details: [the plugin route](docs/install.md#install-from-inside-agy-plugin).
+
+#### Plugin skills
+
+| Skill                        | Purpose                                                                                                  | Example prompts                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `agy-powerline-setup`        | Install or update the statusline and wire `settings.json`                                                | `/agy-powerline-setup`, "Set up agy-powerline as my statusline"                              |
+| `agy-powerline-customize`    | Switch themes, presets, layouts, pill caps, gradients, or export/import configs                          | `/agy-powerline-customize`, "Switch to a light theme", "Use the compact preset"              |
+| `agy-powerline-troubleshoot` | Diagnose and fix missing bars, invalid configs, Node/npm issues, Nerd Font glyphs, and OS/WSL quirks     | `/agy-powerline-troubleshoot`, "My statusline stopped working.", "Fix my configuration."     |
+| `agy-powerline-usage`        | Summarize today, 7d, 30d, and 90d token usage, cache hits, model shares, and estimated API costs         | `/agy-powerline-usage`, "How many tokens did I use today?", "Which model costs me the most?" |
+| `agy-powerline-quota`        | Check Gemini and third-party 5h/weekly quotas, resets, pace markers, forecasts, and quota widgets        | `/agy-powerline-quota`, "How much quota do I have left?", "Will my quota last until reset?"  |
+| `agy-powerline-diagnostics`  | Run a structured, read-only health check across Node, files, config, `settings.json`, and launcher spawn | `/agy-powerline-diagnostics`, "Run a health check.", "Prepare a diagnostic report."          |
 
 Or paste this into an `agy` session.
 

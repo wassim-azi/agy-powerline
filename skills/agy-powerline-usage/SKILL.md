@@ -1,0 +1,74 @@
+---
+name: agy-powerline-usage
+description: Analyze local AI token consumption, model breakdowns, cache-hit rates, historical trends, and estimated API costs using agy-powerline usage. Use when the user asks how many tokens they used today, this week, or this month, which model costs the most, or wants a usage summary or CSV/JSON export.
+---
+
+# Analyze token usage and estimated costs
+
+Inspect local Antigravity token history and estimated API spend using `agy-powerline usage`. Run commands with your shell tool and present clear, accurate summaries.
+
+If `npx` cannot download the package (a network, proxy, or registry error such as `ENOTFOUND`, `ETIMEDOUT`, `ECONNREFUSED`, or `E403`), substitute `node <home>/.gemini/config/plugins/agy-powerline/src/index.js` for `npx agy-powerline` (with the user's home directory written out), when that file exists.
+
+## 1. Check prerequisites
+
+1. Run `node -v`.
+   - Reading local conversation databases (`~/.gemini/antigravity-cli/conversations/*.db` via built-in `node:sqlite`) requires **Node.js 22.13 or newer**.
+   - On older Node.js versions, `agy-powerline usage` cannot read local token history (it prints an unavailable notice), and token/cost statusline widgets stay hidden. Inform the user clearly instead of guessing totals.
+
+## 2. Gather usage data (read-only)
+
+Choose the command that matches the user's request (`7d`, `14d`, `30d`, or `90d` are the only accepted windows; default is `90d`):
+
+- **Structured analysis for today, 7d, 30d, 90d, and per-model breakdown**:
+  - `npx agy-powerline usage 30d --json --no-quota` (use `7d`, `14d`, `30d`, or `90d` as needed; `totals.today`, `totals.week`, and `totals.month` are always included in the JSON).
+  - Omit `--no-quota` only if the user also wants live quotas and `this cycle` totals (`quota.cycle`, which invokes `agy usage --json`).
+- **Fresh rescan** (if recent or active conversations may not be cached yet):
+  - Add `--refresh` (e.g., `npx agy-powerline usage 7d --refresh --json --no-quota`).
+- **Formatted terminal dashboard** (when the user wants to see the visual cards/heatmap directly):
+  - `npx agy-powerline usage 7d --no-quota`
+  - Groupings: `--weekly` (ISO weeks), `--monthly` (calendar months), or `--heatmap` (weekday activity heatmap over the selected window).
+- **CSV export** (when the user asks for spreadsheet/CSV output):
+  - `npx agy-powerline usage 30d --csv` (combine with `--weekly` or `--monthly` if requested; `--csv` never invokes `agy`).
+
+## 3. Explain tokens, cache hits, and estimated costs accurately
+
+When summarizing results, ground every figure in `agy-powerline`'s actual calculations:
+
+- **Token categories**:
+  - **Input (`input`)**: uncached prompt tokens sent to the model.
+  - **Output (`output`)**: generated response tokens. Note: `agy-powerline` folds **reasoning (`thoughts`) tokens** from Antigravity's `ModelUsage` protobuf into `output` (`max(rawOutput, visibleOutput + reasoning)`) and bills them at the model's output rate; it does not report reasoning tokens as a separate column.
+  - **Total (`total`)**: `input + output` (same definition as `totalTokens`, `tokensToday`, `tokensWeek`, `tokensCycle`, and `tokensMonth`).
+  - **Cached (`cached`) & cache-hit rate (`cachedShare`)**: prompt tokens served from cache (`cache read`), saving input cost. `cachedShare` is the percentage of total prompt tokens (`input + cached + cacheCreate`) served from cache.
+  - **Cache writes (`cacheCreate`)**: prompt tokens written to cache (tracked internally for cost estimation, e.g., Claude's 5-minute TTL rate of 1.25x input, though not broken out as a separate column in `--json` totals).
+- **Estimated API costs (`estimatedUsd` and `cacheSavingsUsd`)**:
+  - Always label USD figures as **offline estimates (`~`)**, **not actual provider billing**. Antigravity is a subscription plan with usage quotas; `agy-powerline` calculates what the same tokens would cost at public Gemini API Standard and Claude API list prices (December 2026) so users can compare days and models.
+  - Built-in rates (USD per 1M tokens):
+    - `gemini-4-hydrogen`: $1.50 input / $7.50 output / $0.075 cached
+    - `gemini-4-neon`: $3.00 input / $15.00 output / $0.15 cached
+    - `gemini-4-carbon`: $4.00 input / $20.00 output / $0.20 cached (introductory $2.00 / $10.00 / $0.10 before `2026-12-01`)
+    - `claude-opus-5.5`: $4.00 input / $20.00 output / $0.20 cached / $5.00 cache write
+    - `claude-sonnet-5.5`: $2.00 input / $10.00 output / $0.10 cached / $2.50 cache write
+    - Other/unknown models: fallback rate of $0.75 input / $3.75 output / $0.075 cached (unless overridden in `~/.agy-powerline/statusline.config.json` via `"pricing"`).
+  - `cacheSavingsUsd`: estimated USD saved by `cached` prompt reads compared to paying full `input` rates.
+  - Retired models (such as `gemini-4-argon` and Gemini Flash models) are omitted from the `models` rows, but their tokens and estimated costs still count in period totals and daily breakdowns.
+- **Caveats from `meta`**:
+  - Check `meta.skipped` and `meta.truncated` in `--json`. If `skipped > 0` (locked, busy, or unreadable `.db` files) or `truncated` is `true` (scan budget/cap hit), warn the user that totals may be incomplete and suggest running with `--refresh`.
+
+## 4. Present readable summaries and next steps
+
+- Structure summaries cleanly:
+  1. **Headline totals**: Today, Last 7d, Last 30d (tokens in/out, total, cache-hit %, estimated USD, and cache savings).
+  2. **Top models**: Highest token and highest estimated-cost models with % share.
+  3. **Trends**: Active days, busiest day in `daily`, daily average, or week-over-week/month-over-month pattern (`--weekly` / `--monthly`).
+  4. **Clear disclaimer**: Remind the user that costs are estimated API equivalents (`~`), not an invoice.
+- If the user wants to track spend or tokens continuously in their status bar:
+  - Mention the bar widgets (`tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`, `costToday`, `costWeek`, `costCycle`, `costMonth`, `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`), optional `"budget"` / `"overage"` / `"budgetMode"` alerts, and the interactive editor's Usage tab (`u` in `npx agy-powerline` in their own terminal).
+  - For applying presets or customizing widgets, point to `agy-powerline-customize`.
+
+## Rules
+
+- Never expose conversation contents, conversation IDs, database file names, paths, credentials, or private environment variables.
+- Always distinguish estimated API costs (`~`) from actual provider billing or subscription charges.
+- Never modify `statusline.config.json` or `~/.gemini/antigravity-cli/settings.json` when running usage reports; `usage` is read-only (it only updates `.usage-cache.json` inside a trusted install dir).
+- Never run bare `npx agy-powerline` without arguments: it launches an interactive TUI and will hang your shell tool.
+- Only pass valid windows (`7d`, `14d`, `30d`, `90d`) to `npx agy-powerline usage`.
