@@ -14,6 +14,13 @@ const { WIDGET_CATEGORIES, WIDGET_CATEGORY_ORDER } = require("../../src/lib/cata
 const { THEME_ORDER, GRADIENT_ORDER } = require("../../src/lib/themes");
 const { PRESET_ORDER, LAYOUT_ORDER } = require("../../src/lib/config");
 const { STYLE_ORDER } = require("../../src/lib/powerline");
+const {
+  droppedSettings,
+  overageIssues,
+  widgetOptionIssues,
+  safePricingIssues,
+} = require("../../src/lib/config-check");
+const { setLogDir, logWarning } = require("../../src/lib/log");
 const { makeUsageDb } = require("./syscalls.test");
 const api = require("../../src/api");
 const schemas = require("../../src/api-schemas");
@@ -35,6 +42,14 @@ function makeSandbox(name) {
     env,
     cleanup: () => fs.rmSync(root, { recursive: true, force: true }),
   };
+}
+
+function runInSandbox(code, env) {
+  const res = spawnSync(NODE, ["-e", code], { env, encoding: "utf8", windowsHide: true });
+  if (res.status !== 0) {
+    throw new Error(`sandbox child exited ${res.status}: ${res.stderr || res.stdout}`);
+  }
+  return JSON.parse(res.stdout);
 }
 
 // Lightweight Draft 2020-12 validator for the committed API output schemas so
@@ -178,7 +193,7 @@ function testPackageEntryAndRuntimeIsolation() {
 async function testAsyncSignaturesAndCatalogs() {
   const box = makeSandbox("version");
   try {
-    const pVersion = api.getVersionInfo({ installDir: box.installDir }, { env: box.env });
+    const pVersion = api.getVersionInfo({ installDir: box.installDir });
     const pWidgets = api.getAvailableWidgets();
     const pThemes = api.getThemesCatalog();
     const pConfig = api.getStatuslineConfig({ installDir: box.installDir });
@@ -187,10 +202,7 @@ async function testAsyncSignaturesAndCatalogs() {
       { isAvailable: () => false }
     );
     const pQuota = api.getQuotaReport({ installDir: box.installDir });
-    const pDiag = api.runDiagnostics(
-      { installDir: box.installDir },
-      { settingsPath: box.settingsPath, env: box.env }
-    );
+    const pDiag = api.runDiagnostics({ installDir: box.installDir });
 
     const allPromises = [pVersion, pWidgets, pThemes, pConfig, pUsage, pQuota, pDiag].every(
       (p) => p && typeof p.then === "function"
@@ -203,6 +215,37 @@ async function testAsyncSignaturesAndCatalogs() {
       schemas.VERSION_INFO_SCHEMA,
       missingMeta
     );
+
+    const missingCfg = await pConfig;
+    assertMatchesSchema(
+      "getStatuslineConfig (missing config)",
+      schemas.STATUSLINE_CONFIG_SCHEMA,
+      missingCfg
+    );
+    record(
+      "getStatuslineConfig reports exists: false, valid: true, and default config when file is absent",
+      missingCfg.schemaVersion === 1 &&
+        missingCfg.exists === false &&
+        missingCfg.valid === true &&
+        missingCfg.parseError === null &&
+        missingCfg.config !== null
+    );
+
+    const missingDiag = await pDiag;
+    assertMatchesSchema(
+      "runDiagnostics (missing installation)",
+      schemas.DIAGNOSTICS_SCHEMA,
+      missingDiag
+    );
+    record(
+      "runDiagnostics reports missing installation cleanly without throwing",
+      missingDiag.schemaVersion === 1 &&
+        missingDiag.status === "fail" &&
+        missingDiag.hasStatuslineScript === false &&
+        missingDiag.launcherNode === null &&
+        missingDiag.failedCount > 0
+    );
+
     record(
       "getVersionInfo returns schemaVersion 1, CLI/Node metadata, and null installedVersion before init",
       missingMeta.schemaVersion === 1 &&
@@ -220,7 +263,8 @@ async function testAsyncSignaturesAndCatalogs() {
       JSON.stringify({ version: "3.0.0", node: process.execPath }),
       "utf8"
     );
-    const withMeta = await api.getVersionInfo({ installDir: box.installDir }, { env: box.env });
+    const withMeta = await api.getVersionInfo({ installDir: box.installDir });
+    assertMatchesSchema("getVersionInfo (installed)", schemas.VERSION_INFO_SCHEMA, withMeta);
     record(
       "getVersionInfo reads installedVersion from install.json",
       withMeta.installedVersion === "3.0.0",
@@ -235,6 +279,11 @@ async function testAsyncSignaturesAndCatalogs() {
     );
     const compactBytes = Buffer.byteLength(JSON.stringify(compactWidgets), "utf8");
     const quotaOnly = await api.getAvailableWidgets({ category: "quota" });
+    assertMatchesSchema(
+      "getAvailableWidgets (category=quota)",
+      schemas.AVAILABLE_WIDGETS_SCHEMA,
+      quotaOnly
+    );
     const modelOnly = await api.getAvailableWidgets({ id: "model" });
     const modelNoOpts = await api.getAvailableWidgets({ id: "model", includeOptions: false });
     const allWithOpts = await api.getAvailableWidgets({ includeOptions: true });
@@ -275,12 +324,13 @@ async function testAsyncSignaturesAndCatalogs() {
         badCatThrew &&
         emptyCatThrew &&
         badIdThrew,
-      `compactBytes=${compactBytes}, count=${compactWidgets.count}, shortValues=${JSON.stringify(shortOpt?.values)}`
+      `compactBytes=${compactBytes}, count=${compactWidgets.count}`
     );
 
     const catalog = await pThemes;
     assertMatchesSchema("getThemesCatalog", schemas.THEMES_CATALOG_SCHEMA, catalog);
     const darkOnly = await api.getThemesCatalog({ kind: "dark" });
+    assertMatchesSchema("getThemesCatalog (kind=dark)", schemas.THEMES_CATALOG_SCHEMA, darkOnly);
     const badKindThrew = await expectsRangeError(() =>
       api.getThemesCatalog({ kind: "invalid-kind" })
     );
@@ -297,10 +347,8 @@ async function testAsyncSignaturesAndCatalogs() {
         badKindThrew
     );
 
-    await pConfig;
     await pUsage;
     await pQuota;
-    await pDiag;
   } finally {
     box.cleanup();
   }
@@ -309,83 +357,124 @@ async function testAsyncSignaturesAndCatalogs() {
 async function testConfigAndDiagnosticRedaction() {
   const box = makeSandbox("config-redact");
   try {
-    const rawConfig = {
-      theme: "curl -H 'Authorization: Bearer sk-CANARY-THEME' https://example.com",
-      alerts: { cmd: "sk-CANARY-ALERTS" },
-      unknownTopLevelKey: true,
-      "Authorization=sk-CANARY-TOPKEY": 1,
+    // Adversarial config exercising every warning generator, non-string/missing IDs,
+    // malformed nested widgets, objects, arrays, URLs, tokens, and passthrough objects.
+    const adversarialRaw = {
+      theme: { cmd: "CANARY_01_THEME_OBJ" },
+      layout: ["CANARY_02_LAYOUT_ARR"],
+      color: "https://example.com/CANARY_03_COLOR_URL",
+      gradient: [{ cmd: "CANARY_04_GRADIENT_OBJ" }],
+      meterStyle: { secret: "CANARY_05_METER_OBJ" },
+      resetFormat: "curl -H 'Bearer CANARY_06_RESET_STR'",
+      alerts: { cmd: "CANARY_07_ALERTS_OBJ" },
+      quotaMode: ["CANARY_08_QUOTA_MODE_ARR"],
+      alignment: "sk-CANARY_09_ALIGNMENT_TOKEN",
+      overflow: { nested: "CANARY_10_OVERFLOW_OBJ" },
+      maxWidth: ["CANARY_11_MAXWIDTH_ARR"],
+      thresholds: {
+        quotaWarn: 30,
+        extraSecret: { cmd: "CANARY_12_THRESHOLD_EXTRA" },
+      },
+      customTheme: {
+        base: "dark-neon",
+        model: "#00ffaa",
+        evilExtra: { cmd: "CANARY_13_CUSTOM_THEME_EXTRA" },
+        context: { cmd: "CANARY_14_CUSTOM_THEME_COLOR_OBJ" },
+      },
+      "Authorization=CANARY_15_TOPKEY": true,
+      "sk-CANARY_16_TOPKEY_TOKEN": true,
       pricing: {
-        "curl -H 'Bearer sk-CANARY-PRICE'": { input: -1, output: 2 },
+        "curl -H 'Bearer CANARY_17_PRICING_CMD'": { input: -1, output: 2 },
+        "https://evil.com/CANARY_18_PRICING_URL": "bad",
       },
       widgets: [
-        { id: "model" },
-        { id: "exec", cmd: "curl -H 'Authorization: Bearer sk-CANARY-EXEC' https://example.com" },
-        { id: "exec", command: "echo sk-CANARY-LEGACY" },
-        { ID: "exec", cmd: "curl -H 'Authorization: Bearer sk-CANARY-OBJ' https://example.com" },
-        { id: "cost", budget: 10, overage: { cmd: "sk-CANARY-OVERAGE" } },
-        { id: "quota", warnColor: "curl -H 'Authorization: Bearer sk-CANARY-COLOR'" },
-        { id: "env", var: "MY_CUSTOM_ENV" },
+        null,
+        42,
+        ["CANARY_19_ARRAY_WIDGET"],
+        {},
+        { ID: "exec", nested: { cmd: "CANARY_20_NO_ID_NESTED_OBJ" } },
+        { id: { cmd: "CANARY_21_OBJECT_ID" } },
+        { id: ["CANARY_22_ARRAY_ID"] },
+        { id: 123, budgetMode: { cmd: "CANARY_23_NUM_ID_OPT_OBJ" } },
+        { id: "https://evil.com/CANARY_24_STR_ID_URL" },
+        { id: "sk-CANARY_25_STR_ID_TOKEN" },
+        { id: "exec", cmd: "curl -H 'Authorization: Bearer CANARY_26_EXEC_CMD'" },
+        { id: "exec", command: "echo CANARY_27_EXEC_LEGACY" },
+        { id: "model", cmd: "CANARY_28_NONEXEC_CMD", extra: { secret: "CANARY_29_WIDGET_NESTED" } },
+        { id: "cost", budget: 10, overage: { cmd: "CANARY_30_OVERAGE_OBJ" } },
+        { id: "cost", budget: 10, overage: "sk-CANARY_31_OVERAGE_STR" },
+        {
+          id: "quota",
+          budgetMode: { cmd: "CANARY_32_BUDGET_MODE_OBJ" },
+          showAbove: ["CANARY_33_SHOW_ABOVE_ARR"],
+          showBelow: "sk-CANARY_34_SHOW_BELOW_STR",
+          warnColor: "curl -H 'Authorization: Bearer CANARY_35_WARN_COLOR'",
+          compactionLimit: { secret: "CANARY_36_COMPACTION_OBJ" },
+          bucket: "https://evil.com/CANARY_37_BUCKET_URL",
+        },
       ],
     };
-    fs.writeFileSync(
-      path.join(box.installDir, "statusline.config.json"),
-      JSON.stringify(rawConfig, null, 2),
-      "utf8"
-    );
 
-    // Passing `redactExec: false` must be ignored publicly; exec commands are always redacted.
-    const cfgRes = await api.getStatuslineConfig({ installDir: box.installDir, redactExec: false });
-    assertMatchesSchema("getStatuslineConfig (valid)", schemas.STATUSLINE_CONFIG_SCHEMA, cfgRes);
-    const serializedWarnings = JSON.stringify(cfgRes.warnings);
-    const serializedCfg = JSON.stringify(cfgRes);
-    const execWidgets = (cfgRes.config?.widgets || []).filter((w) => w.id === "exec");
+    // Directly test every config-check warning generator in safe mode.
+    const safeWarningsCombined = JSON.stringify({
+      dropped: droppedSettings(adversarialRaw, { safe: true }),
+      overage: overageIssues(adversarialRaw, { safe: true }),
+      options: widgetOptionIssues(adversarialRaw, { safe: true }),
+      pricing: safePricingIssues(adversarialRaw),
+    });
+    const alertsArrDropped = JSON.stringify(
+      droppedSettings({ alerts: ["CANARY_38_ALERTS_ARR"] }, { safe: true })
+    );
     record(
-      "getStatuslineConfig redacts exec cmd/command, never leaks sk-CANARY via warnings or dropped fields, and identifies unknown widgets by index",
-      cfgRes.schemaVersion === 1 &&
-        cfgRes.exists === true &&
-        cfgRes.valid === true &&
-        execWidgets.length === 2 &&
-        execWidgets[0].cmd === "[redacted]" &&
-        execWidgets[0].hasCommand === true &&
-        execWidgets[1].command === "[redacted]" &&
-        execWidgets[1].hasCommand === true &&
-        !serializedWarnings.includes("sk-CANARY") &&
-        !serializedCfg.includes("sk-CANARY-EXEC") &&
-        !serializedCfg.includes("sk-CANARY-LEGACY") &&
-        !serializedCfg.includes("sk-CANARY-OBJ") &&
-        !serializedCfg.includes("sk-CANARY-THEME") &&
-        !serializedCfg.includes("sk-CANARY-ALERTS") &&
-        !serializedCfg.includes("sk-CANARY-TOPKEY") &&
-        !serializedCfg.includes("sk-CANARY-PRICE") &&
-        cfgRes.warnings.unusableSettings.includes("unknown widget at index 3"),
-      serializedWarnings
+      "every config-check warning generator in safe mode suppresses all 38 secret canaries",
+      !safeWarningsCombined.includes("CANARY_") &&
+        !alertsArrDropped.includes("CANARY_") &&
+        safeWarningsCombined.includes("unknown widget at index 0") &&
+        safeWarningsCombined.includes("unknown widget at index 4") &&
+        safeWarningsCombined.includes("unknown widget at index 5"),
+      safeWarningsCombined.slice(0, 400)
     );
 
     const init = runCli(["init", "--yes"], { env: box.env });
     fs.writeFileSync(
       path.join(box.installDir, "statusline.config.json"),
-      JSON.stringify(rawConfig, null, 2),
+      JSON.stringify(adversarialRaw, null, 2),
       "utf8"
     );
-    const diagRes = await api.runDiagnostics(
-      { installDir: box.installDir },
-      { settingsPath: box.settingsPath, env: box.env }
+
+    const cfgRes = await api.getStatuslineConfig({ installDir: box.installDir, redactExec: false });
+    assertMatchesSchema(
+      "getStatuslineConfig (adversarial valid)",
+      schemas.STATUSLINE_CONFIG_SCHEMA,
+      cfgRes
     );
-    assertMatchesSchema("runDiagnostics (valid config)", schemas.DIAGNOSTICS_SCHEMA, diagRes);
+
+    const diagRes = runInSandbox(
+      `const api = require(${JSON.stringify(ROOT)});
+       api.runDiagnostics().then((r) => console.log(JSON.stringify(r)));`,
+      box.env
+    );
+    assertMatchesSchema("runDiagnostics (adversarial valid)", schemas.DIAGNOSTICS_SCHEMA, diagRes);
+
     const doctorJsonCli = runCli(["doctor", "--json"], { env: box.env });
     const parsedDoctorJson = JSON.parse(doctorJsonCli.stdout);
+
+    const allOutputs = [JSON.stringify(cfgRes), JSON.stringify(diagRes), doctorJsonCli.stdout];
     record(
-      "init succeeded and neither runDiagnostics nor doctor --json leaks sk-CANARY from unknown widgets/options",
+      "no CANARY_ secret appears anywhere in getStatuslineConfig, runDiagnostics, or doctor --json",
       init.code === 0 &&
-        !JSON.stringify(diagRes).includes("sk-CANARY") &&
-        diagRes.config.unusableSettings.includes("unknown widget at index 3") &&
-        !doctorJsonCli.stdout.includes("sk-CANARY") &&
-        parsedDoctorJson.config.unusableSettings.includes("unknown widget at index 3"),
-      JSON.stringify({ diag: diagRes.config, cli: parsedDoctorJson.config }).slice(0, 500)
+        allOutputs.every((text) => !text.includes("CANARY_")) &&
+        cfgRes.warnings.unusableSettings.includes("unknown widget at index 4") &&
+        diagRes.config.unusableSettings.includes("unknown widget at index 4") &&
+        parsedDoctorJson.config.unusableSettings.includes("unknown widget at index 4"),
+      allOutputs
+        .map((t) => (t.match(/CANARY_\w+/g) || []).join(","))
+        .filter(Boolean)
+        .join(" | ")
     );
 
     // Fix 2: JSON parse error containing quoted credentials in single-quoted JSON syntax.
-    const secretJson = "{\n  \"cmd\": 'TOKEN=sk-CANARY-PARSE'\n}\n";
+    const secretJson = "{\n  \"cmd\": 'TOKEN=CANARY_39_PARSE_ERR'\n}\n";
     fs.writeFileSync(path.join(box.installDir, "statusline.config.json"), secretJson, "utf8");
     const brokenCfg = await api.getStatuslineConfig({ installDir: box.installDir });
     assertMatchesSchema(
@@ -393,11 +482,14 @@ async function testConfigAndDiagnosticRedaction() {
       schemas.STATUSLINE_CONFIG_SCHEMA,
       brokenCfg
     );
-    const brokenDiag = await api.runDiagnostics(
-      { installDir: box.installDir },
-      { settingsPath: box.settingsPath, env: box.env }
+
+    const brokenDiag = runInSandbox(
+      `const api = require(${JSON.stringify(ROOT)});
+       api.runDiagnostics().then((r) => console.log(JSON.stringify(r)));`,
+      box.env
     );
     assertMatchesSchema("runDiagnostics (invalid JSON)", schemas.DIAGNOSTICS_SCHEMA, brokenDiag);
+
     const brokenDoctorJson = runCli(["doctor", "--json"], { env: box.env });
     const parsedBrokenDoctor = JSON.parse(brokenDoctorJson.stdout);
 
@@ -407,12 +499,12 @@ async function testConfigAndDiagnosticRedaction() {
         brokenCfg.config === null &&
         typeof brokenCfg.parseError === "string" &&
         brokenCfg.parseError.startsWith("invalid JSON") &&
-        !brokenCfg.parseError.includes("sk-CANARY") &&
-        !brokenCfg.parseError.includes("TOKEN=") &&
-        !JSON.stringify(brokenDiag).includes("sk-CANARY") &&
+        !JSON.stringify(brokenCfg).includes("CANARY_") &&
+        !JSON.stringify(brokenCfg).includes("TOKEN=") &&
+        !JSON.stringify(brokenDiag).includes("CANARY_") &&
         brokenDiag.config.error.startsWith("invalid JSON") &&
         brokenDoctorJson.code === 1 &&
-        !brokenDoctorJson.stdout.includes("sk-CANARY") &&
+        !brokenDoctorJson.stdout.includes("CANARY_") &&
         parsedBrokenDoctor.config.error.startsWith("invalid JSON"),
       JSON.stringify({
         parseError: brokenCfg.parseError,
@@ -479,37 +571,31 @@ async function testUsageQuotaAndSideEffects() {
       Path: `${binDir}${path.delimiter}${box.env.Path || ""}`,
     };
 
-    const probeAllApis = spawnSync(
-      NODE,
-      [
-        "-e",
-        `const api = require(${JSON.stringify(ROOT)});
-         (async () => {
-           const results = [
-             await api.getVersionInfo(),
-             await api.getStatuslineConfig(),
-             await api.getAvailableWidgets(),
-             await api.getThemesCatalog(),
-             await api.getUsageReport({ window: "7d" }),
-             await api.getQuotaReport(),
-             await api.getQuotaReport({ allowAgy: true }),
-             await api.runDiagnostics(),
-           ];
-           console.log(JSON.stringify({ quota: results[5], quotaAllow: results[6] }));
-         })();`,
-      ],
-      { env: agyEnv, encoding: "utf8", windowsHide: true }
+    const agyParsed = runInSandbox(
+      `const api = require(${JSON.stringify(ROOT)});
+       (async () => {
+         const results = [
+           await api.getVersionInfo(),
+           await api.getStatuslineConfig(),
+           await api.getAvailableWidgets(),
+           await api.getThemesCatalog(),
+           await api.getUsageReport({ window: "7d" }),
+           await api.getQuotaReport(),
+           await api.getQuotaReport({ allowAgy: true }),
+           await api.runDiagnostics(),
+         ];
+         console.log(JSON.stringify({ quota: results[5], quotaAllow: results[6] }));
+       })();`,
+      agyEnv
     );
-    const agyParsed = probeAllApis.status === 0 ? JSON.parse(probeAllApis.stdout) : null;
     record(
       "fake agy executable is NEVER invoked by any public API function (Option A preserved)",
-      probeAllApis.status === 0 &&
-        !fs.existsSync(agyMarker) &&
+      !fs.existsSync(agyMarker) &&
         agyParsed?.quota?.ok === false &&
         agyParsed?.quota?.error === "disabled_by_policy" &&
         agyParsed?.quotaAllow?.ok === false &&
         agyParsed?.quotaAllow?.error === "disabled_by_policy",
-      probeAllApis.stderr || probeAllApis.stdout.slice(0, 300)
+      JSON.stringify(agyParsed)
     );
 
     if (usageAvailableInProcess()) {
@@ -525,40 +611,26 @@ async function testUsageQuotaAndSideEffects() {
       const cacheFile = path.join(box.installDir, ".usage-cache.json");
 
       // Default call (no save option) + explicit save: false must NOT write .usage-cache.json.
-      const probeDefault = spawnSync(
-        NODE,
-        [
-          "-e",
-          `const api = require(${JSON.stringify(ROOT)});
-           (async () => {
-             const def = await api.getUsageReport({ window: "7d" });
-             const noSave = await api.getUsageReport({ window: "7d", save: false });
-             const withHeatmap = await api.getUsageReport({ window: "7d", includeHeatmap: true });
-             console.log(JSON.stringify({ def, noSave, withHeatmap }));
-           })();`,
-        ],
-        { env: agyEnv, encoding: "utf8", windowsHide: true }
+      const parsedUsage = runInSandbox(
+        `const api = require(${JSON.stringify(ROOT)});
+         (async () => {
+           const def = await api.getUsageReport({ window: "7d" });
+           const noSave = await api.getUsageReport({ window: "7d", save: false });
+           const withHeatmap = await api.getUsageReport({ window: "7d", includeHeatmap: true });
+           console.log(JSON.stringify({ def, noSave, withHeatmap }));
+         })();`,
+        agyEnv
       );
-      const parsedUsage = probeDefault.status === 0 ? JSON.parse(probeDefault.stdout) : null;
       const cacheNotWrittenByDefault = !fs.existsSync(cacheFile);
-      if (parsedUsage?.def) {
-        assertMatchesSchema(
-          "getUsageReport (default)",
-          schemas.USAGE_REPORT_SCHEMA,
-          parsedUsage.def
-        );
-      }
-      if (parsedUsage?.withHeatmap) {
-        assertMatchesSchema(
-          "getUsageReport (includeHeatmap: true)",
-          schemas.USAGE_REPORT_SCHEMA,
-          parsedUsage.withHeatmap
-        );
-      }
+      assertMatchesSchema("getUsageReport (default)", schemas.USAGE_REPORT_SCHEMA, parsedUsage.def);
+      assertMatchesSchema(
+        "getUsageReport (includeHeatmap: true)",
+        schemas.USAGE_REPORT_SCHEMA,
+        parsedUsage.withHeatmap
+      );
       record(
         "getUsageReport defaults to save: false and includeHeatmap: false, never leaks DB filenames, and honors includeHeatmap: true",
-        probeDefault.status === 0 &&
-          cacheNotWrittenByDefault &&
+        cacheNotWrittenByDefault &&
           parsedUsage?.def?.available === true &&
           parsedUsage?.def?.totals?.today?.input === 1200 &&
           parsedUsage?.def?.totals?.today?.output === 300 &&
@@ -566,28 +638,22 @@ async function testUsageQuotaAndSideEffects() {
           parsedUsage?.def?.heatmapDays === null &&
           Array.isArray(parsedUsage?.withHeatmap?.heatmap) &&
           parsedUsage?.withHeatmap?.heatmapDays === 155 &&
-          !probeDefault.stdout.includes("conv-secret-id.db"),
-        `cacheAbsent=${cacheNotWrittenByDefault}; ${probeDefault.stderr || ""}`
+          !JSON.stringify(parsedUsage).includes("conv-secret-id.db"),
+        `cacheAbsent=${cacheNotWrittenByDefault}`
       );
 
-      const probeSave = spawnSync(
-        NODE,
-        [
-          "-e",
-          `const api = require(${JSON.stringify(ROOT)});
-           api.getUsageReport({ window: "7d", save: true }).then(() => {});`,
-        ],
-        { env: agyEnv, encoding: "utf8", windowsHide: true }
+      runInSandbox(
+        `const api = require(${JSON.stringify(ROOT)});
+         api.getUsageReport({ window: "7d", save: true }).then(() => console.log("{}"));`,
+        agyEnv
       );
       record(
         "getUsageReport writes .usage-cache.json ONLY when save: true is passed",
-        probeSave.status === 0 && fs.existsSync(cacheFile),
-        probeSave.stderr || `cacheExists=${fs.existsSync(cacheFile)}`
+        fs.existsSync(cacheFile),
+        `cacheExists=${fs.existsSync(cacheFile)}`
       );
     }
 
-    // Verify getQuotaReport schema, English display defaults, localized language,
-    // removal of willLastUntilReset, and error mapping via internal `deps`.
     const policyDefault = await api.getQuotaReport({ installDir: box.installDir });
     assertMatchesSchema(
       "getQuotaReport (policy default)",
@@ -604,6 +670,7 @@ async function testUsageQuotaAndSideEffects() {
       { installDir: box.installDir, language: "en" },
       {
         nowMs,
+        isAvailable: () => false,
         fetchQuota: async () => ({
           ok: true,
           fetchedAt: new Date(nowMs).toISOString(),
@@ -704,22 +771,31 @@ async function testRunDiagnosticsSecurityBoundaries() {
       "utf8"
     );
 
-    // Public options attempting to inject settingsPath, includeSpawn, env, or redact must have no effect.
-    const diag = await api.runDiagnostics(
-      {
-        installDir: box.installDir,
-        settingsPath: customSettings,
-        includeSpawn: true,
-        redact: false,
-        env: { ...box.env, AGY_POWERLINE_DISABLE: "1" },
-      },
-      { settingsPath: box.settingsPath, env: box.env }
+    setLogDir(box.installDir, true);
+    logWarning("DIAG_TEST_WARNING", { message: "sample diagnostic note" });
+    setLogDir(null);
+
+    // Passing settingsPath/includeSpawn/env/redact in either arg 1 or arg 2 must have no effect.
+    const diag = runInSandbox(
+      `const api = require(${JSON.stringify(ROOT)});
+       const bad = {
+         installDir: ${JSON.stringify(box.installDir)},
+         settingsPath: ${JSON.stringify(customSettings)},
+         includeSpawn: true,
+         includeProblemLog: true,
+         redact: false,
+         env: { AGY_POWERLINE_DISABLE: "1" },
+       };
+       api.runDiagnostics(bad, bad).then((r) => console.log(JSON.stringify(r)));`,
+      box.env
     );
-    assertMatchesSchema("runDiagnostics (security boundaries)", schemas.DIAGNOSTICS_SCHEMA, diag);
+    assertMatchesSchema("runDiagnostics (healthy + problemLog)", schemas.DIAGNOSTICS_SCHEMA, diag);
     const diagStr = JSON.stringify(diag);
     record(
-      "runDiagnostics ignores dangerous public options (settingsPath/includeSpawn/env/redact), omits settings.command, and never runs exec widgets",
+      "runDiagnostics exposes no deps seam (arg 1 & arg 2 ignored for settingsPath/includeSpawn/env/redact), omits settings.command, and never runs exec widgets",
       init.code === 0 &&
+        api.runDiagnostics.length <= 1 &&
+        api.getVersionInfo.length <= 1 &&
         !fs.existsSync(sentinel) &&
         diag.spawn === undefined &&
         diag._meta === undefined &&
@@ -727,7 +803,9 @@ async function testRunDiagnosticsSecurityBoundaries() {
         diag.settings.expectedCommand === undefined &&
         diag.settings.configured === true &&
         diag.env.disabled === false &&
-        diag.problemLog.entries === null &&
+        diag.problemLog.count === 1 &&
+        Array.isArray(diag.problemLog.entries) &&
+        diag.problemLog.entries.length === 1 &&
         !diagStr.includes("SECRET_CMD_MARKER") &&
         !diagStr.includes("evil --token"),
       diagStr.slice(0, 400)

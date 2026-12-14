@@ -30,13 +30,14 @@ const { redact: redactText } = require("./log");
 // budgetMode values the budget widgets act on; "used" is the default.
 const BUDGET_MODES = ["used", "remaining"];
 
-// Only short identifier-like strings and rgb(...) colors are echoed in safe
-// structured diagnostics so shell commands or credentials cannot leak through
-// warning strings.
-const SAFE_IDENTIFIER = /^[A-Za-z0-9_.:/#-]{1,64}$/;
-const SAFE_SETTING_KEY = /^\$?[A-Za-z0-9_.-]{1,64}$/;
+// Only short identifier-like strings and rgb(...) colors that contain no URLs,
+// paths, or secret-like prefixes are echoed in safe structured diagnostics.
+const SAFE_IDENTIFIER = /^[A-Za-z0-9_#-]{1,48}$/;
+const SAFE_SETTING_KEY = /^\$?[A-Za-z0-9_-]{1,48}$/;
 const SAFE_RGB_COLOR = /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/;
-const SAFE_PRICING_KEY = /^[A-Za-z0-9_.:/ -]{1,64}$/;
+const SAFE_PRICING_KEY = /^[A-Za-z0-9_.-]{1,48}$/;
+const SECRET_PREFIX_PATTERN =
+  /(?:^|[_-])(?:sk|pk|rk|gh[pousr]|glpat|xox[baprs]|aiza|akia|token|secret|password|passwd|bearer|auth|canary)(?:[_-]|$)/i;
 
 // Every theme slot name, so a color option naming one counts as valid
 // whatever the theme.
@@ -128,6 +129,15 @@ function visible(text) {
   );
 }
 
+function isSafeString(value, pattern) {
+  return (
+    typeof value === "string" &&
+    pattern.test(value) &&
+    !SECRET_PREFIX_PATTERN.test(value) &&
+    redactText(value) === value
+  );
+}
+
 function safeShownValue(value) {
   if (value === undefined) {
     return "undefined";
@@ -148,7 +158,7 @@ function safeShownValue(value) {
     return "(object)";
   }
   if (typeof value === "string") {
-    if (SAFE_IDENTIFIER.test(value) || SAFE_RGB_COLOR.test(value)) {
+    if (isSafeString(value, SAFE_IDENTIFIER) || SAFE_RGB_COLOR.test(value)) {
       return visible(JSON.stringify(value));
     }
     return "(invalid string)";
@@ -163,9 +173,7 @@ function shownValue(value, safe) {
 function safePricingIssues(raw) {
   return pricingIssues(raw).map((issue) => {
     const redacted = issue.replace(/^pricing\["([^"]*)"\]/, (_m, key) =>
-      SAFE_PRICING_KEY.test(key) && !/[='"`$;|&><]/.test(key)
-        ? `pricing["${visible(key)}"]`
-        : 'pricing["[redacted]"]'
+      isSafeString(key, SAFE_PRICING_KEY) ? `pricing["${visible(key)}"]` : 'pricing["[redacted]"]'
     );
     return redactText(redacted);
   });
@@ -266,7 +274,7 @@ function droppedSettings(raw, options = {}) {
   const dropped = [];
   for (const key of Object.keys(raw)) {
     if (!KNOWN_KEYS.has(key)) {
-      if (safe && !SAFE_SETTING_KEY.test(key)) {
+      if (safe && !isSafeString(key, SAFE_SETTING_KEY)) {
         dropped.push("unknown setting (redacted key)");
       } else {
         dropped.push(`unknown setting "${visible(key)}"`);
@@ -280,7 +288,7 @@ function droppedSettings(raw, options = {}) {
         if (typeof widget?.id === "string" && widget.id.length > 0) {
           if (safe) {
             dropped.push(
-              SAFE_IDENTIFIER.test(widget.id)
+              isSafeString(widget.id, SAFE_IDENTIFIER)
                 ? `unknown widget "${visible(widget.id)}" at index ${i}`
                 : `unknown widget at index ${i}`
             );
@@ -361,6 +369,9 @@ function droppedSettings(raw, options = {}) {
 
 module.exports = {
   KNOWN_KEYS,
+  SAFE_IDENTIFIER,
+  SAFE_RGB_COLOR,
+  isSafeString,
   visible,
   overageIssues,
   pricingIssues,

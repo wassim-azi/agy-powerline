@@ -117,7 +117,7 @@ Returns `Promise<DiagnosticsResult>`:
   - `installDir?: string` — trusted callers only.
   - `includeProblemLog?: boolean` — default `false`. When `true`, includes sanitized entries from `agy-powerline.log` under `problemLog.entries`; otherwise `entries` is `null`.
 - **Returns:** `{ schemaVersion: 1, status, cliVersion, installedVersion, platform, isWsl, windowsNodeOnWsl, nodeVersion, nodePath, sqliteAvailable, term, colorterm, colorDepth, installDir, configPath, settingsPath, hasStatuslineScript, hasLauncher, launcherNode, settings, config, env, cmdBreakingChars, problemLog, checks, failedCount, warningCount }`.
-- **Note:** `settings` contains only safe flags (`configured`, `overrides`, `stackWithDefault`, `padding`, `enabled`, `matchesInstall`, `legacyDirectNode`) and omits raw `command` strings. `installDir`, `configPath`, `settingsPath`, and `launcherNode.path` have the user's home directory replaced with `~`.
+- **Security boundary:** `runDiagnostics()` accepts no `settingsPath`, `includeSpawn`, `env`, or `redact` options. Unlike `doctor --json`, it **never** spawns `statusLine.command`, **never** runs `exec` widgets, and omits `spawn`, `settings.command`, and `settings.expectedCommand`. `installDir`, `configPath`, `settingsPath`, and `launcherNode.path` have the user's home directory replaced with `~`.
 
 ## JSON Schemas (`agy-powerline/schemas`)
 
@@ -127,9 +127,12 @@ Returns `Promise<DiagnosticsResult>`:
 - `API_SCHEMAS` (map keyed by public function name)
 - `VERSION_INFO_SCHEMA`, `STATUSLINE_CONFIG_SCHEMA`, `AVAILABLE_WIDGETS_SCHEMA`, `THEMES_CATALOG_SCHEMA`, `USAGE_REPORT_SCHEMA`, `QUOTA_REPORT_SCHEMA`, `DIAGNOSTICS_SCHEMA`
 
-## CLI JSON diagnostics (`doctor --json`)
+## CLI JSON diagnostics (`doctor --json`) vs `runDiagnostics()`
 
-`npx agy-powerline doctor --json` runs the full CLI check (including spawning `statusLine.command` once with sample JSON, the same as `npx agy-powerline doctor`), applies path/JSON/config-warning redaction, and prints JSON to stdout. Exits `0` when `failedCount === 0`, or `1` otherwise. `--json` and `--markdown` cannot be used together.
+`npx agy-powerline doctor --json` and `runDiagnostics()` serve different callers:
+
+- **`npx agy-powerline doctor --json` (CLI):** Runs the full interactive-diagnostic equivalent, which **spawns the configured `statusLine.command` once with sample JSON** (executing configured `exec` widgets once, the same as `npx agy-powerline doctor`), includes `spawn` and tildified `settings.command` / `settings.expectedCommand`, applies path/JSON/config-warning redaction, and prints JSON to stdout. Exits `0` when `failedCount === 0`, or `1` otherwise. `--json` and `--markdown` cannot be used together.
+- **`runDiagnostics()` (Programmatic API):** Strictly non-spawning and read-only (`schemaVersion: 1`). It **never** executes `statusLine.command` or `exec` widgets and omits `spawn`, `settings.command`, and `settings.expectedCommand`.
 
 ## Stability and compatibility expectations
 

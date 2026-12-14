@@ -36,6 +36,9 @@ const {
 } = require("./lib/config");
 const {
   visible,
+  SAFE_IDENTIFIER,
+  SAFE_RGB_COLOR,
+  isSafeString,
   overageIssues,
   safePricingIssues,
   widgetOptionIssues,
@@ -46,6 +49,7 @@ const {
   THEME_ORDER,
   THEME_KINDS,
   THEME_ALIASES,
+  COLOR_KEYS,
   GRADIENTS,
   GRADIENT_ORDER,
 } = require("./lib/themes");
@@ -77,6 +81,10 @@ const WINDOW_SECONDS = {
   weekly: 7 * 24 * 3600,
 };
 
+const THRESHOLD_KEYS = ["quotaWarn", "quotaCrit", "contextWarn", "contextCrit", "blink"];
+const COLOR_KEY_SET = new Set(COLOR_KEYS);
+const WIDGET_FREE_TEXT_KEYS = new Set(["label", "icon", "text", "var"]);
+
 function asObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
@@ -91,9 +99,18 @@ function withConfigDir(installDir, fn) {
   }
 }
 
+function isRgbTuple(value) {
+  return (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((n) => typeof n === "number" && Number.isFinite(n))
+  );
+}
+
 // Clones config and masks user shell commands in `exec` widgets (`cmd`, plus
-// legacy/compat `command`) so read-only consumers never leak embedded commands
-// or secrets.
+// legacy/compat `command`) as well as any unexpected nested objects/arrays or
+// unsafe non-free-text widget strings so unvalidated config passthroughs
+// cannot leak embedded secrets.
 function redactConfig(config) {
   if (!config || typeof config !== "object") {
     return config;
@@ -101,24 +118,68 @@ function redactConfig(config) {
   const cloned = JSON.parse(JSON.stringify(config));
   if (Array.isArray(cloned.widgets)) {
     cloned.widgets = cloned.widgets.map((widget) => {
-      if (widget && typeof widget === "object" && widget.id === "exec") {
-        const next = { ...widget };
-        let hasCommand = false;
-        if (typeof next.cmd === "string") {
-          hasCommand = hasCommand || Boolean(next.cmd.trim());
-          next.cmd = "[redacted]";
-        }
-        if (typeof next.command === "string") {
-          hasCommand = hasCommand || Boolean(next.command.trim());
-          next.command = "[redacted]";
-        }
-        if (hasCommand) {
-          next.hasCommand = true;
-        }
-        return next;
+      if (!widget || typeof widget !== "object") {
+        return widget;
       }
-      return widget;
+      const next = {};
+      let hasCommand = false;
+      for (const [key, val] of Object.entries(widget)) {
+        if (key === "cmd" || key === "command") {
+          if (typeof val === "string") {
+            hasCommand = hasCommand || Boolean(val.trim());
+          }
+          next[key] = "[redacted]";
+        } else if (val !== null && typeof val === "object") {
+          next[key] = "[redacted]";
+        } else if (
+          typeof val === "string" &&
+          !WIDGET_FREE_TEXT_KEYS.has(key) &&
+          !isSafeString(val, SAFE_IDENTIFIER) &&
+          !SAFE_RGB_COLOR.test(val)
+        ) {
+          next[key] = "[redacted]";
+        } else {
+          next[key] = val;
+        }
+      }
+      if (widget.id === "exec" && hasCommand) {
+        next.hasCommand = true;
+      }
+      return next;
     });
+  }
+  if (
+    cloned.thresholds &&
+    typeof cloned.thresholds === "object" &&
+    !Array.isArray(cloned.thresholds)
+  ) {
+    const cleanThresholds = {};
+    for (const key of THRESHOLD_KEYS) {
+      if (Object.hasOwn(cloned.thresholds, key)) {
+        cleanThresholds[key] = cloned.thresholds[key];
+      }
+    }
+    cloned.thresholds = cleanThresholds;
+  }
+  if (cloned.customTheme !== undefined) {
+    if (
+      cloned.customTheme &&
+      typeof cloned.customTheme === "object" &&
+      !Array.isArray(cloned.customTheme)
+    ) {
+      const cleanCustom = {};
+      if (typeof cloned.customTheme.base === "string") {
+        cleanCustom.base = cloned.customTheme.base;
+      }
+      for (const [key, val] of Object.entries(cloned.customTheme)) {
+        if (COLOR_KEY_SET.has(key) && (typeof val === "string" || isRgbTuple(val))) {
+          cleanCustom[key] = val;
+        }
+      }
+      cloned.customTheme = cleanCustom;
+    } else {
+      delete cloned.customTheme;
+    }
   }
   return cloned;
 }
@@ -208,10 +269,8 @@ function quotaStatusText(error, lang) {
   return text === key ? L.msg("quota_err_failed") : text;
 }
 
-async function getVersionInfo(options = {}, deps = {}) {
+async function getVersionInfo(options = {}) {
   const opts = asObject(options);
-  const internalDeps = asObject(deps);
-  const env = internalDeps.env || process.env;
   const installDir = opts.installDir || resolveInstallDir();
   const meta = readInstallMeta(installDir);
   return {
@@ -221,7 +280,7 @@ async function getVersionInfo(options = {}, deps = {}) {
     nodeVersion: process.version,
     sqliteAvailable: usageAvailable(),
     platform: process.platform,
-    isWsl: isWsl({ env }),
+    isWsl: isWsl(),
   };
 }
 
@@ -609,15 +668,12 @@ async function getQuotaReport(options = {}, deps = {}) {
 // Public read-only diagnostics: never spawns the configured statusline command,
 // never executes `exec` widgets, never accepts arbitrary settingsPath/env, and
 // omits configured command strings from the response.
-async function runDiagnostics(options = {}, deps = {}) {
+async function runDiagnostics(options = {}) {
   const opts = asObject(options);
-  const internalDeps = asObject(deps);
   const includeProblemLog = opts.includeProblemLog === true;
 
   const report = await collectDoctorReport({
     installDir: opts.installDir,
-    settingsPath: internalDeps.settingsPath,
-    env: internalDeps.env,
     includeSpawn: false,
     includeProblemLog,
     redact: true,
