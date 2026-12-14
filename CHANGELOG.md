@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🚀 Added
 
 - 🧩 **Four new Antigravity plugin skills:** added `agy-powerline-troubleshoot`, `agy-powerline-usage`, `agy-powerline-quota`, and `agy-powerline-diagnostics` alongside `agy-powerline-setup` and `agy-powerline-customize`, and documented all six in the README
+- 📦 **Structured diagnostics JSON and read-only API:** added `npx agy-powerline doctor --json` and a zero-dependency read-only programmatic entry point (`require("agy-powerline")`) exposing version, redacted config, widget/theme catalogs, usage, live quota, and diagnostics builders without touching the statusline runtime bundle
 
 ### 🎨 Changed
 

@@ -1817,6 +1817,7 @@ module.exports = {
   formatUsageBodyLines,
   formatUsageSummary,
   buildQuotaReport,
+  quotaJson,
   usageBudgets,
   usageCommand,
   SUMMARY_CACHE,

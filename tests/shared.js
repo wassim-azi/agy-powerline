@@ -52,4 +52,5 @@ registerSuites("shared", [
   ["gradients", "./shared/gradient.test"],
   ["commit messages", "./shared/commit-message.test"],
   ["community", "./shared/community.test"],
+  ["programmatic api", "./shared/api.test"],
 ]);

@@ -229,6 +229,10 @@ const COMMANDS = [
         short: "m",
         help: "output system diagnostics in GitHub-ready Markdown format",
       },
+      json: {
+        type: "boolean",
+        help: "output diagnostics as machine-readable JSON",
+      },
     },
     run: (_arg, opts) => doctorCommand(opts),
   },
