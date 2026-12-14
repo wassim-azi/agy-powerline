@@ -25,9 +25,19 @@ const { BUDGET_WIDGETS, QUOTA_WIDGETS, CONTEXT_WIDGETS, RESET_WIDGETS } = requir
 const { pricingIssues } = require("./pricing");
 const { CYCLE_BUCKET_ALIASES } = require("./session");
 const { MIN_CONTEXT_TOKENS, MAX_CONTEXT_TOKENS, isValidTokenLimit } = require("./context-limit");
+const { redact: redactText } = require("./log");
 
 // budgetMode values the budget widgets act on; "used" is the default.
 const BUDGET_MODES = ["used", "remaining"];
+
+// Only short identifier-like strings and rgb(...) colors that contain no URLs,
+// paths, or secret-like prefixes are echoed in safe structured diagnostics.
+const SAFE_IDENTIFIER = /^[A-Za-z0-9_#-]{1,48}$/;
+const SAFE_SETTING_KEY = /^\$?[A-Za-z0-9_-]{1,48}$/;
+const SAFE_RGB_COLOR = /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/;
+const SAFE_PRICING_KEY = /^[A-Za-z0-9_.-]{1,48}$/;
+const SECRET_PREFIX_PATTERN =
+  /(?:^|[_-])(?:sk|pk|rk|gh[pousr]|glpat|xox[baprs]|aiza|akia|token|secret|password|passwd|bearer|auth|canary)(?:[_-]|$)/i;
 
 // Every theme slot name, so a color option naming one counts as valid
 // whatever the theme.
@@ -119,12 +129,63 @@ function visible(text) {
   );
 }
 
+function isSafeString(value, pattern) {
+  return (
+    typeof value === "string" &&
+    pattern.test(value) &&
+    !SECRET_PREFIX_PATTERN.test(value) &&
+    redactText(value) === value
+  );
+}
+
+function safeShownValue(value) {
+  if (value === undefined) {
+    return "undefined";
+  }
+  if (value === null) {
+    return "null";
+  }
+  if (typeof value === "boolean") {
+    return String(value);
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value) : "(number)";
+  }
+  if (Array.isArray(value)) {
+    return "(array)";
+  }
+  if (typeof value === "object") {
+    return "(object)";
+  }
+  if (typeof value === "string") {
+    if (isSafeString(value, SAFE_IDENTIFIER) || SAFE_RGB_COLOR.test(value)) {
+      return visible(JSON.stringify(value));
+    }
+    return "(invalid string)";
+  }
+  return `(${typeof value})`;
+}
+
+function shownValue(value, safe) {
+  return safe ? safeShownValue(value) : visible(JSON.stringify(value));
+}
+
+function safePricingIssues(raw) {
+  return pricingIssues(raw).map((issue) => {
+    const redacted = issue.replace(/^pricing\["([^"]*)"\]/, (_m, key) =>
+      isSafeString(key, SAFE_PRICING_KEY) ? `pricing["${visible(key)}"]` : 'pricing["[redacted]"]'
+    );
+    return redactText(redacted);
+  });
+}
+
 // Warnings for misconfigured `overage` fields on widgets (non-budget widget,
 // negative/non-number value, or set without a positive `budget`).
-function overageIssues(raw) {
+function overageIssues(raw, options = {}) {
   if (!Array.isArray(raw?.widgets)) {
     return [];
   }
+  const safe = options.safe === true;
   const issues = [];
   for (const widget of raw.widgets) {
     if (!widget || typeof widget !== "object" || !VALID_WIDGET_IDS.has(widget.id)) {
@@ -140,9 +201,7 @@ function overageIssues(raw) {
     if (!BUDGET_WIDGETS.has(widget.id)) {
       issues.push(`overage on "${visible(widget.id)}" (only budget widgets use overage)`);
     } else if (!validOverage) {
-      issues.push(
-        `invalid overage ${visible(JSON.stringify(widget.overage))} on "${visible(widget.id)}"`
-      );
+      issues.push(`invalid overage ${shownValue(widget.overage, safe)} on "${visible(widget.id)}"`);
     } else if (!validBudget) {
       issues.push(`overage on "${visible(widget.id)}" without a positive budget`);
     }
@@ -153,15 +212,18 @@ function overageIssues(raw) {
 // Widget option values the bar ignores (it falls back to the default), for
 // doctor: a budgetMode it doesn't know, a visibility threshold outside 0–100,
 // a cycle bucket it can't resolve, a compactionLimit it can't trust.
-function widgetOptionIssues(raw) {
+function widgetOptionIssues(raw, options = {}) {
+  const safe = options.safe === true;
   const issues = [];
   const widgets = Array.isArray(raw?.widgets) ? raw.widgets : [];
-  for (const widget of widgets) {
+  for (let i = 0; i < widgets.length; i += 1) {
+    const widget = widgets[i];
     if (!widget || typeof widget !== "object") {
       continue;
     }
-    const where = `on "${visible(widget.id)}"`;
-    const shown = (value) => visible(JSON.stringify(value));
+    const where =
+      !safe || VALID_WIDGET_IDS.has(widget.id) ? `on "${visible(widget.id)}"` : `at index ${i}`;
+    const shown = (value) => shownValue(value, safe);
     if (widget.budgetMode !== undefined && !BUDGET_MODES.includes(widget.budgetMode)) {
       issues.push(`unknown budgetMode ${shown(widget.budgetMode)} ${where} (used or remaining)`);
     }
@@ -202,35 +264,55 @@ function widgetOptionIssues(raw) {
 
 // Settings the raw config has that the bar can't use, so they don't come over
 // on import or in the web configurator.
-function droppedSettings(raw) {
+function droppedSettings(raw, options = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return ["config is not an object"];
   }
 
+  const safe = options.safe === true;
+  const shown = (value) => shownValue(value, safe);
   const dropped = [];
   for (const key of Object.keys(raw)) {
     if (!KNOWN_KEYS.has(key)) {
-      dropped.push(`unknown setting "${visible(key)}"`);
+      if (safe && !isSafeString(key, SAFE_SETTING_KEY)) {
+        dropped.push("unknown setting (redacted key)");
+      } else {
+        dropped.push(`unknown setting "${visible(key)}"`);
+      }
     }
   }
   if (Array.isArray(raw.widgets)) {
-    for (const widget of raw.widgets) {
+    for (let i = 0; i < raw.widgets.length; i += 1) {
+      const widget = raw.widgets[i];
       if (!widget || typeof widget !== "object" || !VALID_WIDGET_IDS.has(widget.id)) {
-        dropped.push(`unknown widget ${visible(JSON.stringify(widget?.id ?? widget) ?? "")}`);
+        if (typeof widget?.id === "string" && widget.id.length > 0) {
+          if (safe) {
+            dropped.push(
+              isSafeString(widget.id, SAFE_IDENTIFIER)
+                ? `unknown widget "${visible(widget.id)}" at index ${i}`
+                : `unknown widget at index ${i}`
+            );
+          } else {
+            dropped.push(`unknown widget ${visible(JSON.stringify(widget.id))}`);
+          }
+        } else {
+          // Never serialize the full unknown widget object (which may carry `cmd`).
+          dropped.push(`unknown widget at index ${i}`);
+        }
       }
     }
-    dropped.push(...overageIssues(raw));
+    dropped.push(...overageIssues(raw, { safe }));
   } else if (raw.widgets !== undefined) {
     dropped.push("widgets (not a list)");
   }
   if (raw.theme !== undefined && !THEMES[canonicalThemeId(raw.theme)]) {
-    dropped.push(`unknown theme ${visible(JSON.stringify(raw.theme))}`);
+    dropped.push(`unknown theme ${shown(raw.theme)}`);
   }
   if (raw.layout !== undefined && !LAYOUTS[raw.layout]) {
-    dropped.push(`unknown layout ${visible(JSON.stringify(raw.layout))}`);
+    dropped.push(`unknown layout ${shown(raw.layout)}`);
   }
   if (raw.color !== undefined && !COLOR_MODES.includes(raw.color)) {
-    dropped.push(`unknown color mode ${visible(JSON.stringify(raw.color))}`);
+    dropped.push(`unknown color mode ${shown(raw.color)}`);
   }
   if (
     raw.gradient !== undefined &&
@@ -238,32 +320,35 @@ function droppedSettings(raw) {
     raw.gradient !== "off" &&
     !normalizeGradient(raw.gradient)
   ) {
-    dropped.push(`invalid gradient ${visible(JSON.stringify(raw.gradient))}`);
+    dropped.push(`invalid gradient ${shown(raw.gradient)}`);
   }
   if (raw.meterStyle !== undefined && !isMeterStyle(raw.meterStyle)) {
-    dropped.push(`unknown meter style ${visible(JSON.stringify(raw.meterStyle))}`);
+    dropped.push(`unknown meter style ${shown(raw.meterStyle)}`);
   }
   if (raw.resetFormat !== undefined && !RESET_FORMAT_ORDER.includes(raw.resetFormat)) {
-    dropped.push(`unknown reset format ${visible(JSON.stringify(raw.resetFormat))}`);
+    dropped.push(`unknown reset format ${shown(raw.resetFormat)}`);
   }
   if (
     raw.alerts !== undefined &&
     (!raw.alerts ||
       typeof raw.alerts !== "object" ||
+      Array.isArray(raw.alerts) ||
       (raw.alerts.style !== undefined && !ALERT_STYLES.includes(raw.alerts.style)))
   ) {
-    dropped.push(
-      `unknown alert style ${visible(JSON.stringify(raw.alerts?.style ?? raw.alerts))} (background or foreground)`
-    );
+    const alertVal =
+      raw.alerts && typeof raw.alerts === "object" && !Array.isArray(raw.alerts)
+        ? raw.alerts.style
+        : raw.alerts;
+    dropped.push(`unknown alert style ${shown(alertVal)} (background or foreground)`);
   }
   if (raw.quotaMode !== undefined && !QUOTA_MODE_ORDER.includes(raw.quotaMode)) {
-    dropped.push(`unknown quota mode ${visible(JSON.stringify(raw.quotaMode))}`);
+    dropped.push(`unknown quota mode ${shown(raw.quotaMode)}`);
   }
   if (raw.alignment !== undefined && !ALIGNMENT_ORDER.includes(raw.alignment)) {
-    dropped.push(`unknown alignment ${visible(JSON.stringify(raw.alignment))}`);
+    dropped.push(`unknown alignment ${shown(raw.alignment)}`);
   }
   if (raw.overflow !== undefined && !OVERFLOW_ORDER.includes(raw.overflow)) {
-    dropped.push(`unknown overflow ${visible(JSON.stringify(raw.overflow))}`);
+    dropped.push(`unknown overflow ${shown(raw.overflow)}`);
   }
   if (
     raw.maxWidth !== undefined &&
@@ -271,10 +356,11 @@ function droppedSettings(raw) {
     raw.maxWidth !== "full" &&
     resolveBarMaxWidth(raw.maxWidth) === null
   ) {
-    dropped.push(`invalid maxWidth ${visible(JSON.stringify(raw.maxWidth))}`);
+    dropped.push(`invalid maxWidth ${shown(raw.maxWidth)}`);
   }
   if (raw.pricing !== undefined) {
-    for (const issue of pricingIssues(raw)) {
+    const list = safe ? safePricingIssues(raw) : pricingIssues(raw);
+    for (const issue of list) {
       dropped.push(visible(issue));
     }
   }
@@ -283,9 +369,13 @@ function droppedSettings(raw) {
 
 module.exports = {
   KNOWN_KEYS,
+  SAFE_IDENTIFIER,
+  SAFE_RGB_COLOR,
+  isSafeString,
   visible,
   overageIssues,
   pricingIssues,
+  safePricingIssues,
   widgetOptionIssues,
   droppedSettings,
 };

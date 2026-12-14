@@ -27,18 +27,20 @@ const {
   renderStatusline,
   loadConfig,
   readConfigFile,
+  getConfigDir,
   setConfigDir,
 } = require("../lib/shared");
 const { currentUserAndHost } = require("../lib/session");
 const { runStatuslineCommand } = require("../lib/run");
 const { detectColorDepth, isTruthyFlag } = require("../lib/colors");
-const { readLog, getLogPath } = require("../lib/log");
+const { readLog, getLogPath, redact: redactText, jsonErrorMessage } = require("../lib/log");
 const { USAGE_PERIODS, usageAvailable } = require("../lib/usage");
 const { matchLanguage, SUPPORTED_LANGUAGES } = require("../lib/i18n");
 const {
   visible,
   overageIssues,
   pricingIssues,
+  safePricingIssues,
   widgetOptionIssues,
   droppedSettings,
 } = require("../lib/config-check");
@@ -103,54 +105,481 @@ function renderOverridesInCommand(command) {
   return names.join(", ");
 }
 
-async function doctorCommand(options = {}) {
-  const installDir = resolveInstallDir();
+function sanitizeLanguageDisplay(language) {
+  return String(language)
+    .replace(/[^A-Za-z0-9_-]/g, "?")
+    .slice(0, 32);
+}
+
+// Redacts config read/parse errors for structured outputs: JSON parse errors
+// keep only line/column/position (newer Node versions quote invalid JSON
+// snippets), while I/O errors are passed through log.redact().
+function sanitizeConfigError(error) {
+  if (!error) {
+    return null;
+  }
+  const text = String(error);
+  if (text === "top-level value is not an object") {
+    return text;
+  }
+  if (/JSON/i.test(text) || /position \d+|line \d+ column \d+/i.test(text)) {
+    return jsonErrorMessage(text);
+  }
+  return redactText(text);
+}
+
+// Collects all diagnostic checks into a structured, JSON-serializable report.
+// `includeSpawn: false` guarantees read-only operation without running user
+// `exec` widgets; `redact: true` tildifies local paths and masks user@host.
+async function collectDoctorReport(options = {}) {
+  const env = options.env || process.env;
+  const installDir = options.installDir || resolveInstallDir();
+  const includeSpawn = options.includeSpawn !== false;
+  const includeProblemLog = Boolean(options.includeProblemLog);
+  const shouldRedact = Boolean(options.redact);
+  const formatPath = (value) => (shouldRedact ? tildify(value) : value);
+
   const meta = readInstallMeta(installDir);
-  const settings = readAgySettings();
-  const expected = fs.existsSync(path.join(installDir, "statusline.js"))
-    ? statuslineCommand(installDir)
-    : "";
+  const settingsPath = options.settingsPath || AGY_SETTINGS;
+  let settings;
+  if (options.settingsPath) {
+    try {
+      settings = JSON.parse(fs.readFileSync(settingsPath, "utf8").replace(/^\uFEFF/, ""));
+    } catch {
+      settings = null;
+    }
+  } else {
+    settings = readAgySettings();
+  }
+  const hasStatuslineScript = fs.existsSync(path.join(installDir, "statusline.js"));
+  const expected = hasStatuslineScript ? statuslineCommand(installDir) : "";
   const configured = settings?.statusLine?.command || "";
   const configuredOverrides = renderOverridesInCommand(configured);
-  const wsl = isWsl();
-  const windowsNode = isWindowsNodeOnWsl();
-  const colorDepth = detectColorDepth(process.env);
-  const term = process.env.TERM || "(unset)";
-  const colorterm = process.env.COLORTERM || "(unset)";
+  const wsl = isWsl({ env });
+  const windowsNode = isWindowsNodeOnWsl({ env });
+  const colorDepth = detectColorDepth(env);
+  const term = env.TERM || "(unset)";
+  const colorterm = env.COLORTERM || "(unset)";
+  const sqliteAvailable = usageAvailable();
+
   // The Node the launcher starts: the one saved by init, or one from PATH.
   const hasLauncher = fs.existsSync(launcherPath(installDir));
   const nodeFound = hasLauncher && meta?.node ? launcherNode(meta.node) : undefined;
-  const nodeShown =
-    nodeFound === undefined ? "" : nodeFound ? nodeFound.path : "none (no Node.js found)";
+  const logEntries = readLog(getLogPath(installDir));
+
+  const prevConfigDir = getConfigDir();
+  let configState;
+  let localConfig;
+  try {
+    setConfigDir(installDir);
+    configState = readConfigFile();
+    localConfig = loadConfig();
+  } finally {
+    setConfigDir(prevConfigDir);
+  }
+
+  const missingUsageSqlite =
+    configState.config.widgets.some((widget) => USAGE_PERIODS[widget.id]) && !sqliteAvailable;
+  const rawLanguage = configState.raw?.language;
+  const unsupportedLanguage =
+    rawLanguage !== undefined && !matchLanguage(rawLanguage)
+      ? sanitizeLanguageDisplay(rawLanguage)
+      : null;
+
+  const raw = configState.error ? undefined : configState.raw;
+  const badOverage = raw === undefined ? [] : overageIssues(raw, { safe: shouldRedact });
+  const badPricing =
+    raw === undefined ? [] : shouldRedact ? safePricingIssues(raw) : pricingIssues(raw);
+  let unusableSettings = [];
+  if (raw !== undefined) {
+    const shownBelow = new Set([...badOverage, ...badPricing.map(visible)]);
+    unusableSettings = [
+      ...droppedSettings(raw, { safe: shouldRedact }).filter((issue) => !shownBelow.has(issue)),
+      ...widgetOptionIssues(raw, { safe: shouldRedact }),
+    ];
+  }
+
+  const breaking = cmdBreakingChars(installDir);
+  const disabled = isTruthyFlag(env.AGY_POWERLINE_DISABLE);
+  const enabledInSettings = settings?.statusLine?.enabled !== false;
+  const matchesInstall = Boolean(
+    configured && expected && ourRenderFlags(configured, installDir) !== null
+  );
+  const legacyDirectNode = Boolean(
+    configured && expected && previousStatuslineCommand(configured, installDir)
+  );
+  const versionMismatch = Boolean(meta?.version && meta.version !== version);
+
+  const checks = [];
+  let failed = 0;
+  let warnings = 0;
+  const addCheck = (id, status, summary, fix = null) => {
+    if (status === "fail") {
+      failed += 1;
+    } else if (status === "warn") {
+      warnings += 1;
+    }
+    checks.push({ id, status, summary, fix });
+  };
+
+  if (windowsNode) {
+    addCheck(
+      "wsl_node",
+      "fail",
+      "Windows Node.js binary is running inside WSL.",
+      "Install Linux Node.js 20+ inside WSL and re-run: npx agy-powerline init --yes"
+    );
+  } else {
+    addCheck(
+      "node_runtime",
+      sqliteAvailable ? "pass" : "warn",
+      sqliteAvailable
+        ? `Node.js ${process.version} (core bar and node:sqlite usage analytics supported).`
+        : `Node.js ${process.version} (core bar supported; Node.js 22.13+ required for usage analytics).`,
+      sqliteAvailable ? null : "Upgrade to Node.js 22.13+ to enable local SQLite usage history."
+    );
+  }
+
+  const configError = configState.error
+    ? shouldRedact
+      ? sanitizeConfigError(configState.error)
+      : configState.error
+    : null;
+
+  if (configError) {
+    addCheck(
+      "config_json",
+      "fail",
+      `statusline.config.json is not valid JSON (${configError}).`,
+      "Fix the JSON syntax or restore a backup before saving changes."
+    );
+  } else {
+    addCheck(
+      "config_json",
+      "pass",
+      configState.exists
+        ? "statusline.config.json is valid JSON."
+        : "No custom statusline.config.json (using defaults)."
+    );
+  }
+
+  if (missingUsageSqlite) {
+    addCheck(
+      "usage_widgets_sqlite",
+      "warn",
+      `Usage widgets are configured but Node.js ${process.version} lacks node:sqlite (22.13+ required).`,
+      "Upgrade to Node.js 22.13+ to display tokensToday/Week/Cycle/Month and cost widgets."
+    );
+  }
+
+  if (unsupportedLanguage) {
+    addCheck(
+      "config_language",
+      "warn",
+      `Language "${unsupportedLanguage}" is not supported; falling back to English.`,
+      `Use one of: ${SUPPORTED_LANGUAGES.join(", ")}`
+    );
+  }
+
+  if (unusableSettings.length) {
+    addCheck(
+      "config_settings",
+      "warn",
+      `${unusableSettings.length} unusable config setting(s) ignored by the bar.`,
+      "Review unusableSettings in statusline.config.json."
+    );
+  }
+
+  if (badOverage.length) {
+    addCheck(
+      "config_overage",
+      "warn",
+      `${badOverage.length} invalid budget overage option(s) ignored by the bar.`,
+      "Fix overage threshold entries in statusline.config.json."
+    );
+  }
+
+  if (badPricing.length) {
+    addCheck(
+      "config_pricing",
+      "warn",
+      `${badPricing.length} invalid pricing override entry/entries ignored.`,
+      "Fix pricing entries in statusline.config.json."
+    );
+  }
+
+  if (breaking.length) {
+    addCheck(
+      "install_path_windows",
+      "fail",
+      `Install folder breaks the Windows statusline command (${breaking.join(" ")}).`,
+      cmdBreakingMessage(breaking)
+    );
+  }
+
+  if (disabled) {
+    addCheck(
+      "env_disabled",
+      "warn",
+      "AGY_POWERLINE_DISABLE is set in this terminal, suppressing the statusline.",
+      "Unset AGY_POWERLINE_DISABLE to re-enable the bar."
+    );
+  }
+
+  if (!enabledInSettings) {
+    addCheck(
+      "settings_enabled",
+      "fail",
+      "statusLine.enabled is false in Antigravity settings.json.",
+      "Run npx agy-powerline init --yes or /statusline enable inside agy."
+    );
+  }
+
+  if (nodeFound === null) {
+    addCheck(
+      "launcher_node",
+      "fail",
+      "Launcher cannot find Node.js (saved Node is gone and no node is on PATH).",
+      "Install Node.js 20+ and run: npx agy-powerline init --yes"
+    );
+  } else if (nodeFound?.fromPath) {
+    addCheck(
+      "launcher_node",
+      "warn",
+      `Saved Node at install (${formatPath(meta.node)}) is gone; launcher falls back to PATH (${formatPath(nodeFound.path)}).`,
+      "Re-run npx agy-powerline init --yes to save the current Node path."
+    );
+  }
+
+  if (versionMismatch) {
+    addCheck(
+      "installed_version",
+      "warn",
+      `Installed scripts are v${meta.version}; this CLI is v${version}.`,
+      "Re-run: npx agy-powerline init --yes"
+    );
+  }
+
+  if (!hasStatuslineScript) {
+    addCheck(
+      "statusline_script",
+      "fail",
+      "No statusline.js found in the install directory.",
+      "Run: npx agy-powerline init --yes"
+    );
+  } else if (configured && expected && !matchesInstall) {
+    addCheck(
+      "settings_command_match",
+      "warn",
+      "settings.json statusLine.command does not match this install.",
+      "Run npx agy-powerline init --yes if you want agy to use this install."
+    );
+  } else if (legacyDirectNode) {
+    addCheck(
+      "settings_command_launcher",
+      "warn",
+      "settings.json invokes Node directly without the launcher script.",
+      "Run npx agy-powerline init --yes to switch to the resilient launcher."
+    );
+  } else if (configured) {
+    addCheck(
+      "statusline_script",
+      "pass",
+      "statusline.js is installed and wired into settings.json."
+    );
+  }
+
+  if (!configured) {
+    addCheck(
+      "settings_command",
+      "fail",
+      "No statusLine.command configured in Antigravity settings.json.",
+      "Run: npx agy-powerline init --yes"
+    );
+  }
+
+  let spawn = null;
+  const command = configured || expected;
+  if (includeSpawn && command && hasStatuslineScript) {
+    const payload = JSON.stringify(sampleData());
+    const started = Date.now();
+    // Checks the install itself, as if the variable were not set.
+    const spawnEnv = { ...env };
+    delete spawnEnv.AGY_POWERLINE_DISABLE;
+    const result = await runStatuslineCommand(command, payload, { env: spawnEnv });
+    const durationMs = Date.now() - started;
+    const preview = stripAnsi(result.stdout).split(/\r?\n/).filter(Boolean)[0] || "";
+    const spawnOk = result.code === 0 && /[A-Za-z]/.test(preview);
+    const maskedOutput = spawnOk ? maskHost(preview.replace(/ {3,}/g, "  ")).slice(0, 120) : "";
+    const rawStderr = result.stderr.trim().slice(0, 400);
+    const stderr = shouldRedact && rawStderr ? redactText(rawStderr) : rawStderr;
+
+    const prevDirForRender = getConfigDir();
+    let localRenderOk;
+    try {
+      setConfigDir(installDir);
+      localRenderOk = Boolean(renderStatusline(sampleData(), localConfig));
+    } finally {
+      setConfigDir(prevDirForRender);
+    }
+
+    spawn = {
+      ok: spawnOk,
+      exitCode: result.code,
+      durationMs,
+      output: maskedOutput,
+      stderr,
+      localRenderOk,
+    };
+
+    if (spawnOk) {
+      addCheck("spawn", "pass", `Statusline spawned cleanly in ${durationMs}ms.`);
+    } else {
+      addCheck(
+        "spawn",
+        "fail",
+        `Statusline spawn failed (exit ${result.code}, ${durationMs}ms).`,
+        "Inspect stderr and launcher node configuration."
+      );
+    }
+
+    if (!localRenderOk) {
+      addCheck(
+        "local_render",
+        "fail",
+        "Local renderer returned empty output.",
+        "Check statusline.config.json widgets and theme settings."
+      );
+    }
+  }
+
+  const status = failed > 0 ? "fail" : warnings > 0 ? "warn" : "ok";
+
+  return {
+    status,
+    cliVersion: version,
+    installedVersion: meta?.version || null,
+    platform: process.platform,
+    isWsl: wsl,
+    windowsNodeOnWsl: windowsNode,
+    nodeVersion: process.version,
+    nodePath: formatPath(process.execPath),
+    sqliteAvailable,
+    term,
+    colorterm,
+    colorDepth,
+    installDir: formatPath(installDir),
+    configPath: formatPath(path.join(installDir, "statusline.config.json")),
+    settingsPath: formatPath(settingsPath),
+    hasStatuslineScript,
+    hasLauncher,
+    launcherNode:
+      nodeFound === undefined
+        ? null
+        : nodeFound
+          ? { path: formatPath(nodeFound.path), fromPath: Boolean(nodeFound.fromPath) }
+          : { path: null, fromPath: false, missing: true },
+    settings: {
+      command: configured ? formatPath(configured) : "",
+      expectedCommand: expected ? formatPath(expected) : "",
+      overrides: configuredOverrides,
+      stackWithDefault: Boolean(settings?.statusLine?.stack_with_default),
+      padding:
+        typeof settings?.statusLine?.padding === "number" ? settings.statusLine.padding : null,
+      enabled: enabledInSettings,
+      matchesInstall,
+      legacyDirectNode,
+    },
+    config: {
+      exists: configState.exists,
+      valid: !configState.error,
+      error: configError,
+      unsupportedLanguage,
+      missingUsageSqlite,
+      unusableSettings,
+      overageIssues: badOverage,
+      pricingIssues: badPricing,
+    },
+    env: {
+      disabled,
+    },
+    cmdBreakingChars: breaking,
+    problemLog: {
+      count: logEntries.length,
+      ...(includeProblemLog ? { entries: logEntries } : {}),
+    },
+    spawn,
+    checks,
+    failedCount: failed,
+    warningCount: warnings,
+    // Internal raw metadata for human-readable CLI formatting (stripped from JSON).
+    _meta: {
+      savedNode: meta?.node || null,
+    },
+  };
+}
+
+function publicDoctorJson(report) {
+  const { _meta, ...out } = report;
+  void _meta;
+  return out;
+}
+
+async function doctorCommand(options = {}) {
+  if (options?.json && options?.markdown) {
+    console.error("error: --json and --markdown cannot be used together");
+    process.exitCode = 1;
+    return;
+  }
+
+  if (options?.json) {
+    const report = await collectDoctorReport({
+      includeSpawn: true,
+      includeProblemLog: true,
+      redact: true,
+    });
+    process.stdout.write(`${JSON.stringify(publicDoctorJson(report), null, 2)}\n`);
+    if (report.failedCount > 0) {
+      process.exitCode = 1;
+    }
+    return;
+  }
 
   if (options && options.markdown) {
+    const report = await collectDoctorReport({
+      includeSpawn: false,
+      includeProblemLog: false,
+      redact: true,
+    });
+    const nodeShown =
+      report.launcherNode === null
+        ? ""
+        : report.launcherNode.missing
+          ? "none (no Node.js found)"
+          : report.launcherNode.path;
     console.log("### System & Environment Diagnostics");
     console.log();
     console.log("| Property | Value |");
     console.log("| :--- | :--- |");
-    console.log(`| **CLI Version** | \`v${version}\` |`);
-    console.log(`| **Platform** | \`${process.platform}${wsl ? " (WSL)" : ""}\` |`);
-    console.log(`| **Node.js** | \`${process.version}\` (\`${tildify(process.execPath)}\`) |`);
-    console.log(`| **TERM** | \`${term}\` |`);
-    console.log(`| **COLORTERM** | \`${colorterm}\` |`);
-    console.log(`| **Color Depth** | \`${colorDepth}\` |`);
-    console.log(`| **Install Dir** | \`${tildify(installDir)}\` |`);
+    console.log(`| **CLI Version** | \`v${report.cliVersion}\` |`);
+    console.log(`| **Platform** | \`${report.platform}${report.isWsl ? " (WSL)" : ""}\` |`);
+    console.log(`| **Node.js** | \`${report.nodeVersion}\` (\`${report.nodePath}\`) |`);
+    console.log(`| **TERM** | \`${report.term}\` |`);
+    console.log(`| **COLORTERM** | \`${report.colorterm}\` |`);
+    console.log(`| **Color Depth** | \`${report.colorDepth}\` |`);
+    console.log(`| **Install Dir** | \`${report.installDir}\` |`);
     if (nodeShown) {
-      const source = nodeFound?.fromPath ? " (from PATH; saved Node is gone)" : "";
-      console.log(`| **Launcher Node** | \`${tildify(nodeShown)}\`${source} |`);
+      const source = report.launcherNode?.fromPath ? " (from PATH; saved Node is gone)" : "";
+      console.log(`| **Launcher Node** | \`${nodeShown}\`${source} |`);
+    }
+    console.log(`| **Statusline Command** | \`${report.settings.command || "(missing)"}\` |`);
+    if (report.settings.overrides) {
+      console.log(`| **Render Overrides** | \`${report.settings.overrides}\` |`);
     }
     console.log(
-      `| **Statusline Command** | \`${configured ? tildify(configured) : "(missing)"}\` |`
+      `| **Stack with Default** | \`${report.settings.stackWithDefault ? "true" : "false"}\` |`
     );
-    if (configuredOverrides) {
-      console.log(`| **Render Overrides** | \`${configuredOverrides}\` |`);
-    }
-    console.log(
-      `| **Stack with Default** | \`${settings?.statusLine?.stack_with_default ? "true" : "false"}\` |`
-    );
-    console.log(
-      `| **Enabled** | \`${settings?.statusLine?.enabled === false ? "false" : "true"}\` |`
-    );
+    console.log(`| **Enabled** | \`${report.settings.enabled ? "true" : "false"}\` |`);
     console.log();
     console.log("```text");
     console.log("Glyph Test:     󰊤 ⚡ 💻 🌿 ⏳ 💾");
@@ -159,129 +588,114 @@ async function doctorCommand(options = {}) {
     return;
   }
 
+  const report = await collectDoctorReport({
+    includeSpawn: true,
+    includeProblemLog: false,
+    redact: false,
+  });
+  const nodeShown =
+    report.launcherNode === null
+      ? ""
+      : report.launcherNode.missing
+        ? "none (no Node.js found)"
+        : report.launcherNode.path;
+
   console.log();
-  console.log(`${BOLD} agy-powerline doctor${RESET} ${DIM}v${version}${RESET}`);
+  console.log(`${BOLD} agy-powerline doctor${RESET} ${DIM}v${report.cliVersion}${RESET}`);
   console.log();
-  line("platform", `${process.platform}${wsl ? " (WSL)" : ""}`);
-  line("node", `${process.version} (${process.execPath})`);
-  line("term", `${term} (colorterm: ${colorterm})`);
-  line("colors", `${colorDepth}`);
+  line("platform", `${report.platform}${report.isWsl ? " (WSL)" : ""}`);
+  line("node", `${report.nodeVersion} (${report.nodePath})`);
+  line("term", `${report.term} (colorterm: ${report.colorterm})`);
+  line("colors", `${report.colorDepth}`);
   line("glyphs test", `    󰊤 ⚡ 💻 🌿 ⏳ 💾`);
-  line("install dir", installDir);
-  line("config", path.join(installDir, "statusline.config.json"));
-  line("settings", AGY_SETTINGS);
-  line("command", configured || `${DIM}(missing)${RESET}`);
+  line("install dir", report.installDir);
+  line("config", report.configPath);
+  line("settings", report.settingsPath);
+  line("command", report.settings.command || `${DIM}(missing)${RESET}`);
   if (nodeShown) {
     line("launcher node", nodeShown);
   }
-  if (configuredOverrides) {
-    line("overrides", configuredOverrides);
+  if (report.settings.overrides) {
+    line("overrides", report.settings.overrides);
   }
-  const logEntries = readLog(getLogPath(installDir)).length;
+  const logEntries = report.problemLog.count;
   line(
     "problem log",
     logEntries
       ? `${YELLOW}${logEntries} ${logEntries === 1 ? "entry" : "entries"}${RESET} (run npx agy-powerline report)`
       : "empty"
   );
-  if (settings?.statusLine?.stack_with_default) {
+  if (report.settings.stackWithDefault) {
     line("stacked", `${CYAN}yes${RESET} (rendered below Antigravity default statusline)`);
   }
-  if (typeof settings?.statusLine?.padding === "number") {
-    line("padding", `${settings.statusLine.padding} blank line(s)`);
+  if (typeof report.settings.padding === "number") {
+    line("padding", `${report.settings.padding} blank line(s)`);
   }
 
-  let failed = 0;
-
-  if (windowsNode) {
-    failed += 1;
+  if (report.windowsNodeOnWsl) {
     console.log();
     console.log(`${RED} Windows Node on WSL${RESET}`);
     console.log(windowsNodeOnWslMessage());
   }
 
-  setConfigDir(installDir);
-  const configState = readConfigFile();
-  if (configState.error) {
-    failed += 1;
+  if (!report.config.valid) {
     console.log();
     console.log(`${RED} statusline.config.json is not valid JSON.${RESET}`);
-    console.log(`  ${DIM}${configState.error}${RESET}`);
+    console.log(`  ${DIM}${report.config.error}${RESET}`);
     console.log("  The bar shows the defaults until you fix the file or delete it.");
   }
 
-  // Not a failure: the widgets just hide.
-  if (configState.config.widgets.some((widget) => USAGE_PERIODS[widget.id]) && !usageAvailable()) {
+  if (report.config.missingUsageSqlite) {
     console.log();
     console.log(
-      `${YELLOW} usage widgets need Node 22.13 or newer${RESET} (this is ${process.version}).`
+      `${YELLOW} usage widgets need Node 22.13 or newer${RESET} (this is ${report.nodeVersion}).`
     );
     console.log(
       "  tokensToday/Week/Month, tokensCycle, costToday/Week/Month, and costCycle stay hidden until Node is updated."
     );
   }
 
-  // Not a failure either: the bar shows English.
-  const language = configState.raw?.language;
-  if (language !== undefined && !matchLanguage(language)) {
-    const shown = String(language)
-      .replace(/[^A-Za-z0-9_-]/g, "?")
-      .slice(0, 32);
+  if (report.config.unsupportedLanguage) {
     console.log();
-    console.log(`${YELLOW} language "${shown}" isn't available${RESET}, so the bar shows English.`);
+    console.log(
+      `${YELLOW} language "${report.config.unsupportedLanguage}" isn't available${RESET}, so the bar shows English.`
+    );
     console.log(`  Available: ${SUPPORTED_LANGUAGES.join(", ")}`);
   }
 
-  // Not a failure: the bar leaves these out and shows the rest. Overage and
-  // pricing problems have their own sections below.
-  const raw = configState.error ? undefined : configState.raw;
-  const badOverage = raw === undefined ? [] : overageIssues(raw);
-  const badPricing = raw === undefined ? [] : pricingIssues(raw);
-  if (raw !== undefined) {
-    const shownBelow = new Set([...badOverage, ...badPricing.map(visible)]);
-    const unusable = [
-      ...droppedSettings(raw).filter((issue) => !shownBelow.has(issue)),
-      ...widgetOptionIssues(raw),
-    ];
-    if (unusable.length) {
-      console.log();
-      console.log(
-        `${YELLOW} settings the bar can't use${RESET} (it leaves them out and shows the rest):`
-      );
-      for (const issue of unusable) {
-        console.log(`  ${issue}`);
-      }
+  if (report.config.unusableSettings.length) {
+    console.log();
+    console.log(
+      `${YELLOW} settings the bar can't use${RESET} (it leaves them out and shows the rest):`
+    );
+    for (const issue of report.config.unusableSettings) {
+      console.log(`  ${issue}`);
     }
   }
 
-  if (badOverage.length) {
+  if (report.config.overageIssues.length) {
     console.log();
     console.log(`${YELLOW} budget overage warning${RESET} (ignored by the bar):`);
-    for (const issue of badOverage) {
+    for (const issue of report.config.overageIssues) {
       console.log(`  ${issue}`);
     }
   }
 
-  if (badPricing.length) {
+  if (report.config.pricingIssues.length) {
     console.log();
     console.log(`${YELLOW} pricing override warning${RESET} (invalid entries are ignored):`);
-    for (const issue of badPricing) {
+    for (const issue of report.config.pricingIssues) {
       console.log(`  ${issue}`);
     }
   }
 
-  const breaking = cmdBreakingChars(installDir);
-  if (breaking.length) {
-    failed += 1;
+  if (report.cmdBreakingChars.length) {
     console.log();
     console.log(`${RED} The install folder breaks the Windows statusline command.${RESET}`);
-    console.log(`  ${cmdBreakingMessage(breaking)}`);
+    console.log(`  ${cmdBreakingMessage(report.cmdBreakingChars)}`);
   }
 
-  // Not a failure: the switch is meant for one session, but a forgotten export
-  // keeps the bar off in every agy started from this terminal.
-  const disabled = isTruthyFlag(process.env.AGY_POWERLINE_DISABLE);
-  if (disabled) {
+  if (report.env.disabled) {
     console.log();
     console.log(
       `${YELLOW} AGY_POWERLINE_DISABLE is set in this terminal${RESET}, so agy started from it shows no bar.`
@@ -291,8 +705,7 @@ async function doctorCommand(options = {}) {
     );
   }
 
-  if (settings?.statusLine?.enabled === false) {
-    failed += 1;
+  if (!report.settings.enabled) {
     console.log();
     console.log(
       `${RED} statusLine.enabled is false in settings.json, so Antigravity does not run the bar.${RESET}`
@@ -300,88 +713,75 @@ async function doctorCommand(options = {}) {
     console.log("  Set it to true or remove it (npx agy-powerline init --yes does it for you).");
   }
 
-  if (nodeFound === null) {
-    failed += 1;
+  if (report.launcherNode?.missing) {
     console.log();
     console.log(`${RED} The launcher finds no Node.js, so the bar stays empty.${RESET}`);
-    console.log(`  Node saved at install: ${meta.node} (gone), and no node on PATH.`);
+    console.log(`  Node saved at install: ${report._meta.savedNode} (gone), and no node on PATH.`);
     console.log("  Install Node.js 20 or newer, then run: npx agy-powerline");
-  } else if (nodeFound?.fromPath) {
+  } else if (report.launcherNode?.fromPath) {
     console.log();
-    console.log(`${YELLOW} The Node saved at install is gone:${RESET} ${meta.node}`);
-    console.log(`  The launcher uses ${nodeFound.path} from PATH instead.`);
+    console.log(`${YELLOW} The Node saved at install is gone:${RESET} ${report._meta.savedNode}`);
+    console.log(`  The launcher uses ${report.launcherNode.path} from PATH instead.`);
     console.log("  To save it, run: npx agy-powerline");
   }
 
-  if (meta?.version && meta.version !== version) {
+  if (report.installedVersion && report.installedVersion !== report.cliVersion) {
     console.log();
     console.log(
-      `${YELLOW} Installed scripts are v${meta.version}; this CLI is v${version}.${RESET}`
+      `${YELLOW} Installed scripts are v${report.installedVersion}; this CLI is v${report.cliVersion}.${RESET}`
     );
     console.log("  Re-run: npx agy-powerline init --yes");
   }
 
-  if (!fs.existsSync(path.join(installDir, "statusline.js"))) {
-    failed += 1;
+  if (!report.hasStatuslineScript) {
     console.log();
     console.log(`${RED} No statusline.js in the install dir.${RESET}`);
     console.log("  Run: npx agy-powerline init --yes");
-  } else if (configured && expected && ourRenderFlags(configured, installDir) === null) {
+  } else if (
+    report.settings.command &&
+    report.settings.expectedCommand &&
+    !report.settings.matchesInstall
+  ) {
     console.log();
     console.log(`${YELLOW} settings.json command does not match this install.${RESET}`);
-    console.log(`  expected  ${expected}`);
-    console.log(`  actual    ${configured}`);
-  } else if (configured && expected && previousStatuslineCommand(configured, installDir)) {
+    console.log(`  expected  ${report.settings.expectedCommand}`);
+    console.log(`  actual    ${report.settings.command}`);
+  } else if (report.settings.legacyDirectNode) {
     console.log();
     console.log(`${YELLOW} settings.json starts Node directly, without the launcher.${RESET}`);
     console.log("  The bar goes blank if that Node is removed. Run: npx agy-powerline init --yes");
   }
 
-  if (!configured) {
-    failed += 1;
+  if (!report.settings.command) {
     console.log();
     console.log(`${RED} No statusLine.command in settings.json.${RESET}`);
     console.log("  Run: npx agy-powerline init --yes");
-    console.log(`  (or inside Antigravity TUI: /statusline ${expected})`);
+    console.log(`  (or inside Antigravity TUI: /statusline ${report.settings.expectedCommand})`);
   }
 
-  const command = configured || expected;
-
-  if (command && fs.existsSync(path.join(installDir, "statusline.js"))) {
-    setConfigDir(installDir);
-    const payload = JSON.stringify(sampleData());
-    const started = Date.now();
-    // Checks the install itself, as if the variable were not set.
-    const env = { ...process.env };
-    delete env.AGY_POWERLINE_DISABLE;
-    const result = await runStatuslineCommand(command, payload, { env });
-    const ms = Date.now() - started;
-    const preview = stripAnsi(result.stdout).split(/\r?\n/).filter(Boolean)[0] || "";
-
+  if (report.spawn) {
     console.log();
-    if (result.code === 0 && /[A-Za-z]/.test(preview)) {
-      line("spawn", `${GREEN}ok${RESET} (${ms}ms)`);
-      // The flex separator pads to the terminal width; shrink those gaps so
-      // the widgets fit in the preview on wide terminals.
-      line("output", maskHost(preview.replace(/ {3,}/g, "  ")).slice(0, 120));
+    if (report.spawn.ok) {
+      line("spawn", `${GREEN}ok${RESET} (${report.spawn.durationMs}ms)`);
+      line("output", report.spawn.output);
     } else {
-      failed += 1;
-      line("spawn", `${RED}failed${RESET} exit ${result.code} (${ms}ms)`);
-      if (result.stderr.trim()) {
-        console.log(`  ${DIM}${result.stderr.trim().slice(0, 400)}${RESET}`);
+      line(
+        "spawn",
+        `${RED}failed${RESET} exit ${report.spawn.exitCode} (${report.spawn.durationMs}ms)`
+      );
+      if (report.spawn.stderr) {
+        console.log(`  ${DIM}${report.spawn.stderr}${RESET}`);
       }
     }
 
-    const local = renderStatusline(sampleData(), loadConfig());
-    if (!local) {
-      failed += 1;
+    if (!report.spawn.localRenderOk) {
       console.log(`${RED} Local renderer returned empty output.${RESET}`);
     }
   }
 
   console.log();
-  if (failed) {
-    console.log(`${RED} ${failed} issue${failed === 1 ? "" : "s"}${RESET}`);
+  if (report.failedCount) {
+    console.log(`${RED} ${report.failedCount} issue${report.failedCount === 1 ? "" : "s"}${RESET}`);
     process.exitCode = 1;
   } else {
     console.log(`${GREEN} ok${RESET}`);
@@ -391,5 +791,9 @@ async function doctorCommand(options = {}) {
 
 module.exports = {
   doctorCommand,
+  collectDoctorReport,
+  publicDoctorJson,
+  sanitizeConfigError,
   maskHost,
+  tildify,
 };

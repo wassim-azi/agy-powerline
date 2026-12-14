@@ -5,9 +5,10 @@
 
 // Live account quotas for `agy-powerline usage`, from the user's own
 // `agy usage --json` (agy 1.5.22+). agy-powerline opens no connection itself:
-// agy asks Google's servers with the user's sign-in. Only the usage command
-// loads this module; the statusline runtime never does (it isn't in
-// RUNTIME_FILES), so the bar never starts agy.
+// agy asks Google's servers with the user's sign-in. Only `npx agy-powerline
+// usage` runs this module (the programmatic API loads it transitively via
+// `src/cli/usage.js` for shared helpers, but never runs it); the statusline
+// runtime never loads it (it isn't in RUNTIME_FILES), so the bar never starts agy.
 
 const fs = require("fs");
 const path = require("path");

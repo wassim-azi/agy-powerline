@@ -195,6 +195,7 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 - [Privacy Policy](https://agy-powerline.com/privacy/): Google Analytics on the website only; no network calls or telemetry in the statusline and CLI
 - [Terms of Service](https://agy-powerline.com/terms/): MIT license, `exec` commands, estimated costs, no affiliation with Google or Anthropic, no warranty
 - [Config JSON Schema](https://agy-powerline.com/schema/v1.json): JSON Schema for `statusline.config.json`
+- [Programmatic API](https://github.com/wassim-azi/agy-powerline/blob/main/docs/api.md): asynchronous Node.js API (`require("agy-powerline")`), JSON Schemas (`require("agy-powerline/schemas")`), and `doctor --json`
 - [Full docs in Markdown](https://agy-powerline.com/llms-full.txt): all documentation concatenated into one Markdown file
 - [README](https://github.com/wassim-azi/agy-powerline#readme): repository overview on GitHub
 

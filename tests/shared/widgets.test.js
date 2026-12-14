@@ -46,7 +46,12 @@ const {
   WIDGET_TAGS,
 } = require("../../src/lib/widget-style");
 const { WIDGET_DEFINITIONS, VALID_WIDGET_IDS, DROP_ORDER } = require("../../src/lib/widgets");
-const { WIDGET_CATALOG } = require("../../src/lib/catalog");
+const {
+  WIDGET_CATALOG,
+  WIDGET_CATEGORIES,
+  WIDGET_CATEGORY_ORDER,
+  widgetCategory,
+} = require("../../src/lib/catalog");
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { buildConfigSchema } = require("../../scripts/site/config-schema");
 
@@ -130,11 +135,16 @@ function testWidgetRegistryInvariants() {
   const everyTaggedExceptExec = nonLayout
     .filter((def) => def.id !== "exec")
     .every((def) => Boolean(WIDGET_TAGS[def.id]));
+  const categoryKeys = Object.keys(WIDGET_CATEGORIES);
+  const everyWidgetCategorized =
+    categoryKeys.length === ids.length &&
+    ids.every((id) => WIDGET_CATEGORY_ORDER.includes(widgetCategory(id)));
 
   record(
-    "unified widget registry stays consistent with catalog, drop order, tags, and RUNTIME_FILES",
+    "unified widget registry stays consistent with catalog, categories, drop order, tags, and RUNTIME_FILES",
     ids.length === VALID_WIDGET_IDS.size &&
       WIDGET_CATALOG.length === ids.length &&
+      everyWidgetCategorized &&
       DROP_ORDER.length === nonLayout.length &&
       uniqueDropPriorities.size === nonLayout.length &&
       everyRendererPresent &&
@@ -144,6 +154,8 @@ function testWidgetRegistryInvariants() {
       defs: ids.length,
       valid: VALID_WIDGET_IDS.size,
       catalog: WIDGET_CATALOG.length,
+      categories: categoryKeys.length,
+      everyWidgetCategorized,
       dropOrder: DROP_ORDER.length,
       nonLayout: nonLayout.length,
       uniqueDrops: uniqueDropPriorities.size,
