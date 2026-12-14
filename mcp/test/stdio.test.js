@@ -467,6 +467,13 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
             schema: API_SCHEMAS.getThemesCatalog,
           },
           {
+            tool: "get_themes_catalog",
+            args: { kind: "colorblind" },
+            apiFn: "getThemesCatalog",
+            apiArg: { kind: "colorblind" },
+            schema: API_SCHEMAS.getThemesCatalog,
+          },
+          {
             tool: "get_usage_report",
             args: {},
             apiFn: "getUsageReport",
@@ -519,6 +526,20 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
             expected,
             `${testCase.tool}(${JSON.stringify(testCase.args)}) must deep-equal direct API result`
           );
+
+          if (testCase.tool === "get_themes_catalog" && testCase.args.kind) {
+            assert.ok(
+              result.structuredContent.themes.length > 0,
+              `get_themes_catalog(${JSON.stringify(testCase.args)}) must return at least one theme`
+            );
+            for (const theme of result.structuredContent.themes) {
+              assert.equal(
+                theme.kind,
+                testCase.args.kind,
+                `Expected theme ${theme.id} to have kind ${testCase.args.kind}`
+              );
+            }
+          }
         }
 
         // Explicitly verify both list_widgets shapes.

@@ -91,13 +91,17 @@ function sanitizeErrorMessage(raw) {
     .replace(/\s+/g, " ")
     .trim();
 
+  // Remove absolute Windows, POSIX, and tilde paths before replacing bare home
+  // so temp/subdirectories under HOME (such as Windows %LOCALAPPDATA%\Temp)
+  // are redacted completely rather than becoming `~\...`.
+  msg = msg.replace(/[A-Za-z]:[\\/][^\s"'`]+/g, "<path>");
+  msg = msg.replace(/(^|[\s"'`(])\/(?:[^\s"'`)]+\/)+[^\s"'`)]*/g, "$1<path>");
+  msg = msg.replace(/(^|[\s"'`(])~[\\/](?:[^\s"'`)]+[\\/])*[^\s"'`)]*/g, "$1<path>");
+
   const home = os.homedir();
   if (home) {
     msg = msg.replace(new RegExp(escapeRegExp(home), "gi"), "~");
   }
-  // Remove absolute Windows and POSIX paths so local filesystem layout never leaks.
-  msg = msg.replace(/[A-Za-z]:\\[^\s"'`]+/g, "<path>");
-  msg = msg.replace(/(^|[\s"'`(])\/(?:[^\s"'`)]+\/)+[^\s"'`)]*/g, "$1<path>");
 
   if (msg.length > MAX_ERROR_MESSAGE_LENGTH) {
     msg = `${msg.slice(0, MAX_ERROR_MESSAGE_LENGTH - 3)}...`;
