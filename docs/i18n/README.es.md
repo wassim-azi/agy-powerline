@@ -67,7 +67,7 @@ En un terminal, `npx agy-powerline` instala los scripts (o actualiza los antiguo
 
 ### Instalar desde el interior de agy
 
-agy-powerline también es un plugin de agy. Añádelo y luego ejecuta su habilidad de configuración en una sesión de `agy`; ejecutará `init` y `doctor` por ti:
+agy-powerline también es un plugin de agy con seis habilidades. Añádelo y luego ejecuta su habilidad de configuración en una sesión de `agy`; ejecutará `init` y `doctor` por ti:
 
 ```text
 agy plugin install https://github.com/wassim-azi/agy-powerline
@@ -75,6 +75,19 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 ```
 
 Reinicia `agy` una vez después. Detalles: [la opción como plugin](../install.md#install-from-inside-agy-plugin).
+
+#### Habilidades del plugin
+
+Instala el plugin una vez con `agy plugin install https://github.com/wassim-azi/agy-powerline` e invoca cualquier habilidad dentro de una sesión de `agy` mediante su comando con barra (p. ej. `/agy-powerline-setup`) o en lenguaje natural:
+
+| Habilidad                                                                        | Propósito                                                                                                                    | Cuándo usarla                                                         | Ejemplos de peticiones                                                                              |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [`agy-powerline-setup`](../../skills/agy-powerline-setup/SKILL.md)               | Instalar o actualizar la barra de estado y configurar `settings.json`                                                        | Primera instalación, actualizaciones o activar el modo ASCII          | `/agy-powerline-setup`, "Configura agy-powerline como mi barra de estado."                          |
+| [`agy-powerline-customize`](../../skills/agy-powerline-customize/SKILL.md)       | Cambiar temas, preajustes, diseños, extremos de píldoras, degradados o exportar/importar configuraciones                     | Cambios visuales, alternar widgets o compartir configuraciones        | `/agy-powerline-customize`, "Cambia a un tema claro.", "Usa el preajuste compact."                  |
+| [`agy-powerline-troubleshoot`](../../skills/agy-powerline-troubleshoot/SKILL.md) | Diagnosticar y corregir barras ausentes, configuraciones inválidas, errores de Node/npm, glifos Nerd Font y fallos de SO/WSL | Cuando la barra deja de mostrarse, dibuja recuadros o da errores      | `/agy-powerline-troubleshoot`, "Mi barra de estado dejó de funcionar.", "Arregla mi configuración." |
+| [`agy-powerline-usage`](../../skills/agy-powerline-usage/SKILL.md)               | Resumir el consumo de tokens (hoy, 7d, 30d, 90d), tasa de aciertos en caché, reparto por modelo y costes API estimados       | Historial de tokens e informes de coste API estimado (Node.js 22.13+) | `/agy-powerline-usage`, "¿Cuántos tokens usé hoy?", "¿Qué modelo me cuesta más?"                    |
+| [`agy-powerline-quota`](../../skills/agy-powerline-quota/SKILL.md)               | Consultar cuotas de 5 h y semanales de Gemini y terceros, reinicios, marcadores de ritmo, previsiones y widgets de cuota     | Cuota restante en vivo, previsiones de agotamiento y widgets de cuota | `/agy-powerline-quota`, "¿Cuánta cuota me queda?", "¿Me durará la cuota hasta el reinicio?"         |
+| [`agy-powerline-diagnostics`](../../skills/agy-powerline-diagnostics/SKILL.md)   | Ejecutar una comprobación estructurada de solo lectura sobre Node, archivos, configuración, `settings.json` y el lanzador    | Verificación completa de la instalación o informes de diagnóstico     | `/agy-powerline-diagnostics`, "Haz una revisión de estado.", "Prepara un informe de diagnóstico."   |
 
 O pega esto en una sesión de `agy`:
 

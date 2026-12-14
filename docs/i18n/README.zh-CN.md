@@ -67,7 +67,7 @@ agy                           # 启动 Antigravity
 
 ### 在 agy 内部安装
 
-agy-powerline 也是一个 agy 插件。添加插件后，在 `agy` 会话中运行其安装技能，它会自动为你运行 `init` 和 `doctor`：
+agy-powerline 也是一个包含六个技能的 agy 插件。添加插件后，在 `agy` 会话中运行其安装技能，它会自动为你运行 `init` 和 `doctor`：
 
 ```text
 agy plugin install https://github.com/wassim-azi/agy-powerline
@@ -75,6 +75,19 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 ```
 
 完成后请重启一次 `agy`。详情：[插件安装方式](../install.md#install-from-inside-agy-plugin)。
+
+#### 插件技能
+
+使用 `agy plugin install https://github.com/wassim-azi/agy-powerline` 安装一次插件后，即可在 `agy` 会话中通过斜杠命令（例如 `/agy-powerline-setup`）或自然语言调用任意技能：
+
+| 技能                                                                             | 用途                                                                               | 适用场景                                             | 示例请求                                                                |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`agy-powerline-setup`](../../skills/agy-powerline-setup/SKILL.md)               | 安装或更新状态栏并配置 `settings.json`                                             | 首次安装、升级或开启 ASCII 模式                      | `/agy-powerline-setup`, "将 agy-powerline 配置为我的状态栏。"           |
+| [`agy-powerline-customize`](../../skills/agy-powerline-customize/SKILL.md)       | 切换主题、预设、布局、胶囊端点、渐变或导出/导入配置                                | 外观定制、切换小组件或分享配置                       | `/agy-powerline-customize`, "切换到浅色主题。", "使用 compact 预设。"   |
+| [`agy-powerline-troubleshoot`](../../skills/agy-powerline-troubleshoot/SKILL.md) | 诊断并修复状态栏不显示、配置无效、Node/npm 异常、Nerd Font 图标缺失及系统/WSL 问题 | 状态栏停止工作、显示方框或报错时                     | `/agy-powerline-troubleshoot`, "我的状态栏不工作了。", "修复我的配置。" |
+| [`agy-powerline-usage`](../../skills/agy-powerline-usage/SKILL.md)               | 汇总今日、7 天、30 天和 90 天 Token 用量、缓存命中率、模型占比及估算 API 费用      | 历史 Token 统计与估算 API 费用报告（Node.js 22.13+） | `/agy-powerline-usage`, "今天用了多少 Token？", "哪个模型花费最多？"    |
+| [`agy-powerline-quota`](../../skills/agy-powerline-quota/SKILL.md)               | 查看 Gemini 与第三方 5 小时/每周配额、重置倒计时、节奏标记、耗尽预测及配额小组件   | 实时剩余配额、耗尽预测及配额小组件配置               | `/agy-powerline-quota`, "还剩多少配额？", "配额能撑到重置吗？"          |
+| [`agy-powerline-diagnostics`](../../skills/agy-powerline-diagnostics/SKILL.md)   | 对 Node、安装文件、配置、`settings.json` 与启动器执行结构化只读健康检查            | 完整安装检查或生成诊断报告                           | `/agy-powerline-diagnostics`, "运行健康检查。", "生成诊断报告。"        |
 
 或者把下面这段话粘贴到 `agy` 会话中：
 

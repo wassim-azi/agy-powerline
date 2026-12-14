@@ -67,7 +67,7 @@ Dans un terminal, `npx agy-powerline` installe les scripts (ou met à jour ceux 
 
 ### Installer depuis agy
 
-agy-powerline est aussi un plugin agy. Ajoutez-le, puis lancez sa compétence d’installation dans une session `agy` ; elle exécute `init` et `doctor` pour vous :
+agy-powerline est aussi un plugin agy avec six compétences. Ajoutez-le, puis lancez sa compétence d’installation dans une session `agy` ; elle exécute `init` et `doctor` pour vous :
 
 ```text
 agy plugin install https://github.com/wassim-azi/agy-powerline
@@ -75,6 +75,19 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 ```
 
 Redémarrez `agy` une fois ensuite. Détails : [la voie du plugin](../install.md#install-from-inside-agy-plugin).
+
+#### Compétences du plugin
+
+Installez le plugin une fois avec `agy plugin install https://github.com/wassim-azi/agy-powerline`, puis appelez n’importe quelle compétence dans une session `agy` via sa commande slash (par ex. `/agy-powerline-setup`) ou en langage naturel :
+
+| Compétence                                                                       | Objectif                                                                                                                                | Quand l’utiliser                                                            | Exemples de demandes                                                                                                   |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [`agy-powerline-setup`](../../skills/agy-powerline-setup/SKILL.md)               | Installer ou mettre à jour la barre d’état et configurer `settings.json`                                                                | Première installation, mise à jour ou activation du mode ASCII              | `/agy-powerline-setup`, « Configure agy-powerline comme barre d’état. »                                                |
+| [`agy-powerline-customize`](../../skills/agy-powerline-customize/SKILL.md)       | Changer de thème, préréglage, disposition, forme de pilules, dégradé, ou exporter/importer une configuration                            | Personnalisation visuelle, choix de widgets ou partage de configuration     | `/agy-powerline-customize`, « Passe à un thème clair. », « Utilise le préréglage compact. »                            |
+| [`agy-powerline-troubleshoot`](../../skills/agy-powerline-troubleshoot/SKILL.md) | Diagnostiquer et corriger une barre absente, une config invalide, un souci Node/npm, des glyphes Nerd Font ou des particularités OS/WSL | Quand la barre ne s’affiche plus, affiche des carrés ou renvoie des erreurs | `/agy-powerline-troubleshoot`, « Ma barre d’état ne fonctionne plus. », « Répare ma configuration. »                   |
+| [`agy-powerline-usage`](../../skills/agy-powerline-usage/SKILL.md)               | Résumer les tokens (aujourd’hui, 7 j, 30 j, 90 j), les taux de cache, la répartition par modèle et les coûts API estimés                | Historique des tokens et estimations de coûts API (Node.js 22.13+)          | `/agy-powerline-usage`, « Combien de tokens ai-je utilisés aujourd’hui ? », « Quel modèle me coûte le plus ? »         |
+| [`agy-powerline-quota`](../../skills/agy-powerline-quota/SKILL.md)               | Vérifier les quotas 5 h et hebdomadaires Gemini et tiers, réinitialisations, marqueurs de rythme, prévisions et widgets de quota        | Quota restant en direct, prévisions d’épuisement et widgets de quota        | `/agy-powerline-quota`, « Combien de quota me reste-t-il ? », « Mon quota tiendra-t-il jusqu’à la réinitialisation ? » |
+| [`agy-powerline-diagnostics`](../../skills/agy-powerline-diagnostics/SKILL.md)   | Exécuter un contrôle structuré en lecture seule sur Node, les fichiers, la config, `settings.json` et le lanceur                        | Vérification complète de l’installation ou rapport de diagnostic            | `/agy-powerline-diagnostics`, « Fais un bilan de santé. », « Prépare un rapport de diagnostic. »                       |
 
 Ou collez cette instruction dans une session `agy` :
 

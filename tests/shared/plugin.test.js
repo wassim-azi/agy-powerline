@@ -292,6 +292,27 @@ async function run() {
       : 'missing "When to use it" column'
   );
 
+  const i18nReadmes = fs
+    .readdirSync(path.join(ROOT, "docs", "i18n"))
+    .filter((file) => /^README\.[a-z]{2}(-[A-Z]{2})?\.md$/.test(file))
+    .sort();
+  const missingInI18n = i18nReadmes.flatMap((file) => {
+    const text = fs.readFileSync(path.join(ROOT, "docs", "i18n", file), "utf8");
+    return dirs
+      .filter(
+        (dir) =>
+          !text.includes(`\`${dir}\``) ||
+          !text.includes(`/${dir}`) ||
+          !text.includes(`../../skills/${dir}/SKILL.md`)
+      )
+      .map((dir) => `${file}:${dir}`);
+  });
+  record(
+    "every translated README documents every skill with link and slash invocation",
+    i18nReadmes.length > 0 && missingInI18n.length === 0,
+    missingInI18n.join(", ")
+  );
+
   const help = runCli(["--help"]).stdout;
   const commands = new Set(
     [...help.slice(help.indexOf("Commands:")).matchAll(/^ {2}([a-z]+)/gm)].map((m) => m[1])
