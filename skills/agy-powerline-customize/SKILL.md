@@ -1,35 +1,38 @@
 ---
 name: agy-powerline-customize
-description: Change how the agy-powerline statusline looks, with its theme, preset, layout, cap style and gradient commands, or save and load its config. Use when the user asks to change, restyle, simplify or share their agy-powerline bar.
+description: Customize how the agy-powerline statusline looks using theme, preset, layout, caps, gradient, export, and import commands. Use when changing colors, widgets, layouts, pill caps, gradients, or sharing/importing configs. Don't use for first-time setup or upgrades (use agy-powerline-setup), diagnosing errors (use agy-powerline-troubleshoot), token/cost analytics (use agy-powerline-usage), or live quota forecasts (use agy-powerline-quota).
 ---
 
 # Customize agy-powerline
 
-Each command below changes `~/.agy-powerline/statusline.config.json` and prints a preview of the bar. agy shows the change on its next refresh, without a restart. Run the commands with your shell tool.
+Each apply command updates `$AGY_POWERLINE_HOME/statusline.config.json` (default `~/.agy-powerline/statusline.config.json`, or `%USERPROFILE%\.agy-powerline\statusline.config.json` on Windows) and prints a preview. `agy` picks up changes on its next refresh without a restart.
 
-Always list first, then apply, then show the user the preview the command printed.
+Always list options first, ask the user before overwriting custom settings (for example, `preset` replaces the widget list, and `import` replaces or merges the config), then apply and show the preview.
 
-If npx can't download the package (a network, proxy or registry error), run the same command with `node <home>/.gemini/config/plugins/agy-powerline/src/index.js` in place of `npx agy-powerline`, with the user's home directory written out, when that file exists.
+- **Node.js compatibility:** Styling commands and the statusline require **Node.js 20+**. Usage widgets (`tokensToday`/`Week`/`Cycle`/`Month`, `costToday`/`Week`/`Cycle`/`Month`) additionally require **Node.js 22.13+** (`node:sqlite`).
+- **Offline fallback:** If `npx` fails with a network, proxy, or registry error (`ENOTFOUND`, `ETIMEDOUT`, `ECONNREFUSED`, `E403`), substitute `node <home>/.gemini/config/plugins/agy-powerline/src/index.js` (`%USERPROFILE%\.gemini\config\plugins\agy-powerline\src\index.js` on Windows) when present.
 
-| The user asks for                                      | List                                      | Apply                                           |
+| User request                                           | List / Preview first                      | Apply after confirmation                        |
 | ------------------------------------------------------ | ----------------------------------------- | ----------------------------------------------- |
 | Another look or colors ("make it light", "dark theme") | `npx agy-powerline theme --list`          | `npx agy-powerline theme <id>`                  |
 | Other widgets ("only one line", "show all quotas")     | `npx agy-powerline preset --list`         | `npx agy-powerline preset <id>`                 |
-| Plain text instead of pills, or the other way round    | `npx agy-powerline layout --list`         | `npx agy-powerline layout <id>`                 |
-| Rounder, sharper or flat pill ends                     | `npx agy-powerline caps --list`           | `npx agy-powerline caps <style>`                |
-| A gradient across each row ("add a gradient")          | `npx agy-powerline gradient --list`       | `npx agy-powerline gradient <name>`             |
+| Plain text instead of pills, or vice versa             | `npx agy-powerline layout --list`         | `npx agy-powerline layout <id>`                 |
+| Rounder, sharper, or flat pill ends                    | `npx agy-powerline caps --list`           | `npx agy-powerline caps <style>`                |
+| Row gradient ("add a gradient")                        | `npx agy-powerline gradient --list`       | `npx agy-powerline gradient <name>`             |
 | Back up or share the config                            | `npx agy-powerline export`                | `npx agy-powerline export <file>` or `--link`   |
-| Load a config from a file or share link                | (read the file or preview the link first) | `npx agy-powerline import "<file\|link>" --yes` |
+| Load a config from a file or share link                | `npx agy-powerline import "<file\|link>"` | `npx agy-powerline import "<file\|link>" --yes` |
 
-- `theme` also takes `dark`, `light` and `colorblind`. `gradient off` removes a gradient.
-- `preset` replaces the widget list; theme and layout stay.
-- `export --link` builds a shareable `https://agy-powerline.com/configure/#...` link locally; check stderr for any `exec` commands or `clock.timeZone` note before sharing.
-- `import` accepts a JSON file, a `https://agy-powerline.com/configure/#...` link, or a `#...` fragment (always quote links in the shell), decodes links locally without fetching, and shows what changes before applying. Pass `--merge` to change only the settings the file or link has.
-- For "how many tokens did I use" or "how much did I spend", run `npx agy-powerline usage 7d` (or `30d`, `90d`; add `--json` for numbers to read) and summarize it. It reads agy's local conversations and changes nothing, and asks your installed agy for your live quotas (`--no-quota` skips that); it needs Node.js 22.13+. To keep a total in the bar, add a widget such as `costWeek` with a `budget`: see https://agy-powerline.com/guides/antigravity-usage-and-cost/.
-- For anything the commands don't cover (one widget's color, thresholds, a widget of its own), point the user to `npx agy-powerline` in their own terminal, or to https://agy-powerline.com/docs/configuration/.
+## Notes
+
+- `theme` also accepts `dark`, `light`, and `colorblind`. `gradient off` removes a gradient.
+- `preset` replaces the widget list while keeping `theme` and `layout`. Recommend backing up first with `npx agy-powerline export <file>` if the user has custom widget tweaks.
+- `export --link` creates a `https://agy-powerline.com/configure/#...` share link locally; review stderr for any `exec` command or `clock.timeZone` warnings before sharing.
+- `import` accepts a JSON file, a `https://agy-powerline.com/configure/#...` URL, or a `#...` fragment (always quote URLs/fragments in the shell) and decodes links locally without network requests. Always run `import "<file|link>"` **without** `--yes` first: when non-interactive, it prints the config diff, dropped settings, and any `exec` commands and exits without changing files. Only pass `--yes` after user confirmation (and `--merge` if merging into the current config). `import` saves `statusline.config.json.bak` before writing.
+- For individual widget colors, thresholds, or fine-grained bar editing, suggest running `npx agy-powerline` in the user's own terminal or see https://agy-powerline.com/docs/configuration/.
+- **Related skills:** Use `agy-powerline-usage` for historical token/cost analytics (see https://agy-powerline.com/guides/antigravity-usage-and-cost/ for `cost*`/`tokens*` widget budgets), `agy-powerline-quota` for quota widgets/forecasts, and `agy-powerline-troubleshoot` if changes don't render.
 
 ## Rules
 
 - Never edit `~/.gemini/antigravity-cli/settings.json` by hand.
-- Never run `npx agy-powerline` without arguments: it's an interactive full-screen editor and would hang your shell tool. Suggest it to the user instead.
-- Never pass `--allow-exec` to `npx agy-powerline import` unless the user said yes to the exact commands `import` showed. A file or share link that adds shell commands runs them on every refresh.
+- Never run bare `npx agy-powerline` without arguments: it opens an interactive TUI and hangs shell tools.
+- Never pass `--allow-exec` to `npx agy-powerline import` unless the user explicitly approves the exact shell commands printed by the preview, because `exec` widgets run on every bar refresh.

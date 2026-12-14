@@ -67,7 +67,7 @@ Im Terminal installiert `npx agy-powerline` die Skripte (oder aktualisiert veral
 
 ### Direkt aus agy heraus installieren
 
-agy-powerline ist auch ein agy-Plugin. Füge es hinzu und führe dann seinen Setup-Skill in einer `agy`-Sitzung aus; er übernimmt `init` und `doctor` für dich:
+agy-powerline ist auch ein agy-Plugin mit sechs Skills. Füge es hinzu und führe dann seinen Setup-Skill in einer `agy`-Sitzung aus; er übernimmt `init` und `doctor` für dich:
 
 ```text
 agy plugin install https://github.com/wassim-azi/agy-powerline
@@ -75,6 +75,19 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 ```
 
 Starte `agy` danach einmal neu. Details: [Installation als Plugin](../install.md#install-from-inside-agy-plugin).
+
+#### Plugin-Skills
+
+Installiere das Plugin einmalig mit `agy plugin install https://github.com/wassim-azi/agy-powerline` und rufe dann jeden Skill in einer `agy`-Sitzung über seinen Slash-Befehl (z. B. `/agy-powerline-setup`) oder in normaler Sprache auf:
+
+| Skill                                                                            | Zweck                                                                                                                        | Wann verwenden                                                              | Beispielanfragen                                                                                                |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [`agy-powerline-setup`](../../skills/agy-powerline-setup/SKILL.md)               | Statusleiste installieren oder aktualisieren und `settings.json` verknüpfen                                                  | Ersteinrichtung, Upgrades oder Aktivieren des ASCII-Modus                   | `/agy-powerline-setup`, „Richte agy-powerline als meine Statusleiste ein.“                                      |
+| [`agy-powerline-customize`](../../skills/agy-powerline-customize/SKILL.md)       | Themes, Presets, Layouts, Pill-Enden und Farbverläufe wechseln oder Konfigurationen ex-/importieren                          | Visuelles Anpassen, Wechseln von Widgets oder Teilen von Konfigurationen    | `/agy-powerline-customize`, „Wechsle zu einem hellen Theme.“, „Verwende das compact-Preset.“                    |
+| [`agy-powerline-troubleshoot`](../../skills/agy-powerline-troubleshoot/SKILL.md) | Fehlende Leisten, ungültige Konfigurationen, Node-/npm-Probleme, Nerd-Font-Glyphen und OS-/WSL-Besonderheiten beheben        | Wenn die Leiste nicht mehr erscheint, Kästchen zeigt oder Fehler meldet     | `/agy-powerline-troubleshoot`, „Meine Statusleiste funktioniert nicht mehr.“, „Repariere meine Konfiguration.“  |
+| [`agy-powerline-usage`](../../skills/agy-powerline-usage/SKILL.md)               | Token-Verbrauch (heute, 7T, 30T, 90T), Cache-Trefferraten, Modellanteile und geschätzte API-Kosten auswerten                 | Token-Verlauf und geschätzte API-Kostenberichte (Node.js 22.13+)            | `/agy-powerline-usage`, „Wie viele Tokens habe ich heute verbraucht?“, „Welches Modell kostet mich am meisten?“ |
+| [`agy-powerline-quota`](../../skills/agy-powerline-quota/SKILL.md)               | 5-Stunden- und Wochenkontingente für Gemini und Drittanbieter, Resets, Tempo-Marker, Prognosen und Kontingent-Widgets prüfen | Verbleibendes Live-Kontingent, Erschöpfungsprognosen und Kontingent-Widgets | `/agy-powerline-quota`, „Wie viel Kontingent habe ich noch?“, „Reicht mein Kontingent bis zum Reset?“           |
+| [`agy-powerline-diagnostics`](../../skills/agy-powerline-diagnostics/SKILL.md)   | Strukturierte, schreibgeschützte Systemprüfung für Node, Dateien, Konfiguration, `settings.json` und Launcher-Start          | Vollständige Installationsprüfung oder Diagnoseberichte                     | `/agy-powerline-diagnostics`, „Führe einen Gesundheitscheck aus.“, „Erstelle einen Diagnosebericht.“            |
 
 Oder füge diese Anweisung in eine `agy`-Sitzung ein:
 

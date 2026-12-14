@@ -67,7 +67,7 @@ agy                           # Antigravity を起動
 
 ### agy の中からインストールする
 
-agy-powerline は agy のプラグインでもあります。追加してから `agy` セッション内でセットアップスキルを実行すると、`init` と `doctor` を自動で実行します：
+agy-powerline は 6 つのスキルを備えた agy プラグインでもあります。追加してから `agy` セッション内でセットアップスキルを実行すると、`init` と `doctor` を自動で実行します：
 
 ```text
 agy plugin install https://github.com/wassim-azi/agy-powerline
@@ -75,6 +75,19 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 ```
 
 完了後に `agy` を一度再起動してください。詳細：[プラグインでのインストール](../install.md#install-from-inside-agy-plugin)。
+
+#### プラグインスキル
+
+一度 `agy plugin install https://github.com/wassim-azi/agy-powerline` でプラグインを追加すれば、`agy` セッション内でスラッシュコマンド（例: `/agy-powerline-setup`）または通常の日本語で各スキルを呼び出せます：
+
+| スキル                                                                           | 目的                                                                                                                             | 使いどころ                                                | 呼び出し例                                                                             |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [`agy-powerline-setup`](../../skills/agy-powerline-setup/SKILL.md)               | ステータスラインのインストール・更新と `settings.json` への登録                                                                  | 初回セットアップ、アップグレード、ASCII モードの有効化    | `/agy-powerline-setup`, 「agy-powerline をステータスラインに設定して」                 |
+| [`agy-powerline-customize`](../../skills/agy-powerline-customize/SKILL.md)       | テーマ、プリセット、レイアウト、ピル端形状、グラデーションの切り替えや設定のエクスポート／インポート                             | 見た目の変更、ウィジェットの切り替え、設定の共有          | `/agy-powerline-customize`, 「ライトテーマに切り替えて」「compact プリセットを使って」 |
+| [`agy-powerline-troubleshoot`](../../skills/agy-powerline-troubleshoot/SKILL.md) | バーが表示されない問題、設定エラー、Node/npm の不具合、Nerd Font 文字化け、OS/WSL 固有の問題を診断・修復                         | バーが消えた、四角が表示される、エラーが出る場合          | `/agy-powerline-troubleshoot`, 「ステータスラインが動かなくなった」「設定を直して」    |
+| [`agy-powerline-usage`](../../skills/agy-powerline-usage/SKILL.md)               | 今日・7日・30日・90日のトークン使用量、キャッシュ率、モデル別内訳、推定 API コストを集計                                         | トークン履歴や推定 API コストのレポート（Node.js 22.13+） | `/agy-powerline-usage`, 「今日使ったトークン数は？」「一番コストが高いモデルは？」     |
+| [`agy-powerline-quota`](../../skills/agy-powerline-quota/SKILL.md)               | Gemini およびサードパーティの 5 時間・週間クォータ、リセット時刻、ペースマーカー、使い切り予測、クォータウィジェットを確認・設定 | ライブ残量、使い切り予測、クォータウィジェットの設定      | `/agy-powerline-quota`, 「クォータはあとどのくらい残ってる？」「リセットまでもつ？」   |
+| [`agy-powerline-diagnostics`](../../skills/agy-powerline-diagnostics/SKILL.md)   | Node、ファイル、設定、`settings.json`、ランチャー起動を構造化して読み取り専用でチェック                                          | インストール全体の健全性確認や診断レポート作成            | `/agy-powerline-diagnostics`, 「ヘルスチェックを実行して」「診断レポートを作って」     |
 
 または、次の文を `agy` のセッションに貼り付けてください。
 

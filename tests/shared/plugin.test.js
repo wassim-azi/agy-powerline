@@ -10,6 +10,7 @@ const { spawnSync } = require("child_process");
 const { NODE, record, runCli } = require("../helpers");
 const { WIDGET_CATALOG } = require("../../src/lib/catalog");
 const { THEME_ORDER } = require("../../src/lib/themes");
+const { LINKS: SITE_LINKS } = require("../../scripts/site/pages-config");
 
 // The agy plugin (`agy plugin install <repo>`): plugin.json and the skills in
 // skills/. agy's schema allows no other manifest keys, the Antigravity
@@ -26,6 +27,16 @@ const EXPECTED_SKILLS = [
   "agy-powerline-quota",
   "agy-powerline-diagnostics",
 ];
+const ALLOWED_SKILL_KEYS = new Set([
+  "name",
+  "description",
+  "license",
+  "compatibility",
+  "disable-slash-command",
+  "disable-model-invocation",
+  "allowed-tools",
+]);
+const USAGE_WINDOWS = new Set(["7d", "14d", "30d", "90d"]);
 const SCHEMA_KEYS = [
   "$schema",
   "name",
@@ -77,7 +88,7 @@ function frontmatter(text) {
   }
   const fields = {};
   for (const line of match[1].split(/\r?\n/)) {
-    const pair = line.match(/^([a-z]+):\s*(.+)$/);
+    const pair = line.match(/^([a-z][a-z0-9-]*):\s*(.+)$/);
     if (!pair) {
       return null;
     }
@@ -168,24 +179,70 @@ async function run() {
   );
 
   const bad = [];
+  const oversized = [];
+  const seenNames = new Set();
+  const duplicateNames = [];
   const withEmails = [];
+  const brokenLinks = [];
   const mentioned = [];
   for (const dir of dirs) {
     const file = path.join(SKILLS, dir, "SKILL.md");
     const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
     const parsed = frontmatter(text);
     const fields = parsed?.fields;
+    const unknownKeys = fields
+      ? Object.keys(fields).filter((key) => !ALLOWED_SKILL_KEYS.has(key))
+      : [];
     if (
       !parsed ||
       !parsed.body ||
       !fields?.description ||
+      fields.description.length > 1024 ||
       fields.name !== dir ||
-      !/^[a-z0-9-]+$/.test(dir)
+      dir.length > 64 ||
+      !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(dir) ||
+      unknownKeys.length > 0
     ) {
       bad.push(dir);
     }
+    if (fields?.name) {
+      if (seenNames.has(fields.name)) {
+        duplicateNames.push(fields.name);
+      }
+      seenNames.add(fields.name);
+    }
+    if (
+      parsed?.body &&
+      (Buffer.byteLength(parsed.body, "utf8") > 24000 || text.split(/\r?\n/).length > 500)
+    ) {
+      oversized.push(dir);
+    }
     if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text)) {
       withEmails.push(dir);
+    }
+    for (const match of text.matchAll(
+      /https:\/\/github\.com\/wassim-azi\/agy-powerline\/blob\/main\/([^\s)`>]+)/g
+    )) {
+      const target = path.join(ROOT, match[1].replace(/[.,;:]+$/, ""));
+      if (!fs.existsSync(target)) {
+        brokenLinks.push(`${dir}: ${match[0]}`);
+      }
+    }
+    for (const match of text.matchAll(/https:\/\/agy-powerline\.com\/([^\s)`>#]+)/g)) {
+      const route = match[1].replace(/[.,;:]+$/, "");
+      if (!Object.hasOwn(SITE_LINKS, route)) {
+        brokenLinks.push(`${dir}: ${match[0]}`);
+      }
+    }
+    for (const match of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+      const href = match[1];
+      if (!/^(https?:|mailto:|#)/.test(href)) {
+        const clean = href.split("#")[0];
+        const target = path.resolve(SKILLS, dir, clean);
+        if (!target.startsWith(ROOT + path.sep) || !fs.existsSync(target)) {
+          brokenLinks.push(`${dir}: ${href}`);
+        }
+      }
     }
     for (const match of text.matchAll(
       /(?:npx (?:-y )?agy-powerline(?:@latest)?|src\/index\.js) ([a-z]+)([^`\n|]*)/g
@@ -193,23 +250,67 @@ async function run() {
       mentioned.push({
         skill: dir,
         command: match[1],
+        rest: match[2],
         flags: [...match[2].matchAll(/--([a-z-]+)/g)].map((flag) => flag[1]),
       });
     }
   }
   record(
-    "every skill has valid frontmatter, a description, a name equal to its folder, and a body",
-    dirs.length >= EXPECTED_SKILLS.length && bad.length === 0,
-    bad.join(", ")
+    "every skill has valid frontmatter, unique strict kebab-case name, <=1024 description, and a body",
+    dirs.length >= EXPECTED_SKILLS.length && bad.length === 0 && duplicateNames.length === 0,
+    [
+      bad.length ? `invalid: ${bad.join(", ")}` : "",
+      duplicateNames.length ? `duplicates: ${duplicateNames.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("; ")
+  );
+  record(
+    "every skill stays within Antigravity's body size limits (<=24KB, <=500 lines)",
+    oversized.length === 0,
+    oversized.join(", ")
   );
   record("no skill contains an email address", withEmails.length === 0, withEmails.join(", "));
+  record(
+    "every repository, site, and relative link in SKILL.md exists",
+    brokenLinks.length === 0,
+    brokenLinks.join("; ")
+  );
 
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  const missingInReadme = dirs.filter((dir) => !readme.includes(`\`${dir}\``));
+  const missingInReadme = dirs.filter(
+    (dir) =>
+      !readme.includes(`\`${dir}\``) ||
+      !readme.includes(`/${dir}`) ||
+      !readme.includes(`skills/${dir}/SKILL.md`)
+  );
   record(
-    "README.md documents every skill in skills/",
-    missingInReadme.length === 0,
-    `missing: ${missingInReadme.join(", ")}`
+    "README.md documents every skill with link, slash invocation, and when-to-use guidance",
+    missingInReadme.length === 0 && readme.includes("When to use it"),
+    missingInReadme.length
+      ? `missing: ${missingInReadme.join(", ")}`
+      : 'missing "When to use it" column'
+  );
+
+  const i18nReadmes = fs
+    .readdirSync(path.join(ROOT, "docs", "i18n"))
+    .filter((file) => /^README\.[a-z]{2}(-[A-Z]{2})?\.md$/.test(file))
+    .sort();
+  const missingInI18n = i18nReadmes.flatMap((file) => {
+    const text = fs.readFileSync(path.join(ROOT, "docs", "i18n", file), "utf8");
+    return dirs
+      .filter(
+        (dir) =>
+          !text.includes(`\`${dir}\``) ||
+          !text.includes(`/${dir}`) ||
+          !text.includes(`../../skills/${dir}/SKILL.md`)
+      )
+      .map((dir) => `${file}:${dir}`);
+  });
+  record(
+    "every translated README documents every skill with link and slash invocation",
+    i18nReadmes.length > 0 && missingInI18n.length === 0,
+    missingInI18n.join(", ")
   );
 
   const help = runCli(["--help"]).stdout;
@@ -217,17 +318,26 @@ async function run() {
     [...help.slice(help.indexOf("Commands:")).matchAll(/^ {2}([a-z]+)/gm)].map((m) => m[1])
   );
   const flags = new Map();
-  const unknown = mentioned.filter(({ command, flags: used }) => {
+  const unknown = mentioned.filter(({ command, rest, flags: used }) => {
     if (!commands.has(command)) {
       return true;
     }
     if (!flags.has(command)) {
       flags.set(command, commandFlags(command));
     }
-    return used.some((flag) => !flags.get(command).has(flag));
+    if (used.some((flag) => !flags.get(command).has(flag))) {
+      return true;
+    }
+    if (command === "usage") {
+      const arg = rest.trim().split(/\s+/)[0];
+      if (arg && !arg.startsWith("-") && !USAGE_WINDOWS.has(arg)) {
+        return true;
+      }
+    }
+    return false;
   });
   record(
-    "every command and flag a skill tells the agent to run exists",
+    "every command, flag, and usage window a skill tells the agent to run exists",
     mentioned.length > 5 && unknown.length === 0,
     JSON.stringify(unknown)
   );

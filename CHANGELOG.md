@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - 🧩 **Four new Antigravity plugin skills:** added `agy-powerline-troubleshoot`, `agy-powerline-usage`, `agy-powerline-quota`, and `agy-powerline-diagnostics` alongside `agy-powerline-setup` and `agy-powerline-customize`, and documented all six in the README
 
+### 🎨 Changed
+
+- 🛡️ **Audited all six plugin skills:** tightened trigger isolation and consent/backup checks (`init --yes` and `import` preview-first), standardized Node.js 20+ vs. 22.13+ guidance, corrected quota/usage/diagnostics technical details, and expanded the README skill table
+
 ## [3.0.0] - 2026-12-12
 
 Share your exact bar with one link, watch your live agy quotas in `usage`, style alerts your way, and keep the bar alive through Node upgrades. Plus two new dark themes. 🌲

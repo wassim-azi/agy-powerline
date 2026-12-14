@@ -67,7 +67,7 @@ agy                           # Antigravity 시작
 
 ### agy 안에서 설치하기
 
-agy-powerline은 agy 플러그인이기도 합니다. 플러그인으로 추가한 뒤 `agy` 세션에서 설치 스킬을 실행하면, `init`과 `doctor`를 대신 실행해 줍니다:
+agy-powerline은 6개의 스킬을 포함한 agy 플러그인이기도 합니다. 플러그인으로 추가한 뒤 `agy` 세션에서 설치 스킬을 실행하면, `init`과 `doctor`를 대신 실행해 줍니다:
 
 ```text
 agy plugin install https://github.com/wassim-azi/agy-powerline
@@ -75,6 +75,19 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 ```
 
 이후 `agy`를 한 번 재시작하세요. 자세한 내용: [플러그인 설치 경로](../install.md#install-from-inside-agy-plugin).
+
+#### 플러그인 스킬
+
+`agy plugin install https://github.com/wassim-azi/agy-powerline`로 플러그인을 한 번 설치한 뒤, `agy` 세션에서 슬래시 명령(예: `/agy-powerline-setup`)이나 자연어로 각 스킬을 호출하세요:
+
+| 스킬                                                                             | 목적                                                                                        | 사용할 때                                         | 요청 예시                                                                           |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`agy-powerline-setup`](../../skills/agy-powerline-setup/SKILL.md)               | 상태표시줄 설치·업데이트 및 `settings.json` 연결                                            | 초기 설치, 업그레이드 또는 ASCII 모드 활성화      | `/agy-powerline-setup`, "agy-powerline을 상태표시줄로 설정해 줘."                   |
+| [`agy-powerline-customize`](../../skills/agy-powerline-customize/SKILL.md)       | 테마, 프리셋, 레이아웃, 필 끝 모양, 그라데이션 변경 또는 설정 내보내기/가져오기             | 외관 변경, 위젯 전환 또는 설정 공유               | `/agy-powerline-customize`, "라이트 테마로 바꿔 줘.", "compact 프리셋을 적용해 줘." |
+| [`agy-powerline-troubleshoot`](../../skills/agy-powerline-troubleshoot/SKILL.md) | 표시되지 않는 바, 잘못된 설정, Node/npm 오류, Nerd Font 글리프 및 OS/WSL 문제 진단·해결     | 바가 사라졌거나 네모로 깨지거나 오류가 발생할 때  | `/agy-powerline-troubleshoot`, "상태표시줄이 안 나와.", "설정을 고쳐 줘."           |
+| [`agy-powerline-usage`](../../skills/agy-powerline-usage/SKILL.md)               | 오늘·7일·30일·90일 토큰 사용량, 캐시 적중률, 모델별 비중 및 추정 API 비용 요약              | 토큰 기록 및 추정 API 비용 분석(Node.js 22.13+)   | `/agy-powerline-usage`, "오늘 토큰을 얼마나 썼어?", "어떤 모델 비용이 가장 커?"     |
+| [`agy-powerline-quota`](../../skills/agy-powerline-quota/SKILL.md)               | Gemini 및 서드파티 5시간·주간 할당량, 리셋, 페이스 마커, 소진 예측 및 할당량 위젯 확인·설정 | 실시간 잔여 할당량, 소진 예측 및 할당량 위젯 구성 | `/agy-powerline-quota`, "할당량이 얼마나 남았어?", "리셋까지 버틸 수 있을까?"       |
+| [`agy-powerline-diagnostics`](../../skills/agy-powerline-diagnostics/SKILL.md)   | Node, 파일, 설정, `settings.json`, 런처 실행을 읽기 전용으로 종합 점검                      | 전체 설치 상태 점검 또는 진단 보고서 작성         | `/agy-powerline-diagnostics`, "상태 점검을 실행해 줘.", "진단 보고서를 만들어 줘."  |
 
 또는 `agy` 세션에 이렇게 붙여넣으세요.
 

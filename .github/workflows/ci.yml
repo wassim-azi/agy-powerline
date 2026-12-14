@@ -141,6 +141,10 @@ jobs:
             console.log(files.length + ' files OK, no install scripts');
           "
 
+      - name: Validate skill metadata and plugin manifest
+        if: runner.os == 'Linux' && matrix.node-version == '24.x'
+        run: node --test --test-name-pattern="^plugin$" tests/shared.js
+
       # release.yml attaches these to every release. Built here too, so a
       # broken archive shows up on the pull request rather than at release.
       - name: Verify plugin archives
