@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "start": "node bin/agy-powerline-mcp.js",
-    "test": "node --test test/isolation.test.js test/stdio.test.js"
+    "test": "node --test test/isolation.test.js test/sanitize.test.js test/stdio.test.js"
   },
   "keywords": [
     "antigravity",

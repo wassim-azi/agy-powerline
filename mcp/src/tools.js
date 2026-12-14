@@ -91,17 +91,29 @@ function sanitizeErrorMessage(raw) {
     .replace(/\s+/g, " ")
     .trim();
 
-  // Remove absolute Windows, POSIX, and tilde paths before replacing bare home
-  // so temp/subdirectories under HOME (such as Windows %LOCALAPPDATA%\Temp)
-  // are redacted completely rather than becoming `~\...`.
-  msg = msg.replace(/[A-Za-z]:[\\/][^\s"'`]+/g, "<path>");
-  msg = msg.replace(/(^|[\s"'`(])\/(?:[^\s"'`)]+\/)+[^\s"'`)]*/g, "$1<path>");
-  msg = msg.replace(/(^|[\s"'`(])~[\\/](?:[^\s"'`)]+[\\/])*[^\s"'`)]*/g, "$1<path>");
-
+  // Replace the home folder before the path patterns: those stop at whitespace,
+  // so a home such as `C:\Users\Jane Doe` or `/home/jane doe` would otherwise be
+  // cut at the space and leak ` Doe\AppData\...`. Either separator matches, as
+  // Node and libraries also report Windows paths with forward slashes.
   const home = os.homedir();
   if (home) {
-    msg = msg.replace(new RegExp(escapeRegExp(home), "gi"), "~");
+    const homePattern = home
+      .replace(/[\\/]+$/, "")
+      .split(/[\\/]+/)
+      .map(escapeRegExp)
+      .join("[\\\\/]+");
+    if (homePattern) {
+      msg = msg.replace(new RegExp(homePattern, "gi"), "~");
+    }
   }
+
+  // Then remove absolute Windows and POSIX paths, and the `~/` / `~\` paths the
+  // home replacement leaves (such as Windows %LOCALAPPDATA%\Temp under HOME).
+  // The `~` pattern needs no leading boundary: after the replacement it can follow
+  // any character, as in `cwd=~\...`.
+  msg = msg.replace(/[A-Za-z]:[\\/][^\s"'`]+/g, "<path>");
+  msg = msg.replace(/(^|[\s"'`(])\/(?:[^\s"'`)]+\/)+[^\s"'`)]*/g, "$1<path>");
+  msg = msg.replace(/~[\\/][^\s"'`)]*/g, "<path>");
 
   if (msg.length > MAX_ERROR_MESSAGE_LENGTH) {
     msg = `${msg.slice(0, MAX_ERROR_MESSAGE_LENGTH - 3)}...`;
