@@ -801,9 +801,17 @@ async function run() {
         modelFromId(246) === "" &&
         modelFromId(1036) === "model_placeholder_m36" &&
         modelFromId(1402) === "claude-opus-5.5" &&
+        modelFromId(1427) === "gemini-4-carbon" &&
+        modelFromId(1437) === "gemini-4-carbon" &&
         modelFromId(1525) === "gemini-4-hydrogen" &&
+        modelFromId(1530) === "gemini-4-hydrogen" &&
         modelFromId(1532) === "gemini-4-neon" &&
+        modelFromId(1533) === "gemini-4-neon" &&
+        modelFromId(1534) === "gemini-4-neon" &&
+        modelFromId(1535) === "gemini-4-neon" &&
+        matchModelPricing("model_placeholder_m427").input === 4.0 &&
         matchModelPricing("model_placeholder_m532").input === 3.0 &&
+        matchModelPricing("model_placeholder_m535").input === 3.0 &&
         modelFromId(1401) === "claude-opus-5.5" &&
         matchModelPricing("gemini-4-hydrogen-tiered-high").output === 7.5 &&
         matchModelPricing("Gemini 4 Neon (High)").input === 3.0 &&

@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
+- 🏷️ **Gemini 4 model placeholder IDs in usage and cost reports:** mapped `model_placeholder_m427` / `m437` (`gemini-4-carbon`), `m530` (`gemini-4-hydrogen`), and `m533` / `m534` / `m535` (`gemini-4-neon`) in `MODEL_ALIASES` so conversation rows that only carry a numeric model ID are attributed to their real model and priced at its rates instead of falling back to `default_fallback`
 - 🎨 **Programmatic API theme kinds:** `getThemesCatalog()` now reads each theme's own `kind` (`dark`, `light`, or `colorblind`) instead of falling back to `"dark"` for every theme, fixing `kind: "light"` and `kind: "colorblind"` filters
 
 ## [3.0.0] - 2026-12-12

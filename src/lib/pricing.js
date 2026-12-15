@@ -61,8 +61,8 @@ const DATED_PRICING = {
 };
 
 // Display names and model placeholders (model_id - 1000) as agy records them.
-// m525, m532 and m401 were confirmed against the model names stored next to
-// them in real conversations.
+// Placeholders were confirmed against the model names stored next to them in
+// real conversations.
 const MODEL_ALIASES = {
   "gemini 4 hydrogen": "gemini-4-hydrogen",
   "gemini 4 neon": "gemini-4-neon",
@@ -71,8 +71,14 @@ const MODEL_ALIASES = {
   "claude sonnet 5.5": "claude-sonnet-5.5",
   "claude-opus-5-5": "claude-opus-5.5",
   "claude-sonnet-5-5": "claude-sonnet-5.5",
+  model_placeholder_m427: "gemini-4-carbon",
+  model_placeholder_m437: "gemini-4-carbon",
   model_placeholder_m525: "gemini-4-hydrogen",
+  model_placeholder_m530: "gemini-4-hydrogen",
   model_placeholder_m532: "gemini-4-neon",
+  model_placeholder_m533: "gemini-4-neon",
+  model_placeholder_m534: "gemini-4-neon",
+  model_placeholder_m535: "gemini-4-neon",
   model_placeholder_m401: "claude-opus-5.5",
   model_placeholder_m402: "claude-opus-5.5",
 };
