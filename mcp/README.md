@@ -34,7 +34,7 @@ agy mcp add agy-powerline -- npx -y agy-powerline-mcp@0.1.1
 
 **Check the setup.** `agy mcp list` shows `agy-powerline` as an `enabled` stdio server with its command; it doesn't show whether the server connects or which tools it has. To confirm the connection, ask `agy` to call one of the tools, for example "list the agy-powerline git widgets".
 
-Tested with `agy` 1.5.32 on Windows, where the plain `npx` command connected without a `cmd /c` wrapper. In print mode (`agy -p`), `agy` called `list_widgets` without asking for approval; approval in interactive sessions wasn't checked.
+Tested with `agy` 1.5.32 on Windows, where the plain `npx` command connected without a `cmd /c` wrapper.
 
 ## Tools
 
