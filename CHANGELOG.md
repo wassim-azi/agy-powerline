@@ -5,12 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.1.1] - 2026-12-17
+
+Let agy and other AI tools read your bar's setup through the new read-only `agy-powerline-mcp` server, and find new guides to agy plugins, skills and MCP servers on agy-powerline.com. 🔌
+
+### ⚡ TL;DR
+
+- 🔌 **An MCP server for your bar:** `agy-powerline-mcp`, a separate npm package, lets agy and other MCP clients read your config, widgets, themes, usage and diagnostics, without writing anything.
+- 📖 **New guides and an API page:** add plugins and skills, or an MCP server, to Antigravity CLI, and read the programmatic API as part of the site's docs.
+- 🧭 **No change to the bar, the CLI or the API:** this release updates the docs that ship with the package (`README.md`, `llms.txt`) and the website.
 
 ### 🚀 Added
 
-- 🔌 **Read-only MCP server (`agy-powerline-mcp`):** added the opt-in stdio MCP server package in [`/mcp`](mcp/README.md) exposing `get_statusline_config`, `list_widgets`, `get_themes_catalog`, `get_usage_report`, and `get_diagnostics` on top of the programmatic API with strict schemas, no writes, no subprocesses, and no network access
-- 📖 **More guides and an API page:** agy-powerline.com has guides to [adding plugins and skills to Antigravity CLI](https://agy-powerline.com/guides/antigravity-cli-plugins-and-skills/) and [adding an MCP server](https://agy-powerline.com/guides/antigravity-cli-mcp-servers/), with `agy plugin` and `agy mcp add` as agy 1.5.32 documents them, and the [programmatic API](https://agy-powerline.com/docs/api/) is now a page of the site's docs. The FAQ answers whether agy can set up the bar for you, using agy-powerline from your own scripts, and the MCP server
+- 🔌 **Read-only MCP server (`agy-powerline-mcp`):** added the opt-in stdio MCP server package in [`/mcp`](mcp/README.md) exposing `get_statusline_config`, `list_widgets`, `get_themes_catalog`, `get_usage_report`, and `get_diagnostics` on top of the programmatic API with strict schemas, no writes, no subprocesses, and no network access. It is on npm as `agy-powerline-mcp` ([setup](mcp/README.md)) (#424)
+- 📖 **More guides and an API page:** agy-powerline.com has guides to [adding plugins and skills to Antigravity CLI](https://agy-powerline.com/guides/antigravity-cli-plugins-and-skills/) and [adding an MCP server](https://agy-powerline.com/guides/antigravity-cli-mcp-servers/), with `agy plugin` and `agy mcp add` as agy 1.5.32 documents them, and the [programmatic API](https://agy-powerline.com/docs/api/) is now a page of the site's docs. The FAQ answers whether agy can set up the bar for you, using agy-powerline from your own scripts, and the MCP server. The home page has new cards for the plugin skills, scripts and AI tools, and usage and cost (#431, #433)
 
 ## [3.1.0] - 2026-12-16
 
