@@ -87,7 +87,14 @@ agy mcp list              # also add, remove, enable, disable
 agy agents                # the agents you can use
 ```
 
-agy-powerline is also an agy plugin, with skills that set up and customize the bar: see [Install](../install.md).
+To add an MCP server (agy 1.5.32's `agy mcp add --help`):
+
+```bash
+agy mcp add [flags] <name> <commandOrUrl> [args...]
+agy mcp add my-server -- npx -y some-mcp-server@1.2.3   # flags such as --env go before <name>; -- before a command that starts with -
+```
+
+agy-powerline is also an agy plugin, with skills that set up and customize the bar: see [How to add plugins and skills to Antigravity CLI](antigravity-cli-plugins-and-skills.md) and [Install](../install.md). For `mcp_config.json`, stdio and http servers, and checking that a server works, see [How to add an MCP server to Antigravity CLI](antigravity-cli-mcp-servers.md).
 
 ## Fix "agy is not recognized"
 

@@ -14,8 +14,7 @@ Every public API function returns a `Promise` and resolves an explicitly mapped 
 }
 ```
 
-> [!NOTE]
-> Because `package.json` defines `"exports"`, undocumented deep imports such as `require("agy-powerline/src/lib/themes")` are blocked by Node.js. Consumers should use only `"agy-powerline"` and `"agy-powerline/schemas"`.
+> **Note:** Because `package.json` defines `"exports"`, undocumented deep imports such as `require("agy-powerline/src/lib/themes")` are blocked by Node.js. Consumers should use only `"agy-powerline"` and `"agy-powerline/schemas"`.
 
 ## Side effects, files, processes, and network
 

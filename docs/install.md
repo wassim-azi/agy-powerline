@@ -88,7 +88,7 @@ agy plugin install https://github.com/wassim-azi/agy-powerline   # or /plugin in
 
 The skills run commands through agy's shell tool, so agy asks you before each one, as for any command. They never edit `settings.json` by hand, never start `npx agy-powerline` without arguments (an interactive editor) and never pass `--allow-exec` to `import` without your yes to the commands shown.
 
-agy copies the plugin to `~/.gemini/config/plugins/agy-powerline/`. The bar itself still runs from `~/.agy-powerline`, where `init` installs it.
+agy copies the plugin to `~/.gemini/config/plugins/agy-powerline/`. The bar itself still runs from `~/.agy-powerline`, where `init` installs it. For agy's plugin commands in general (`list`, `enable`, `disable`, `validate`), see [How to add plugins and skills to Antigravity CLI](guides/antigravity-cli-plugins-and-skills.md).
 
 - **Update:** run the setup skill again, or `npx agy-powerline@latest init --yes`. Reinstall the plugin to get newer skills.
 - **Remove:** `agy plugin uninstall agy-powerline` removes the skills only; the bar stays. `npx agy-powerline uninstall` removes the bar from agy's settings (add `--delete` to remove its files).

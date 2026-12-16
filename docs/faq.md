@@ -64,6 +64,18 @@ Browse all 24 built-in dark, light and color-blind themes in the [theme gallery]
 
 Run `npx agy-powerline export --link` to build a compact `https://agy-powerline.com/configure/#...` link locally (nothing is uploaded). Anyone can open the link in their browser to preview and tweak the bar, or apply it directly in their terminal with `npx agy-powerline import "<link>"` (links are decoded locally and never fetched). `import` previews every change, keeps a `.bak` backup of your previous config, and prints any `exec` shell commands in full before asking to add them ([Share or back up your config](configuration.md#share-or-back-up-your-config)). You can also browse eight one-click bars in [Ready-made status bar configs](guides/statusline-configs.md).
 
+## Can agy set up or fix agy-powerline for me?
+
+Yes, with the agy-powerline plugin. Install it once with `agy plugin install https://github.com/wassim-azi/agy-powerline`, then, in an agy session, ask in plain language ("Set up agy-powerline as my statusline.", "My statusline stopped working.") or type a skill's slash command, such as `/agy-powerline-setup`. Its six skills set up, customize, troubleshoot, report token usage and cost, check quotas and run a health check. See [How to add plugins and skills to Antigravity CLI](guides/antigravity-cli-plugins-and-skills.md).
+
+## Can I use agy-powerline from my own scripts?
+
+Yes. In Node.js 20 or newer, `require("agy-powerline")` reads your config, the widget and theme catalogs, your usage history (Node.js 22.13+) and a health check. It's read-only by default, and it starts no processes and opens no network connections. `require("agy-powerline/schemas")` has a JSON Schema for each result, and `npx agy-powerline doctor --json` prints the health check as JSON from a shell. See [Programmatic API](api.md).
+
+## Is there an MCP server?
+
+Yes: `agy-powerline-mcp`, an opt-in, read-only MCP server that lets agy or another MCP client read your bar's config, the widgets and themes, your local usage history and a health check. It writes no files, starts no processes, opens no network connections and doesn't fetch your live quotas. You add it to agy with one `agy mcp add` command: see [How to add an MCP server to Antigravity CLI](guides/antigravity-cli-mcp-servers.md).
+
 ## How do I update it?
 
 To update **agy-powerline**, run `npx agy-powerline` (or `npx agy-powerline init --yes` without opening the editor), then restart `agy`. Your config is kept, and `npx agy-powerline doctor` tells you when the installed scripts are older than the CLI. If you installed via the `agy` plugin, reinstall the plugin to update its skills too ([Upgrading](install.md#upgrading)). To update **Antigravity CLI (`agy`)** itself, use the installer or package manager you originally installed `agy` with.
