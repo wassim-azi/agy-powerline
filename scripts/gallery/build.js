@@ -160,6 +160,11 @@ const galleryThemes = () => THEME_ORDER.filter((id) => id !== "custom");
 const counts = () => ({
   themes: galleryThemes().length,
   widgets: WIDGET_CATALOG.filter((w) => w.id !== "separator" && w.id !== "lineBreak").length,
+  // The plugin's skills: every skills/<name>/ folder that has a SKILL.md.
+  skills: fs
+    .readdirSync(path.join(repo, "skills"), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && fs.existsSync(path.join(repo, "skills", d.name, "SKILL.md")))
+    .length,
 });
 
 function buildThemes(styles) {
