@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🚀 Added
 
 - 🔌 **Read-only MCP server (`agy-powerline-mcp`):** added the opt-in stdio MCP server package in [`/mcp`](mcp/README.md) exposing `get_statusline_config`, `list_widgets`, `get_themes_catalog`, `get_usage_report`, and `get_diagnostics` on top of the programmatic API with strict schemas, no writes, no subprocesses, and no network access
+- 📖 **More guides and an API page:** agy-powerline.com has guides to [adding plugins and skills to Antigravity CLI](https://agy-powerline.com/guides/antigravity-cli-plugins-and-skills/) and [adding an MCP server](https://agy-powerline.com/guides/antigravity-cli-mcp-servers/), with `agy plugin` and `agy mcp add` as agy 1.5.32 documents them, and the [programmatic API](https://agy-powerline.com/docs/api/) is now a page of the site's docs. The FAQ answers whether agy can set up the bar for you, using agy-powerline from your own scripts, and the MCP server
 
 ## [3.1.0] - 2026-12-16
 

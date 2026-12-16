@@ -53,6 +53,17 @@ const MARKDOWN_PAGES = [
       "Every JSON field Antigravity CLI (agy) pipes to a status line: model, context window, quota buckets, cost, agent state, queue, subagents, git and sandbox.",
   },
   {
+    source: "docs/api.md",
+    card: { title: "Use agy-powerline from your own scripts", label: "Reference" },
+    path: "docs/api/",
+    parent: "docs",
+    schema: "TechArticle",
+    name: "Programmatic API",
+    title: "agy-powerline API for Node.js scripts and JSON Schemas",
+    description:
+      'Read agy-powerline\'s config, widgets, themes, usage history and diagnostics from Node.js with require("agy-powerline"), its JSON Schemas and doctor --json.',
+  },
+  {
     source: "docs/faq.md",
     card: { title: "agy statusline questions, answered", label: "FAQ" },
     path: "faq/",
@@ -156,6 +167,24 @@ const GUIDES = [
     title: "agy commands and flags: Antigravity CLI cheat sheet",
     description:
       "The common agy commands: agy changelog, update, usage, -p print mode, -c continue, models, effort and modes, conversations, and the 'agy is not recognized' fix.",
+  },
+  {
+    source: "docs/guides/antigravity-cli-plugins-and-skills.md",
+    path: "guides/antigravity-cli-plugins-and-skills/",
+    card: { title: "Add plugins and skills to Antigravity CLI", label: "Guide" },
+    name: "How to add plugins and skills to Antigravity CLI",
+    title: "Antigravity CLI plugins and skills: agy plugin install",
+    description:
+      "Add Antigravity CLI plugins with agy plugin install, run agy skills by slash command or plain language, update or remove them, with agy-powerline's six skills.",
+  },
+  {
+    source: "docs/guides/antigravity-cli-mcp-servers.md",
+    path: "guides/antigravity-cli-mcp-servers/",
+    card: { title: "Add an MCP server to Antigravity CLI", label: "Guide" },
+    name: "How to add an MCP server to Antigravity CLI",
+    title: "Add an Antigravity MCP server: agy mcp add, mcp_config.json",
+    description:
+      "Add an Antigravity MCP server with agy mcp add or mcp_config.json: stdio and http servers, list, enable and remove, pinned npx versions, and agy-powerline-mcp.",
   },
   {
     source: "docs/guides/add-statusline-to-antigravity-cli.md",
@@ -339,6 +368,7 @@ const LINKS = {
   "settings/": ["Settings", "Global bar-wide options with live previews."],
   "troubleshooting/": ["Troubleshooting", "doctor, common problems, bug reports."],
   "docs/payload/": ["Payload reference", "What agy sends to a status line."],
+  "docs/api/": ["Programmatic API", "Node.js API, JSON Schemas and doctor --json."],
   "faq/": ["FAQ", "Short answers to the common questions."],
   "security/": ["Security", "What runs on your machine."],
   "privacy/": ["Privacy Policy", "Site analytics only, no telemetry in the tool."],
@@ -352,6 +382,11 @@ const LINKS = {
   "guides/antigravity-quota/": ["Antigravity quota", "Read your quotas and pace markers."],
   "guides/antigravity-usage-and-cost/": ["Usage and cost", "Tokens and spend, per day and model."],
   "guides/agy-commands/": ["agy commands", "Changelog, update, usage, -p and more."],
+  "guides/antigravity-cli-plugins-and-skills/": [
+    "Plugins and skills",
+    "agy plugin install, skills, updates.",
+  ],
+  "guides/antigravity-cli-mcp-servers/": ["MCP servers", "agy mcp add and mcp_config.json."],
   "guides/add-statusline-to-antigravity-cli/": [
     "Add a status line",
     "How agy runs a status line command.",
@@ -375,6 +410,8 @@ const SIDEBAR = [
       "guides/antigravity-usage-and-cost/",
       "guides/statusline-configs/",
       "guides/agy-commands/",
+      "guides/antigravity-cli-plugins-and-skills/",
+      "guides/antigravity-cli-mcp-servers/",
       "guides/antigravity-vs-native-statusline/",
       "guides/add-statusline-to-antigravity-cli/",
       "guides/nerd-font-symbols/",
@@ -382,7 +419,7 @@ const SIDEBAR = [
       "guides/workshop/",
     ],
   ],
-  ["Reference", ["docs/payload/", "faq/", "security/", "changelog/"]],
+  ["Reference", ["docs/payload/", "docs/api/", "faq/", "security/", "changelog/"]],
   ["Tools", ["configure/", "quota-calculator/", "themes/"]],
 ].map(([title, paths]) => ({ title, links: paths.map((p) => [`/${p}`, LINKS[p][0]]) }));
 
@@ -423,6 +460,17 @@ const NEXT_STEPS = {
     "guides/add-statusline-to-antigravity-cli/",
     "install/",
   ],
+  "guides/antigravity-cli-plugins-and-skills/": [
+    "install/",
+    "guides/antigravity-cli-mcp-servers/",
+    "guides/agy-commands/",
+  ],
+  "guides/antigravity-cli-mcp-servers/": [
+    "docs/api/",
+    "guides/antigravity-cli-plugins-and-skills/",
+    "guides/agy-commands/",
+  ],
+  "docs/api/": ["guides/antigravity-cli-mcp-servers/", "troubleshooting/", "security/"],
   "guides/statusline-configs/": ["configure/", "widgets/", "docs/configuration/"],
   "guides/nerd-font-symbols/": ["troubleshooting/", "themes/", "docs/configuration/"],
   "guides/moving-from-gemini-cli/": ["install/", "guides/statusline-configs/", "themes/"],

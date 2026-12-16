@@ -76,6 +76,11 @@ function docsIndexPage() {
             "Payload reference",
             "What Antigravity CLI sends to a status line, field by field.",
           ],
+          [
+            "/docs/api/",
+            "Programmatic API",
+            "Node.js API, JSON Schemas and doctor --json for your own scripts.",
+          ],
           ["/faq/", "FAQ", "Short answers to the common questions."],
           ["/security/", "Security", "What runs on your machine, and what it reads and writes."],
           ["/changelog/", "Changelog", "Release notes for every version."],
@@ -105,7 +110,7 @@ function docsIndexPage() {
       "scripts/site/pages-config.js",
     ],
     card: { title: "Everything about the agy statusline", label: "Docs" },
-    markdown: `# agy-powerline docs\n\nEverything about the agy statusline for Google Antigravity CLI (\`agy\`).\n\n## Start here\n- [Install](https://agy-powerline.com/install/)\n- [Configuration](https://agy-powerline.com/docs/configuration/)\n- [Widgets](https://agy-powerline.com/widgets/)\n- [Settings](https://agy-powerline.com/settings/)\n- [Troubleshooting](https://agy-powerline.com/troubleshooting/)\n\n## Reference\n- [Payload reference](https://agy-powerline.com/docs/payload/)\n- [FAQ](https://agy-powerline.com/faq/)\n- [Security](https://agy-powerline.com/security/)\n- [Changelog](https://agy-powerline.com/changelog/)\n- [Config JSON Schema](https://agy-powerline.com/schema/v1.json)\n- [llms.txt](https://agy-powerline.com/llms.txt)\n- [llms-full.txt](https://agy-powerline.com/llms-full.txt)\n\n## Guides & tools\n- [Guides](https://agy-powerline.com/guides/)\n- [Browser configurator](https://agy-powerline.com/configure/)\n- [Quota pace calculator](https://agy-powerline.com/quota-calculator/)\n- [Theme gallery](https://agy-powerline.com/themes/)\n`,
+    markdown: `# agy-powerline docs\n\nEverything about the agy statusline for Google Antigravity CLI (\`agy\`).\n\n## Start here\n- [Install](https://agy-powerline.com/install/)\n- [Configuration](https://agy-powerline.com/docs/configuration/)\n- [Widgets](https://agy-powerline.com/widgets/)\n- [Settings](https://agy-powerline.com/settings/)\n- [Troubleshooting](https://agy-powerline.com/troubleshooting/)\n\n## Reference\n- [Payload reference](https://agy-powerline.com/docs/payload/)\n- [Programmatic API](https://agy-powerline.com/docs/api/)\n- [FAQ](https://agy-powerline.com/faq/)\n- [Security](https://agy-powerline.com/security/)\n- [Changelog](https://agy-powerline.com/changelog/)\n- [Config JSON Schema](https://agy-powerline.com/schema/v1.json)\n- [llms.txt](https://agy-powerline.com/llms.txt)\n- [llms-full.txt](https://agy-powerline.com/llms-full.txt)\n\n## Guides & tools\n- [Guides](https://agy-powerline.com/guides/)\n- [Browser configurator](https://agy-powerline.com/configure/)\n- [Quota pace calculator](https://agy-powerline.com/quota-calculator/)\n- [Theme gallery](https://agy-powerline.com/themes/)\n`,
     html: docPage({
       path: "docs/",
       title: "agy-powerline docs - agy statusline documentation",
