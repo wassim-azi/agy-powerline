@@ -21,6 +21,7 @@ concurrency:
 jobs:
   publish:
     name: Publish to npm
+    if: ${{ !startsWith(github.event.release.tag_name, 'mcp-v') }}
     runs-on: ubuntu-latest
     # Create this environment in GitHub (Settings > Environments) with
     # required reviewers so every publish needs a manual approval.

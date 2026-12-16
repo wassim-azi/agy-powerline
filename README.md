@@ -243,6 +243,10 @@ A widget with nothing to show hides itself. Widgets can be recolored, renamed, g
 
 Run any command with `--help` for its options. For Node.js programmatic integration and JSON Schemas (`require("agy-powerline")`), see the [Programmatic API](docs/api.md).
 
+## MCP server
+
+For read-only Model Context Protocol (MCP) access to your statusline config, widget and theme catalogs, local usage history, and non-spawning diagnostics, see the opt-in [`agy-powerline-mcp`](mcp/README.md) stdio server package.
+
 ## Updating
 
 ```bash

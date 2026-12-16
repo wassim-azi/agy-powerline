@@ -1,0 +1,53 @@
+{
+  "name": "agy-powerline-mcp",
+  "version": "0.1.0",
+  "description": "Read-only MCP stdio server for agy-powerline statusline configuration, widgets, themes, local usage history, and diagnostics",
+  "main": "src/server.js",
+  "bin": {
+    "agy-powerline-mcp": "bin/agy-powerline-mcp.js"
+  },
+  "author": "Wassim AZI (https://github.com/wassim-azi)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wassim-azi/agy-powerline.git",
+    "directory": "mcp"
+  },
+  "homepage": "https://agy-powerline.com/",
+  "bugs": {
+    "url": "https://github.com/wassim-azi/agy-powerline/issues"
+  },
+  "files": [
+    "bin",
+    "src",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "start": "node bin/agy-powerline-mcp.js",
+    "test": "node --test test/isolation.test.js test/sanitize.test.js test/stdio.test.js"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-cli",
+    "agy",
+    "agy-powerline",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "statusline"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "agy-powerline": "3.1.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0"
+  }
+}

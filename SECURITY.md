@@ -35,6 +35,15 @@ The CLI itself (`npx agy-powerline ...`) additionally:
 - runs your configured `statusLine` command once in `doctor`, to check it works. It runs exactly as Antigravity would run it on a refresh, so your `exec` widgets run once too;
 - opens the browser as described above.
 
+## MCP server (`agy-powerline-mcp`)
+
+The companion [`agy-powerline-mcp`](mcp/README.md) package in `/mcp` is a separate, opt-in stdio MCP server:
+
+- **Opt-in only:** the repository root contains no `mcp_config.json`, `com.google.antigravity/mcp_config.json`, `mcp.json`, or `.mcp.json`, so installing the `agy-powerline` plugin never starts an MCP server automatically. It runs only if you add it to `~/.gemini/config/mcp_config.json` yourself.
+- **Read-only, no writes:** its five tools (`get_statusline_config`, `list_widgets`, `get_themes_catalog`, `get_usage_report`, `get_diagnostics`) call only the read-only defaults of `agy-powerline`'s programmatic API and write no files (not even `.usage-cache.json`).
+- **No processes, no network:** it never spawns `statusLine.command`, `exec` widgets, `git`, or `agy`, and opens no network connections. Live quota fetching remains exclusive to `npx agy-powerline usage` in a terminal.
+- **Redacted inputs and outputs:** strict tool input schemas reject arbitrary paths, flags, or unknown properties before handlers run; `exec` commands, malformed JSON snippets, and home paths are redacted by the API, and `problemLog.entries` is never returned.
+
 ## The website
 
 [agy-powerline.com](https://agy-powerline.com/) is a static site built from this repo (`scripts/site/`) and served by GitHub Pages. It uses Google Analytics 4: every page loads Google's `gtag.js` from `www.googletagmanager.com`, which sets Google Analytics cookies and sends page views to Google Analytics (passing `page_location` without the URL fragment `#...`, so shared configurator links never reach analytics). This is only on the website; the package never loads it and opens no network connection itself. Apart from Google Analytics, the pages load nothing from other sites (a `<meta>` Content Security Policy allows only the scripts each page was built with, named by their hash, and Google Analytics' hosts; the configurator's script is a file on the site whose content its integrity hash pins, the site's own stylesheet and inline styles, and images and the Inter font served from the site itself). Because GitHub Pages does not send HTTP security headers (`HSTS`, `X-Content-Type-Options`, `frame-ancestors`), pages could be framed, though the site has no forms or user accounts and only Google Analytics sets cookies. The browser configurator and the quota calculator work in your browser and send nothing; besides the Google Analytics cookies, the only thing a page stores is your System / Light / Dark choice, in your browser's local storage. Details: [Privacy Policy](https://agy-powerline.com/privacy/).

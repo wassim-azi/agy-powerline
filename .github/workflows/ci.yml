@@ -206,3 +206,61 @@ jobs:
             gallery.html
             screenshots/
           retention-days: 14
+
+  # Tests /mcp against the root agy-powerline API from the same commit inside a
+  # temporary staging directory, leaving all committed files untouched.
+  mcp-staged:
+    name: MCP staged (${{ matrix.os }}, Node ${{ matrix.node-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node-version: [20.x, 22.x, 24.x]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run staged MCP test suite
+        run: node scripts/mcp/test-staged.js
+
+  # Tests /mcp against the published agy-powerline version pinned in
+  # mcp/package.json and locked in mcp/package-lock.json.
+  mcp-published:
+    name: MCP published (${{ matrix.os }}, Node ${{ matrix.node-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node-version: [20.x, 22.x, 24.x]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install MCP dependencies
+        working-directory: mcp
+        run: npm ci --ignore-scripts
+
+      - name: Verify published root agy-powerline API contract
+        run: node scripts/mcp/verify-root-api.js mcp
+
+      - name: Run MCP test suite
+        working-directory: mcp
+        run: npm test

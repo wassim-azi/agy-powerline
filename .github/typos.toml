@@ -15,5 +15,7 @@ e0ba = "e0ba"
 [default.extend-words]
 # A correct spelling, used in code, docs and tests.
 unparseable = "unparseable"
+# In-toto SLSA attestation extension (`<name>-<version>.intoto.jsonl`).
+intoto = "intoto"
 # A test cuts "middleware" short on purpose.
 middlewar = "middlewar"
