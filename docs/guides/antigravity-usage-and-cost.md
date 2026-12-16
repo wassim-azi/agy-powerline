@@ -101,7 +101,7 @@ npx agy-powerline usage 30d --csv    # one row per day: tokens, cache hits, esti
 ## What it reads, and what it needs
 
 - It reads agy's conversation databases (`~/.gemini/antigravity-cli/conversations/*.db`), read-only: only token counts, model names, response IDs (so a response is never counted twice, even across forked conversations) and timestamps, never a message.
-- Per-request counts, timestamps, model names and a truncated SHA-256 hash of each response ID (never the raw ID) are kept per database in `.usage-cache.json` in the install folder, so a conversation is read again only when it changes and responses copied into a fork are counted once. `--refresh` reads them all again.
+- Per-request counts, timestamps, and a truncated SHA-256 hash of each response ID (never the raw ID)—storing model names once per conversation and keeping requests only for the days the enabled widgets or `usage` need—are kept per database in `.usage-cache.json` in the install folder, so a conversation is read again only when it changes or when a wider window needs older history, and responses copied into a fork are counted once. `--refresh` reads them all again.
 - No telemetry, and agy-powerline opens no network connection. The `usage` command runs your installed `agy usage --json`, which asks Google's servers with your sign-in; `--no-quota` turns that off. See [Security](../../SECURITY.md).
 - It needs Node.js 22.13 or newer, for the built-in `node:sqlite`. On older Node, the dashboard says so and the token and cost widgets stay hidden; the rest of the bar works on Node 20.
 - A conversation it can't read (locked, busy or not agy's format) is left out and counted as skipped. Conversations removed with `agy conversations clean` leave the totals with them; `agy conversations compact` keeps every count.
@@ -114,7 +114,7 @@ In a terminal: `agy usage` shows your quota limits, and `npx agy-powerline usage
 
 ### Where does Antigravity CLI store my usage?
 
-In its conversation databases, `~/.gemini/antigravity-cli/conversations/*.db` on your machine, one per conversation, with the token counts of each response. agy-powerline reads them read-only and caches per-request counts (with hashed response IDs) in `.usage-cache.json` in its install folder.
+In its conversation databases, `~/.gemini/antigravity-cli/conversations/*.db` on your machine, one per conversation, with the token counts of each response. agy-powerline reads them read-only and caches per-request counts (for only the days the enabled widgets or `usage` need, storing model names once per conversation and response ID hashes) in `.usage-cache.json` in its install folder.
 
 ### How much does Antigravity cost?
 

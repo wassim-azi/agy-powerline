@@ -36,6 +36,7 @@ const {
   readCache,
   saveCache,
   refresh,
+  coversWindow,
   sum,
   sumModels,
   sumCostByDay,
@@ -60,6 +61,7 @@ const {
 const { usageMessages } = require("./usage-i18n");
 
 const DEFAULT_DAYS = 7;
+const DAY_MS = 86400000;
 // The only windows `usage [window]` and the editor's Usage tab (Enter) offer.
 const USAGE_WINDOWS = [7, 14, 30, 90];
 const CLI_DEFAULT_DAYS = 90;
@@ -241,12 +243,16 @@ function collectUsageSummary(config, options = {}) {
   // every window lists the same models.
   const scanDays = Math.max(90, days, heatmapDays);
   const scanStats = { conversations: 0, scanned: 0, cached: 0, skipped: 0, truncated: false };
-  const changed = refresh(cache, scanDays, timeZone, {
+  const changed = refresh(cache, scanDays, {
     budgetMs,
     force: forceRefresh,
     maxFiles,
+    now,
     scanStats,
   });
+  if (!cache.complete || !coversWindow(cache, now - scanDays * DAY_MS)) {
+    scanStats.truncated = true;
+  }
 
   if (file && (changed || zoneChanged || forceRefresh)) {
     saveCache(file, cache);
@@ -876,7 +882,7 @@ function cycleModelHint(summary) {
 // when the cycle or the usage history isn't known; zero when it is but the
 // cycle has no requests yet.
 function cycleTotals(cache, window, pricing) {
-  if (!window || cache?.complete !== true) {
+  if (!window || !coversWindow(cache, window.startMs)) {
     return null;
   }
   const sums = sumCycle(cache, window.startMs, window.endMs, pricing);

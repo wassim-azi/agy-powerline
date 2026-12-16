@@ -931,13 +931,14 @@ function checkRendering() {
 // the cycle widgets.
 function cycleCache() {
   const at = (iso) => Date.parse(iso);
+  const models = ["gemini-4-hydrogen", "claude-opus-5.5"];
   const reqs = [
-    [at("2026-10-12T10:00:00Z"), "gemini-4-hydrogen", 1000, 100, 0, 0, ""],
-    [at("2026-10-14T09:00:00Z"), "gemini-4-hydrogen", 2000, 200, 500, 0, ""],
-    [at("2026-10-15T18:30:00Z"), "claude-opus-5.5", 3000, 300, 0, 0, ""],
-    [at("2026-10-18T11:00:00Z"), "gemini-4-hydrogen", 4000, 400, 0, 0, ""],
+    [at("2026-10-12T10:00:00Z"), 0, 1000, 100, 0, 0, ""],
+    [at("2026-10-14T09:00:00Z"), 0, 2000, 200, 500, 0, ""],
+    [at("2026-10-15T18:30:00Z"), 1, 3000, 300, 0, 0, ""],
+    [at("2026-10-18T11:00:00Z"), 0, 4000, 400, 0, 0, ""],
   ];
-  return { complete: true, files: { conversation: { reqs } } };
+  return { complete: true, files: { conversation: { from: 0, models, reqs } } };
 }
 
 function cycleSummary(cache = cycleCache()) {

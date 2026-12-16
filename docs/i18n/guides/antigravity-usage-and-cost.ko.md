@@ -101,7 +101,7 @@ npx agy-powerline usage 30d --csv    # 하루 한 줄: 토큰, 캐시 적중, �
 ## 읽는 것과 필요한 것
 
 - agy의 대화 데이터베이스(`~/.gemini/antigravity-cli/conversations/*.db`)를 읽기 전용으로 읽습니다. 토큰 수, 모델 이름, 응답 ID(포크된 대화로 복사된 응답을 포함해 같은 응답을 두 번 세지 않도록), 타임스탬프만 읽고 메시지는 읽지 않습니다.
-- 설치 폴더의 `.usage-cache.json`에는 데이터베이스별로 요청 단위 토큰 수, 타임스탬프, 모델 이름, 응답 ID의 잘린 SHA-256 해시(원본 ID는 저장하지 않음)가 보관되어, 대화는 바뀌었을 때만 다시 읽고 포크에 복사된 응답은 한 번만 셉니다. `--refresh`는 전부 다시 읽습니다.
+- 설치 폴더의 `.usage-cache.json`에는 데이터베이스별로 활성 위젯이나 `usage` 명령이 필요로 하는 일수만큼의 요청 단위 토큰 수, 타임스탬프, 응답 ID의 잘린 SHA-256 해시(원본 ID는 저장하지 않음)가 보관되며 모델 이름은 대화마다 한 번만 저장됩니다. 따라서 대화는 바뀌었거나 더 넓은 기간의 이전 기록이 필요할 때만 다시 읽고 포크에 복사된 응답은 한 번만 셉니다. `--refresh`는 전부 다시 읽습니다.
 - 텔레메트리가 없고, agy-powerline은 네트워크 연결을 열지 않습니다. `usage` 명령은 설치된 `agy usage --json`을 실행하고, 그것이 내 로그인으로 Google 서버에 물어봅니다. `--no-quota`로 끌 수 있습니다. [보안](../../../SECURITY.md)(영어)을 참고하세요.
 - 내장 `node:sqlite`를 쓰기 때문에 Node.js 22.13 이상이 필요합니다. 오래된 Node에서는 대시보드가 이를 알려 주고 토큰·비용 위젯은 숨겨집니다. 상태바의 나머지는 Node 20에서 동작합니다.
 - 읽을 수 없는 대화(잠김, 사용 중, agy 형식이 아님)는 제외되고 건너뜀으로 셉니다. `agy conversations clean`으로 지운 대화는 합계에서도 빠지고, `agy conversations compact`는 모든 수를 유지합니다.
@@ -114,7 +114,7 @@ npx agy-powerline usage 30d --csv    # 하루 한 줄: 토큰, 캐시 적중, �
 
 ### Antigravity CLI는 사용량을 어디에 저장하나요?
 
-내 컴퓨터의 대화 데이터베이스 `~/.gemini/antigravity-cli/conversations/*.db`에 대화마다 하나씩, 각 응답의 토큰 수와 함께 저장합니다. agy-powerline은 이를 읽기 전용으로 읽고 요청 단위 수(해시된 응답 ID 포함)를 설치 폴더의 `.usage-cache.json`에 보관합니다.
+내 컴퓨터의 대화 데이터베이스 `~/.gemini/antigravity-cli/conversations/*.db`에 대화마다 하나씩, 각 응답의 토큰 수와 함께 저장합니다. agy-powerline은 이를 읽기 전용으로 읽고 활성 위젯이나 `usage`에 필요한 일수만큼의 요청 단위 수(대화당 한 번 저장되는 모델 이름과 해시된 응답 ID 포함)를 설치 폴더의 `.usage-cache.json`에 보관합니다.
 
 ### Antigravity 요금은 얼마인가요?
 
