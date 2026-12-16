@@ -689,20 +689,26 @@ async function testUsageQuotaAndSideEffects() {
       );
       const convDir = path.join(box.home, ".gemini", "antigravity-cli", "conversations");
       fs.mkdirSync(convDir, { recursive: true });
-      const nowMs = Date.now();
+      // makeUsageDb stamps its one response an hour before nowMs. On the real
+      // clock, between local midnight and 1 a.m. that hour is yesterday and
+      // "today" reads 0 tokens. So the calls get a fixed now (the API's
+      // deps.now) and the child a fixed TZ: the response is always today.
+      const nowMs = Date.UTC(2026, 11, 14, 12, 0, 0);
       makeUsageDb(path.join(convDir, "conv-secret-id.db"), nowMs);
       const cacheFile = path.join(box.installDir, ".usage-cache.json");
+      const cacheAbsentBefore = !fs.existsSync(cacheFile);
 
       // Default call (no save option) + explicit save: false must NOT write .usage-cache.json.
       const parsedUsage = runInSandbox(
         `const api = require(${JSON.stringify(ROOT)});
          (async () => {
-           const def = await api.getUsageReport({ window: "7d" });
-           const noSave = await api.getUsageReport({ window: "7d", save: false });
-           const withHeatmap = await api.getUsageReport({ window: "7d", includeHeatmap: true });
+           const deps = { now: ${nowMs} };
+           const def = await api.getUsageReport({ window: "7d" }, deps);
+           const noSave = await api.getUsageReport({ window: "7d", save: false }, deps);
+           const withHeatmap = await api.getUsageReport({ window: "7d", includeHeatmap: true }, deps);
            console.log(JSON.stringify({ def, noSave, withHeatmap }));
          })();`,
-        agyEnv
+        { ...agyEnv, TZ: "UTC" }
       );
       const cacheNotWrittenByDefault = !fs.existsSync(cacheFile);
       assertMatchesSchema("getUsageReport (default)", schemas.USAGE_REPORT_SCHEMA, parsedUsage.def);
@@ -711,18 +717,24 @@ async function testUsageQuotaAndSideEffects() {
         schemas.USAGE_REPORT_SCHEMA,
         parsedUsage.withHeatmap
       );
+      // Each condition is named, so a failure lists every one that broke.
+      const usageChecks = {
+        cacheAbsentBefore,
+        cacheAbsentAfter: cacheNotWrittenByDefault,
+        available: parsedUsage?.def?.available === true,
+        todayInput: parsedUsage?.def?.totals?.today?.input === 1200,
+        todayOutput: parsedUsage?.def?.totals?.today?.output === 300,
+        noHeatmapByDefault: parsedUsage?.def?.heatmap === null,
+        noHeatmapDaysByDefault: parsedUsage?.def?.heatmapDays === null,
+        heatmapWhenAsked: Array.isArray(parsedUsage?.withHeatmap?.heatmap),
+        heatmapDaysWhenAsked: parsedUsage?.withHeatmap?.heatmapDays === 155,
+        noDbFilename: !JSON.stringify(parsedUsage).includes("conv-secret-id.db"),
+      };
+      const failedUsageChecks = Object.keys(usageChecks).filter((name) => !usageChecks[name]);
       record(
         "getUsageReport defaults to save: false and includeHeatmap: false, never leaks DB filenames, and honors includeHeatmap: true",
-        cacheNotWrittenByDefault &&
-          parsedUsage?.def?.available === true &&
-          parsedUsage?.def?.totals?.today?.input === 1200 &&
-          parsedUsage?.def?.totals?.today?.output === 300 &&
-          parsedUsage?.def?.heatmap === null &&
-          parsedUsage?.def?.heatmapDays === null &&
-          Array.isArray(parsedUsage?.withHeatmap?.heatmap) &&
-          parsedUsage?.withHeatmap?.heatmapDays === 155 &&
-          !JSON.stringify(parsedUsage).includes("conv-secret-id.db"),
-        `cacheAbsent=${cacheNotWrittenByDefault}`
+        failedUsageChecks.length === 0,
+        `failed: ${failedUsageChecks.join(", ")} (today: ${JSON.stringify(parsedUsage?.def?.totals?.today)})`
       );
 
       runInSandbox(
