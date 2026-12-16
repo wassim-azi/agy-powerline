@@ -1,6 +1,6 @@
 {
   "name": "agy-powerline-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only MCP stdio server for agy-powerline statusline configuration, widgets, themes, local usage history, and diagnostics",
   "main": "src/server.js",
   "bin": {
