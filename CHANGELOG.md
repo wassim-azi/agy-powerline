@@ -5,23 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.1.0] - 2026-12-16
+
+Use agy-powerline from your own scripts and JSON Schemas, inspect setups with `doctor --json`, keep usage and cost totals accurate after `/fork`, and lean on four new agy plugin skills. 📦
+
+### ⚡ TL;DR
+
+- 📦 **Use agy-powerline from your own code:** call `require("agy-powerline")` in Node.js 20+ for read-only config, widget/theme catalogs, usage history, and diagnostics, validated against `require("agy-powerline/schemas")`, or run `npx agy-powerline doctor --json`.
+- 🔀 **Usage and cost that stay right after `/fork`:** shared responses across forked conversations count once across every token/cost widget and `npx agy-powerline usage`.
+- 🧩 **Four new agy skills:** diagnose broken bars (`troubleshoot`), analyze token spend (`usage`), check quota forecasts (`quota`), or run a health audit (`diagnostics`) inside agy.
+- 🚧 **Heads up on package imports:** deep internal paths such as `require("agy-powerline/src/...")` no longer work because `package.json` `exports` allows only `.`, `./schemas`, and `./package.json`.
 
 ### 🚀 Added
 
-- 🧩 **Four new Antigravity plugin skills:** added `agy-powerline-troubleshoot`, `agy-powerline-usage`, `agy-powerline-quota`, and `agy-powerline-diagnostics` alongside `agy-powerline-setup` and `agy-powerline-customize`, and documented all six in the README
-- 📦 **Structured diagnostics JSON and programmatic API:** added `npx agy-powerline doctor --json`, committed JSON Schemas (`require("agy-powerline/schemas")`), and an asynchronous, read-only-by-default Node.js entry point (`require("agy-powerline")`) exposing version, redacted config, widget/theme catalogs, usage history (writes `.usage-cache.json` only with `save: true`), diagnostics (`runDiagnostics()` without spawning commands), and policy-restricted quota status without touching the statusline runtime bundle; see [API reference](docs/api.md)
+- 📦 **Programmatic Node.js API:** `require("agy-powerline")` gives Node.js 20+ callers asynchronous functions (`getVersionInfo`, `getStatuslineConfig`, `getAvailableWidgets`, `getThemesCatalog`, `getUsageReport`, `getQuotaReport`, `runDiagnostics`) that all resolve `schemaVersion: 1` without touching stdout, `process.exitCode`, or the statusline runtime bundle. Calls are read-only and non-spawning by default, redact configured `exec` commands, never invoke `agy`, and write `.usage-cache.json` only when you pass `save: true` ([API reference](docs/api.md)) (#423)
+- 📐 **Committed JSON Schemas:** `require("agy-powerline/schemas")` exports JSON Schema draft 2020-12 definitions (`API_SCHEMAS` and named `*_SCHEMA` objects) covering every response in `require("agy-powerline")` ([API reference](docs/api.md#json-schemas-agy-powerlineschemas)) (#423)
+- 🩺 **Machine-readable `doctor --json`:** `npx agy-powerline doctor --json` runs the installation diagnostics check (spawning the configured `statusLine` once, like plain `doctor`) and prints structured JSON with home paths shortened to `~` and `exec` commands redacted; exits `0` when `failedCount === 0` (`1` otherwise) and rejects `--json` paired with `--markdown` ([API reference](docs/api.md#cli-json-diagnostics-doctor---json-vs-rundiagnostics)) (#423)
+- 🧩 **Four new Antigravity plugin skills:** added `agy-powerline-troubleshoot` (guides step-by-step diagnosis and user-approved fixes for missing bars, invalid configs, Nerd Font boxes, and Node/npm or OS/WSL quirks), `agy-powerline-usage` (summarizes local token spend, cache hit shares, model breakdowns, and CSV/JSON exports via `usage`), `agy-powerline-quota` (checks live 5-hour and weekly quotas, reset countdowns, pace markers, and run-out forecasts), and `agy-powerline-diagnostics` (performs a read-only health check and diagnostic summary) alongside `agy-powerline-setup` and `agy-powerline-customize` (#421)
 
 ### 🎨 Changed
 
-- 📦 **Package `exports` boundary:** `package.json` now exposes `"."` (`src/api.js`), `"./schemas"` (`src/api-schemas.js`), and `"./package.json"`, which blocks undocumented deep imports such as `require("agy-powerline/src/lib/themes")`
-- 🛡️ **Audited all six plugin skills:** tightened trigger isolation and consent/backup checks (`init --yes` and `import` preview-first), standardized Node.js 20+ vs. 22.13+ guidance, corrected quota/usage/diagnostics technical details, and expanded the README skill table
+- 📦 **Package `exports` boundary:** `package.json` now exports only `"."` (`src/api.js`), `"./schemas"` (`src/api-schemas.js`), and `"./package.json"`. Undocumented deep imports such as `require("agy-powerline/src/lib/themes")` fail at module resolution while the CLI and installed single-file runtime keep working as before (#423)
+- 🛡️ **Clearer, safer plugin skills:** audited all six Antigravity skills to keep read-only diagnostics before edits, require confirmation and `.bak` backups before `init --yes` or preview-first `import`, align Node.js 20+ core vs. Node.js 22.13+ SQLite usage requirements, and document all six skills in the README table (#422)
 
 ### 🐛 Fixed
 
-- 🔀 **Forked conversation usage deduplication:** usage totals and costs no longer count a forked conversation's copied history twice
-- 🏷️ **Gemini 4 model placeholder IDs in usage and cost reports:** mapped `model_placeholder_m427` / `m437` (`gemini-4-carbon`), `m530` (`gemini-4-hydrogen`), and `m533` / `m534` / `m535` (`gemini-4-neon`) in `MODEL_ALIASES` so conversation rows that only carry a numeric model ID are attributed to their real model and priced at its rates instead of falling back to `default_fallback`
-- 🎨 **Programmatic API theme kinds:** `getThemesCatalog()` now reads each theme's own `kind` (`dark`, `light`, or `colorblind`) instead of falling back to `"dark"` for every theme, fixing `kind: "light"` and `kind: "colorblind"` filters
+- 🔀 **Forked conversation usage counted once:** after `/fork`, responses shared between original and forked conversations count once across `tokensToday` / `tokensWeek` / `tokensMonth` / `tokensCycle`, `costToday` / `costWeek` / `costCycle` / `costMonth`, and `npx agy-powerline usage`. The usage cache (`.usage-cache.json`) moved to v4 per-file `{ mtimeMs, size, from, models, reqs }` entries keeping requests only for the days needed by active widgets or `usage`, model names once per conversation, and a 16-character SHA-256 hex prefix of each response ID (never raw IDs, prompts, or file paths); your first refresh after upgrading rebuilds it within normal budgets with nothing for you to do. Any bar or preview window not yet completely scanned stays hidden instead of showing a low total, and `usage` flags incomplete or uncovered scans as truncated. Known limitation: responses recorded without a response ID cannot be matched across forks (#428)
+- 🏷️ **Gemini 4 model placeholder IDs in usage and cost reports:** mapped `model_placeholder_m427` and `model_placeholder_m437` to `gemini-4-carbon`, `model_placeholder_m530` to `gemini-4-hydrogen`, and `model_placeholder_m533`, `model_placeholder_m534`, and `model_placeholder_m535` to `gemini-4-neon` in `MODEL_ALIASES`, so conversation rows carrying only numeric model IDs appear under their real model and price at its rates instead of `default_fallback` (#426, thanks @panda361)
+- 🎨 **Programmatic API theme kinds:** `getThemesCatalog()` now reads each theme's own `kind` (`dark`, `light`, or `colorblind`) instead of reporting every theme as `"dark"`, fixing `kind: "light"` and `kind: "colorblind"` filters (#425)
 
 ## [3.0.0] - 2026-12-12
 

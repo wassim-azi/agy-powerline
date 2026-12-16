@@ -102,6 +102,13 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/147175121?v=4",
       "profile": "https://github.com/Echokovo",
       "contributions": ["bug", "code", "test"]
+    },
+    {
+      "login": "panda361",
+      "name": "panda361",
+      "avatar_url": "https://avatars.githubusercontent.com/u/35888512?v=4",
+      "profile": "https://github.com/panda361",
+      "contributions": ["code"]
     }
   ]
 }
