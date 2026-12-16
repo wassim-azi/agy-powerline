@@ -34,6 +34,8 @@ function npmBin() {
 }
 
 function runNpmPackInfo(cwd) {
+  // Node >= 20 refuses to spawn .cmd/.bat directly without a shell (CVE-2024-27980);
+  // safe here because npmBin() and all pack flags are fixed constants.
   const out = execFileSync(npmBin(), ["pack", "--dry-run", "--json", "--ignore-scripts"], {
     cwd,
     encoding: "utf8",
@@ -137,6 +139,33 @@ describe("package isolation and boundaries", () => {
             `${rel} imports disallowed subpath ${match[1]}`
           );
         }
+      }
+    }
+  });
+
+  it("never imports or requires anything under mcp/ from root src/", () => {
+    const rootSrcDir = path.join(REPO_ROOT, "src");
+    const srcFiles = listJsFiles(rootSrcDir);
+    assert.ok(srcFiles.length >= 20, "Expected root src/ JS files");
+
+    for (const file of srcFiles) {
+      const text = fs.readFileSync(file, "utf8");
+      const rel = path.relative(REPO_ROOT, file);
+      const specs = [
+        ...text.matchAll(/(?:require|import)\s*\(\s*["']([^"']+)["']\s*\)/g),
+        ...text.matchAll(/\bimport\s+[^"'\n]+from\s+["']([^"']+)["']/g),
+      ];
+      for (const match of specs) {
+        const spec = match[1];
+        assert.equal(
+          spec === "agy-powerline-mcp" ||
+            spec.startsWith("agy-powerline-mcp/") ||
+            /(?:^|[\\/])mcp(?:[\\/]|$)/.test(spec) ||
+            (spec.startsWith(".") &&
+              path.resolve(path.dirname(file), spec).startsWith(`${COMMITTED_MCP_DIR}${path.sep}`)),
+          false,
+          `${rel} must never import MCP code (${spec})`
+        );
       }
     }
   });

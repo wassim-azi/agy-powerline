@@ -128,6 +128,8 @@ function collectRuntimePackages(nodeModulesDir, rootNames) {
 // directory, and copies only runtime dependencies (no devDependencies, no network).
 function installPackedMcpOffline() {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-mcp-packed-"));
+  // Node >= 20 refuses to spawn .cmd/.bat directly without a shell (CVE-2024-27980);
+  // safe here because npmBin() and all pack flags are fixed constants.
   const packOut = execFileSync(
     npmBin(),
     ["pack", "--pack-destination", workDir, "--json", "--ignore-scripts"],

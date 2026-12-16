@@ -28,6 +28,8 @@ function npmBin() {
 }
 
 function runNpm(args, cwd, env = process.env) {
+  // Node >= 20 refuses to spawn .cmd/.bat directly without a shell (CVE-2024-27980);
+  // safe here because npmBin() and every args entry passed by this script are constants.
   return execFileSync(npmBin(), args, {
     cwd,
     env,
@@ -112,6 +114,7 @@ function main() {
 
     // 4. Run the MCP test suite against the staged copy, pointing isolation checks
     // at the real repository root so committed files are verified directly.
+    // Same CVE-2024-27980 shell requirement on Windows; both `npmBin()` and `["test"]` are constants.
     execFileSync(npmBin(), ["test"], {
       cwd: mcpCopy,
       env: {
