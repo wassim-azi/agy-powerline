@@ -44,6 +44,10 @@ const STYLE =
   "No text, no letters, no numbers, no logos, no user interface, no watermark. Clean, modern, premium, minimal, high quality.";
 const ICON_STYLE =
   "Square 1:1 app icon: a rounded-square tile with a subtle dark gradient (#1a1d27 to #11131a) and a thin soft border, centered flat glyph drawn with a smooth gradient from pink (#e07ab8) through blue (#7aa2f7) to green (#7ed69a), simple geometric line style, generous padding, consistent with a set of six icons.";
+// The three icons added after the first six also say where the tile sits, so
+// that the same crop keeps its border and padding.
+const ICON_FRAME =
+  "Framing: on a plain very dark background, the rounded-square tile spans from about 190 to 834 pixels on each axis of the 1024 by 1024 image, and the glyph spans from about 300 to 724 pixels, so it fills about two thirds of the tile.";
 // What agy was asked for (agy -p "Use your image generation tool to create
 // this image and save it as <file>... <prompt>"), and how each image is cut.
 const ART_PROMPTS = {
@@ -90,6 +94,21 @@ const ART_PROMPTS = {
     size: [128, 128],
     crop: [200, 200, 624],
     prompt: `${ICON_STYLE} The glyph: a terminal window outline with a prompt chevron and an underscore cursor. ${STYLE}`,
+  },
+  "icon-skills": {
+    size: [128, 128],
+    crop: [200, 200, 624],
+    prompt: `${ICON_STYLE} ${ICON_FRAME} The glyph: a puzzle piece plugging into a rounded square socket. ${STYLE}`,
+  },
+  "icon-api": {
+    size: [128, 128],
+    crop: [200, 200, 624],
+    prompt: `${ICON_STYLE} ${ICON_FRAME} The glyph: a pair of angle brackets linked by a line to a small node graph of three connected dots. ${STYLE}`,
+  },
+  "icon-usage": {
+    size: [128, 128],
+    crop: [200, 200, 624],
+    prompt: `${ICON_STYLE} ${ICON_FRAME} The glyph: a small bar chart of three rising bars beside a short stack of three flat coins seen from the side. ${STYLE}`,
   },
 };
 
