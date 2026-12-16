@@ -107,6 +107,54 @@ describe("package isolation and boundaries", () => {
     }
   });
 
+  it("pins agy-powerline in mcp/package-lock.json to the npm registry with no local or git URLs", () => {
+    const mcpPkg = JSON.parse(
+      fs.readFileSync(path.join(COMMITTED_MCP_DIR, "package.json"), "utf8")
+    );
+    const lockPath = path.join(COMMITTED_MCP_DIR, "package-lock.json");
+    assert.equal(fs.existsSync(lockPath), true, "mcp/package-lock.json must exist");
+
+    const lock = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+    const packages = lock.packages || {};
+    const agyEntry = packages["node_modules/agy-powerline"];
+    const pinnedVersion = mcpPkg.dependencies?.["agy-powerline"];
+
+    assert.ok(agyEntry, "mcp/package-lock.json must resolve node_modules/agy-powerline");
+    assert.equal(
+      agyEntry.version,
+      pinnedVersion,
+      `lockfile agy-powerline version must match mcp/package.json (${pinnedVersion})`
+    );
+    assert.match(
+      String(agyEntry.resolved || ""),
+      /^https:\/\/registry\.npmjs\.org\/agy-powerline\/-\//,
+      "lockfile agy-powerline entry must resolve from https://registry.npmjs.org/"
+    );
+    assert.match(
+      String(agyEntry.integrity || ""),
+      /^sha(?:256|384|512)-[A-Za-z0-9+/=]+$/,
+      "lockfile agy-powerline entry must carry an integrity hash"
+    );
+
+    const forbiddenSpec = /^(?:file:|link:|git(?:\+|:)|github:|ssh:\/\/)/i;
+    for (const [pkgPath, entry] of Object.entries(packages)) {
+      if (!pkgPath) {
+        continue;
+      }
+      assert.notEqual(entry.link, true, `lockfile entry ${pkgPath} must not be a link`);
+      assert.equal(
+        forbiddenSpec.test(String(entry.resolved || "")),
+        false,
+        `lockfile entry ${pkgPath} has disallowed resolved URL: ${entry.resolved}`
+      );
+      assert.equal(
+        forbiddenSpec.test(String(entry.version || "")),
+        false,
+        `lockfile entry ${pkgPath} has disallowed version spec: ${entry.version}`
+      );
+    }
+  });
+
   it("uses only public agy-powerline entry points and SPDX headers in mcp source files", () => {
     const files = listJsFiles(COMMITTED_MCP_DIR);
     assert.ok(files.length >= 4, "Expected bin, src, and test JS files in mcp/");
