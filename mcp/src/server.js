@@ -6,7 +6,12 @@
 const { McpServer } = require("@modelcontextprotocol/server");
 const { serveStdio } = require("@modelcontextprotocol/server/stdio");
 const pkg = require("../package.json");
-const { registerTools, TOOL_SPECS, READ_ONLY_ANNOTATIONS } = require("./tools");
+const {
+  registerTools,
+  TOOL_SPECS,
+  READ_ONLY_ANNOTATIONS,
+  sanitizeErrorMessage,
+} = require("./tools");
 
 function createServer(options = {}) {
   const server = new McpServer(
@@ -25,7 +30,7 @@ function createServer(options = {}) {
 }
 
 function logStderrError(error) {
-  const detail = error instanceof Error ? error.message : String(error);
+  const detail = sanitizeErrorMessage(error instanceof Error ? error.message : String(error));
   process.stderr.write(`[agy-powerline-mcp] ${detail}\n`);
 }
 
@@ -44,4 +49,5 @@ module.exports = {
   READ_ONLY_ANNOTATIONS,
   createServer,
   startStdioServer,
+  logStderrError,
 };

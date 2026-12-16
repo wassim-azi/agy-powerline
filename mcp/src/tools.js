@@ -100,19 +100,20 @@ function sanitizeErrorMessage(raw) {
     const homePattern = home
       .replace(/[\\/]+$/, "")
       .split(/[\\/]+/)
-      .map(escapeRegExp)
+      .map((part) => escapeRegExp(part).replace(/ /g, "(?: |%20)"))
       .join("[\\\\/]+");
     if (homePattern) {
       msg = msg.replace(new RegExp(homePattern, "gi"), "~");
     }
   }
 
-  // Then remove absolute Windows and POSIX paths, and the `~/` / `~\` paths the
-  // home replacement leaves (such as Windows %LOCALAPPDATA%\Temp under HOME).
-  // The `~` pattern needs no leading boundary: after the replacement it can follow
-  // any character, as in `cwd=~\...`.
-  msg = msg.replace(/[A-Za-z]:[\\/][^\s"'`]+/g, "<path>");
-  msg = msg.replace(/(^|[\s"'`(])\/(?:[^\s"'`)]+\/)+[^\s"'`)]*/g, "$1<path>");
+  // Then remove `file://` URLs, UNC paths, absolute Windows/POSIX paths, and
+  // `~/` / `~\` paths left by home replacement. The `~` pattern needs no
+  // leading boundary because it can follow `cwd=~\...` or `file://~/...`.
+  msg = msg.replace(/file:\/\/[^\s"'`)]+/gi, "<path>");
+  msg = msg.replace(/\\\\[^\s"'`)]+/g, "<path>");
+  msg = msg.replace(/[A-Za-z]:[\\/][^\s"'`)]+/g, "<path>");
+  msg = msg.replace(/(^|[\s"'`(=])\/(?:[^\s"'`)]+\/)+[^\s"'`)]*/g, "$1<path>");
   msg = msg.replace(/~[\\/][^\s"'`)]*/g, "<path>");
 
   if (msg.length > MAX_ERROR_MESSAGE_LENGTH) {

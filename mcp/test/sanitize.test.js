@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const os = require("os");
 
 const { sanitizeErrorMessage, formatToolError } = require("../src/tools.js");
+const { logStderrError } = require("../src/server.js");
 
 // sanitizeErrorMessage reads os.homedir() on every call, so a stub on the shared
 // `os` module lets each case pick a home without touching the real environment.
@@ -127,6 +128,41 @@ const CASES = [
     secrets: ["tmp", "x9q", "cfg.json"],
     expected: "open '<path>'",
   },
+  {
+    name: "POSIX path after key=",
+    home: "/home/jane doe",
+    input: "spawn failed cwd=/tmp/x9q/cfg.json",
+    secrets: ["tmp", "x9q", "cfg.json"],
+    expected: "spawn failed cwd=<path>",
+  },
+  {
+    name: "Windows UNC path",
+    home: "C:\\Users\\Jane Doe",
+    input: "open '\\\\fileserver\\team-share\\x9q\\cfg.json' failed",
+    secrets: ["fileserver", "team-share", "x9q", "cfg.json"],
+    expected: "open '<path>' failed",
+  },
+  {
+    name: "POSIX file:// URL",
+    home: "/home/jane doe",
+    input: "failed at fn (file:///opt/app/x9q/mod.js:12:4)",
+    secrets: ["opt", "app", "x9q", "mod.js"],
+    expected: "failed at fn (<path>)",
+  },
+  {
+    name: "Windows file:// URL with encoded home spaces",
+    home: "C:\\Users\\Jane Doe",
+    input: "import failed: file:///C:/Users/Jane%20Doe/work/x9q/mod.mjs",
+    secrets: ["Jane", "Doe", "work", "x9q", "mod.mjs"],
+    expected: "import failed: <path>",
+  },
+  {
+    name: "Windows stack frame",
+    home: "C:\\Users\\Jane Doe",
+    input: "boom\n  at fn (C:\\Users\\Jane Doe\\work\\x9q\\mod.js:4:9)",
+    secrets: ["Jane", "Doe", "work", "x9q", "mod.js"],
+    expected: "boom at fn (<path>)",
+  },
 ];
 
 describe("sanitizeErrorMessage", () => {
@@ -174,6 +210,25 @@ describe("sanitizeErrorMessage", () => {
       assert.equal(sanitizeErrorMessage(""), "Unexpected error while running tool.");
       assert.equal(sanitizeErrorMessage(undefined), "Unexpected error while running tool.");
     });
+  });
+
+  it("sanitizes transport errors written via logStderrError", () => {
+    const writes = [];
+    const origWrite = process.stderr.write;
+    process.stderr.write = (chunk) => {
+      writes.push(String(chunk));
+      return true;
+    };
+    try {
+      withHome("/home/jane doe", () =>
+        logStderrError(new Error("read '/home/jane doe/secret/file.json'\n\x1b[31mstack"))
+      );
+    } finally {
+      process.stderr.write = origWrite;
+    }
+    const line = writes.join("");
+    assertNoLeak(line, ["jane", "doe", "secret", "file.json", "\x1b"], "stderr");
+    assert.equal(line, "[agy-powerline-mcp] read '<path>' [31mstack\n");
   });
 });
 

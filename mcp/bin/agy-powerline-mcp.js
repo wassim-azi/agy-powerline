@@ -5,6 +5,7 @@
 "use strict";
 
 const { startStdioServer } = require("../src/server");
+const { sanitizeErrorMessage } = require("../src/tools");
 
 const handle = startStdioServer();
 
@@ -15,7 +16,7 @@ function shutdown() {
   }
   shuttingDown = true;
   handle.close().catch((error) => {
-    const detail = error instanceof Error ? error.message : String(error);
+    const detail = sanitizeErrorMessage(error instanceof Error ? error.message : String(error));
     process.stderr.write(`[agy-powerline-mcp] shutdown error: ${detail}\n`);
     process.exitCode = 1;
   });
