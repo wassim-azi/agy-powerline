@@ -15,12 +15,21 @@ const { setLogDir, readLog, getLogPath } = require("../../src/lib/log");
 const {
   USAGE_CACHE_NAME,
   CACHE_VERSION,
+  MAX_MODELS_PER_FILE,
+  MAX_REQS_PER_FILE,
   stats,
   loadSqlite,
   decodeMessage,
+  recentDays,
   readCache,
   saveCache,
   refresh,
+  coversWindow,
+  sum,
+  sumModels,
+  sumCycle,
+  validEntry,
+  resolveUsage,
   clearUsageCache,
   addRequestToBucket,
 } = require("../../src/lib/usage");
@@ -47,6 +56,7 @@ const {
   formatUsageCsv,
   collectUsageSummary,
   formatUsageSummary,
+  buildQuotaReport,
 } = require("../../src/cli/usage");
 const { resolveCycleWindow } = require("../../src/lib/session");
 
@@ -155,15 +165,65 @@ function makeConversationDb(file, { gens = [], steps = [], trajectory, mtime = D
       "CREATE TABLE steps (idx INTEGER, metadata BLOB);" +
       "CREATE TABLE trajectory_metadata_blob (data BLOB);"
   );
-  gens.forEach((data, idx) => db.prepare("INSERT INTO gen_metadata VALUES (?, ?)").run(idx, data));
-  steps.forEach((data, idx) => db.prepare("INSERT INTO steps VALUES (?, ?)").run(idx, data));
+  db.exec("BEGIN");
+  if (gens.length) {
+    const stmt = db.prepare("INSERT INTO gen_metadata VALUES (?, ?)");
+    for (let idx = 0; idx < gens.length; idx++) {
+      stmt.run(idx, gens[idx]);
+    }
+  }
+  if (steps.length) {
+    const stmt = db.prepare("INSERT INTO steps VALUES (?, ?)");
+    for (let idx = 0; idx < steps.length; idx++) {
+      stmt.run(idx, steps[idx]);
+    }
+  }
   if (trajectory) {
     db.prepare("INSERT INTO trajectory_metadata_blob VALUES (?)").run(
       message(field(2, timestamp(trajectory)))
     );
   }
+  db.exec("COMMIT");
   db.close();
   fs.utimesSync(file, new Date(mtime), new Date(mtime));
+}
+
+// Synthetic heavy-user dataset: 30 conversation DBs with 700 rows each spread
+// evenly over 89 days, with every 3rd DB copying 30% (210 rows) from the
+// previous DB as a fork (23,100 rows total, 2,100 fork copies).
+function makeHeavyUsageDataset(dir, nowMs = Date.now(), { dbCount = 30, rowsPerDb = 700 } = {}) {
+  const models = ["gemini-3-pro", "gemini-3-flash", "claude-sonnet-4-5"];
+  const forkCopyCount = Math.floor(rowsPerDb * 0.3);
+  const allDbGens = [];
+  for (let dbIdx = 0; dbIdx < dbCount; dbIdx++) {
+    const ownGens = [];
+    for (let i = 0; i < rowsPerDb; i++) {
+      const ts = nowMs - Math.floor((i * 89 * DAY) / Math.max(1, rowsPerDb - 1));
+      ownGens.push(
+        generator(
+          { input: 1000 + i, output: 100 + i, cached: 5000 + i, id: `resp-${dbIdx}-${i}` },
+          ts,
+          [],
+          { model: models[i % models.length] }
+        )
+      );
+    }
+    const gens =
+      dbIdx % 3 === 2 && dbIdx > 0
+        ? [...allDbGens[dbIdx - 1].slice(0, forkCopyCount), ...ownGens]
+        : ownGens;
+    allDbGens.push(ownGens);
+    makeConversationDb(path.join(dir, `conv-${dbIdx}.db`), {
+      gens,
+      mtime: nowMs - dbIdx * 3600000,
+    });
+  }
+  return {
+    dbCount,
+    rowsPerDb,
+    forkCopyCount,
+    totalRows: dbCount * rowsPerDb + Math.floor(dbCount / 3) * forkCopyCount,
+  };
 }
 
 // Runs fn with the clock at NOW and HOME at `home`, so the real conversations
@@ -308,9 +368,16 @@ async function run() {
       `${stats.opens - cached} opens`
     );
     const cacheText = fs.readFileSync(path.join(install, USAGE_CACHE_NAME), "utf8");
+    const parsedCache = JSON.parse(cacheText);
     record(
-      `${USAGE_CACHE_NAME} holds dates and numbers only, keyed by a hash of each path`,
-      !/a\.db|b\.db|r1|conversations/.test(cacheText) && /2026-10-18/.test(cacheText),
+      `${USAGE_CACHE_NAME} holds request tuples and numbers only, keyed by a hash of each path`,
+      !/a\.db|b\.db|r1|r2|r3|early|old|sixdays|conversations/.test(cacheText) &&
+        parsedCache.v === CACHE_VERSION &&
+        Object.values(parsedCache.files).every(
+          (entry) =>
+            Array.isArray(entry.reqs) &&
+            entry.reqs.every((req) => req.length === 7 && /^[0-9a-f]{16}$/.test(req[6]))
+        ),
       cacheText.slice(0, 200)
     );
     fs.utimesSync(path.join(dir, "b.db"), new Date(at(0.5)), new Date(at(0.5)));
@@ -360,6 +427,9 @@ async function run() {
       gens: [generator({ input: 500000, output: 0, id: "vo" }, NOW - 40 * DAY)],
       mtime: NOW - 40 * DAY,
     });
+    // tokensMonth sums the last 30 days across all layouts; widening from 7d
+    // to 30d re-reads a.db and b.db (8d -> 31d horizon) plus old.db, and still
+    // skips veryold.db (>31d).
     const opensBeforeMonth = stats.opens;
     const monthOut = inHome(home, () => render(config({}, [{ id: "tokensMonth" }])));
     const monthSplit = inHome(home, () =>
@@ -371,7 +441,7 @@ async function run() {
     const monthFields = new Set(editFields({ id: "tokensMonth" }).map((f) => f.key));
     record(
       "tokensMonth sums the last 30 days, supports split/budget across layouts, and skips >31d databases",
-      stats.opens - opensBeforeMonth === 1 &&
+      stats.opens - opensBeforeMonth === 3 &&
         monthOut.includes("🗓️ 30d: 1.1M") &&
         monthSplit.includes("30d: 1.1M↑ 1.3K↓ (54%)") &&
         monthLayouts &&
@@ -1259,16 +1329,16 @@ async function run() {
       })
     );
 
-    // Graceful v1 -> v2 cache migration and corrupt model-bucket rejection.
+    // Graceful legacy v1/v3 -> v4 cache migration and corrupt entry rejection.
     const cacheFileCost = path.join(costInstall, USAGE_CACHE_NAME);
-    const parsedV2 = JSON.parse(fs.readFileSync(cacheFileCost, "utf8"));
+    const parsedV4 = JSON.parse(fs.readFileSync(cacheFileCost, "utf8"));
     const v1Files = {};
-    for (const [k, entry] of Object.entries(parsedV2.files)) {
-      const strippedDays = {};
-      for (const [d, val] of Object.entries(entry.days)) {
-        strippedDays[d] = { input: val.input, output: val.output };
-      }
-      v1Files[k] = { mtimeMs: entry.mtimeMs, size: entry.size, days: strippedDays };
+    for (const [k, entry] of Object.entries(parsedV4.files)) {
+      v1Files[k] = {
+        mtimeMs: entry.mtimeMs,
+        size: entry.size,
+        days: { "2026-10-18": { input: 1, output: 1 } },
+      };
     }
     fs.writeFileSync(cacheFileCost, JSON.stringify({ tz: "UTC", files: v1Files }));
     clearUsageCache();
@@ -1282,7 +1352,7 @@ async function run() {
     );
     const opensAfterUpgrade = stats.opens;
     clearUsageCache();
-    const v2Steady = inHome(costHome, () =>
+    const v4Steady = inHome(costHome, () =>
       render(config({ pricing: tierPricing }, [{ id: "costToday" }]), true)
     );
     const opensAfterSteady = stats.opens;
@@ -1291,7 +1361,7 @@ async function run() {
     // the day totals hide rather than show a total that is too low, until a
     // refresh reads every conversation.
     const partialCache = { v: CACHE_VERSION, tz: "UTC", files: {} };
-    inHome(costHome, () => refresh(partialCache, 30, "UTC", { maxFiles: 1 }));
+    inHome(costHome, () => refresh(partialCache, 30, { maxFiles: 1 }));
     saveCache(cacheFileCost, partialCache);
     clearUsageCache();
     const dayWidgets = [{ id: "costToday" }, { id: "tokensMonth" }];
@@ -1312,44 +1382,50 @@ async function run() {
       `${partialPreview} | ${partialLive}`
     );
 
-    // Corrupt model bucket entries in cache are dropped cleanly.
+    // Corrupt request entries in v4 cache are dropped cleanly.
     const corruptCacheFile = path.join(costInstall, "corrupt-usage-cache.json");
     fs.writeFileSync(
       corruptCacheFile,
       JSON.stringify({
-        v: 2,
+        v: CACHE_VERSION,
         tz: "UTC",
+        complete: true,
         files: {
           "0123456789abcdef": {
             mtimeMs: 1,
             size: 1,
-            days: { "2026-10-18": { input: 1, output: 1, models: { "bad\x1b": { input: 1 } } } },
+            from: 0,
+            models: ["bad\x1b"],
+            reqs: [[NOW, 0, 1, 1, 0, 0, ""]],
           },
           fedcba9876543210: {
             mtimeMs: 1,
             size: 1,
-            days: { "2026-10-18": { input: 1, output: 1, models: { ok: { input: -5 } } } },
+            from: 0,
+            models: ["ok"],
+            reqs: [[NOW, 0, -5, 1, 0, 0, ""]],
           },
           1111111111111111: {
             mtimeMs: 1,
             size: 1,
-            days: {
-              "2026-10-18": { input: 10, output: 5, models: { ok: { input: 10, output: 5 } } },
-            },
+            from: 0,
+            models: ["ok"],
+            reqs: [[NOW, 0, 10, 5, 0, 0, "0123456789abcdef"]],
           },
         },
       })
     );
     const cleanedCache = readCache(corruptCacheFile);
     record(
-      "legacy v1 .usage-cache.json hides in previews without opening DBs, upgrades to v2 on live refresh, caches steadily, and drops corrupt model buckets",
-      // A cache from before the completeness flag can't say it was fully read.
+      "legacy .usage-cache.json hides in previews without opening DBs, upgrades to v4 on live refresh, caches steadily, and drops corrupt entries",
+      // A cache from before v4 can't say it was fully read.
       !v1Preview.includes("Today:") &&
         opensAfterPreview === opensBeforeMigration &&
         v1Upgraded.includes("Today: ~$4.63") &&
         opensAfterUpgrade > opensAfterPreview &&
-        v2Steady.includes("Today: ~$4.63") &&
+        v4Steady.includes("Today: ~$4.63") &&
         opensAfterSteady === opensAfterUpgrade &&
+        cleanedCache.complete === false &&
         Object.keys(cleanedCache.files).length === 1 &&
         Boolean(cleanedCache.files["1111111111111111"]),
       JSON.stringify({
@@ -1453,23 +1529,23 @@ async function run() {
     const tierOut = inHome(tierHome, () =>
       render(config({ pricing: tierPricing }, [{ id: "costToday" }]))
     );
-    const tierCache = JSON.parse(fs.readFileSync(path.join(tierInstall, USAGE_CACHE_NAME), "utf8"));
-    const tierBuckets = Object.values(tierCache.files).flatMap((entry) =>
-      Object.values(entry.days).map((day) => day.models?.["gemini-4-hydrogen"])
-    );
+    const tierCache = readCache(path.join(tierInstall, USAGE_CACHE_NAME));
+    const tierModelBucket = sumModels(tierCache, recentDays(NOW, 1, "UTC")).models?.[
+      "gemini-4-hydrogen"
+    ];
     const expectedTierUsd =
       (600_000 * 2 + 10_000 * 2 + 89_999 * 0.2 + 20_000 * 12) / 1e6 +
       (160_001 * 4 + 40_000 * 0.4 + 10_000 * 18) / 1e6;
     record(
       "conversation reader buckets >200K tier per request: below/at stay base, above is tiered, totals never tier",
-      tierBuckets.length === 1 &&
-        sameBucket(tierBuckets[0], expectedTierBucket) &&
+      Boolean(tierModelBucket) &&
+        sameBucket(tierModelBucket, expectedTierBucket) &&
         approx(
-          estimateModelsCost({ "gemini-4-hydrogen": tierBuckets[0] }, tierPricing),
+          estimateModelsCost({ "gemini-4-hydrogen": tierModelBucket }, tierPricing),
           expectedTierUsd
         ) &&
         tierOut.includes(`Today: ~$${expectedTierUsd.toFixed(2)}`),
-      JSON.stringify({ tierOut, tierBuckets, expectedTierUsd })
+      JSON.stringify({ tierOut, tierModelBucket, expectedTierUsd })
     );
 
     // cacheWrite and cacheWriteGt overrides (including >200K scaling).
@@ -1628,9 +1704,10 @@ async function run() {
     const unsafeCacheFile = path.join(unsafeInstall, USAGE_CACHE_NAME);
     const unsafeCache = readCache(unsafeCacheFile);
     const unsafeEntries = Object.values(unsafeCache.files);
-    const unsafeDay = unsafeEntries[0] && Object.values(unsafeEntries[0].days)[0];
-    const unsafeModelBuckets = unsafeDay?.models;
+    const unsafeToday = recentDays(NOW, 1, "UTC");
+    const unsafeModelBuckets = sumModels(unsafeCache, unsafeToday).models;
     const unsafeModelNames = Object.keys(unsafeModelBuckets || {});
+    const unsafeInputSum = sum(unsafeCache, unsafeToday).input;
     const protoPricing = normalizePricingOverrides(
       JSON.parse('{"__proto__":{"input":1,"output":2}}')
     );
@@ -1644,11 +1721,12 @@ async function run() {
         unsafeOutput.includes("Today: ~$") &&
         unsafeCachedOutput.includes("Today: ~$") &&
         unsafeEntries.length === 1 &&
+        unsafeEntries[0].reqs.length === unsafeModels.length &&
         unsafeModelNames.length === 32 &&
         ["__proto__", "constructor", "tostring", "valueof", "unknown"].every((name) =>
           Object.hasOwn(unsafeModelBuckets, name)
         ) &&
-        unsafeDay.input === unsafeModels.length * 100 &&
+        unsafeInputSum === unsafeModels.length * 100 &&
         Object.getPrototypeOf(protoPricing) === null &&
         Object.hasOwn(protoPricing, "__proto__") &&
         opensAfterCacheReuse === opensBeforeCacheReuse,
@@ -1664,8 +1742,8 @@ async function run() {
     );
 
     // Cycle widgets use the active weekly quota reset_time, not a rolling
-    // seven-day window. A half-hour boundary proves that UTC-hour buckets are
-    // filtered by each request's exact timestamp.
+    // seven-day window. A half-hour boundary proves that request timestamps
+    // are filtered by each request's exact UTC epoch ms.
     const cycleHome = path.join(root, "cycle-home");
     const cycleDir = conversations(cycleHome);
     const cycleInstall = path.join(root, "cycle-install");
@@ -1724,8 +1802,7 @@ async function run() {
     const cycleCache = readCache(cycleCacheFile);
     const cycleEntries = Object.values(cycleCache.files);
     const cycleEntry = cycleEntries[0];
-    const cycleHours = cycleEntry?.hours;
-    const { sumCycle, validHours } = require("../../src/lib/usage");
+    const cycleReqs = cycleEntry?.reqs;
     const cycleTotals = sumCycle(cycleCache, cycleStartMs, NOW, cycleConfig.pricing);
     const cycleTokens = cycleTotals?.tokens;
     const cycleCost = cycleTotals?.cost?.totalUsd;
@@ -1736,20 +1813,16 @@ async function run() {
       ].map((field) => field.key)
     );
     record(
-      "tokensCycle and costCycle use the exact selected 7-day reset boundary and cache UTC-hour request timestamps",
+      "tokensCycle and costCycle use the exact selected 7-day reset boundary and cache request timestamps",
       resolveCycleWindow(cyclePayload, "auto", NOW)?.bucket === "gemini-weekly" &&
         cycleTokens?.input === 900 &&
         cycleTokens?.output === 90 &&
         approx(cycleCost, 0.0108) &&
-        cycleCache.hourlyComplete === true &&
-        sumCycle(
-          { ...cycleCache, hourlyComplete: false },
-          cycleStartMs,
-          NOW,
-          cycleConfig.pricing
-        ) === null &&
+        cycleCache.complete === true &&
+        sumCycle({ ...cycleCache, complete: false }, cycleStartMs, NOW, cycleConfig.pricing) ===
+          null &&
         JSON.parse(fs.readFileSync(cycleCacheFile, "utf8")).v === CACHE_VERSION &&
-        validHours(cycleHours) &&
+        validEntry(cycleEntry) &&
         cycleOut.includes("Cycle") &&
         cycleOut.includes("900") &&
         cycleOut.includes("~$0.01") &&
@@ -1760,7 +1833,7 @@ async function run() {
         cycleOut,
         cycleTokens,
         cycleCost,
-        hourBuckets: Object.keys(cycleHours || {}).length,
+        reqs: cycleReqs?.length ?? 0,
       })
     );
 
@@ -1822,8 +1895,8 @@ async function run() {
       })
     );
 
-    // The UTC request history survives clock.timeZone changes and a preview
-    // without a reset never degrades into a rolling 7-day total.
+    // The cached request history survives clock.timeZone changes without
+    // reopening DBs and a preview without a reset never degrades into a rolling 7-day total.
     const laCycleOut = inHome(cycleHome, () =>
       renderPayload(
         cyclePayload,
@@ -1839,8 +1912,7 @@ async function run() {
     );
 
     // A database that can't be opened is left out, as in the daily totals,
-    // and must not hide the cycle on every refresh. Neither must an entry
-    // cached before hourly history existed whose database now fails to read.
+    // and must not hide the cycle on every refresh.
     const cycleBadDb = path.join(cycleDir, "corrupt.db");
     fs.writeFileSync(cycleBadDb, "not a database at all");
     fs.utimesSync(cycleBadDb, new Date(at(1)), new Date(at(1)));
@@ -1854,11 +1926,683 @@ async function run() {
     );
     const unreadableCache = readCache(cycleCacheFile);
     record(
-      "an unreadable database or a legacy entry without hourly history doesn't hide the cycle",
+      "an unreadable database or a legacy entry doesn't hide the cycle",
       unreadableOuts.every((out) => out.includes("Cycle") && out.includes("900")) &&
-        unreadableCache.hourlyComplete === true &&
-        unreadableCache.files[badKey]?.hoursUnread === true,
-      JSON.stringify({ unreadableOuts, hourlyComplete: unreadableCache.hourlyComplete })
+        unreadableCache.complete === true &&
+        !unreadableCache.files[badKey],
+      JSON.stringify({ unreadableOuts, complete: unreadableCache.complete })
+    );
+
+    // Cross-file deduplication for forked agy conversations (#427).
+    const forkHome = path.join(root, "fork-home");
+    const forkDir = conversations(forkHome);
+    const forkInstall = path.join(root, "fork-install");
+    fs.mkdirSync(forkInstall, { recursive: true });
+    fs.writeFileSync(path.join(forkInstall, "statusline.config.json"), "{}");
+    setConfigDir(forkInstall);
+    clearUsageCache();
+
+    const forkModel = { model: "gemini-4-hydrogen" };
+    const sharedReq = { input: 10_000, output: 1_000, cached: 5_000, id: "fork-shared-r1" };
+    const sharedTs = at(2);
+    makeConversationDb(path.join(forkDir, "orig.db"), {
+      gens: [generator(sharedReq, sharedTs, [], forkModel)],
+      mtime: at(1),
+    });
+    makeConversationDb(path.join(forkDir, "fork-1.db"), {
+      gens: [generator(sharedReq, sharedTs, [], forkModel)],
+      mtime: at(1),
+    });
+    const forkAllWidgets = [
+      { id: "tokensToday" },
+      { id: "tokensWeek" },
+      { id: "tokensMonth" },
+      { id: "costToday" },
+      { id: "costWeek" },
+      { id: "costMonth" },
+      { id: "tokensCycle" },
+      { id: "costCycle" },
+    ];
+    const forkCycleWin = {
+      tokensCycle: { startMs: NOW - 3 * DAY, endMs: NOW },
+      costCycle: { startMs: NOW - 3 * DAY, endMs: NOW },
+    };
+    const forkCfg = config({}, forkAllWidgets);
+    const twoDbRes = inHome(forkHome, () =>
+      resolveUsage(forkCfg, { read: true, cycleWindows: forkCycleWin })
+    );
+    // Expected USD: 10K * $1.50/M + 1K * $7.50/M + 5K * $0.075/M = 0.015 + 0.0075 + 0.000375 = 0.022875
+    const expectedOneUsd = 0.022875;
+    record(
+      "two DBs holding the same response count it once across resolveUsage period, cost, and cycle widgets",
+      twoDbRes?.today?.input === 10_000 &&
+        twoDbRes?.today?.output === 1_000 &&
+        twoDbRes?.week?.input === 10_000 &&
+        twoDbRes?.month?.input === 10_000 &&
+        approx(twoDbRes?.costToday?.totalUsd, expectedOneUsd) &&
+        approx(twoDbRes?.costWeek?.totalUsd, expectedOneUsd) &&
+        approx(twoDbRes?.costMonth?.totalUsd, expectedOneUsd) &&
+        twoDbRes?.cycle?.input === 10_000 &&
+        twoDbRes?.cycle?.output === 1_000 &&
+        approx(twoDbRes?.costCycle?.totalUsd, expectedOneUsd),
+      JSON.stringify(twoDbRes)
+    );
+
+    // 3 DBs sharing the same response: still counted once.
+    makeConversationDb(path.join(forkDir, "fork-2.db"), {
+      gens: [generator(sharedReq, sharedTs, [], forkModel)],
+      mtime: at(1),
+    });
+    const threeDbRes = inHome(forkHome, () =>
+      resolveUsage(forkCfg, { read: true, cycleWindows: forkCycleWin })
+    );
+    record(
+      "three DBs sharing the same response count it once",
+      threeDbRes?.today?.input === 10_000 &&
+        threeDbRes?.today?.output === 1_000 &&
+        approx(threeDbRes?.costToday?.totalUsd, expectedOneUsd) &&
+        threeDbRes?.cycle?.input === 10_000,
+      JSON.stringify(threeDbRes)
+    );
+
+    const forkCacheFile = path.join(forkInstall, USAGE_CACHE_NAME);
+    const resetDb = (file, opts) => {
+      fs.rmSync(file, { force: true });
+      fs.rmSync(forkCacheFile, { force: true });
+      makeConversationDb(file, opts);
+    };
+
+    // Divergent fork turns: A has r1 + r2, fork B has r1 + r2 + r3, A gains r4 -> totals = r1+r2+r3+r4.
+    fs.rmSync(path.join(forkDir, "fork-2.db"), { force: true });
+    const r1 = { input: 1000, output: 100, cached: 500, id: "div-r1" };
+    const r2 = { input: 2000, output: 200, id: "div-r2" };
+    const r3 = { input: 3000, output: 300, id: "div-r3" };
+    const r4 = { input: 4000, output: 400, id: "div-r4" };
+    resetDb(path.join(forkDir, "orig.db"), {
+      gens: [
+        generator(r1, at(5), [], forkModel),
+        generator(r2, at(4), [], forkModel),
+        generator(r4, at(1), [], forkModel),
+      ],
+      mtime: at(1),
+    });
+    resetDb(path.join(forkDir, "fork-1.db"), {
+      gens: [
+        generator(r1, at(5), [], forkModel),
+        generator(r2, at(4), [], forkModel),
+        generator(r3, at(2), [], forkModel),
+      ],
+      mtime: at(2),
+    });
+    clearUsageCache();
+    const divRes = inHome(forkHome, () =>
+      resolveUsage(forkCfg, { read: true, cycleWindows: forkCycleWin })
+    );
+    record(
+      "divergent forks after branching count shared turns once and unique turns in each branch",
+      divRes?.today?.input === 10_000 &&
+        divRes?.today?.output === 1_000 &&
+        divRes?.cycle?.input === 10_000 &&
+        divRes?.cycle?.output === 1_000,
+      JSON.stringify(divRes)
+    );
+
+    // Deleting original or fork leaves the remaining conversation's copy counted once.
+    fs.rmSync(path.join(forkDir, "orig.db"), { force: true });
+    const afterOrigDeleted = inHome(forkHome, () =>
+      resolveUsage(forkCfg, { read: true, cycleWindows: forkCycleWin })
+    );
+    // Recreate orig (r1, r2 only) and delete fork-1 -> counts r1 + r2 once.
+    resetDb(path.join(forkDir, "orig.db"), {
+      gens: [generator(r1, at(5), [], forkModel), generator(r2, at(4), [], forkModel)],
+      mtime: at(3),
+    });
+    fs.rmSync(path.join(forkDir, "fork-1.db"), { force: true });
+    const afterForkDeleted = inHome(forkHome, () =>
+      resolveUsage(forkCfg, { read: true, cycleWindows: forkCycleWin })
+    );
+    record(
+      "deleting the original keeps the fork copy counted once, and deleting the fork keeps the original once",
+      afterOrigDeleted?.today?.input === 6_000 &&
+        afterOrigDeleted?.today?.output === 600 &&
+        afterForkDeleted?.today?.input === 3_000 &&
+        afterForkDeleted?.today?.output === 300,
+      JSON.stringify({ afterOrigDeleted, afterForkDeleted })
+    );
+
+    // Same id with different counts/timestamps/model resolution across two DBs:
+    // merged with max per field, earliest timestamp, and resolved model wins.
+    resetDb(path.join(forkDir, "orig.db"), {
+      gens: [
+        generator(
+          { input: 1000, output: 500, cached: 100, cacheCreate: 50, id: "merge-id-1" },
+          at(2)
+        ),
+      ],
+      mtime: at(1),
+    });
+    resetDb(path.join(forkDir, "fork-1.db"), {
+      gens: [
+        generator(
+          { input: 2000, output: 300, cached: 400, cacheCreate: 20, id: "merge-id-1" },
+          at(4),
+          [],
+          { model: "gemini-4-neon" }
+        ),
+      ],
+      mtime: at(1),
+    });
+    clearUsageCache();
+    const mergedRes = inHome(forkHome, () =>
+      resolveUsage(forkCfg, { read: true, cycleWindows: forkCycleWin })
+    );
+    const mergedCache = readCache(path.join(forkInstall, USAGE_CACHE_NAME));
+    const mergedModels = sumModels(mergedCache, recentDays(NOW, 1, "UTC")).models;
+    const mergedCycle = sumCycle(mergedCache, at(5), at(3));
+    record(
+      "same response ID across DBs merges with max per field, earliest timestamp, and resolved model",
+      mergedRes?.today?.input === 2000 &&
+        mergedRes?.today?.output === 500 &&
+        mergedModels["gemini-4-neon"]?.input === 2000 &&
+        mergedModels["gemini-4-neon"]?.output === 500 &&
+        mergedModels["gemini-4-neon"]?.cached === 400 &&
+        mergedModels["gemini-4-neon"]?.cacheCreate === 50 &&
+        mergedCycle?.tokens?.input === 2000,
+      JSON.stringify({ mergedRes, mergedModels, mergedCycle })
+    );
+
+    // Known limitation: responses without an ID (idHash === "") cannot be
+    // matched across forked DBs and are counted in each database.
+    resetDb(path.join(forkDir, "orig.db"), {
+      gens: [generator({ input: 700, output: 70 }, at(2), [], forkModel)],
+      mtime: at(1),
+    });
+    resetDb(path.join(forkDir, "fork-1.db"), {
+      gens: [generator({ input: 700, output: 70 }, at(2), [], forkModel)],
+      mtime: at(1),
+    });
+    clearUsageCache();
+    const noIdRes = inHome(forkHome, () => resolveUsage(forkCfg, { read: true }));
+    record(
+      "known limitation: responses without an ID in two DBs are counted in each",
+      noIdRes?.today?.input === 1400 && noIdRes?.today?.output === 140,
+      JSON.stringify(noIdRes)
+    );
+
+    // collectUsageSummary (CLI `usage`) + buildQuotaReport cycle summary deduplicate across forks,
+    // and saved .usage-cache.json contains no raw response IDs (only 16-char SHA-256 hex hashes).
+    const cliForkSummary = inHome(forkHome, () => {
+      resetDb(path.join(forkDir, "orig.db"), {
+        gens: [
+          generator(
+            { input: 100_000, output: 10_000, cached: 50_000, id: "secret-resp-id-alpha" },
+            at(3),
+            [],
+            { model: "gemini-4-hydrogen" }
+          ),
+          generator(
+            { input: 20_000, output: 2_000, id: "secret-resp-id-beta" },
+            NOW - 2 * DAY,
+            [],
+            { model: "claude-opus-5.5" }
+          ),
+        ],
+        mtime: at(1),
+      });
+      resetDb(path.join(forkDir, "fork-1.db"), {
+        gens: [
+          generator(
+            { input: 100_000, output: 10_000, cached: 50_000, id: "secret-resp-id-alpha" },
+            at(3),
+            [],
+            { model: "gemini-4-hydrogen" }
+          ),
+          generator(
+            { input: 20_000, output: 2_000, id: "secret-resp-id-beta" },
+            NOW - 2 * DAY,
+            [],
+            { model: "claude-opus-5.5" }
+          ),
+          generator({ input: 10_000, output: 1_000, id: "secret-resp-id-gamma" }, at(1), [], {
+            model: "gemini-4-hydrogen",
+          }),
+        ],
+        mtime: at(1),
+      });
+      clearUsageCache();
+      return collectUsageSummary(cfgUtc, { days: 7, now: NOW });
+    });
+    const forkQuotaReport = buildQuotaReport(
+      cliForkSummary,
+      {
+        ok: true,
+        fetchedAt: new Date(NOW).toISOString(),
+        buckets: {
+          "gemini-weekly": {
+            group: "gemini",
+            window: "weekly",
+            remaining_fraction: 0.5,
+            reset_time: new Date(NOW + 4 * DAY).toISOString(),
+            reset_in_seconds: 4 * 86400,
+          },
+        },
+      },
+      cfgUtc,
+      NOW
+    );
+    const forkCacheRaw = fs.readFileSync(forkCacheFile, "utf8");
+    const forkCacheObj = JSON.parse(forkCacheRaw);
+    const forkHashes = Object.values(forkCacheObj.files).flatMap((entry) =>
+      entry.reqs.map((req) => req[6])
+    );
+    const cliForkModels = Object.fromEntries(cliForkSummary.models.map((m) => [m.model, m]));
+    const todayRow = cliForkSummary.daily.find((d) => d.date === "2026-10-18");
+    const twoDaysRow = cliForkSummary.daily.find((d) => d.date === "2026-10-16");
+    record(
+      "collectUsageSummary totals, daily, models, and cycle summary count forked responses once and cache hashes only",
+      cliForkSummary.totals.today.input === 110_000 &&
+        cliForkSummary.totals.today.output === 11_000 &&
+        cliForkSummary.totals.week.input === 130_000 &&
+        cliForkSummary.totals.week.output === 13_000 &&
+        todayRow?.total === 121_000 &&
+        twoDaysRow?.total === 22_000 &&
+        cliForkModels["gemini-4-hydrogen"]?.total === 121_000 &&
+        cliForkModels["claude-opus-5.5"]?.total === 22_000 &&
+        forkQuotaReport.cycle?.total === 143_000 &&
+        !forkCacheRaw.includes("secret-resp-id") &&
+        forkHashes.length === 5 &&
+        forkHashes.every((h) => /^[0-9a-f]{16}$/.test(h)),
+      JSON.stringify({
+        totals: cliForkSummary.totals,
+        models: cliForkSummary.models,
+        cycle: forkQuotaReport.cycle,
+      })
+    );
+
+    // v3 cache migration: a v3 cache on disk triggers a clean re-read without throwing.
+    const v3Cache = {
+      v: 3,
+      tz: "UTC",
+      complete: true,
+      hourlyComplete: true,
+      files: {
+        "0123456789abcdef": {
+          mtimeMs: 1,
+          size: 1,
+          days: { "2026-10-18": { input: 999, output: 999, models: {} } },
+          hours: { 497868: [[at(2), "gemini-4-hydrogen", 999, 999, 0, 0]] },
+        },
+      },
+    };
+    fs.writeFileSync(forkCacheFile, JSON.stringify(v3Cache));
+    clearUsageCache();
+    const v3Preview = inHome(forkHome, () => resolveUsage(forkCfg, { read: false }));
+    const v3Migrated = inHome(forkHome, () => resolveUsage(forkCfg, { read: true }));
+    record(
+      "a v3 cache on disk is treated as cold, re-reads cleanly, and computes deduplicated v4 totals",
+      v3Preview?.today === null &&
+        v3Migrated?.today?.input === 110_000 &&
+        v3Migrated?.today?.output === 11_000 &&
+        JSON.parse(fs.readFileSync(forkCacheFile, "utf8")).v === CACHE_VERSION,
+      JSON.stringify({ v3Preview, v3Migrated })
+    );
+
+    // Tampered cache entries (wrong tuple length, bad idHash, negative counts, oversized array) are dropped.
+    const tamperedFile = path.join(forkInstall, "tampered-usage-cache.json");
+    const validTuple = [at(2), 0, 100, 10, 0, 0, "0123456789abcdef"];
+    fs.writeFileSync(
+      tamperedFile,
+      JSON.stringify({
+        v: CACHE_VERSION,
+        tz: "UTC",
+        complete: true,
+        files: {
+          1111111111111111: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["a"],
+            reqs: [[at(2), 0, 1, 1, 0, 0]],
+          }, // length 6
+          2222222222222222: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["a"],
+            reqs: [[at(2), 0, 1, 1, 0, 0, "not-16-hex"]],
+          },
+          3333333333333333: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["a"],
+            reqs: [[at(2), 0, 1, -1, 0, 0, ""]],
+          },
+          4444444444444444: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["gemini-4-hydrogen"],
+            reqs: Array.from({ length: MAX_REQS_PER_FILE + 1 }, () => validTuple),
+          },
+          5555555555555555: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["gemini-4-hydrogen"],
+            reqs: [validTuple],
+          },
+        },
+      })
+    );
+    const tamperedParsed = readCache(tamperedFile);
+    record(
+      "tampered cache drops wrong tuple length, bad hash, negative count, and oversized array",
+      tamperedParsed.complete === false &&
+        Object.keys(tamperedParsed.files).length === 1 &&
+        Boolean(tamperedParsed.files["5555555555555555"]),
+      JSON.stringify(Object.keys(tamperedParsed.files))
+    );
+
+    // Incremental refresh + clock.timeZone change: 0 DB opens on unchanged files,
+    // and changing clock.timeZone opens 0 DBs while keeping totals visible.
+    clearUsageCache();
+    inHome(forkHome, () => resolveUsage(forkCfg, { read: true }));
+    const opensBeforeIncremental = stats.opens;
+    clearUsageCache();
+    const steadyRes = inHome(forkHome, () => resolveUsage(forkCfg, { read: true }));
+    const opensAfterSteadyFork = stats.opens;
+    clearUsageCache();
+    const laForkRes = inHome(forkHome, () =>
+      resolveUsage({ ...forkCfg, clock: { timeZone: "America/Los_Angeles" } }, { read: true })
+    );
+    const opensAfterTzChange = stats.opens;
+    record(
+      "warm refresh and clock.timeZone change open zero databases and keep totals visible",
+      opensAfterSteadyFork === opensBeforeIncremental &&
+        opensAfterTzChange === opensBeforeIncremental &&
+        steadyRes?.today?.input === 110_000 &&
+        laForkRes?.today?.input === 110_000 &&
+        laForkRes?.week?.input === 130_000,
+      JSON.stringify({
+        opensDeltaSteady: opensAfterSteadyFork - opensBeforeIncremental,
+        opensDeltaTz: opensAfterTzChange - opensBeforeIncremental,
+        steadyRes,
+        laForkRes,
+      })
+    );
+
+    // Coverage horizon, no partial windows, per-file model table, and PR-head v4 rejection.
+    const horizonHome = path.join(root, "horizon-home");
+    const horizonInstall = path.join(root, "horizon-install");
+    const horizonDir = path.join(horizonHome, ".gemini", "antigravity-cli", "conversations");
+    fs.mkdirSync(horizonDir, { recursive: true });
+    fs.mkdirSync(horizonInstall, { recursive: true });
+    fs.writeFileSync(path.join(horizonInstall, "statusline.config.json"), "{}");
+    setConfigDir(horizonInstall);
+
+    resetDb(path.join(horizonDir, "conv-a.db"), {
+      gens: [
+        generator({ input: 1000, output: 100, id: "horizon-today" }, at(1), [], {
+          model: "gemini-4-hydrogen",
+        }),
+        generator({ input: 2000, output: 200, id: "horizon-10d" }, NOW - 10 * DAY, [], {
+          model: "gemini-4-hydrogen",
+        }),
+        generator({ input: 3000, output: 300, id: "horizon-25d" }, NOW - 25 * DAY, [], {
+          model: "claude-opus-5.5",
+        }),
+      ],
+      mtime: at(1),
+    });
+    resetDb(path.join(horizonDir, "conv-fork.db"), {
+      gens: [
+        generator({ input: 2000, output: 200, id: "horizon-10d" }, NOW - 10 * DAY, [], {
+          model: "gemini-4-hydrogen",
+        }),
+        generator({ input: 500, output: 50, id: "horizon-fork-today" }, NOW - 1800000, [], {
+          model: "gemini-4-hydrogen",
+        }),
+      ],
+      mtime: NOW - 1800000,
+    });
+    resetDb(path.join(horizonDir, "conv-old.db"), {
+      gens: [
+        generator({ input: 4000, output: 400, id: "horizon-old-10d" }, NOW - 10 * DAY, [], {
+          model: "gemini-4-hydrogen",
+        }),
+      ],
+      mtime: NOW - 10 * DAY,
+    });
+
+    const horizonCacheFile = path.join(horizonInstall, USAGE_CACHE_NAME);
+    const todayCfg = config({}, [{ id: "costToday" }]);
+    const monthCfg = config({}, [{ id: "costToday" }, { id: "tokensMonth" }, { id: "costMonth" }]);
+    clearUsageCache();
+    const horizonToday = inHome(horizonHome, () => resolveUsage(todayCfg, { read: true }));
+    const savedTodayCache = JSON.parse(fs.readFileSync(horizonCacheFile, "utf8"));
+    const cachedTodayEntries = Object.values(savedTodayCache.files);
+    const cachedTodayReqs = cachedTodayEntries.flatMap((e) => e.reqs);
+
+    clearUsageCache();
+    const horizonPreview = inHome(horizonHome, () => resolveUsage(monthCfg, { read: false }));
+    const previewCoversMonth = coversWindow(readCache(horizonCacheFile), NOW - 30 * DAY);
+    const previewCycle = sumCycle(readCache(horizonCacheFile), NOW - 10 * DAY, NOW);
+
+    clearUsageCache();
+    const opensBeforeCliHorizon = stats.opens;
+    const cli30 = inHome(horizonHome, () => collectUsageSummary(todayCfg, { days: 30, now: NOW }));
+    const cli30Opens = stats.opens - opensBeforeCliHorizon;
+    const cliSavedCache = JSON.parse(fs.readFileSync(horizonCacheFile, "utf8"));
+
+    clearUsageCache();
+    const opensBeforeWideRuntime = stats.opens;
+    const runtimeMonthAfterCli = inHome(horizonHome, () =>
+      resolveUsage(config({}, [{ id: "tokensMonth" }]), { read: true })
+    );
+    const runtimeTodayAfterCli = inHome(horizonHome, () => resolveUsage(todayCfg, { read: true }));
+    const runtimeOpensAfterCli = stats.opens - opensBeforeWideRuntime;
+
+    record(
+      "coverage horizon retains only needed days on bar, hides uncovered preview windows, and re-reads widened entries cleanly",
+      cachedTodayEntries.length === 2 &&
+        cachedTodayEntries.every((e) => e.from === NOW - 2 * DAY) &&
+        cachedTodayReqs.length === 2 &&
+        cachedTodayReqs.every((req) => req[0] >= NOW - 2 * DAY) &&
+        horizonToday?.today?.input === 1500 &&
+        horizonPreview?.today?.input === 1500 &&
+        horizonPreview?.costToday !== null &&
+        horizonPreview?.week === null &&
+        horizonPreview?.costWeek === null &&
+        horizonPreview?.month === null &&
+        horizonPreview?.costMonth === null &&
+        previewCoversMonth === false &&
+        previewCycle === null &&
+        cli30Opens === 3 &&
+        cli30.meta.truncated === false &&
+        cli30.totals.today.input === 1500 &&
+        cli30.totals.month.input === 10500 &&
+        cli30.totals.month.output === 1050 &&
+        runtimeOpensAfterCli === 0 &&
+        runtimeMonthAfterCli?.month?.input === 10500 &&
+        runtimeTodayAfterCli?.today?.input === 1500,
+      JSON.stringify({
+        cachedTodayEntries: cachedTodayEntries.length,
+        cachedTodayReqs: cachedTodayReqs.length,
+        horizonPreview,
+        previewCoversMonth,
+        cli30Opens,
+        cli30Totals: cli30.totals,
+        runtimeOpensAfterCli,
+      })
+    );
+
+    const cliSavedEntries = Object.values(cliSavedCache.files);
+    const badModelFile = path.join(horizonInstall, "bad-models-cache.json");
+    fs.writeFileSync(
+      badModelFile,
+      JSON.stringify({
+        v: CACHE_VERSION,
+        tz: "UTC",
+        complete: true,
+        files: {
+          1000000000000001: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["a"],
+            reqs: [[NOW, -1, 1, 1, 0, 0, ""]],
+          },
+          1000000000000002: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["a"],
+            reqs: [[NOW, 1, 1, 1, 0, 0, ""]],
+          },
+          1000000000000003: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["a"],
+            reqs: [[NOW, 0.5, 1, 1, 0, 0, ""]],
+          },
+          1000000000000004: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["a"],
+            reqs: [[NOW, "a", 1, 1, 0, 0, ""]],
+          },
+          1000000000000005: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: [""],
+            reqs: [[NOW, 0, 1, 1, 0, 0, ""]],
+          },
+          1000000000000006: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["bad\x1b"],
+            reqs: [[NOW, 0, 1, 1, 0, 0, ""]],
+          },
+          1000000000000007: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: Array.from({ length: MAX_MODELS_PER_FILE + 1 }, (_, i) => `m${i}`),
+            reqs: [[NOW, 0, 1, 1, 0, 0, ""]],
+          },
+          1000000000000008: {
+            mtimeMs: 1,
+            size: 1,
+            from: -1,
+            models: ["a"],
+            reqs: [[NOW, 0, 1, 1, 0, 0, ""]],
+          },
+          ffffffffffffffff: {
+            mtimeMs: 1,
+            size: 1,
+            from: 0,
+            models: ["a"],
+            reqs: [[NOW, 0, 1, 1, 0, 0, ""]],
+          },
+        },
+      })
+    );
+    const badModelParsed = readCache(badModelFile);
+    record(
+      "model table stores unique names per file with integer indexes and drops tampered tables/indexes",
+      cliSavedEntries.length === 3 &&
+        cliSavedEntries.every(
+          (entry) =>
+            Array.isArray(entry.models) &&
+            entry.models.length > 0 &&
+            new Set(entry.models).size === entry.models.length &&
+            entry.reqs.every(
+              (req) => Number.isSafeInteger(req[1]) && req[1] >= 0 && req[1] < entry.models.length
+            )
+        ) &&
+        badModelParsed.complete === false &&
+        Object.keys(badModelParsed.files).length === 1 &&
+        Boolean(badModelParsed.files.ffffffffffffffff),
+      JSON.stringify({
+        cliSavedEntries: cliSavedEntries.length,
+        keptKeys: Object.keys(badModelParsed.files),
+      })
+    );
+
+    // PR-head v4 cache (no from, no models, model names inside tuples) is rejected cleanly and re-read.
+    fs.writeFileSync(
+      horizonCacheFile,
+      JSON.stringify({
+        v: CACHE_VERSION,
+        tz: "UTC",
+        complete: true,
+        files: {
+          "0123456789abcdef": {
+            mtimeMs: 1,
+            size: 1,
+            reqs: [[at(1), "gemini-4-hydrogen", 999, 999, 0, 0, "0123456789abcdef"]],
+          },
+        },
+      })
+    );
+    clearUsageCache();
+    const prHeadParsed = readCache(horizonCacheFile);
+    const prHeadPreview = inHome(horizonHome, () => resolveUsage(todayCfg, { read: false }));
+    const prHeadMigrated = inHome(horizonHome, () => resolveUsage(todayCfg, { read: true }));
+    const prHeadRewritten = JSON.parse(fs.readFileSync(horizonCacheFile, "utf8"));
+    record(
+      "PR-head v4 cache format is rejected cleanly and re-read into model-table format",
+      prHeadParsed.complete === false &&
+        Object.keys(prHeadParsed.files).length === 0 &&
+        prHeadPreview?.today === null &&
+        prHeadMigrated?.today?.input === 1500 &&
+        Object.values(prHeadRewritten.files).every(
+          (entry) =>
+            Number.isSafeInteger(entry.from) &&
+            Array.isArray(entry.models) &&
+            entry.reqs.every((req) => Number.isSafeInteger(req[1]))
+        ),
+      JSON.stringify({ prHeadPreview, prHeadMigrated })
+    );
+
+    // Size guard: with a 30-day bar (horizon filtering + per-file model table),
+    // the serialized cache stays well under 45 bytes per dataset row (measured
+    // ~22.15 B/row on this 9x300 subset and ~21.8 B/row on 30x700; main's daily
+    // buckets use ~34 B/row on 30x700 while PR head b34dfe2's 156d per-tuple
+    // format with inline model strings used ~68 B/row).
+    const sizeHome = path.join(root, "size-home");
+    const sizeInstall = path.join(root, "size-install");
+    const sizeConvDir = conversations(sizeHome);
+    fs.mkdirSync(sizeConvDir, { recursive: true });
+    fs.mkdirSync(sizeInstall, { recursive: true });
+    fs.writeFileSync(path.join(sizeInstall, "statusline.config.json"), "{}");
+    setConfigDir(sizeInstall);
+    const sizeDataset = makeHeavyUsageDataset(sizeConvDir, NOW, { dbCount: 9, rowsPerDb: 300 });
+    clearUsageCache();
+    const sizeRes = inHome(sizeHome, () =>
+      resolveUsage(
+        config({}, [
+          { id: "tokensToday" },
+          { id: "tokensWeek" },
+          { id: "tokensMonth" },
+          { id: "costToday" },
+          { id: "costWeek" },
+          { id: "costMonth" },
+        ]),
+        { read: true }
+      )
+    );
+    const sizeBytes = fs.statSync(path.join(sizeInstall, USAGE_CACHE_NAME)).size;
+    const bytesPerRow = sizeBytes / sizeDataset.totalRows;
+    record(
+      "serialized cache stays under 45 bytes per dataset row on a multi-month forked workload",
+      sizeRes?.month?.input > 0 && bytesPerRow < 45,
+      JSON.stringify({ sizeBytes, totalRows: sizeDataset.totalRows, bytesPerRow })
     );
   } catch (err) {
     record("usage suite ran without errors", false, String(err.stack || err));
@@ -1869,4 +2613,4 @@ async function run() {
   }
 }
 
-module.exports = { run, makeConversationDb, generator };
+module.exports = { run, makeConversationDb, makeHeavyUsageDataset, generator };
