@@ -107,6 +107,24 @@ describe("package isolation and boundaries", () => {
     }
   });
 
+  it("pins every agy-powerline-mcp@<version> in mcp/README.md to the mcp/package.json version", () => {
+    const { version } = JSON.parse(
+      fs.readFileSync(path.join(COMMITTED_MCP_DIR, "package.json"), "utf8")
+    );
+    const readme = fs.readFileSync(path.join(COMMITTED_MCP_DIR, "README.md"), "utf8");
+    // Ending on a word character keeps sentence punctuation out of the match, while a
+    // dist-tag such as @latest still counts and fails: setup must name an exact release.
+    const pinned = [...readme.matchAll(/agy-powerline-mcp@([\w.+-]*\w)/g)].map((m) => m[1]);
+    assert.ok(pinned.length > 0, "mcp/README.md must pin agy-powerline-mcp@<version> in setup");
+    for (const found of pinned) {
+      assert.equal(
+        found,
+        version,
+        `mcp/README.md pins agy-powerline-mcp@${found}, but mcp/package.json is ${version}`
+      );
+    }
+  });
+
   it("pins agy-powerline in mcp/package-lock.json to the npm registry with no local or git URLs", () => {
     const mcpPkg = JSON.parse(
       fs.readFileSync(path.join(COMMITTED_MCP_DIR, "package.json"), "utf8")
