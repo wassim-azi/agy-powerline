@@ -86,7 +86,7 @@ agy plugin install https://github.com/wassim-azi/agy-powerline
 | `agy-powerline-quota`        | Check Gemini and third-party 5h/weekly quotas, resets, pace markers, forecasts, and quota widgets        | `/agy-powerline-quota`, "How much quota do I have left?", "Will my quota last until reset?"  |
 | `agy-powerline-diagnostics`  | Run a structured, read-only health check across Node, files, config, `settings.json`, and launcher spawn | `/agy-powerline-diagnostics`, "Run a health check.", "Prepare a diagnostic report."          |
 
-The usage skill needs Node.js 22.13 or newer. The setup skill runs `npx -y agy-powerline@latest init --yes` and `npx agy-powerline doctor`, then asks you to restart agy once; the bar itself runs from `~/.agy-powerline`, not from the plugin. [Install from inside agy](../install.md#install-from-inside-agy-plugin) has each skill's details, and [Install without npm](../install.md#install-without-npm) covers installing the plugin from a release archive.
+The usage skill needs Node.js 22.13 or newer. The setup skill runs `npx -y agy-powerline@latest init --yes` and `npx -y agy-powerline@latest doctor`, then asks you to restart agy once; the bar itself runs from `~/.agy-powerline`, not from the plugin. [Install from inside agy](../install.md#install-from-inside-agy-plugin) has each skill's details, and [Install without npm](../install.md#install-without-npm) covers installing the plugin from a release archive.
 
 ## Questions
 

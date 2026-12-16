@@ -44,8 +44,10 @@ Flags go before `<name>`: agy rejects a flag placed after it. Put `--` before th
 
 ```bash
 agy mcp add my-server -- npx -y some-mcp-server@1.2.3
-agy mcp add --env GITHUB_TOKEN=xxx gh -- docker run -i ghcr.io/github/mcp
+agy mcp add --env GITHUB_PERSONAL_ACCESS_TOKEN=<your token> github -- docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN ghcr.io/github/github-mcp-server
 ```
+
+The second line adds [GitHub's MCP server](https://github.com/github/github-mcp-server) from its published Docker image. agy sets the variable for `docker`, and `-e GITHUB_PERSONAL_ACCESS_TOKEN` passes it on to the container.
 
 Its help describes it as "Add or update an MCP server configuration".
 
