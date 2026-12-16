@@ -22,6 +22,8 @@ A read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) std
 }
 ```
 
+CLI shorthand such as `agy mcp add` has not been verified against `agy` here (no `agy` binary in the test environment), so editing `~/.gemini/config/mcp_config.json` directly is the only documented setup.
+
 ## Tools
 
 Every tool is read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`), uses a strict input schema with `additionalProperties: false`, returns the Phase 1 `agy-powerline` API payload unchanged in both `structuredContent` and a JSON text block, and advertises the corresponding `agy-powerline/schemas` contract as `outputSchema`.
