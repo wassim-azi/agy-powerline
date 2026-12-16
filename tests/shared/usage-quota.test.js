@@ -43,7 +43,6 @@ const { renderFrame } = require("../../src/cli/configure");
 const FIXTURE = path.join(__dirname, "..", "fixtures", "agy-usage", "agy-usage-1.5.22.json");
 const FIXTURE_TEXT = fs.readFileSync(FIXTURE, "utf8");
 const NOW = Date.parse("2026-10-18T12:00:00.000Z");
-const HOUR = 3600000;
 const WIDTHS = [50, 60, 74, 80, 100, 120];
 // The editor's Usage tab, rendered by the code before live quotas existed
 // (every language, both glyph sets, three widths, two windows, color on and
@@ -932,18 +931,13 @@ function checkRendering() {
 // the cycle widgets.
 function cycleCache() {
   const at = (iso) => Date.parse(iso);
-  const requests = [
-    [at("2026-10-12T10:00:00Z"), "gemini-4-hydrogen", 1000, 100, 0, 0],
-    [at("2026-10-14T09:00:00Z"), "gemini-4-hydrogen", 2000, 200, 500, 0],
-    [at("2026-10-15T18:30:00Z"), "claude-opus-5.5", 3000, 300, 0, 0],
-    [at("2026-10-18T11:00:00Z"), "gemini-4-hydrogen", 4000, 400, 0, 0],
+  const reqs = [
+    [at("2026-10-12T10:00:00Z"), "gemini-4-hydrogen", 1000, 100, 0, 0, ""],
+    [at("2026-10-14T09:00:00Z"), "gemini-4-hydrogen", 2000, 200, 500, 0, ""],
+    [at("2026-10-15T18:30:00Z"), "claude-opus-5.5", 3000, 300, 0, 0, ""],
+    [at("2026-10-18T11:00:00Z"), "gemini-4-hydrogen", 4000, 400, 0, 0, ""],
   ];
-  const hours = {};
-  for (const request of requests) {
-    const key = String(Math.floor(request[0] / HOUR));
-    (hours[key] = hours[key] || []).push(request);
-  }
-  return { hourlyComplete: true, files: { conversation: { hours } } };
+  return { complete: true, files: { conversation: { reqs } } };
 }
 
 function cycleSummary(cache = cycleCache()) {
@@ -1020,7 +1014,7 @@ function checkCycles() {
       ).every((row) => !row.id.endsWith("Cycle"))
   );
   const incomplete = buildQuotaReport(
-    cycleSummary({ ...cache, hourlyComplete: false }),
+    cycleSummary({ ...cache, complete: false }),
     { ok: true, fetchedAt: "", buckets },
     config,
     NOW
@@ -1031,7 +1025,7 @@ function checkCycles() {
     JSON.stringify(incomplete.cycle)
   );
   const quiet = buildQuotaReport(
-    cycleSummary({ hourlyComplete: true, files: {} }),
+    cycleSummary({ complete: true, files: {} }),
     { ok: true, fetchedAt: "", buckets },
     config,
     NOW

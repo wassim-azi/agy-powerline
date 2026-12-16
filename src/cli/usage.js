@@ -227,9 +227,13 @@ function collectUsageSummary(config, options = {}) {
   }
 
   const file = save ? cachePath() : null;
-  let cache = readCache(cachePath());
-  if (cache.tz !== (timeZone || machineZone())) {
-    cache = { tz: timeZone || machineZone(), files: {} };
+  const cache = readCache(cachePath());
+  // Requests are cached as UTC timestamps, so switching clock.timeZone only
+  // changes how dayKey() groups them at read time without re-reading DBs.
+  const targetZone = timeZone || machineZone();
+  const zoneChanged = cache.tz !== targetZone;
+  if (zoneChanged) {
+    cache.tz = targetZone;
   }
 
   // Always scan at least 90 days: Today / 7d / 30d totals stay complete,
@@ -244,7 +248,7 @@ function collectUsageSummary(config, options = {}) {
     scanStats,
   });
 
-  if (file && (changed || forceRefresh)) {
+  if (file && (changed || zoneChanged || forceRefresh)) {
     saveCache(file, cache);
   }
 
@@ -872,7 +876,7 @@ function cycleModelHint(summary) {
 // when the cycle or the usage history isn't known; zero when it is but the
 // cycle has no requests yet.
 function cycleTotals(cache, window, pricing) {
-  if (!window || cache?.hourlyComplete !== true) {
+  if (!window || cache?.complete !== true) {
     return null;
   }
   const sums = sumCycle(cache, window.startMs, window.endMs, pricing);

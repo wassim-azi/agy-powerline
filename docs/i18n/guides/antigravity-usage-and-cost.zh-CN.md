@@ -100,8 +100,8 @@ npx agy-powerline usage 30d --csv    # 每天一行：Token、缓存命中、估
 
 ## 它读取什么，需要什么
 
-- 它以只读方式读取 agy 的对话数据库（`~/.gemini/antigravity-cli/conversations/*.db`）：只读 Token 数、模型名、回复 ID（确保同一回复不被重复计算）和时间戳，从不读取消息内容。
-- 总量按对话保存在安装目录的 `.usage-cache.json` 中，对话只有变化时才会重新读取。`--refresh` 会全部重新读取。
+- 它以只读方式读取 agy 的对话数据库（`~/.gemini/antigravity-cli/conversations/*.db`）：只读 Token 数、模型名、回复 ID（确保同一回复即使被复制到分支对话也不会被重复计算）和时间戳，从不读取消息内容。
+- 安装目录的 `.usage-cache.json` 按数据库保存每次请求的计数、时间戳、模型名以及回复 ID 的截断 SHA-256 哈希（从不保存原始 ID），因此对话只有变化时才会重新读取，复制到分支对话的回复也只计算一次。`--refresh` 会全部重新读取。
 - 没有遥测，agy-powerline 不建立任何网络连接。`usage` 命令会运行你安装的 `agy usage --json`，由它用你的登录信息查询 Google 服务器；`--no-quota` 可关闭。见[安全](../../../SECURITY.md)（英文）。
 - 需要 Node.js 22.13 或更新版本，以使用内置的 `node:sqlite`。在旧版 Node 上，仪表盘会提示这一点，Token 和费用组件会隐藏；状态栏其余部分在 Node 20 上照常工作。
 - 无法读取的对话（被锁定、忙碌或不是 agy 的格式）会被跳过并计数。用 `agy conversations clean` 删除的对话会从总量中消失；`agy conversations compact` 保留所有计数。
@@ -114,7 +114,7 @@ npx agy-powerline usage 30d --csv    # 每天一行：Token、缓存命中、估
 
 ### Antigravity CLI 把用量存在哪里？
 
-存在你电脑上的对话数据库 `~/.gemini/antigravity-cli/conversations/*.db` 中，每个对话一个，带有每次回复的 Token 数。agy-powerline 以只读方式读取，并把总量保存在安装目录的 `.usage-cache.json` 里。
+存在你电脑上的对话数据库 `~/.gemini/antigravity-cli/conversations/*.db` 中，每个对话一个，带有每次回复的 Token 数。agy-powerline 以只读方式读取，并把每次请求的计数（含哈希化回复 ID）保存在安装目录的 `.usage-cache.json` 里。
 
 ### Antigravity 要花多少钱？
 
