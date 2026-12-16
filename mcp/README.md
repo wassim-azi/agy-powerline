@@ -9,20 +9,32 @@ A read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) std
 
 ## Setup (Antigravity CLI)
 
-`agy-powerline-mcp` is opt-in and is **not** auto-enabled when you install the `agy-powerline` plugin. To enable it in Antigravity CLI (`agy`), add it to `~/.gemini/config/mcp_config.json` with a pinned version:
+`agy-powerline-mcp` is opt-in and is **not** auto-enabled when you install the `agy-powerline` plugin. To enable it in Antigravity CLI (`agy`), use either option below. Both pin an exact version.
+
+**Option 1: config file.** Add it to `~/.gemini/config/mcp_config.json`:
 
 ```json
 {
   "mcpServers": {
     "agy-powerline": {
       "command": "npx",
-      "args": ["-y", "agy-powerline-mcp@0.1.0"]
+      "args": ["-y", "agy-powerline-mcp@0.1.1"]
     }
   }
 }
 ```
 
-CLI shorthand such as `agy mcp add` has not been verified against `agy` here (no `agy` binary in the test environment), so editing `~/.gemini/config/mcp_config.json` directly is the only documented setup.
+**Option 2: `agy mcp add`.** This writes the same stdio entry to `~/.gemini/config/mcp_config.json`:
+
+```sh
+agy mcp add agy-powerline -- npx -y agy-powerline-mcp@0.1.1
+```
+
+`agy mcp add` flags (such as `--env KEY=value`) go before the server name, and the `--` stops `agy` from reading `-y` as one of its own flags. Remove the server with `agy mcp remove agy-powerline`.
+
+**Check the setup.** `agy mcp list` shows `agy-powerline` as an `enabled` stdio server with its command; it doesn't show whether the server connects or which tools it has. To confirm the connection, ask `agy` to call one of the tools, for example "list the agy-powerline git widgets".
+
+Tested with `agy` 1.5.32 on Windows, where the plain `npx` command connected without a `cmd /c` wrapper. In print mode (`agy -p`), `agy` called `list_widgets` without asking for approval; approval in interactive sessions wasn't checked.
 
 ## Tools
 
