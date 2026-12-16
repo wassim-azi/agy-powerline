@@ -103,7 +103,7 @@ function sanitizeErrorMessage(raw) {
       .map((part) => escapeRegExp(part).replace(/ /g, "(?: |%20)"))
       .join("[\\\\/]+");
     if (homePattern) {
-      msg = msg.replace(new RegExp(homePattern, "gi"), "~");
+      msg = msg.replace(new RegExp(`${homePattern}(?=[\\\\/\\s"'\`)]|$)`, "gi"), "~");
     }
   }
 

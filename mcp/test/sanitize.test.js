@@ -163,6 +163,34 @@ const CASES = [
     secrets: ["Jane", "Doe", "work", "x9q", "mod.js"],
     expected: "boom at fn (<path>)",
   },
+  {
+    name: "POSIX home sibling prefix (/home/jane vs /home/janet/...)",
+    home: "/home/jane",
+    input: "open '/home/janet/secret/file.json'",
+    secrets: ["janet", "secret", "file.json"],
+    expected: "open '<path>'",
+  },
+  {
+    name: "POSIX root sibling prefix (/root vs /rootfs/...)",
+    home: "/root",
+    input: "cannot read /rootfs/var/lib/x",
+    secrets: ["rootfs", "var", "lib", "x"],
+    expected: "cannot read <path>",
+  },
+  {
+    name: "Windows home sibling prefix (C:\\Users\\jane vs C:\\Users\\janet\\...)",
+    home: "C:\\Users\\jane",
+    input: "open 'C:\\Users\\janet\\secret\\file.json'",
+    secrets: ["janet", "secret", "file.json"],
+    expected: "open '<path>'",
+  },
+  {
+    name: "POSIX bare home inside parens",
+    home: "/home/jane",
+    input: "cwd=(/home/jane)",
+    secrets: ["jane"],
+    expected: "cwd=(~)",
+  },
 ];
 
 describe("sanitizeErrorMessage", () => {
