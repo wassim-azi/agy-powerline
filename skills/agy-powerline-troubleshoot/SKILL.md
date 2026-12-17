@@ -68,7 +68,7 @@ Diagnose and resolve `agy-powerline` problems step by step using read-only check
 
 ### Antigravity compatibility & payload debugging
 
-- Check `agy --version` and `agy changelog` (agy-powerline targets `agy` 1.5.28; live quotas via `agy usage --json` require `agy` 1.5.22+).
+- Check `agy --version` and `agy changelog` (agy-powerline targets `agy` 1.5.32; live quotas via `agy usage --json` require `agy` 1.5.22+).
 - To debug missing or unexpected bar fields from `agy`, instruct the user to run `AGY_POWERLINE_DEBUG=1 agy` in bash/zsh (or `$env:AGY_POWERLINE_DEBUG="1"; agy` then `Remove-Item Env:AGY_POWERLINE_DEBUG` in PowerShell) for one refresh. This writes a sanitized `$AGY_POWERLINE_HOME/last-payload.json` (default `~/.agy-powerline/last-payload.json`, with `email`, `session_id`, `conversation_id`, and real paths/branch names removed) that can be replayed locally: `cat ~/.agy-powerline/last-payload.json | npx agy-powerline render`.
 - For upstream bug reports, generate a privacy-safe report with `npx agy-powerline report -o report.md` (with user consent).
 

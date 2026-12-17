@@ -234,7 +234,13 @@ function testOfficialPercentage() {
 }
 
 // agy 1.5.30 measures Gemini 4 Neon's used_percentage against its 512,000
-// auto-compact point, not the 1,048,576 window it reports (#416).
+// auto-compact point, not the 1,048,576 window it reports (#416). The 1.5.32
+// capture, also Gemini 4 Neon, does the same.
+const BUDGET_CAPTURES = {
+  "antigravity-1.5.30-gemini-4-neon.json": 512_000,
+  "antigravity-1.5.32.json": 512_000,
+};
+
 function testContextBudget() {
   const window = { tokens: 1_048_576, source: "payload" };
   const neon = fixture("antigravity-1.5.30-gemini-4-neon.json");
@@ -246,9 +252,7 @@ function testContextBudget() {
   );
   record(
     "a capture whose percentage is a share of less than the window gets that budget",
-    Object.entries(budgets).every(([name, tokens]) =>
-      name === "antigravity-1.5.30-gemini-4-neon.json" ? tokens === 512_000 : tokens === null
-    ),
+    Object.entries(budgets).every(([name, tokens]) => tokens === (BUDGET_CAPTURES[name] ?? null)),
     JSON.stringify(budgets)
   );
 

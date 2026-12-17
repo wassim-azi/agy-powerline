@@ -60,7 +60,7 @@ body:
     attributes:
       label: Antigravity CLI version
       description: Output of `agy --version`, if agy is installed.
-      placeholder: "1.5.28"
+      placeholder: "1.5.32"
     validations:
       required: false
   - type: textarea

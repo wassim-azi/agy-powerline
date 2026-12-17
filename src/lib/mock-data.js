@@ -18,7 +18,7 @@ function sampleData() {
       current_dir: process.cwd(),
       project_dir: process.cwd(),
     },
-    version: "1.5.28",
+    version: "1.5.32",
     context_window: {
       total_input_tokens: 88244,
       total_output_tokens: 61074,

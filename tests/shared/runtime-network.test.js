@@ -330,7 +330,7 @@ async function testGuardedRenders() {
           .map((id) => (id === "git" || id === "gitSha" ? { id, link: true } : { id })),
       })
     );
-    const latest = payloads.find((p) => p.name === "antigravity-1.5.28.json") || payloads[0];
+    const latest = payloads.find((p) => p.name === "antigravity-1.5.32.json") || payloads[0];
     jobs.push(async () => ({
       label: "every widget but exec",
       ...(await guardedRun(

@@ -22,7 +22,7 @@ body:
     attributes:
       label: agy version where it last worked
       description: If you know it.
-      placeholder: "1.5.28"
+      placeholder: "1.5.32"
     validations:
       required: false
   - type: input
