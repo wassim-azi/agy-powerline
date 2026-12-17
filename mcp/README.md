@@ -2,6 +2,8 @@
 
 A read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) stdio server for [`agy-powerline`](https://github.com/wassim-azi/agy-powerline). It lets MCP-compatible agents inspect your statusline configuration, browse available widgets and themes, read local token usage history, and run non-spawning installation diagnostics without executing shell commands or modifying files.
 
+[![agy-powerline-mcp MCP server](https://glama.ai/mcp/servers/wassim-azi/agy-powerline/badge)](https://glama.ai/mcp/servers/wassim-azi/agy-powerline)
+
 ## Requirements
 
 - **Node.js 20+** for the server and all core tools (`get_statusline_config`, `list_widgets`, `get_themes_catalog`, `get_diagnostics`).
