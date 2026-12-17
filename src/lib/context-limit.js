@@ -46,6 +46,10 @@ const CONTEXT_WINDOWS = {
   "gemini 4 argon": 1048576,
   // antigravity-1.5.20.json
   "claude sonnet 5.5": 1000000,
+  // antigravity-1.5.28.json
+  "gemini 4 hydrogen": 1048576,
+  // antigravity-1.5.30-gemini-4-neon.json, antigravity-1.5.32.json
+  "gemini 4 neon": 1048576,
 };
 
 // A token limit the bar can trust: a whole number of tokens in range.

@@ -121,6 +121,39 @@ function testContextWindow() {
     JSON.stringify({ badEntries, disagree: disagree.map((data) => data.model) })
   );
 
+  // Removing context_window_size from the Hydrogen and Neon captures falls back
+  // to their 1,048,576 catalog window.
+  for (const name of [
+    "antigravity-1.5.28.json",
+    "antigravity-1.5.30-gemini-4-neon.json",
+    "antigravity-1.5.32.json",
+  ]) {
+    const data = fixture(name);
+    const contextWindow = { ...data.context_window };
+    delete contextWindow.context_window_size;
+    const stripped = { ...data, context_window: contextWindow };
+    const resolved = session(stripped);
+    const fromTable = resolveContextWindow(stripped.context_window.context_window_size, data.model);
+    record(
+      `${name} falls back to 1,048,576 when context_window_size is removed`,
+      fromTable?.tokens === 1_048_576 &&
+        fromTable.source === "catalog" &&
+        resolved.contextWindow?.tokens === 1_048_576 &&
+        resolved.contextWindow.source === "catalog" &&
+        resolveCompactionCeiling(
+          { compactionLimit: 256_000 },
+          resolved.contextWindow,
+          resolved.contextBudget
+        )?.tokens === 256_000 &&
+        resolveCompactionCeiling(
+          { compactionLimit: 1_048_576 },
+          resolved.contextWindow,
+          resolved.contextBudget
+        ) === null,
+      JSON.stringify({ fromTable, contextWindow: resolved.contextWindow })
+    );
+  }
+
   // Loose, partial, conflicting or unknown names never borrow a window.
   const unidentified = [
     null,
@@ -128,9 +161,16 @@ function testContextWindow() {
     { display_name: "Sonnet" },
     { display_name: "Claude Sonnet 5.5 Turbo" },
     { display_name: "Claude Sonnet" },
+    { display_name: "Gemini 4" },
+    { display_name: "Hydrogen" },
+    { display_name: "Neon" },
     { id: "Gemini 4 Hydrogen (High)", display_name: "Claude Sonnet 5.5 (Low)" },
+    { id: "Gemini 4 Neon (High)", display_name: "Claude Sonnet 5.5 (Low)" },
     { id: "custom-build", display_name: "Claude Sonnet 5.5" },
+    { id: "custom-build", display_name: "Gemini 4 Hydrogen (High)" },
+    { id: "Gemini 4 Neon (High)", display_name: "custom-build" },
     { display_name: "Xenon (High)" },
+    { id: "Gemini 4 Xenon (High)", display_name: "Gemini 4 Xenon (High)" },
   ].map((model) => resolveContextWindow(0, model));
   record(
     "a model that isn't named exactly gets no window",
@@ -290,16 +330,27 @@ function testContextBudget() {
     JSON.stringify({ below, atOrPast })
   );
 
+  const neon1532 = fixture("antigravity-1.5.32.json");
   for (const layout of LAYOUT_ORDER) {
     const bar = render(
       neon,
       [{ id: "context" }, { id: "contextPct" }, { id: "contextTokens" }],
       layout
     );
+    const bar1532 = render(
+      neon1532,
+      [{ id: "context" }, { id: "contextPct" }, { id: "contextTokens" }],
+      layout
+    );
     record(
       `${layout} shows the tokens and budget agy's /context shows`,
-      bar.includes("25.9K/512.0K") && bar.includes("5.1%") && !bar.includes("1.0M"),
-      bar
+      bar.includes("25.9K/512.0K") &&
+        bar.includes("5.1%") &&
+        !bar.includes("1.0M") &&
+        bar1532.includes("17.9K/512.0K") &&
+        bar1532.includes("3.5%") &&
+        !bar1532.includes("1.0M"),
+      `${bar} | ${bar1532}`
     );
   }
 
