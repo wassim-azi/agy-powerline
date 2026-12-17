@@ -3,7 +3,10 @@ name: Release MCP
 # Publishes agy-powerline-mcp from /mcp when a GitHub release with an `mcp-v*`
 # tag is published from a commit on main. Uses npm trusted publishing (OIDC)
 # with provenance, verifies the exact published root agy-powerline API contract,
-# and smoke-tests the packed tarball over stdio before publishing.
+# and smoke-tests the packed tarball over stdio before publishing. A separate
+# `registry` job then publishes `mcp/server.json` to the official MCP Registry
+# via GitHub OIDC and can be re-run on its own if it fails, without re-running
+# the npm publish.
 on:
   release:
     types: [published]
@@ -167,3 +170,56 @@ jobs:
         env:
           TARBALL: ${{ steps.pack.outputs.tarball }}
         run: npm publish "./$TARBALL" --provenance --access public
+
+  registry:
+    name: Publish to the MCP Registry
+    needs: publish
+    if: ${{ startsWith(github.event.release.tag_name, 'mcp-v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # required for the MCP Registry's GitHub OIDC login
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Wait for npm package propagation
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG#mcp-v}"
+          for _ in $(seq 1 60); do
+            if curl -fsS "https://registry.npmjs.org/agy-powerline-mcp/${VERSION}" | grep -q '"mcpName"'; then
+              echo "agy-powerline-mcp@${VERSION} is visible on npm with mcpName."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Timed out waiting for agy-powerline-mcp@${VERSION} to propagate on npm."
+          exit 1
+
+      # Release binary checked against its published SHA-256 (checksums.txt).
+      # Bump VERSION and SHA256 together when upgrading mcp-publisher.
+      - name: Install mcp-publisher
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.34
+          MCP_PUBLISHER_SHA256: 30151c42b54148b753b35822aad96b3c408455adbd253a88a41acf94b00a8692
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/mcp-publisher.tar.gz"
+          curl -fsSLo "$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" mcp-publisher
+          rm -f "$archive"
+
+      - name: Validate and publish to the official MCP Registry
+        working-directory: mcp
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" validate
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish --skip-existing

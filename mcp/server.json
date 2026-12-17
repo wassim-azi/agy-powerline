@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.wassim-azi/agy-powerline-mcp",
+  "title": "agy-powerline MCP",
+  "description": "Read-only MCP stdio server for agy-powerline config, widgets, themes, usage, and diagnostics.",
+  "websiteUrl": "https://agy-powerline.com/",
+  "repository": {
+    "url": "https://github.com/wassim-azi/agy-powerline",
+    "source": "github",
+    "id": "1414619170",
+    "subfolder": "mcp"
+  },
+  "version": "0.1.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "agy-powerline-mcp",
+      "version": "0.1.2",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
