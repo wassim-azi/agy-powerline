@@ -107,22 +107,62 @@ describe("package isolation and boundaries", () => {
     }
   });
 
-  it("pins every agy-powerline-mcp@<version> in mcp/README.md to the mcp/package.json version", () => {
+  it("pins every agy-powerline-mcp@<version> in docs and README to mcp/package.json", () => {
     const { version } = JSON.parse(
       fs.readFileSync(path.join(COMMITTED_MCP_DIR, "package.json"), "utf8")
     );
-    const readme = fs.readFileSync(path.join(COMMITTED_MCP_DIR, "README.md"), "utf8");
-    // Ending on a word character keeps sentence punctuation out of the match, while a
-    // dist-tag such as @latest still counts and fails: setup must name an exact release.
-    const pinned = [...readme.matchAll(/agy-powerline-mcp@([\w.+-]*\w)/g)].map((m) => m[1]);
-    assert.ok(pinned.length > 0, "mcp/README.md must pin agy-powerline-mcp@<version> in setup");
-    for (const found of pinned) {
-      assert.equal(
-        found,
-        version,
-        `mcp/README.md pins agy-powerline-mcp@${found}, but mcp/package.json is ${version}`
-      );
+    for (const docPath of [
+      path.join(COMMITTED_MCP_DIR, "README.md"),
+      path.join(REPO_ROOT, "docs", "guides", "antigravity-cli-mcp-servers.md"),
+    ]) {
+      const text = fs.readFileSync(docPath, "utf8");
+      // Ending on a word character keeps sentence punctuation out of the match, while a
+      // dist-tag such as @latest still counts and fails: setup must name an exact release.
+      const pinned = [...text.matchAll(/agy-powerline-mcp@([\w.+-]*\w)/g)].map((m) => m[1]);
+      assert.ok(pinned.length > 0, `${docPath} must pin agy-powerline-mcp@<version> in setup`);
+      for (const found of pinned) {
+        assert.equal(
+          found,
+          version,
+          `${path.relative(REPO_ROOT, docPath)} pins agy-powerline-mcp@${found}, but mcp/package.json is ${version}`
+        );
+      }
     }
+  });
+
+  it("keeps mcp/server.json aligned with mcp/package.json and MCP Registry limits", () => {
+    const mcpPkg = JSON.parse(
+      fs.readFileSync(path.join(COMMITTED_MCP_DIR, "package.json"), "utf8")
+    );
+    const serverJson = JSON.parse(
+      fs.readFileSync(path.join(COMMITTED_MCP_DIR, "server.json"), "utf8")
+    );
+    assert.equal(
+      mcpPkg.mcpName,
+      "io.github.wassim-azi/agy-powerline-mcp",
+      "mcp/package.json must set mcpName for MCP Registry ownership verification"
+    );
+    assert.equal(
+      serverJson.name,
+      mcpPkg.mcpName,
+      "server.json name must match package.json mcpName"
+    );
+    assert.equal(
+      serverJson.version,
+      mcpPkg.version,
+      "server.json version must match package.json version"
+    );
+    assert.ok(
+      typeof serverJson.description === "string" &&
+        serverJson.description.length > 0 &&
+        serverJson.description.length <= 100,
+      "server.json description must be 1-100 characters"
+    );
+    const npmPkg = (serverJson.packages || []).find((entry) => entry.registryType === "npm");
+    assert.ok(npmPkg, "server.json must declare an npm package");
+    assert.equal(npmPkg.identifier, mcpPkg.name);
+    assert.equal(npmPkg.version, mcpPkg.version);
+    assert.equal(npmPkg.transport?.type, "stdio");
   });
 
   it("pins agy-powerline in mcp/package-lock.json to the npm registry with no local or git URLs", () => {

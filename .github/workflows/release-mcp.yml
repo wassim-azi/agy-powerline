@@ -167,3 +167,39 @@ jobs:
         env:
           TARBALL: ${{ steps.pack.outputs.tarball }}
         run: npm publish "./$TARBALL" --provenance --access public
+
+      - name: Wait for npm package propagation
+        working-directory: mcp
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG#mcp-v}"
+          for _ in $(seq 1 24); do
+            if curl -fsS "https://registry.npmjs.org/agy-powerline-mcp/${VERSION}" | grep -q '"mcpName"'; then
+              echo "agy-powerline-mcp@${VERSION} is visible on npm with mcpName."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Timed out waiting for agy-powerline-mcp@${VERSION} to propagate on npm."
+          exit 1
+
+      # Release binary checked against its published SHA-256 (checksums.txt).
+      # Bump VERSION and SHA256 together when upgrading mcp-publisher.
+      - name: Publish to the official MCP Registry
+        working-directory: mcp
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.34
+          MCP_PUBLISHER_SHA256: 30151c42b54148b753b35822aad96b3c408455adbd253a88a41acf94b00a8692
+        run: |
+          set -euo pipefail
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          archive="$tmp_dir/mcp-publisher.tar.gz"
+          curl -fsSLo "$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$tmp_dir" mcp-publisher
+          "$tmp_dir/mcp-publisher" validate
+          "$tmp_dir/mcp-publisher" login github-oidc
+          "$tmp_dir/mcp-publisher" publish

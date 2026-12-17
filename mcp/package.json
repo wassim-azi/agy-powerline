@@ -1,6 +1,7 @@
 {
   "name": "agy-powerline-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "mcpName": "io.github.wassim-azi/agy-powerline-mcp",
   "description": "Read-only MCP stdio server for agy-powerline statusline configuration, widgets, themes, local usage history, and diagnostics",
   "main": "src/server.js",
   "bin": {
