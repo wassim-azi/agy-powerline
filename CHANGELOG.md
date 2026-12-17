@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### 🐛 Fixed
+
+- The context widget knows Gemini 4 Hydrogen and Neon's 1M-token window when agy doesn't send it.
+
 ## [3.1.1] - 2026-12-17
 
 Let agy and other AI tools read your bar's setup through the new read-only `agy-powerline-mcp` server, and find new guides to agy plugins, skills and MCP servers on agy-powerline.com. 🔌
