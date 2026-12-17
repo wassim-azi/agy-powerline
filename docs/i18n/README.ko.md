@@ -253,7 +253,11 @@ npx agy-powerline init --language ko
 | `npx agy-powerline uninstall [--delete]`           | agy에서 제거(`--delete`는 파일도 삭제)                                         |
 | `npx agy-powerline render --demo`                  | 샘플 데이터로 바 출력                                                          |
 
-모든 명령은 `--help`로 옵션을 확인할 수 있습니다.
+모든 명령은 `--help`로 옵션을 확인할 수 있습니다. Node.js 프로그래밍 연동과 JSON 스키마(`require("agy-powerline")`)는 [Programmatic API](../api.md)를 참고하세요.
+
+## MCP 서버
+
+Model Context Protocol(MCP)을 통해 상태바 구성, 위젯·테마 목록, 로컬 사용 내역, 프로세스를 실행하지 않는 진단 정보에 읽기 전용으로 접근하려면 선택 사항인 stdio 서버 패키지 [`agy-powerline-mcp`](../../mcp/README.md)를 사용할 수 있습니다. agy에 추가하는 방법은 [How to add an MCP server to Antigravity CLI](../guides/antigravity-cli-mcp-servers.md)에서 단계별로 안내합니다. 공식 MCP Registry에는 `io.github.wassim-azi/agy-powerline-mcp`로 등록되어 있으며 [Glama](https://glama.ai/mcp/servers/wassim-azi/agy-powerline)에서도 확인할 수 있습니다.
 
 ## 업데이트
 

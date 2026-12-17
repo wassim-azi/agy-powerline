@@ -253,7 +253,11 @@ npx agy-powerline init --language zh-CN
 | `npx agy-powerline uninstall [--delete]`           | 从 agy 中移除（`--delete` 会同时删除其文件）                                   |
 | `npx agy-powerline render --demo`                  | 用示例数据打印状态栏                                                           |
 
-任何命令加上 `--help` 即可查看其选项。
+任何命令加上 `--help` 即可查看其选项。如需在 Node.js 中以编程方式集成或查看 JSON Schema（`require("agy-powerline")`），请参阅 [Programmatic API](../api.md)。
+
+## MCP 服务器
+
+如需通过 Model Context Protocol（MCP）以只读方式访问状态栏配置、组件与主题目录、本地用量历史记录以及不启动子进程的安装诊断信息，可使用可选的 stdio 服务器包 [`agy-powerline-mcp`](../../mcp/README.md)。[How to add an MCP server to Antigravity CLI](../guides/antigravity-cli-mcp-servers.md) 介绍了将其添加到 agy 的具体步骤。该服务器已在官方 MCP Registry 中登记为 `io.github.wassim-azi/agy-powerline-mcp`，并收录于 [Glama](https://glama.ai/mcp/servers/wassim-azi/agy-powerline)。
 
 ## 更新
 

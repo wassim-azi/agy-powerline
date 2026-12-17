@@ -196,7 +196,7 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 - [Terms of Service](https://agy-powerline.com/terms/): MIT license, `exec` commands, estimated costs, no affiliation with Google or Anthropic, no warranty
 - [Config JSON Schema](https://agy-powerline.com/schema/v1.json): JSON Schema for `statusline.config.json`
 - [Programmatic API](https://agy-powerline.com/docs/api/): asynchronous Node.js API (`require("agy-powerline")`), JSON Schemas (`require("agy-powerline/schemas")`), and `doctor --json`
-- [MCP server (`agy-powerline-mcp`)](https://github.com/wassim-azi/agy-powerline/blob/main/mcp/README.md): opt-in, read-only stdio MCP server exposing statusline config, widgets, themes, local usage history, and non-spawning diagnostics ([npm](https://www.npmjs.com/package/agy-powerline-mcp); setup in agy: [How to add an MCP server to Antigravity CLI](https://agy-powerline.com/guides/antigravity-cli-mcp-servers/))
+- [MCP server (`agy-powerline-mcp`)](https://github.com/wassim-azi/agy-powerline/blob/main/mcp/README.md): opt-in, read-only stdio MCP server exposing statusline config, widgets, themes, local usage history, and non-spawning diagnostics ([npm](https://www.npmjs.com/package/agy-powerline-mcp); setup in agy: [How to add an MCP server to Antigravity CLI](https://agy-powerline.com/guides/antigravity-cli-mcp-servers/); official MCP Registry: io.github.wassim-azi/agy-powerline-mcp; Glama: https://glama.ai/mcp/servers/wassim-azi/agy-powerline)
 - [Full docs in Markdown](https://agy-powerline.com/llms-full.txt): all documentation concatenated into one Markdown file
 - [README](https://github.com/wassim-azi/agy-powerline#readme): repository overview on GitHub
 

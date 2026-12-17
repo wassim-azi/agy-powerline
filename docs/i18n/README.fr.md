@@ -253,7 +253,11 @@ Un widget qui n’a rien à afficher se masque automatiquement. Vous pouvez pers
 | `npx agy-powerline uninstall [--delete]`           | Retirer la barre d’état d’agy (`--delete` supprime aussi ses fichiers)                                                 |
 | `npx agy-powerline render --demo`                  | Afficher la barre avec des données d’exemple                                                                           |
 
-Utilisez l’option `--help` avec n’importe quelle commande pour afficher les options disponibles.
+Utilisez l’option `--help` avec n’importe quelle commande pour afficher les options disponibles. Pour l’intégration programmatique en Node.js et les schémas JSON (`require("agy-powerline")`), consultez la documentation [Programmatic API](../api.md).
+
+## Serveur MCP
+
+Pour accéder en lecture seule via Model Context Protocol (MCP) à la configuration de votre barre d’état, aux catalogues de widgets et de thèmes, à l’historique d’utilisation local et à un diagnostic sans exécution de processus, utilisez le paquet optionnel de serveur stdio [`agy-powerline-mcp`](../../mcp/README.md). Le guide [How to add an MCP server to Antigravity CLI](../guides/antigravity-cli-mcp-servers.md) détaille son ajout dans agy. Il est référencé dans le MCP Registry officiel sous `io.github.wassim-azi/agy-powerline-mcp` ainsi que sur [Glama](https://glama.ai/mcp/servers/wassim-azi/agy-powerline).
 
 ## Mise à jour
 

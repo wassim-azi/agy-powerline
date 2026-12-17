@@ -253,7 +253,11 @@ Ein Widget ohne anzuzeigende Daten blendet sich automatisch aus. Widgets lassen 
 | `npx agy-powerline uninstall [--delete]`           | Aus agy entfernen (`--delete` löscht auch die zugehörigen Dateien)                              |
 | `npx agy-powerline render --demo`                  | Die Leiste mit Beispieldaten ausgeben                                                           |
 
-Rufe einen beliebigen Befehl mit `--help` auf, um alle Optionen zu sehen.
+Rufe einen beliebigen Befehl mit `--help` auf, um alle Optionen zu sehen. Für die programmatische Integration in Node.js und JSON-Schemas (`require("agy-powerline")`) siehe [Programmatic API](../api.md).
+
+## MCP-Server
+
+Für schreibgeschützten Zugriff per Model Context Protocol (MCP) auf die Konfiguration deiner Statuszeile, Widget- und Theme-Kataloge, den lokalen Nutzungsverlauf und eine Diagnose ohne Prozessstart gibt es das optionale stdio-Serverpaket [`agy-powerline-mcp`](../../mcp/README.md). Wie du es in agy einbindest, beschreibt [How to add an MCP server to Antigravity CLI](../guides/antigravity-cli-mcp-servers.md). Es ist im offiziellen MCP Registry als `io.github.wassim-azi/agy-powerline-mcp` sowie auf [Glama](https://glama.ai/mcp/servers/wassim-azi/agy-powerline) gelistet.
 
 ## Aktualisierung
 
