@@ -245,7 +245,7 @@ Run any command with `--help` for its options. For Node.js programmatic integrat
 
 ## MCP server
 
-For read-only Model Context Protocol (MCP) access to your statusline config, widget and theme catalogs, local usage history, and non-spawning diagnostics, see the opt-in [`agy-powerline-mcp`](mcp/README.md) stdio server package. [How to add an MCP server to Antigravity CLI](docs/guides/antigravity-cli-mcp-servers.md) walks through adding it to agy.
+For read-only Model Context Protocol (MCP) access to your statusline config, widget and theme catalogs, local usage history, and non-spawning diagnostics, see the opt-in [`agy-powerline-mcp`](mcp/README.md) stdio server package. [How to add an MCP server to Antigravity CLI](docs/guides/antigravity-cli-mcp-servers.md) walks through adding it to agy. It is listed in the official MCP Registry as `io.github.wassim-azi/agy-powerline-mcp` and on [Glama](https://glama.ai/mcp/servers/wassim-azi/agy-powerline).
 
 ## Updating
 
