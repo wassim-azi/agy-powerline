@@ -5,11 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.1.2] - 2026-12-17
+
+Tested against Antigravity CLI 1.5.32, and the context widget now knows Gemini 4 Hydrogen and Neon's 1M-token window when agy doesn't send it. 🧭
+
+### ⚡ TL;DR
+
+- 🧭 **Built and tested against agy 1.5.32:** verified against the Antigravity CLI 1.5.32 release, with its payload capture added to the fixture suite.
+- 💾 **Gemini 4 Hydrogen & Neon context windows:** the context widget knows both models' 1M-token window when agy doesn't send it.
+
+### 🎨 Changed
+
+- 🧭 **Target Antigravity CLI 1.5.32:** agy-powerline is now built and tested against agy 1.5.32, with its payload capture added to `tests/fixtures/` (#436)
 
 ### 🐛 Fixed
 
-- The context widget knows Gemini 4 Hydrogen and Neon's 1M-token window when agy doesn't send it.
+- 💾 **Gemini 4 Hydrogen and Neon context windows:** the context widget knows Gemini 4 Hydrogen and Neon's 1M-token window when agy doesn't send it (#437)
 
 ## [3.1.1] - 2026-12-17
 
