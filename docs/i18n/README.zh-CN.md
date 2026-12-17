@@ -321,6 +321,10 @@ npx agy-powerline doctor       # 检查一切是否为最新
 
 如果 agy-powerline 对你有用，点个 ⭐ 能帮助更多 agy 用户发现它。
 
+## 社区与友链
+
+- [LINUX DO](https://linux.do) — 开源与开发者交流社区
+
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=wassim-azi/agy-powerline&type=Date)](https://star-history.com/#wassim-azi/agy-powerline&Date)

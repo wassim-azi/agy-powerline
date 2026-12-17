@@ -321,6 +321,10 @@ npx agy-powerline doctor       # 모든 것이 최신인지 확인
 
 agy-powerline이 유용했다면 ⭐를 눌러 주세요. 다른 agy 사용자가 찾는 데 도움이 됩니다.
 
+## 커뮤니티
+
+- [LINUX DO](https://linux.do) — 오픈소스 및 개발자 커뮤니티
+
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=wassim-azi/agy-powerline&type=Date)](https://star-history.com/#wassim-azi/agy-powerline&Date)

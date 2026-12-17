@@ -321,6 +321,10 @@ Vielen Dank an alle, die beigetragen haben:
 
 Wenn dir agy-powerline weiterhilft, hilft ein ⭐ anderen agy-Nutzerinnen und -Nutzern, das Projekt zu finden.
 
+## Community
+
+- [LINUX DO](https://linux.do) — Open-Source- und Entwickler-Community
+
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=wassim-azi/agy-powerline&type=Date)](https://star-history.com/#wassim-azi/agy-powerline&Date)
