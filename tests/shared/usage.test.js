@@ -911,16 +911,53 @@ async function run() {
           2.5
         ) &&
         approx(
-          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-helium")),
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-helium", null, "2027-01-11")
+          ),
           1.5
         ) &&
         approx(
-          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-4-hydrogen")),
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-helium", null, "2027-01-12")
+          ),
           1.5
         ) &&
         approx(
-          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-4-neon")),
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-hydrogen", null, "2027-01-11")
+          ),
+          1.5
+        ) &&
+        approx(
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-hydrogen", null, "2027-01-12")
+          ),
+          1.875
+        ) &&
+        approx(
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-neon", null, "2027-01-11")
+          ),
           3.0
+        ) &&
+        approx(
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-neon", null, "2027-01-12")
+          ),
+          3.75
+        ) &&
+        approx(
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-carbon", null, "2026-11-30")
+          ),
+          2.0
         ) &&
         approx(
           estimateBucketCost(
@@ -929,12 +966,30 @@ async function run() {
           ),
           4.0
         ) &&
+        approx(
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-carbon", null, "2027-01-11")
+          ),
+          4.0
+        ) &&
+        approx(
+          estimateBucketCost(
+            { cacheCreate: 1_000_000 },
+            matchModelPricing("gemini-4-carbon", null, "2027-01-12")
+          ),
+          5.0
+        ) &&
         matchModelPricing("gemini-4-carbon", null, "2026-11-30").input === 2.0 &&
         matchModelPricing("gemini-4-carbon", null, "2026-11-30").output === 10.0 &&
         matchModelPricing("gemini-4-carbon", null, "2026-11-30").cached === 0.1 &&
         matchModelPricing("gemini-4-carbon", null, "2026-12-01").input === 4.0 &&
         matchModelPricing("gemini-4-carbon", null, "2026-12-01").output === 20.0 &&
         matchModelPricing("gemini-4-carbon", null, "2026-12-01").cached === 0.2 &&
+        matchModelPricing("gemini-4-carbon", null, "2027-01-12").input === 4.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2027-01-12").output === 20.0 &&
+        matchModelPricing("gemini-4-carbon", null, "2027-01-12").cached === 0.2 &&
+        matchModelPricing("gemini-4-carbon", null, "2027-01-12").cacheWrite === 5.0 &&
         matchModelPricing(
           "gemini-4-carbon",
           { "gemini-4-carbon": { input: 9, output: 30, cached: 0.9 } },
