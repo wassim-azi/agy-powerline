@@ -10,11 +10,13 @@
 // Default rates are USD per 1M tokens: list prices of the models agy offers
 // (Gemini Helium, Gemini 4 Hydrogen, Neon and Carbon, Claude Opus 5.5 and
 // Sonnet 5.5) on the Gemini API Standard paid tier and the Claude API, from
-// December 2026. None of them has an over-200K tier. Claude cache writes use
-// the default 5-minute TTL multiplier (1.25x input); Carbon keeps its
-// $2/$10/$0.10 introductory rates for days before 2026-12-01. Any other model
-// uses default_fallback. Model placeholders map to names as agy's conversation
-// databases record them.
+// December 2026 (agy can't tell Batch from Standard, so estimates use Standard).
+// None of them has an over-200K tier. Claude cache writes use the default
+// 5-minute TTL multiplier (1.25x input). Starting 2027-01-12, Gemini 4 cache
+// writes cost 1.25x input (Batch is excluded upstream); days before keep the
+// 1.0x input rate. Carbon keeps its $2/$10/$0.10 introductory rates for days
+// before 2026-12-01. Any other model uses default_fallback. Model placeholders
+// map to names as agy's conversation databases record them.
 
 const { stripControl } = require("./text-width");
 
@@ -31,10 +33,31 @@ const DEFAULT_RATIOS = [0.8, 0.15, 0.05];
 // [input, output, cached] weights used only when combined fallback counts
 // without a split are priced.
 const DEFAULT_PRICING = {
+  // No cacheWrite fee: Helium's pricing row says "Implicit caching only" with
+  // no storage fee, and no official page puts it under "Gemini 4 models" for
+  // the 2027-01-12 1.25x cache-write change.
   "gemini-helium": { input: 1.5, output: 7.5, cached: 0.075, ratios: [0.7, 0.2, 0.1] },
-  "gemini-4-hydrogen": { input: 1.5, output: 7.5, cached: 0.075, ratios: [0.7, 0.2, 0.1] },
-  "gemini-4-neon": { input: 3.0, output: 15.0, cached: 0.15, ratios: [0.7, 0.2, 0.1] },
-  "gemini-4-carbon": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.7, 0.2, 0.1] },
+  "gemini-4-hydrogen": {
+    input: 1.5,
+    output: 7.5,
+    cached: 0.075,
+    cacheWrite: 1.875,
+    ratios: [0.7, 0.2, 0.1],
+  },
+  "gemini-4-neon": {
+    input: 3.0,
+    output: 15.0,
+    cached: 0.15,
+    cacheWrite: 3.75,
+    ratios: [0.7, 0.2, 0.1],
+  },
+  "gemini-4-carbon": {
+    input: 4.0,
+    output: 20.0,
+    cached: 0.2,
+    cacheWrite: 5.0,
+    ratios: [0.7, 0.2, 0.1],
+  },
   "claude-opus-5.5": {
     input: 4.0,
     output: 20.0,
@@ -53,11 +76,29 @@ const DEFAULT_PRICING = {
 };
 
 // Historical rates effective strictly before `until` ("YYYY-MM-DD").
+// Keep each model's entries sorted by `until`: resolveBuiltinRates returns the
+// first match with dateKey < until.
 const DATED_PRICING = {
+  "gemini-4-hydrogen": [
+    {
+      until: "2027-01-12",
+      rates: { input: 1.5, output: 7.5, cached: 0.075, ratios: [0.7, 0.2, 0.1] },
+    },
+  ],
+  "gemini-4-neon": [
+    {
+      until: "2027-01-12",
+      rates: { input: 3.0, output: 15.0, cached: 0.15, ratios: [0.7, 0.2, 0.1] },
+    },
+  ],
   "gemini-4-carbon": [
     {
       until: "2026-12-01",
       rates: { input: 2.0, output: 10.0, cached: 0.1, ratios: [0.7, 0.2, 0.1] },
+    },
+    {
+      until: "2027-01-12",
+      rates: { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.7, 0.2, 0.1] },
     },
   ],
 };

@@ -42,13 +42,14 @@ When summarizing results, ground every figure in `agy-powerline`'s actual calcul
     - In the dashboard, daily rows, model rows, and `--json` totals, `cachedShare` is `cached / (input + cached + cacheCreate)`.
     - In `--weekly` and `--monthly` CSV rollups, `cachedShare` is `cached / (input + cached)`.
     - In the live statusbar's `cacheHit` widget, it reflects the latest request's `cacheRead / (cacheRead + input)`.
-  - **Cache writes (`cacheCreate`)**: prompt tokens written to cache (tracked internally for cost estimation, e.g., Claude's 5-minute TTL rate of 1.25x input, though not broken out as a separate column in `--json` totals).
+  - **Cache writes (`cacheCreate`)**: prompt tokens written to cache (tracked internally for cost estimation — e.g., Claude's 5-minute TTL rate of 1.25x input, and Gemini 4's 1.25x input rate starting `2027-01-12` — though not broken out as a separate column in `--json` totals).
 - **Estimated API costs (`estimatedUsd` and `cacheSavingsUsd`)**:
-  - Always label USD figures as **offline estimates (`~`)**, **not actual provider billing**. Antigravity is a subscription plan with usage quotas; `agy-powerline` calculates what the same tokens would cost at public Gemini API Standard and Claude API list prices (December 2026) so users can compare days and models.
+  - Always label USD figures as **offline estimates (`~`)**, **not actual provider billing**. Antigravity is a subscription plan with usage quotas; `agy-powerline` calculates what the same tokens would cost at public Gemini API Standard and Claude API list prices (December 2026; `agy` can't tell Batch from Standard, so estimates use Standard) so users can compare days and models.
   - Built-in rates (USD per 1M tokens):
-    - `gemini-4-hydrogen`: $1.50 input / $7.50 output / $0.075 cached
-    - `gemini-4-neon`: $3.00 input / $15.00 output / $0.15 cached
-    - `gemini-4-carbon`: $4.00 input / $20.00 output / $0.20 cached (introductory $2.00 / $10.00 / $0.10 before `2026-12-01`)
+    - `gemini-helium`: $1.50 input / $7.50 output / $0.075 cached (no cache-write fee; its row lists implicit caching only and no official page puts it under "Gemini 4 models")
+    - `gemini-4-hydrogen`: $1.50 input / $7.50 output / $0.075 cached / $1.875 cache write starting `2027-01-12` (input rate before `2027-01-12`)
+    - `gemini-4-neon`: $3.00 input / $15.00 output / $0.15 cached / $3.75 cache write starting `2027-01-12` (input rate before `2027-01-12`)
+    - `gemini-4-carbon`: $4.00 input / $20.00 output / $0.20 cached / $5.00 cache write starting `2027-01-12` (introductory $2.00 / $10.00 / $0.10 before `2026-12-01`; $4.00 / $20.00 / $0.20 with no cache-write fee from `2026-12-01` through `2027-01-11`)
     - `claude-opus-5.5`: $4.00 input / $20.00 output / $0.20 cached / $5.00 cache write
     - `claude-sonnet-5.5`: $2.00 input / $10.00 output / $0.10 cached / $2.50 cache write
     - Other/unknown models: fallback rate of $0.75 input / $3.75 output / $0.075 cached (unless overridden via `"pricing"` in `$AGY_POWERLINE_HOME/statusline.config.json`, default `~/.agy-powerline/statusline.config.json`).
