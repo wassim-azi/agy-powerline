@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🎨 Changed
 
-- **Gemini 4 cache-write pricing from 2027-01-12:** prices cache writes on `gemini-4-hydrogen` (\$1.875), `gemini-4-neon` (\$3.75), and `gemini-4-carbon` (\$5.00) at 1.25× input starting `2027-01-12` (days before keep the input rate; `gemini-helium` keeps no cache-write fee) (#TBD)
+- **Gemini 4 cache-write pricing from 2027-01-12:** prices cache writes on `gemini-4-hydrogen` (\$1.875), `gemini-4-neon` (\$3.75), and `gemini-4-carbon` (\$5.00) at 1.25× input starting `2027-01-12` (days before keep the input rate; `gemini-helium` keeps no cache-write fee) (#444)
 
 ## [3.1.2] - 2026-12-17
 
