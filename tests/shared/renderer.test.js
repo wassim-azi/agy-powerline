@@ -525,11 +525,19 @@ function runChecks() {
     cwd: process.cwd(),
   };
 
+  // Spawning node can take longer than the 500 ms default on a busy CI runner;
+  // these checks test rendering and caching, not speed.
   const execConfigPills = {
     ...defaultConfig(),
     layout: "pills",
     widgets: [
-      { id: "exec", cmd: "node -e \"console.log('stash-5')\"", label: "Stash", icon: "📦" },
+      {
+        id: "exec",
+        cmd: "node -e \"console.log('stash-5')\"",
+        label: "Stash",
+        icon: "📦",
+        timeout: 5000,
+      },
     ],
   };
   const execPills = renderStatusline(execPayload, execConfigPills, { exec: "run" });
@@ -542,7 +550,13 @@ function runChecks() {
     ...defaultConfig(),
     layout: "lines",
     widgets: [
-      { id: "exec", cmd: "node -e \"console.log('stash-5')\"", label: "Stash", icon: "📦" },
+      {
+        id: "exec",
+        cmd: "node -e \"console.log('stash-5')\"",
+        label: "Stash",
+        icon: "📦",
+        timeout: 5000,
+      },
     ],
   };
   const execLines = renderStatusline(execPayload, execConfigLines, { exec: "run" });
@@ -556,6 +570,7 @@ function runChecks() {
     id: "exec",
     cmd: 'node -e "console.log(Date.now())"',
     interval: 60,
+    timeout: 5000,
   };
   const firstVal = runExecWidget(cacheTestWidget, { cwd: process.cwd() });
   const secondVal = runExecWidget(cacheTestWidget, { cwd: process.cwd() });
@@ -578,6 +593,7 @@ function runChecks() {
       id: "exec",
       cmd: "node -e \"console.log(require('fs').readFileSync('value.txt', 'utf8'))\"",
       interval: 3600,
+      timeout: 5000,
     };
     fs.writeFileSync(valueFile, "first");
     const initial = runExecWidget(widget, { cwd: execDir });
