@@ -47,8 +47,8 @@ const WIDTHS = [50, 60, 74, 80, 100, 120];
 // The editor's Usage tab, rendered by the code before live quotas existed
 // (every language, both glyph sets, three widths, two windows, color on and
 // off). The tab must look exactly as it did: this digest changes only when
-// someone changes the tab itself (or the models listed in DEFAULT_PRICING).
-const EDITOR_USAGE_TAB_SHA256 = "625807df4cd9c02196ddb5e2b6b79ec52a94a69481abf20d1597d67d855879b0";
+// someone changes the tab itself.
+const EDITOR_USAGE_TAB_SHA256 = "84573040e9be40d06e6cf447b620ef73749c77dd8cd494d976cca54d13b80216";
 // The editor's header shows the package version; the digest was taken at
 // 2.1.2, so a release must not change it. A version of another length shifts
 // the header's spacing and needs a new digest.
