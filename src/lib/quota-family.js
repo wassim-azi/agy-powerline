@@ -41,7 +41,8 @@ const MODEL_FAMILIES = {
   // buckets like the other Gemini models.
   "gemini 4 argon": "gemini",
   "gemini-4-argon": "gemini",
-  // Orchestrator's executor runs on Gemini 4 Hydrogen whatever model plans.
+  // Orchestrator's executor is a Gemini model (Hydrogen, or Helium where the
+  // plan allows) whatever model plans.
   orchestrator: "gemini",
   "gemini-pro-orchestrator": "gemini",
   "claude opus 5.5": "3p",

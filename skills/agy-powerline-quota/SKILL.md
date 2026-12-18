@@ -26,7 +26,7 @@ Inspect live Antigravity quotas (when available), explain reset countdowns, pace
 When live buckets are returned (or when explaining how `agy-powerline` reads `agy` payloads):
 
 - **Google Gemini (`gemini-5h`, `gemini-weekly`)**:
-  - Covers Google Gemini models (`Gemini 4 Hydrogen`, `Gemini 4 Neon`, `Gemini 4 Carbon`) and `Orchestrator` (whose executor runs on `Gemini 4 Hydrogen`).
+  - Covers Google Gemini models (`Gemini Helium`, `Gemini 4 Hydrogen`, `Gemini 4 Neon`, `Gemini 4 Carbon`) and `Orchestrator` (whose executor is a Gemini model: `Gemini 4 Hydrogen`, or `Gemini Helium` where the plan allows).
 - **Supported third-party / Anthropic (`3p-5h`, `3p-weekly`)**:
   - Covers Anthropic models (`Claude Opus 5.5`, `Claude Sonnet 5.5`, and `opus` / `sonnet` / `haiku` / `claude` / `anthropic` matches in `quota-family.js`).
 - **Independent pools & fallback selection**:
