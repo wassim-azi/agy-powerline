@@ -420,7 +420,8 @@ function compareBuckets(a, b) {
 
 // The bucket closest to running out for the model in use (see
 // quota-family.js): gemini-* buckets for Gemini models and for Orchestrator,
-// whose executor runs on Gemini 4 Hydrogen whatever its planner; 3p-*
+// whose executor is a Gemini model (Hydrogen, or Helium where the plan allows)
+// whatever its planner; 3p-*
 // (third-party) buckets for Claude. A known model never borrows the other
 // family's buckets; a missing, unknown or ambiguous model gets the tightest
 // of every bucket. Disabled and malformed buckets never count.

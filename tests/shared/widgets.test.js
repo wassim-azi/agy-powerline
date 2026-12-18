@@ -1198,8 +1198,8 @@ function testTightestQuota() {
     unprefixed.join(" | ")
   );
 
-  // Orchestrator executes on Gemini 4 Hydrogen whatever its planner: the
-  // Gemini buckets count, never the 3p buckets.
+  // Orchestrator's executor is a Gemini model (Hydrogen, or Helium where the
+  // plan allows) whatever its planner: the Gemini buckets count, never the 3p buckets.
   const orchestrator = (id, display_name) =>
     render({ ...real, model: { id, display_name } }, quota);
   const planners = [
