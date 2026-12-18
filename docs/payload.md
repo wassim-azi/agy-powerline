@@ -78,12 +78,12 @@ agy-powerline never prints, logs or saves `email`, `session_id` or `conversation
 
 `quota` holds one object per bucket. These are the bucket names seen so far:
 
-| Bucket          | Window  | What it counts                                                                                            | Widgets                                       |
-| --------------- | ------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `gemini-5h`     | 5 hours | Google Gemini models (Hydrogen, Neon, Carbon), and Orchestrator, whose executor runs on Gemini 4 Hydrogen | `fiveHourBar`, `fiveHourPct`, `fiveHourReset` |
-| `gemini-weekly` | 7 days  | Google Gemini models (Hydrogen, Neon, Carbon), and Orchestrator                                           | `weeklyBar`, `weeklyPct`, `weeklyReset`       |
-| `3p-5h`         | 5 hours | Anthropic models (Claude, Sonnet); can be `disabled`                                                      | `thirdPartyFiveHour`                          |
-| `3p-weekly`     | 7 days  | Anthropic models (Claude, Sonnet)                                                                         | `thirdPartyWeekly`                            |
+| Bucket          | Window  | What it counts                                                                                                    | Widgets                                       |
+| --------------- | ------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `gemini-5h`     | 5 hours | Google Gemini models (Helium, Hydrogen, Neon, Carbon), and Orchestrator, whose executor runs on Gemini 4 Hydrogen | `fiveHourBar`, `fiveHourPct`, `fiveHourReset` |
+| `gemini-weekly` | 7 days  | Google Gemini models (Helium, Hydrogen, Neon, Carbon), and Orchestrator                                           | `weeklyBar`, `weeklyPct`, `weeklyReset`       |
+| `3p-5h`         | 5 hours | Anthropic models (Claude, Sonnet); can be `disabled`                                                              | `thirdPartyFiveHour`                          |
+| `3p-weekly`     | 7 days  | Anthropic models (Claude, Sonnet)                                                                                 | `thirdPartyWeekly`                            |
 
 The payload doesn't say how long a window is. agy-powerline takes 5 hours and 7 days from the bucket name, and from that and `reset_in_seconds` works out how far into the window you are: that point is the [pace marker](configuration.md#quota-pace-marker). The `tokensCycle` and `costCycle` widgets use the selected weekly bucket's absolute `reset_time` to count from exactly seven days before that timestamp. The [quota calculator](https://agy-powerline.com/quota-calculator/) does the same sum in your browser.
 
@@ -91,8 +91,8 @@ The payload doesn't say how long a window is. agy-powerline takes 5 hours and 7 
 
 The `quota` widget and the `"bucket": "auto"` cycle widgets (`tokensCycle`, `costCycle`) decide which family of buckets the model in use draws on from `model.id` and `model.display_name` alone, with a fixed list in `src/lib/quota-family.js`. Nothing is read or remembered, so the same payload always gives the same answer. Each name is lowercased, its effort level in parentheses is set aside, and it is matched in this order:
 
-1. **Exact name**: a model ID or display name agy-powerline lists, such as `gemini-4-hydrogen`, `Gemini 4 Neon`, `Orchestrator` or `Claude Opus 5.5`.
-2. **Codename**: Orchestrator (Gemini, whatever model plans), or a whole word such as `hydrogen`, `neon`, `carbon`, `argon` (Gemini) or `opus`, `sonnet`, `haiku` (third-party).
+1. **Exact name**: a model ID or display name agy-powerline lists, such as `gemini-helium`, `gemini-4-hydrogen`, `Gemini 4 Neon`, `Orchestrator` or `Claude Opus 5.5`.
+2. **Codename**: Orchestrator (Gemini, whatever model plans), or a whole word such as `helium`, `hydrogen`, `neon`, `carbon`, `argon` (Gemini) or `opus`, `sonnet`, `haiku` (third-party).
 3. **Maker name**: a whole word `gemini` (Gemini) or `claude` / `anthropic` (third-party).
 
 Only whole words count, so `Neonate` or `Carbonara` matches nothing. A stronger match in one field wins over a weaker one in the other. Words or fields that point to both families at the same strength make the model **ambiguous**.

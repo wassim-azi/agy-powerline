@@ -1368,6 +1368,14 @@ async function testModernUiPolish() {
   const usageRetiredText = strip(
     formatUsageBodyLines(withRetired, { width: 120, maxWidth: 120 }).join("\n")
   );
+  const withHelium = sampleUsageSummary(7, Date.UTC(2026, 11, 1, 12));
+  withHelium.models = [
+    ...withHelium.models,
+    { model: "gemini-helium", total: 200_000, share: 10, estimatedUsd: 0.75 },
+  ];
+  const usageWithHeliumText = strip(
+    formatUsageBodyLines(withHelium, { width: 120, maxWidth: 120 }).join("\n")
+  );
   const usageSingleModel =
     /│ +Total +700\.0K +~\$5\.12/.test(geminiOnlyText) &&
     geminiOnlyRaw.includes(`\x1b[38;2;${usageTrack}m● Claude Opus 5.5 `) &&
@@ -1502,6 +1510,10 @@ async function testModernUiPolish() {
       !/Argon|Flash/.test(usageView) &&
       !/Argon|Flash/.test(usageRetiredText) &&
       /◆ Gemini 4 Neon +— +— +— /.test(usageRetiredText) &&
+      // Priced models without a confirmed agy placeholder ID get no idle row,
+      // but still appear normally when the window actually used them.
+      !/Gemini Helium/.test(usageView) &&
+      /◆ Gemini Helium +200\.0K +10% +~\$0\.75/.test(usageWithHeliumText) &&
       usageSingleModel &&
       // Every weekday row is a whole set of weeks: Wed to Sun of the current
       // week (after Tue 1 Dec) are hollow cells, not gaps.

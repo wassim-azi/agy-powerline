@@ -4,7 +4,7 @@ Short answers, with links to the details.
 
 ## What is agy-powerline?
 
-A status line and local usage dashboard for Google Antigravity CLI (`agy`): a small Node.js script that `agy` runs on every refresh to draw the bar under its input box. (`agy` is Google's Antigravity CLI; `agy-powerline` is this free, open-source MIT add-on.) It shows the active model, your Google Gemini (Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) quotas with pace markers, the context window, git details and more, with themes, layouts and an interactive editor.
+A status line and local usage dashboard for Google Antigravity CLI (`agy`): a small Node.js script that `agy` runs on every refresh to draw the bar under its input box. (`agy` is Google's Antigravity CLI; `agy-powerline` is this free, open-source MIT add-on.) It shows the active model, your Google Gemini (Helium, Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet) quotas with pace markers, the context window, git details and more, with themes, layouts and an interactive editor.
 
 ## How do I install it?
 
@@ -28,7 +28,7 @@ A refresh takes about 0.1 s of agy-powerline's own work on a Windows 11 laptop. 
 
 ## Which quotas does it show?
 
-The Google Gemini (Hydrogen, Neon, Carbon) 5-hour and 7-day quotas and the Anthropic (Claude and Sonnet) 5-hour and 7-day quotas, each with its reset time. The [quota guide](guides/antigravity-quota.md) explains the meters and the pace marker.
+The Google Gemini (Helium, Hydrogen, Neon, Carbon) 5-hour and 7-day quotas and the Anthropic (Claude and Sonnet) 5-hour and 7-day quotas, each with its reset time. The [quota guide](guides/antigravity-quota.md) explains the meters and the pace marker.
 
 ## How do I see my Antigravity usage and quota limits?
 

@@ -8,12 +8,13 @@
 // and zero network calls.
 //
 // Default rates are USD per 1M tokens: list prices of the models agy offers
-// (Gemini 4 Hydrogen, Neon and Carbon, Claude Opus 5.5 and Sonnet 5.5) on the
-// Gemini API Standard paid tier and the Claude API, from December 2026. None of
-// them has an over-200K tier. Claude cache writes use the default 5-minute TTL
-// multiplier (1.25x input); Carbon keeps its $2/$10/$0.10 introductory rates
-// for days before 2026-12-01. Any other model uses default_fallback. Model
-// placeholders map to names as agy's conversation databases record them.
+// (Gemini Helium, Gemini 4 Hydrogen, Neon and Carbon, Claude Opus 5.5 and
+// Sonnet 5.5) on the Gemini API Standard paid tier and the Claude API, from
+// December 2026. None of them has an over-200K tier. Claude cache writes use
+// the default 5-minute TTL multiplier (1.25x input); Carbon keeps its
+// $2/$10/$0.10 introductory rates for days before 2026-12-01. Any other model
+// uses default_fallback. Model placeholders map to names as agy's conversation
+// databases record them.
 
 const { stripControl } = require("./text-width");
 
@@ -30,6 +31,7 @@ const DEFAULT_RATIOS = [0.8, 0.15, 0.05];
 // [input, output, cached] weights used only when combined fallback counts
 // without a split are priced.
 const DEFAULT_PRICING = {
+  "gemini-helium": { input: 1.5, output: 7.5, cached: 0.075, ratios: [0.7, 0.2, 0.1] },
   "gemini-4-hydrogen": { input: 1.5, output: 7.5, cached: 0.075, ratios: [0.7, 0.2, 0.1] },
   "gemini-4-neon": { input: 3.0, output: 15.0, cached: 0.15, ratios: [0.7, 0.2, 0.1] },
   "gemini-4-carbon": { input: 4.0, output: 20.0, cached: 0.2, ratios: [0.7, 0.2, 0.1] },
@@ -64,6 +66,7 @@ const DATED_PRICING = {
 // Placeholders were confirmed against the model names stored next to them in
 // real conversations.
 const MODEL_ALIASES = {
+  "gemini helium": "gemini-helium",
   "gemini 4 hydrogen": "gemini-4-hydrogen",
   "gemini 4 neon": "gemini-4-neon",
   "gemini 4 carbon": "gemini-4-carbon",
@@ -86,6 +89,7 @@ const MODEL_ALIASES = {
 // Ordered match rules from model names (with effort suffixes such as
 // "-tiered-high" or "-5-medium") to their rates.
 const BUILTIN_MATCHERS = [
+  [/(?:^|[-_ ])helium(?:$|[-_ ])/, "gemini-helium"],
   [/4[-_ ]hydrogen/, "gemini-4-hydrogen"],
   [/4[-_ ]neon/, "gemini-4-neon"],
   [/4[-_ ]carbon/, "gemini-4-carbon"],

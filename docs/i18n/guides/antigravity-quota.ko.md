@@ -26,11 +26,11 @@ npx agy-powerline usage    # 할당량에 더해 토큰과 예상 비용까지
 
 agy는 각 할당량의 상태를 "버킷"으로 상태 라인에 보냅니다. 남은 비율(`remaining_fraction`)과 리셋 시각입니다. 지금까지 확인된 버킷은 다음과 같습니다.
 
-| 버킷                 | 기간       | 대상                                       |
-| -------------------- | ---------- | ------------------------------------------ |
-| `gemini-5h`          | 5시간      | Google Gemini 모델(Hydrogen, Neon, Carbon) |
-| `gemini-weekly`      | 7일        | Google Gemini 모델(Hydrogen, Neon, Carbon) |
-| `3p-5h`, `3p-weekly` | 5시간, 7일 | Anthropic 모델(Claude, Sonnet)             |
+| 버킷                 | 기간       | 대상                                               |
+| -------------------- | ---------- | -------------------------------------------------- |
+| `gemini-5h`          | 5시간      | Google Gemini 모델(Helium, Hydrogen, Neon, Carbon) |
+| `gemini-weekly`      | 7일        | Google Gemini 모델(Helium, Hydrogen, Neon, Carbon) |
+| `3p-5h`, `3p-weekly` | 5시간, 7일 | Anthropic 모델(Claude, Sonnet)                     |
 
 지금 적용되지 않는 버킷은 `disabled`로 올 수 있고, 상태바는 기본적으로 이를 숨깁니다. `3p-weekly`가 `0%`일 때 Antigravity가 `3p-5h`를 `disabled`로 표시하면, `thirdPartyFiveHour`에 `"showDisabled": true`를 설정해 그 값을 계속 보이게 하거나, 전역으로 `"zeroFiveHourWhenWeeklyEmpty": true`를 설정해 대응하는 7일 할당량이 `0%`일 때 모든 5시간 할당량 위젯이 `0.0% rem`(`100.0% used`)을 표시하게 할 수 있습니다. 자세한 내용은 [페이로드 레퍼런스](../../payload.md#quota-buckets)(영어)에 있습니다.
 
@@ -82,7 +82,7 @@ agy는 각 할당량의 상태를 "버킷"으로 상태 라인에 보냅니다. 
 
 ### Gemini와 Claude는 같은 할당량을 쓰나요?
 
-아니요. agy는 Gemini 모델(Hydrogen, Neon, Carbon)을 `gemini-5h`와 `gemini-weekly`에, Anthropic 모델(Claude, Sonnet)을 서드파티 `3p-5h`와 `3p-weekly`에 계산합니다. 상태바는 두 쌍을 모두 표시할 수 있고, `quota` 위젯은 사용 중인 모델을 따라갑니다.
+아니요. agy는 Gemini 모델(Helium, Hydrogen, Neon, Carbon)을 `gemini-5h`와 `gemini-weekly`에, Anthropic 모델(Claude, Sonnet)을 서드파티 `3p-5h`와 `3p-weekly`에 계산합니다. 상태바는 두 쌍을 모두 표시할 수 있고, `quota` 위젯은 사용 중인 모델을 따라갑니다.
 
 ### 리셋까지 할당량이 버틸지 어떻게 알 수 있나요?
 

@@ -42,7 +42,7 @@ A running agy picks up these changes on its next refresh, without a restart.
 
 The default bar has two rows: the model, the context window and the git branch, then your 5-hour and 7-day Gemini quotas with their reset times. Each quota meter has a [pace marker](antigravity-quota.md#read-the-quota-meters) that shows whether you're using it faster than time passes.
 
-All Google Gemini models (Hydrogen, Neon, and Carbon) share the same Gemini quotas. If you use Anthropic models (Claude and Sonnet) in agy, `thirdPartyFiveHour` and `thirdPartyWeekly` show their quotas.
+All Google Gemini models (Helium, Hydrogen, Neon, and Carbon) share the same Gemini quotas. If you use Anthropic models (Claude and Sonnet) in agy, `thirdPartyFiveHour` and `thirdPartyWeekly` show their quotas.
 
 Browse every theme in the [theme gallery](https://agy-powerline.com/themes/), and see the [full widget list](https://agy-powerline.com/widgets/).
 
@@ -54,7 +54,7 @@ In `~/.gemini/antigravity-cli/settings.json`, or `%USERPROFILE%\.gemini\antigrav
 
 ### Do all Gemini models in agy share one quota?
 
-Yes. Gemini 4 Hydrogen, Neon and Carbon draw on the same 5-hour and weekly Gemini quotas. Anthropic models (Claude and Sonnet) have their own third-party quotas. agy-powerline shows both, with reset times; see [How to check your Antigravity quota](antigravity-quota.md).
+Yes. Gemini Helium, Gemini 4 Hydrogen, Neon and Carbon draw on the same 5-hour and weekly Gemini quotas. Anthropic models (Claude and Sonnet) have their own third-party quotas. agy-powerline shows both, with reset times; see [How to check your Antigravity quota](antigravity-quota.md).
 
 ### Does agy-powerline change my other agy settings?
 

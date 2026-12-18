@@ -26,11 +26,11 @@ npx agy-powerline usage    # 配额，加上你的 Token 与估算费用
 
 agy 把每项配额的状态作为一个「bucket」发给状态栏：剩余比例（`remaining_fraction`）和重置时间。目前见到的 bucket：
 
-| Bucket               | 窗口         | 计入                                         |
-| -------------------- | ------------ | -------------------------------------------- |
-| `gemini-5h`          | 5 小时       | Google Gemini 模型（Hydrogen、Neon、Carbon） |
-| `gemini-weekly`      | 7 天         | Google Gemini 模型（Hydrogen、Neon、Carbon） |
-| `3p-5h`、`3p-weekly` | 5 小时、7 天 | Anthropic 模型（Claude 与 Sonnet）           |
+| Bucket               | 窗口         | 计入                                                 |
+| -------------------- | ------------ | ---------------------------------------------------- |
+| `gemini-5h`          | 5 小时       | Google Gemini 模型（Helium、Hydrogen、Neon、Carbon） |
+| `gemini-weekly`      | 7 天         | Google Gemini 模型（Helium、Hydrogen、Neon、Carbon） |
+| `3p-5h`、`3p-weekly` | 5 小时、7 天 | Anthropic 模型（Claude 与 Sonnet）                   |
 
 当前不适用的 bucket 可能会被标记为 `disabled`，状态栏默认隐藏它。当 `3p-weekly` 为 `0%` 而 Antigravity 把 `3p-5h` 标为 `disabled` 时，你可以在 `thirdPartyFiveHour` 上设置 `"showDisabled": true` 继续显示它的值，或全局设置 `"zeroFiveHourWhenWeeklyEmpty": true`，让对应 7 天配额为 `0%` 时所有 5 小时配额显示 `0.0% rem`（`100.0% used`）。详情见[载荷参考](../../payload.md#quota-buckets)（英文）。
 
@@ -82,7 +82,7 @@ agy 把每项配额的状态作为一个「bucket」发给状态栏：剩余比�
 
 ### Gemini 和 Claude 共用一个配额吗？
 
-不。agy 把 Gemini 模型（Hydrogen、Neon、Carbon）计入 `gemini-5h` 和 `gemini-weekly`，把 Anthropic 模型（Claude 与 Sonnet）计入第三方的 `3p-5h` 和 `3p-weekly`。状态栏可以同时显示两组，`quota` 组件会跟随当前使用的模型。
+不。agy 把 Gemini 模型（Helium、Hydrogen、Neon、Carbon）计入 `gemini-5h` 和 `gemini-weekly`，把 Anthropic 模型（Claude 与 Sonnet）计入第三方的 `3p-5h` 和 `3p-weekly`。状态栏可以同时显示两组，`quota` 组件会跟随当前使用的模型。
 
 ### 怎么知道配额能不能撑到重置？
 

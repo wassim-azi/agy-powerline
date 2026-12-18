@@ -75,6 +75,11 @@ const CLI_MAX_CONVERSATION_FILES = 2000;
 // The usage cache a summary was built from, kept off the summary's JSON: the
 // quota cycle is summed from it once agy says when the cycle resets.
 const SUMMARY_CACHE = Symbol("usageCache");
+// Priced models whose agy conversation database placeholder ID isn't confirmed
+// yet (no `model_placeholder_mNNN` alias in src/lib/pricing.js). Keep them out
+// of the Models card's idle rows so users don't see an unused row beside an
+// unresolved placeholder row; named usage is still priced and shown normally.
+const UNCONFIRMED_OFFERED_MODELS = new Set(["gemini-helium"]);
 
 // `7d`, `14d`, `30d` or `90d` to a day count; no argument is the default
 // window and anything else is null.
@@ -1292,7 +1297,9 @@ function formatUsageBodyLines(summary, options = {}) {
     // in every window: the ones unused in this window follow the used ones,
     // faded to the border color.
     const usedModels = new Set(modelRows.map((row) => row.model));
-    const offered = Object.keys(DEFAULT_PRICING).filter((model) => model !== "default_fallback");
+    const offered = Object.keys(DEFAULT_PRICING).filter(
+      (model) => model !== "default_fallback" && !UNCONFIRMED_OFFERED_MODELS.has(model)
+    );
     const idleModels = [...new Set([...offered, ...(summary.knownModels ?? [])])]
       .filter((model) => !usedModels.has(model) && !isRetiredModel(model))
       .map((model) => ({ model, label: formatUsageModelName(model) }));

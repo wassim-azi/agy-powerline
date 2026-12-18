@@ -26,11 +26,11 @@ npx agy-powerline usage    # the quotas, plus your tokens and estimated cost
 
 agy sends the state of each quota to the status line as a "bucket": the share left (`remaining_fraction`) and when it resets. The buckets seen so far:
 
-| Bucket               | Window          | Counts                                        |
-| -------------------- | --------------- | --------------------------------------------- |
-| `gemini-5h`          | 5 hours         | Google Gemini models (Hydrogen, Neon, Carbon) |
-| `gemini-weekly`      | 7 days          | Google Gemini models (Hydrogen, Neon, Carbon) |
-| `3p-5h`, `3p-weekly` | 5 hours, 7 days | Anthropic models (Claude and Sonnet)          |
+| Bucket               | Window          | Counts                                                |
+| -------------------- | --------------- | ----------------------------------------------------- |
+| `gemini-5h`          | 5 hours         | Google Gemini models (Helium, Hydrogen, Neon, Carbon) |
+| `gemini-weekly`      | 7 days          | Google Gemini models (Helium, Hydrogen, Neon, Carbon) |
+| `3p-5h`, `3p-weekly` | 5 hours, 7 days | Anthropic models (Claude and Sonnet)                  |
 
 A bucket that doesn't apply right now can arrive marked `disabled`, and the bar hides it by default. When Antigravity marks `3p-5h` `disabled` while `3p-weekly` is at `0%`, you can either keep showing its payload value with `"showDisabled": true` on `thirdPartyFiveHour` or set `"zeroFiveHourWhenWeeklyEmpty": true` globally so all 5-hour quota widgets show `0.0% rem` (`100.0% used`) whenever their matching 7-day quota is at `0%`. The [payload reference](../payload.md#quota-buckets) has the details.
 
@@ -82,7 +82,7 @@ No. agy has no command that resets a quota: each one resets by itself at the tim
 
 ### Do Gemini and Claude share one quota?
 
-No. agy counts the Gemini models (Hydrogen, Neon, Carbon) in the `gemini-5h` and `gemini-weekly` quotas, and the Anthropic models (Claude and Sonnet) in the third-party `3p-5h` and `3p-weekly` quotas. The bar shows both pairs, and the `quota` widget follows the model in use.
+No. agy counts the Gemini models (Helium, Hydrogen, Neon, Carbon) in the `gemini-5h` and `gemini-weekly` quotas, and the Anthropic models (Claude and Sonnet) in the third-party `3p-5h` and `3p-weekly` quotas. The bar shows both pairs, and the `quota` widget follows the model in use.
 
 ### How do I know if my quota will last until the reset?
 
