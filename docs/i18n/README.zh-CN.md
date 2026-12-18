@@ -27,7 +27,7 @@
 
 </details>
 
-一眼看到当前模型、带节奏标记和耗尽预测的 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）配额、上下文窗口、Token 与费用、智能体状态、git 分支等信息。在交互式编辑器中挑选组件、主题、布局和整条状态栏的设置。一条命令即可安装，零依赖。
+一眼看到当前模型、带节奏标记和耗尽预测的 Google Gemini（Helium、Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）配额、上下文窗口、Token 与费用、智能体状态、git 分支等信息。在交互式编辑器中挑选组件、主题、布局和整条状态栏的设置。一条命令即可安装，零依赖。
 
 </div>
 
@@ -36,7 +36,7 @@
 | 特性                 | 你能获得什么                                                                                                                                                  | 了解更多                                                                                           |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | 配额节奏与预测       | 节奏标记让你一眼看出 5h 或 7d 配额能否撑到重置，`forecast` 还会显示按当前速度何时耗尽                                                                         | [配额指南](../guides/antigravity-quota.md) · [计算器](https://agy-powerline.com/quota-calculator/) |
-| 多提供商配额         | 并排显示 Google Gemini（Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）的 5h 与 7d 配额，可显示剩余量或已用量                                          | [Payload 参考](../payload.md#quota-buckets)                                                        |
+| 多提供商配额         | 并排显示 Google Gemini（Helium、Hydrogen、Neon、Carbon）和 Anthropic（Claude、Sonnet）的 5h 与 7d 配额，可显示剩余量或已用量                                  | [Payload 参考](../payload.md#quota-buckets)                                                        |
 | 上下文、Token 与费用 | 上下文窗口用量（也可对照压缩上限）、会话 Token 与缓存命中率、今天及 7 天或 30 天内的 Token 用量，以及预估费用，并支持预算提醒                                 | [组件](../configuration.md#widgets) · [用量与费用](../guides/antigravity-usage-and-cost.md)        |
 | 智能体状态           | 智能体正在做什么（包括等待你批准的工具）、子智能体与后台任务、排队中的消息、审批模式和沙箱                                                                    | [Payload 参考](../payload.md)                                                                      |
 | 带链接的 git         | 分支、改动、领先/落后、worktree 与 stash，可点击链接直达文件夹、分支和提交页面，并支持 fish 风格缩短长路径                                                    | [组件选项](../configuration.md#widget-options)                                                     |

@@ -29,6 +29,8 @@ const MAX_MODEL_NAME_LEN = 120;
 // Model IDs and display names as agy sends them, lowercased, without the
 // effort level ("Gemini 4 Hydrogen (High)" -> "gemini 4 hydrogen").
 const MODEL_FAMILIES = {
+  "gemini helium": "gemini",
+  "gemini-helium": "gemini",
   "gemini 4 hydrogen": "gemini",
   "gemini-4-hydrogen": "gemini",
   "gemini 4 neon": "gemini",
@@ -56,6 +58,7 @@ const ORCHESTRATOR_WORD = "orchestrator";
 
 // Whole-word model codenames.
 const ALIAS_WORDS = {
+  helium: "gemini",
   hydrogen: "gemini",
   neon: "gemini",
   carbon: "gemini",

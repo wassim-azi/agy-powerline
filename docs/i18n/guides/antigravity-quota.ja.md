@@ -26,11 +26,11 @@ npx agy-powerline usage    # クォータに加えて、トークンと推定コ
 
 agy は各クォータの状態を「バケット」としてステータスラインに送ります。残りの割合（`remaining_fraction`）とリセット時刻です。これまでに確認されているバケットは次のとおりです。
 
-| バケット             | 期間           | 対象                                           |
-| -------------------- | -------------- | ---------------------------------------------- |
-| `gemini-5h`          | 5 時間         | Google Gemini モデル（Hydrogen、Neon、Carbon） |
-| `gemini-weekly`      | 7 日間         | Google Gemini モデル（Hydrogen、Neon、Carbon） |
-| `3p-5h`、`3p-weekly` | 5 時間、7 日間 | Anthropic モデル（Claude と Sonnet）           |
+| バケット             | 期間           | 対象                                                   |
+| -------------------- | -------------- | ------------------------------------------------------ |
+| `gemini-5h`          | 5 時間         | Google Gemini モデル（Helium、Hydrogen、Neon、Carbon） |
+| `gemini-weekly`      | 7 日間         | Google Gemini モデル（Helium、Hydrogen、Neon、Carbon） |
+| `3p-5h`、`3p-weekly` | 5 時間、7 日間 | Anthropic モデル（Claude と Sonnet）                   |
 
 今は適用されないバケットは `disabled` として届くことがあり、バーは既定でそれを隠します。`3p-weekly` が `0%` のときに `3p-5h` が `disabled` になる場合は、`thirdPartyFiveHour` に `"showDisabled": true` を付けてその値を表示し続けるか、全体設定で `"zeroFiveHourWhenWeeklyEmpty": true` にして、対応する 7 日間クォータが `0%` のとき 5 時間クォータを `0.0% rem`（`100.0% used`）と表示できます。詳しくは[ペイロードのリファレンス](../../payload.md#quota-buckets)（英語）にあります。
 
@@ -82,7 +82,7 @@ agy は各クォータの状態を「バケット」としてステータスラ�
 
 ### Gemini と Claude は同じクォータを使いますか？
 
-いいえ。Gemini モデル（Hydrogen、Neon、Carbon）は `gemini-5h` と `gemini-weekly` に、Anthropic モデル（Claude と Sonnet）はサードパーティの `3p-5h` と `3p-weekly` に数えられます。バーは両方の組を表示でき、`quota` ウィジェットは使用中のモデルに合わせて切り替わります。
+いいえ。Gemini モデル（Helium、Hydrogen、Neon、Carbon）は `gemini-5h` と `gemini-weekly` に、Anthropic モデル（Claude と Sonnet）はサードパーティの `3p-5h` と `3p-weekly` に数えられます。バーは両方の組を表示でき、`quota` ウィジェットは使用中のモデルに合わせて切り替わります。
 
 ### リセットまでクォータがもつか、どうやってわかりますか？
 

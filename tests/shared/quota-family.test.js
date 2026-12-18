@@ -46,6 +46,7 @@ function fiveHour(remaining) {
 
 function testKnownModels() {
   const cases = [
+    ["gemini-helium", "Gemini Helium (High)", "gemini", "exact"],
     ["Gemini 4 Hydrogen (High)", "Gemini 4 Hydrogen (High)", "gemini", "exact"],
     ["gemini-4-neon", undefined, "gemini", "exact"],
     [undefined, "Gemini 4 Carbon (Medium)", "gemini", "exact"],
@@ -86,6 +87,8 @@ function testKnownModels() {
 
 function testAliasesAndFamilies() {
   const aliases = [
+    ["helium-high", "Helium (High)", "gemini"],
+    ["gemini-helium-xhigh", undefined, "gemini"],
     ["neon-medium", "4 Neon (Medium)", "gemini"],
     ["hydrogen-high", "Hydrogen (High)", "gemini"],
     ["gemini-4-hydrogen-tiered-high", undefined, "gemini"],

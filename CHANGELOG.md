@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### 🚀 Added
+
+- **Gemini Helium support:** recognizes `gemini-helium` / `Gemini Helium` (and its effort variants such as `xhigh`) as a Google Gemini model for quota bucket selection, and prices it at \$1.50/\$7.50/\$0.075 per 1M tokens (input/output/cached read) in local cost estimates and `usage`
+
 ## [3.1.2] - 2026-12-17
 
 Tested against Antigravity CLI 1.5.32, and the context widget now knows Gemini 4 Hydrogen and Neon's 1M-token window when agy doesn't send it. 🧭

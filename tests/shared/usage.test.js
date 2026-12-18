@@ -883,6 +883,12 @@ async function run() {
         matchModelPricing("model_placeholder_m532").input === 3.0 &&
         matchModelPricing("model_placeholder_m535").input === 3.0 &&
         modelFromId(1401) === "claude-opus-5.5" &&
+        matchModelPricing("gemini-helium").input === 1.5 &&
+        matchModelPricing("gemini-helium").output === 7.5 &&
+        matchModelPricing("gemini-helium").cached === 0.075 &&
+        matchModelPricing("gemini-helium-xhigh").output === 7.5 &&
+        matchModelPricing("Gemini Helium (High)").input === 1.5 &&
+        matchModelPricing("parahelium").input === DEFAULT_PRICING.default_fallback.input &&
         matchModelPricing("gemini-4-hydrogen-tiered-high").output === 7.5 &&
         matchModelPricing("Gemini 4 Neon (High)").input === 3.0 &&
         matchModelPricing("gemini-4-carbon").cached === 0.2 &&
@@ -903,6 +909,10 @@ async function run() {
         approx(
           estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("claude-sonnet-5.5")),
           2.5
+        ) &&
+        approx(
+          estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-helium")),
+          1.5
         ) &&
         approx(
           estimateBucketCost({ cacheCreate: 1_000_000 }, matchModelPricing("gemini-4-hydrogen")),
@@ -1129,6 +1139,9 @@ async function run() {
     );
 
     const canonical = {
+      "gemini-helium": canonicalModelName("gemini-helium"),
+      "gemini-helium-xhigh": canonicalModelName("gemini-helium-xhigh"),
+      "Gemini Helium (High)": canonicalModelName("Gemini Helium (High)"),
       "gemini-4-hydrogen": canonicalModelName("gemini-4-hydrogen"),
       "gemini-4-hydrogen-tiered-high": canonicalModelName("gemini-4-hydrogen-tiered-high"),
       "Gemini 4 Neon (Low)": canonicalModelName("Gemini 4 Neon (Low)"),
@@ -1138,11 +1151,15 @@ async function run() {
       "gemini-9-xenon-tiered-medium": canonicalModelName("gemini-9-xenon-tiered-medium"),
       "claude-haiku-4-5-high": canonicalModelName("claude-haiku-4-5-high"),
       model_placeholder_m417: canonicalModelName("model_placeholder_m417"),
+      parahelium: canonicalModelName("parahelium"),
       "evil-model": canonicalModelName("evil-model"),
     };
     record(
       "canonicalModelName folds effort and trial variants into the base model and keeps other names",
-      canonical["gemini-4-hydrogen"] === "gemini-4-hydrogen" &&
+      canonical["gemini-helium"] === "gemini-helium" &&
+        canonical["gemini-helium-xhigh"] === "gemini-helium" &&
+        canonical["Gemini Helium (High)"] === "gemini-helium" &&
+        canonical["gemini-4-hydrogen"] === "gemini-4-hydrogen" &&
         canonical["gemini-4-hydrogen-tiered-high"] === "gemini-4-hydrogen" &&
         canonical["Gemini 4 Neon (Low)"] === "gemini-4-neon" &&
         canonical["claude-sonnet-5-5-low"] === "claude-sonnet-5.5" &&
@@ -1151,13 +1168,15 @@ async function run() {
         canonical["gemini-9-xenon-tiered-medium"] === "gemini-9-xenon" &&
         canonical["claude-haiku-4-5-high"] === "claude-haiku-4.5" &&
         canonical.model_placeholder_m417 === "model_placeholder_m417" &&
+        canonical.parahelium === "parahelium" &&
         canonical["evil-model"] === "evil-model",
       JSON.stringify(canonical)
     );
 
     record(
       "formatUsageModelName title-cases Gemini/Claude IDs and keeps custom keys",
-      formatUsageModelName("gemini-4-hydrogen") === "Gemini 4 Hydrogen" &&
+      formatUsageModelName("gemini-helium") === "Gemini Helium" &&
+        formatUsageModelName("gemini-4-hydrogen") === "Gemini 4 Hydrogen" &&
         formatUsageModelName("gemini-4-argon") === "Gemini 4 Argon" &&
         formatUsageModelName("claude-opus-5.5") === "Claude Opus 5.5" &&
         formatUsageModelName("claude-sonnet-5.5") === "Claude Sonnet 5.5" &&
