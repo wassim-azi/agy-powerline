@@ -221,10 +221,13 @@ function testExecRunsOnce() {
   clearExecCache();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-fit-"));
   const counter = path.join(dir, "runs.txt").replace(/\\/g, "/");
+  // Spawning node can take longer than the 500 ms default on a busy CI runner;
+  // this check tests run count while fitting, not speed.
   const widget = {
     id: "exec",
     cmd: `node -e "require('fs').appendFileSync('${counter}', 'x'); console.log('ran')"`,
     interval: 0,
+    timeout: 5000,
   };
   // Wider than 60 columns, so the row is drawn several times while it is fitted.
   const config = {
