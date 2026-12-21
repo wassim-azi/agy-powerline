@@ -120,7 +120,12 @@ function renderBar(data, config, styles) {
   );
 }
 
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 const attr = (s) => esc(s).replace(/"/g, "&quot;");
 
 // --- Contrast numbers shown on each card -----------------------------------
@@ -207,6 +212,7 @@ const GALLERY_TEXT = {
   quotaRow: "5h quota at 80% · 22% · 6% left",
   useTheme: "Use this theme →",
   copy: "Copy",
+  termPreview: "terminal preview",
 };
 
 // onPage: the card on the theme's own page, whose name links to itself.
@@ -238,7 +244,7 @@ function card(t, styles, { onPage = false } = {}) {
       </div>
       <span class="term-title">${t.id} · <span class="term-bg-label">${t.target === "light" ? text.termLight : text.termDark}</span></span>
     </div>
-    <div class="term" data-bg="${t.target}" tabindex="0">
+    <div class="term" data-bg="${t.target}" tabindex="0" role="region" aria-label="${esc(t.name)} ${text.termPreview}">
       <div class="term-label">pills</div>
       <div class="screen">${t.pills}</div>
       <div class="term-label">lines</div>
@@ -292,7 +298,7 @@ function homeStructuredData(
     },
     {
       "@type": "SoftwareApplication",
-      "@id": `${pageUrl}#app`,
+      "@id": `${SITE_URL}#app`,
       name: "agy-powerline",
       alternateName: ["agy statusline", "Antigravity CLI statusline", "agy powerline"],
       description,
@@ -312,12 +318,20 @@ function homeStructuredData(
       keywords:
         "agy, agy statusline, Antigravity CLI, Google Antigravity CLI, status line, powerline, quota pace, token usage, terminal dashboard",
       softwareRequirements: "Node.js 20+, Google Antigravity CLI (agy)",
+      codeRepository: REPO_URL,
+      programmingLanguage: "JavaScript",
+      runtimePlatform: "Node.js",
       downloadUrl: NPM_URL,
       installUrl: `${SITE_URL}install/`,
       license: "https://opensource.org/licenses/MIT",
       isAccessibleForFree: true,
       author: { "@id": `${SITE_URL}#author` },
-      sameAs: [REPO_URL, NPM_URL],
+      sameAs: [
+        REPO_URL,
+        NPM_URL,
+        "https://www.npmjs.com/package/agy-powerline-mcp",
+        "https://glama.ai/mcp/servers/wassim-azi/agy-powerline",
+      ],
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
   ];
@@ -770,7 +784,7 @@ function themePageBody(t, themes, styles) {
 
         <h2 id="make-it-yours">Make it yours</h2>
         <p>Start a <a href="/docs/configuration/#custom-theme">custom theme</a> from ${esc(t.name)}: every color you leave out comes from it.</p>
-        <pre tabindex="0"><code>${esc(custom)}</code></pre>
+        <pre tabindex="0" role="group" aria-label="${esc(t.name)} custom theme example"><code>${esc(custom)}</code></pre>
 
         <h2 id="more-themes">More ${(KIND_LABEL[t.kind] || "theme").toLowerCase()}s</h2>
         <ul class="chips">${same.map(link).join("")}</ul>

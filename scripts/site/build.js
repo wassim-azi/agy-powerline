@@ -59,6 +59,7 @@ const {
   MARKDOWN_PAGES,
   GUIDES,
   LOCAL_GUIDES,
+  LOCAL_TEXT,
   localGuideNext,
   guideAlternates,
   SITE_PATH_OF,
@@ -309,7 +310,8 @@ function markdownPage(
   page,
   { crumbs, ogType, structuredData, article, label, lang, alternates, next, sidebar } = {}
 ) {
-  const rendered = renderSource(page.source);
+  const codeLabel = (lang && LOCAL_TEXT[lang]?.codeBlock) || "Code example";
+  const rendered = renderSource(page.source, { codeLabel });
   const { html } = rendered;
   const headings =
     page.source === "CHANGELOG.md"
@@ -531,6 +533,121 @@ function themesMarkdown() {
   return `# agy statusline themes\n\nAll ${THEME_ORDER.length - 1} built-in WCAG AA themes for dark, light, and color-blind terminals (plus \`custom\`):\n\n${list}\n\nSwitch themes with \`npx agy-powerline theme <id>\` or browse live contrast and color-vision previews at [agy-powerline.com/themes/](https://agy-powerline.com/themes/).\n`;
 }
 
+function decodeHtmlEntities(text) {
+  return String(text ?? "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+}
+
+function localizedHomeUrl(href, lang) {
+  if (/^https?:\/\//i.test(href)) {
+    return href;
+  }
+  const translated = LOCAL_GUIDES.find((g) => g.lang === lang && `/${g.of}` === href);
+  return translated ? absoluteUrl(translated.path) : absoluteUrl(href);
+}
+
+// Convert HOME_TEXT inline HTML fragments into clean Markdown with no HTML tags left.
+function homeHtmlToMarkdown(input, lang) {
+  return decodeHtmlEntities(
+    stripTags(
+      String(input ?? "")
+        .replace(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href, label) => {
+          const url = localizedHomeUrl(href, lang);
+          const cleanLabel = stripTags(label).trim();
+          return `[${cleanLabel}](${url})`;
+        })
+        .replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_m, inner) => `\`${inner}\``)
+        .replace(/<strong\b[^>]*>([\s\S]*?)<\/strong>/gi, (_m, inner) => `**${inner}**`)
+    )
+  ).trim();
+}
+
+function buildHomeMarkdown(lang, counts) {
+  const text = HOME_TEXT[lang];
+  const title = homeHtmlToMarkdown(text.heroTitle, lang);
+  const lead = homeHtmlToMarkdown(text.heroLead, lang);
+  const stepsTitle = homeHtmlToMarkdown(text.stepsTitle, lang);
+  const stepsLines = text.steps.map(([name, body, cmd]) => {
+    const cleanName = homeHtmlToMarkdown(name, lang);
+    const cleanBody = homeHtmlToMarkdown(body, lang);
+    return cmd
+      ? `- **${cleanName}:** ${cleanBody} (\`${cmd}\`)`
+      : `- **${cleanName}:** ${cleanBody}`;
+  });
+  const featuresTitle = homeHtmlToMarkdown(text.featuresTitle, lang);
+  const featureLines = text.features(counts).map(([_id, name, body, href]) => {
+    const cleanName = homeHtmlToMarkdown(name, lang);
+    const cleanBody = homeHtmlToMarkdown(body, lang);
+    const url = href ? localizedHomeUrl(href, lang) : "";
+    return url ? `- [${cleanName}](${url}) — ${cleanBody}` : `- **${cleanName}** — ${cleanBody}`;
+  });
+  const faqTitle = homeHtmlToMarkdown(text.faqTitle, lang);
+  const faqBlocks = text.faq.map(
+    ([q, a]) => `### ${homeHtmlToMarkdown(q, lang)}\n\n${homeHtmlToMarkdown(a, lang)}`
+  );
+
+  if (lang === "en") {
+    return [
+      `# agy-powerline`,
+      ``,
+      `> Configurable statusline and local usage dashboard for Google Antigravity CLI (\`agy\`). Zero runtime dependencies, no network calls, no telemetry.`,
+      ``,
+      `## Install`,
+      `- Interactive install & 7-tab TUI editor: \`npx agy-powerline\``,
+      `- Non-interactive install: \`npx agy-powerline init --yes\``,
+      `- Local token & spend dashboard: \`npx agy-powerline usage\` (also read-only in the editor's \`Usage\` tab)`,
+      ...stepsLines,
+      ``,
+      `## Highlights`,
+      `- 5h and 7d quota pace markers and run-out forecasts for Gemini (Helium, Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet)`,
+      `- ${counts.widgets} widgets, ${counts.themes} WCAG AA themes, 3 layouts (Pills, Lines, Classic), 7 bar languages, and 19 bar-wide settings`,
+      `- Works on Windows, macOS, Linux, and WSL (Node.js 20+; Node 22.13+ for local SQLite usage totals)`,
+      ``,
+      `## ${featuresTitle}`,
+      ...featureLines,
+      ``,
+      `## ${faqTitle}`,
+      ``,
+      faqBlocks.join("\n\n"),
+      ``,
+      `## Pages`,
+      `- [Documentation](https://agy-powerline.com/docs/)`,
+      `- [Install](https://agy-powerline.com/install/)`,
+      `- [Configuration](https://agy-powerline.com/docs/configuration/)`,
+      `- [Widgets](https://agy-powerline.com/widgets/)`,
+      `- [Settings](https://agy-powerline.com/settings/)`,
+      `- [Themes](https://agy-powerline.com/themes/)`,
+      `- [Browser configurator](https://agy-powerline.com/configure/)`,
+      `- [Quota pace calculator](https://agy-powerline.com/quota-calculator/)`,
+      `- [Guides](https://agy-powerline.com/guides/)`,
+      `- [llms.txt](https://agy-powerline.com/llms.txt) · [llms-full.txt](https://agy-powerline.com/llms-full.txt)`,
+      ``,
+    ].join("\n");
+  }
+
+  return [
+    `# ${title}`,
+    ``,
+    `> ${lead}`,
+    ``,
+    `## ${stepsTitle}`,
+    ...stepsLines,
+    ``,
+    `## ${featuresTitle}`,
+    ...featureLines,
+    ``,
+    `## ${faqTitle}`,
+    ``,
+    faqBlocks.join("\n\n"),
+    ``,
+  ].join("\n");
+}
+
 // Every page of the site, with what its share card shows.
 function sitePages() {
   const markdownPages = [
@@ -538,17 +655,21 @@ function sitePages() {
     ...GUIDES.map(guidePage),
     ...LOCAL_GUIDES.map(localGuidePage),
   ];
-  const widgetCount = WIDGET_CATALOG.filter(
-    (w) => w.id !== "separator" && w.id !== "lineBreak"
-  ).length;
-  const themeCount = THEME_ORDER.filter((id) => id !== "custom").length;
-  const homeMd = `# agy-powerline\n\n> Configurable statusline and local usage dashboard for Google Antigravity CLI (\`agy\`). Zero runtime dependencies, no network calls, no telemetry.\n\n## Install\n- Interactive install & 7-tab TUI editor: \`npx agy-powerline\`\n- Non-interactive install: \`npx agy-powerline init --yes\`\n- Local token & spend dashboard: \`npx agy-powerline usage\` (also read-only in the editor's \`Usage\` tab)\n\n## Highlights\n- 5h and 7d quota pace markers and run-out forecasts for Gemini (Helium, Hydrogen, Neon, Carbon) and Anthropic (Claude, Sonnet)\n- ${widgetCount} widgets, ${themeCount} WCAG AA themes, 3 layouts (Pills, Lines, Classic), 7 bar languages, and 19 bar-wide settings\n- Works on Windows, macOS, Linux, and WSL (Node.js 20+; Node 22.13+ for local SQLite usage totals)\n\n## Pages\n- [Documentation](https://agy-powerline.com/docs/)\n- [Install](https://agy-powerline.com/install/)\n- [Configuration](https://agy-powerline.com/docs/configuration/)\n- [Widgets](https://agy-powerline.com/widgets/)\n- [Settings](https://agy-powerline.com/settings/)\n- [Themes](https://agy-powerline.com/themes/)\n- [Browser configurator](https://agy-powerline.com/configure/)\n- [Quota pace calculator](https://agy-powerline.com/quota-calculator/)\n- [Guides](https://agy-powerline.com/guides/)\n- [llms.txt](https://agy-powerline.com/llms.txt) · [llms-full.txt](https://agy-powerline.com/llms-full.txt)\n`;
+  const counts = {
+    widgets: WIDGET_CATALOG.filter((w) => w.id !== "separator" && w.id !== "lineBreak").length,
+    themes: THEME_ORDER.filter((id) => id !== "custom").length,
+    skills: fs
+      .readdirSync(path.join(repo, "skills"), { withFileTypes: true })
+      .filter(
+        (d) => d.isDirectory() && fs.existsSync(path.join(repo, "skills", d.name, "SKILL.md"))
+      ).length,
+  };
   return [
     {
       path: "",
       sources: HOME_SOURCES,
       html: buildHomeHtml({ lang: "en" }),
-      markdown: homeMd,
+      markdown: buildHomeMarkdown("en", counts),
       skipLlmsFull: true,
       alternates: HOME_ALTERNATES,
       card: { title: stripTags(HOME_TEXT.en.heroTitle), label: "Antigravity CLI" },
@@ -558,7 +679,7 @@ function sitePages() {
       path: "fr/",
       sources: HOME_SOURCES,
       html: buildHomeHtml({ lang: "fr" }),
-      markdown: homeMd,
+      markdown: buildHomeMarkdown("fr", counts),
       skipLlmsFull: true,
       alternates: HOME_ALTERNATES,
       card: { title: stripTags(HOME_TEXT.fr.heroTitle), label: "Antigravity CLI", lang: "fr" },
@@ -568,7 +689,7 @@ function sitePages() {
       path: "es/",
       sources: HOME_SOURCES,
       html: buildHomeHtml({ lang: "es" }),
-      markdown: homeMd,
+      markdown: buildHomeMarkdown("es", counts),
       skipLlmsFull: true,
       alternates: HOME_ALTERNATES,
       card: { title: stripTags(HOME_TEXT.es.heroTitle), label: "Antigravity CLI", lang: "es" },
@@ -578,7 +699,7 @@ function sitePages() {
       path: "ja/",
       sources: HOME_SOURCES,
       html: buildHomeHtml({ lang: "ja" }),
-      markdown: homeMd,
+      markdown: buildHomeMarkdown("ja", counts),
       skipLlmsFull: true,
       alternates: HOME_ALTERNATES,
       card: { title: stripTags(HOME_TEXT.ja.heroTitle), label: "Antigravity CLI", lang: "ja" },
@@ -588,7 +709,7 @@ function sitePages() {
       path: "zh-cn/",
       sources: HOME_SOURCES,
       html: buildHomeHtml({ lang: "zh-CN" }),
-      markdown: homeMd,
+      markdown: buildHomeMarkdown("zh-CN", counts),
       skipLlmsFull: true,
       alternates: HOME_ALTERNATES,
       card: {
@@ -602,7 +723,7 @@ function sitePages() {
       path: "ko/",
       sources: HOME_SOURCES,
       html: buildHomeHtml({ lang: "ko" }),
-      markdown: homeMd,
+      markdown: buildHomeMarkdown("ko", counts),
       skipLlmsFull: true,
       alternates: HOME_ALTERNATES,
       card: {
@@ -616,7 +737,7 @@ function sitePages() {
       path: "de/",
       sources: HOME_SOURCES,
       html: buildHomeHtml({ lang: "de" }),
-      markdown: homeMd,
+      markdown: buildHomeMarkdown("de", counts),
       skipLlmsFull: true,
       alternates: HOME_ALTERNATES,
       card: {

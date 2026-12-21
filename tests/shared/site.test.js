@@ -33,7 +33,7 @@ const { decodePng, resizePng, encodePng } = require("../../scripts/site/png");
 const { cardSlug, SITE_SCRIPT } = require("../../scripts/site/layout");
 const { quotaPace, formatDuration } = require("../../scripts/site/quota-pace");
 const { faqPageData } = require("../../scripts/site/doc-page");
-const { renderMarkdown } = require("../../scripts/site/markdown");
+const { renderMarkdown, stripTags } = require("../../scripts/site/markdown");
 const {
   rateVital,
   createClsTracker,
@@ -954,7 +954,9 @@ async function run() {
         ) &&
         md.html.includes('<th scope="col">a</th><th scope="col" class="align-right">b</th>') &&
         md.html.includes('<td class="align-right">2</td>') &&
-        md.html.includes('<pre tabindex="0"><code class="language-js">x</code></pre>') &&
+        md.html.includes(
+          '<pre tabindex="0" role="group" aria-label="Code block (js)"><code class="language-js">x</code></pre>'
+        ) &&
         md.html.includes('<img src="a.png" alt="shot" width="10" height="5" loading="lazy" />') &&
         md.html.includes('<p class="center">'),
       md.html
@@ -1491,6 +1493,197 @@ async function run() {
       "docs/payload.md fixture counts match tests/fixtures/",
       countMismatches.length === 0,
       countMismatches.join("; ")
+    );
+
+    // PR B: canonical SoftwareApplication @id across all 7 home pages.
+    const homeLocales = [
+      ["en", "index.html"],
+      ["fr", "fr/index.html"],
+      ["es", "es/index.html"],
+      ["ja", "ja/index.html"],
+      ["zh-CN", "zh-cn/index.html"],
+      ["ko", "ko/index.html"],
+      ["de", "de/index.html"],
+    ];
+    const badApps = [];
+    for (const [lang, file] of homeLocales) {
+      const ldMatches = [
+        ...pages[file].matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+      ];
+      let app = null;
+      for (const m of ldMatches) {
+        const parsed = JSON.parse(m[1]);
+        const nodes = Array.isArray(parsed["@graph"]) ? parsed["@graph"] : [parsed];
+        app = nodes.find((n) => n["@type"] === "SoftwareApplication") || app;
+      }
+      if (
+        !app ||
+        app["@id"] !== "https://agy-powerline.com/#app" ||
+        !app.codeRepository ||
+        app.programmingLanguage !== "JavaScript" ||
+        app.runtimePlatform !== "Node.js" ||
+        !Array.isArray(app.sameAs) ||
+        !app.sameAs.some((u) => u === "https://www.npmjs.com/package/agy-powerline-mcp") ||
+        !app.sameAs.some((u) => u === "https://glama.ai/mcp/servers/wassim-azi/agy-powerline")
+      ) {
+        badApps.push(`${lang}: ${JSON.stringify(app && { id: app["@id"], sameAs: app.sameAs })}`);
+      }
+    }
+    record(
+      "all 7 home pages share canonical SoftwareApplication @id with repo and MCP metadata",
+      badApps.length === 0,
+      badApps.join("; ")
+    );
+
+    // PR B: localized index.html.md alternates match each language with no HTML tags left.
+    const enMd = fs.readFileSync(path.join(out, "index.html.md"), "utf8");
+    const badHomeMds = [];
+    if (/<\/?[a-zA-Z][^>]*>/.test(enMd)) {
+      badHomeMds.push("en: contains HTML tag");
+    }
+    for (const [lang, file] of homeLocales.slice(1)) {
+      const mdPath = path.join(out, file.replace(/index\.html$/, "index.html.md"));
+      if (!fs.existsSync(mdPath)) {
+        badHomeMds.push(`${lang}: missing`);
+        continue;
+      }
+      const mdText = fs.readFileSync(mdPath, "utf8");
+      const heroPlain = stripTags(HOME_TEXT[lang].heroTitle).trim();
+      if (!mdText.trim()) badHomeMds.push(`${lang}: empty`);
+      if (mdText === enMd) badHomeMds.push(`${lang}: identical to English`);
+      if (!mdText.includes(heroPlain)) badHomeMds.push(`${lang}: missing hero title`);
+      if (/<\/?[a-zA-Z][^>]*>/.test(mdText)) badHomeMds.push(`${lang}: contains HTML tag`);
+    }
+    record(
+      "all 6 localized home index.html.md files are translated and contain no HTML tags",
+      badHomeMds.length === 0,
+      badHomeMds.join("; ")
+    );
+
+    // Strip <script> elements without an HTML-filtering regex for accessibility scanning.
+    const stripScriptElements = (source) => {
+      const lower = source.toLowerCase();
+      let outHtml = "";
+      let pos = 0;
+      while (pos < source.length) {
+        const start = lower.indexOf("<script", pos);
+        if (start === -1) {
+          outHtml += source.slice(pos);
+          break;
+        }
+        outHtml += source.slice(pos, start);
+        const closeStart = lower.indexOf("</script", start);
+        if (closeStart === -1) break;
+        const closeEnd = lower.indexOf(">", closeStart);
+        if (closeEnd === -1) break;
+        pos = closeEnd + 1;
+      }
+      return outHtml;
+    };
+
+    // PR B: Agentic Browsing / accessibility invariants across every built HTML page.
+    const badTerms = [];
+    const badFocusable = [];
+    const hiddenFocusable = [];
+    const unnamedButtons = [];
+    const voidTags = new Set([
+      "area",
+      "base",
+      "br",
+      "col",
+      "embed",
+      "hr",
+      "img",
+      "input",
+      "link",
+      "meta",
+      "param",
+      "source",
+      "track",
+      "wbr",
+    ]);
+    for (const file of files) {
+      const html = stripScriptElements(pages[file]);
+      for (const m of html.matchAll(/<div\b[^>]*\bclass="term"[^>]*\btabindex="0"[^>]*>/gi)) {
+        const tag = m[0];
+        if (!/\brole="region"/.test(tag) || !/\baria-label="[^"]+"/.test(tag)) {
+          badTerms.push(`${file}: ${tag}`);
+        }
+      }
+      for (const m of html.matchAll(/<([a-z0-9-]+)\b([^>]*\btabindex="0"[^>]*)>/gi)) {
+        const [, tagName, attrs] = m;
+        const hasImplicitRole = ["a", "button", "input", "select", "textarea", "summary"].includes(
+          tagName.toLowerCase()
+        );
+        const hasRole = /\brole="[^"]+"/.test(attrs);
+        const hasName =
+          /\baria-label="[^"]+"/.test(attrs) || /\baria-labelledby="[^"]+"/.test(attrs);
+        if ((!hasImplicitRole && !hasRole) || (!hasName && !hasImplicitRole)) {
+          badFocusable.push(`${file}: <${tagName}${attrs}>`);
+        }
+      }
+      // Track aria-hidden="true" nesting across tags.
+      const stack = [];
+      let hiddenDepth = 0;
+      for (const m of html.matchAll(/<(\/?)([a-zA-Z0-9-]+)\b([^>]*?)(\/?)>/g)) {
+        const [, closing, rawName, attrs, selfClose] = m;
+        const name = rawName.toLowerCase();
+        if (closing) {
+          for (let i = stack.length - 1; i >= 0; i--) {
+            if (stack[i].name === name) {
+              while (stack.length > i) {
+                if (stack.pop().hidden) hiddenDepth--;
+              }
+              break;
+            }
+          }
+          continue;
+        }
+        const isHidden = /\baria-hidden="true"/i.test(attrs);
+        if (hiddenDepth > 0 || isHidden) {
+          const isFocusable =
+            /\btabindex="0"/i.test(attrs) ||
+            name === "button" ||
+            name === "input" ||
+            name === "select" ||
+            (name === "a" && /\bhref=/i.test(attrs));
+          if (isFocusable) {
+            hiddenFocusable.push(`${file}: <${name}${attrs}>`);
+          }
+        }
+        if (!selfClose && !voidTags.has(name)) {
+          stack.push({ name, hidden: isHidden });
+          if (isHidden) hiddenDepth++;
+        }
+      }
+      for (const m of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)) {
+        const [, attrs, inner] = m;
+        const text = stripTags(inner).trim();
+        const hasLabel = /\baria-label="[^"]+"/.test(attrs);
+        if (!text && !hasLabel) {
+          unnamedButtons.push(`${file}: <button${attrs}>`);
+        }
+      }
+    }
+    record(
+      "every focusable .term has role=region and aria-label",
+      badTerms.length === 0,
+      badTerms.slice(0, 5).join("; ")
+    );
+    record(
+      "every element with tabindex=0 has a role and accessible name",
+      badFocusable.length === 0,
+      badFocusable.slice(0, 5).join("; ")
+    );
+    record(
+      "no focusable element sits inside aria-hidden=true",
+      hiddenFocusable.length === 0,
+      hiddenFocusable.slice(0, 5).join("; ")
+    );
+    record(
+      "every button has visible text or an aria-label",
+      unnamedButtons.length === 0,
+      unnamedButtons.slice(0, 5).join("; ")
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

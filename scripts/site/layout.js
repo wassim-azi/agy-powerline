@@ -108,7 +108,7 @@ function copyButton(command, label, text = "Copy") {
 // A terminal-style command with its copy button. The command can take focus,
 // so on a narrow screen it can be scrolled with the keyboard.
 function commandBox(command, { label, copy = "Copy", large = false } = {}) {
-  return `<div class="cmd${large ? " cmd-lg" : ""}"><code tabindex="0"><span class="prompt" aria-hidden="true">$ </span>${esc(command)}</code>${copyButton(command, label || `Copy: ${command}`, copy)}</div>`;
+  return `<div class="cmd${large ? " cmd-lg" : ""}"><code tabindex="0" role="group" aria-label="${esc(command)}"><span class="prompt" aria-hidden="true">$ </span>${esc(command)}</code>${copyButton(command, label || `Copy: ${command}`, copy)}</div>`;
 }
 
 const absoluteUrl = (p) => SITE_URL + String(p).replace(/^\//, "");
