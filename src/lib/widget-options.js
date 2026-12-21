@@ -66,7 +66,7 @@ const OPTION_BUILDERS = {
       label: "Fixed width",
       values: [undefined, true],
       show: (value) => onOff(value),
-      help: "Always 10 columns, so widgets after it don't move when the state changes. A confirmation shows as confirm.",
+      help: "Keep the state text 10 columns wide, so widgets after it don't move when the state changes. A confirmation shows as confirm.",
     },
   ],
   subagentNames: () => [

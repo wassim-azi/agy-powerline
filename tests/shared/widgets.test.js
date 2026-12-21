@@ -2170,7 +2170,9 @@ function testAntigravityLatestPayloadFields() {
       "thinking",
       "tool_use",
       "reviewing",
+      "initializing",
       "authenticating",
+      "error",
       "custom_super_long_state",
     ];
     for (const ascii of [false, true]) {
@@ -2190,11 +2192,34 @@ function testAntigravityLatestPayloadFields() {
         record(
           `${layout} ${language}${ascii ? " ascii" : ""} agentState fixedWidth keeps one width and shows confirm`,
           new Set(widths).size === 1 &&
-            (ascii || confirm.includes(t("confirm", language))) &&
+            confirm.includes(t("confirm", language)) &&
             !confirm.includes("tool use"),
           JSON.stringify({ widths, confirm })
         );
       }
+    }
+
+    const expectedTexts = [
+      ["idle", "idle      ", "idle      "],
+      ["error", "error     ", "error     "],
+      ["initializing", "initializ…", "initial..."],
+      ["authenticating", "authentic…", "authent..."],
+    ];
+    for (const ascii of [false, true]) {
+      const rendered = expectedTexts.map(([agent_state, unicodeText, asciiText]) => {
+        const expected = ascii ? asciiText : unicodeText;
+        const actual = render(
+          { ...real, agent_state },
+          [{ id: "agentState", fixedWidth: true, raw: true }],
+          { layout, ascii }
+        );
+        return { agent_state, expected, actual };
+      });
+      record(
+        `${layout}${ascii ? " ascii" : ""} agentState fixedWidth pads and clips state text to 10 columns`,
+        rendered.every(({ expected, actual }) => actual.includes(expected)),
+        JSON.stringify(rendered)
+      );
     }
 
     const offsets = ["idle", "tool_use", "authenticating"].map((agent_state) =>
@@ -2203,10 +2228,21 @@ function testAntigravityLatestPayloadFields() {
       }).indexOf("Gemini")
     );
     const invalid = widgetOptionIssues({ widgets: [{ id: "agentState", fixedWidth: "yes" }] });
+    const invalidOut = render(
+      { ...real, agent_state: "initializing" },
+      [{ id: "agentState", fixedWidth: "yes" }],
+      { layout }
+    );
+    const defaultOut = render({ ...real, agent_state: "initializing" }, [{ id: "agentState" }], {
+      layout,
+    });
     record(
       `${layout} agentState fixedWidth holds the next widget in place and rejects non-booleans`,
-      offsets[0] > 0 && new Set(offsets).size === 1 && invalid.some((i) => /fixedWidth/.test(i)),
-      JSON.stringify({ offsets, invalid })
+      offsets[0] > 0 &&
+        new Set(offsets).size === 1 &&
+        invalid.some((i) => /fixedWidth/.test(i)) &&
+        invalidOut === defaultOut,
+      JSON.stringify({ offsets, invalid, invalidOut, defaultOut })
     );
 
     const initialOut = render(
@@ -2232,6 +2268,13 @@ function testAntigravityLatestPayloadFields() {
       initialOut
     );
   }
+  const agentStateKeys = widgetEditFields({ id: "agentState" }, defaultConfig()).map((f) => f.key);
+  const modelKeys = widgetEditFields({ id: "model" }, defaultConfig()).map((f) => f.key);
+  record(
+    "editFields exposes fixedWidth on agentState only",
+    agentStateKeys.includes("fixedWidth") && !modelKeys.includes("fixedWidth"),
+    JSON.stringify({ agentStateKeys, modelKeys })
+  );
   for (const id of [
     "cost",
     "costToday",

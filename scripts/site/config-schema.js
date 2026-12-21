@@ -335,7 +335,7 @@ function buildConfigSchema() {
           fixedWidth: {
             type: "boolean",
             description:
-              "agentState: always 10 columns, so later widgets don't move when the state changes.",
+              "agentState: keep the state text 10 columns wide, so later widgets don't move when the state changes.",
           },
           names: {
             type: "boolean",
