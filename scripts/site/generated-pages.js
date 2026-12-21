@@ -225,7 +225,7 @@ function widgetsPage() {
           <h2 id="${esc(w.id)}">${tag.icon ? `<span aria-hidden="true">${esc(tag.icon)}</span> ` : ""}${esc(w.label)} <code>${esc(w.id)}</code></h2>
           <p>${esc(sentence(w.description))}</p>
           ${widgetPreview(w.id, styles)}
-          <pre tabindex="0"><code>{ "id": "${esc(w.id)}"${esc(options)} }</code></pre>
+          <pre tabindex="0" role="group" aria-label="${esc(w.label)} config example"><code>{ "id": "${esc(w.id)}"${esc(options)} }</code></pre>
         </section>`;
     })
     .join("\n        ");
@@ -704,7 +704,7 @@ function settingsPage() {
           <p>${esc(s.desc)}</p>
           <p class="setting-meta"><strong>Default:</strong> <code>${esc(s.defaultVal)}</code> · <strong>Options:</strong> ${esc(s.options)}</p>
           ${s.demos.join("\n          ")}
-          <pre tabindex="0"><code>${esc(s.snippet)}</code></pre>
+          <pre tabindex="0" role="group" aria-label="${esc(s.title)} config example"><code>${esc(s.snippet)}</code></pre>
         </section>`
     )
     .join("\n        ");

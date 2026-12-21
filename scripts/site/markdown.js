@@ -154,7 +154,10 @@ function renderBlocks(lines, ctx) {
       }
       i++;
       const lang = fence[3] ? ` class="language-${esc(fence[3])}"` : "";
-      out.push(`<pre tabindex="0"><code${lang}>${esc(body.join("\n"))}</code></pre>`);
+      const label = ctx.codeLabel || "Code block";
+      out.push(
+        `<pre tabindex="0" role="group" aria-label="${esc(fence[3] ? `${label} (${fence[3]})` : label)}"><code${lang}>${esc(body.join("\n"))}</code></pre>`
+      );
       continue;
     }
 

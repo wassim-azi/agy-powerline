@@ -316,18 +316,21 @@ const LOCAL_TEXT = {
     calc: ["クォータのペース計算機", "リセットまでもつかを確認（英語）。"],
     quota: "残りとリセット、ペースマーカーの読み方。",
     usage: "トークンと推定コストを日別・モデル別に。",
+    codeBlock: "コード例",
   },
   "zh-CN": {
     home: ["agy-powerline", "安装方法与全部功能。"],
     calc: ["配额节奏计算器", "看配额能否撑到重置（英文）。"],
     quota: "剩余、重置时间与节奏标记的读法。",
     usage: "按天、按模型查看 Token 与估算费用。",
+    codeBlock: "代码示例",
   },
   ko: {
     home: ["agy-powerline", "설치 방법과 전체 기능."],
     calc: ["할당량 페이스 계산기", "리셋까지 버틸지 확인(영어)."],
     quota: "남은 양, 리셋, 페이스 마커 읽는 법.",
     usage: "날짜별·모델별 토큰과 예상 비용.",
+    codeBlock: "코드 예시",
   },
 };
 
@@ -536,6 +539,7 @@ module.exports = {
   MARKDOWN_PAGES,
   GUIDES,
   LOCAL_GUIDES,
+  LOCAL_TEXT,
   localGuideNext,
   guideAlternates,
   LINKS,
