@@ -325,9 +325,9 @@ function buildConfigSchema() {
               "quota, fiveHourPct, weeklyPct: show how far usage is ahead of or behind an even pace.",
           },
           forecast: {
-            enum: [true, false, "countdown", "time"],
+            enum: [true, false, "countdown", "time", "rate"],
             description:
-              "quota, fiveHourPct, weeklyPct: estimate when quota runs out at your current pace (true follows resetFormat).",
+              "quota, fiveHourPct, weeklyPct: estimate when quota runs out at your current pace (true follows resetFormat), or with rate show the average burn so far (%/h on 5h, %/d on 7d).",
           },
           meterStyle: { enum: [...METER_STYLE_IDS] },
           format: { enum: ["countdown", "time", "both"], description: "Reset widgets." },

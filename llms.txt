@@ -128,7 +128,7 @@
 - `customText` — Your own text.
 
 ## Widget options
-- `forecast` (`"countdown"`, `"time"`, or `true` to follow `resetFormat`) on `quota`, `fiveHourPct`, `weeklyPct` — Estimates when quota runs out at the current pace; hides when it lasts until reset or during the first 10 minutes of a window.
+- `forecast` (`"countdown"`, `"time"`, `"rate"`, or `true` to follow `resetFormat`) on `quota`, `fiveHourPct`, `weeklyPct` — Estimates when quota runs out at the current pace (hiding when it lasts until reset), or with `"rate"` shows the average burn so far (`%/h` on 5h, `%/d` on 7d, still shown under an even pace); all modes hide during the first 10 minutes, with an unknown/expired window, or at 0%/100% left.
 - `paceDelta` (`true`) on `quota`, `fiveHourPct`, `weeklyPct` — Adds points ahead of (`⇡`) or behind (`⇣`) an even pace over the window.
 - `pace` (`true` | `false`) on `fiveHourBar`, `weeklyBar`, `thirdPartyFiveHour`, `thirdPartyWeekly` — Toggles the pace marker per meter widget.
 - `meter` (`pips`, `cells`, `dots`, `blocks`, `shade`, `squares`, `braille`, `rings`, `ramp`) on `fiveHourBar`, `weeklyBar`, `thirdPartyFiveHour`, `thirdPartyWeekly`, `context` — Overrides `meterStyle` for that widget.

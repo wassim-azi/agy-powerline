@@ -171,7 +171,7 @@ function showsPaceDelta(widget) {
   return widget?.paceDelta === true && !widget.compact;
 }
 
-const VALID_FORECAST_VALUES = new Set([true, "countdown", "time"]);
+const VALID_FORECAST_VALUES = new Set([true, "countdown", "time", "rate"]);
 
 // Run-out forecast is opt-in on percentage quota widgets and drops when fitted (compact).
 function showsForecast(widget) {

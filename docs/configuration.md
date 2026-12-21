@@ -181,17 +181,20 @@ It's off by default. Turn it on per widget with `"paceDelta": true`, or with **P
 
 ### Run-out forecast (`forecast`)
 
-The same percentage widgets (`fiveHourPct`, `weeklyPct`, and `quota`) can also estimate when quota runs out at your current burn rate across the current window:
+The same percentage widgets (`fiveHourPct`, `weeklyPct`, and `quota`) can also estimate when quota runs out at your current burn rate across the current window, or show the average burn rate itself:
 
 ```
 ⏳ 5h: 21.0% rem · ~1hr 12m     countdown until exhaustion
 ⏳ 5h: 21.0% rem · ~15:40       exact run-out time ("forecast": "time")
+⏳ 5h: 72.0% rem · 13%/h        average burn so far ("forecast": "rate")
+📅 7d: 21.0% rem · 15%/d        7-day window uses %/d (localized unit)
 ```
 
-Set `"forecast": "countdown"`, `"forecast": "time"`, or `"forecast": true` (follows `resetFormat`), or cycle **Run-out forecast** in the editor:
+Set `"forecast": "countdown"`, `"forecast": "time"`, `"forecast": "rate"`, or `"forecast": true` (follows `resetFormat`), or cycle **Run-out forecast** in the editor:
 
 - Computed statelessly from elapsed window time and quota remaining (zero disk writes).
-- Automatically hides when the quota will last until the reset, during the first 10 minutes of a fresh window, or when the window length is unknown.
+- `"rate"` shows the measured average since the window started (no `~` prefix): `%/h` on 5-hour windows and `%/d` on 7-day windows (using the bar language's day/hour units), `<0.1` below 0.1, one decimal below 10 (e.g. `4.0%/h`), whole numbers from 10 up (e.g. `38%/h`), and `>999` above 999.
+- `"countdown"`, `"time"`, and `"rate"` all hide during the first 10 minutes of a fresh window, when the window length or reset time is missing/expired, when nothing has been used (`100%` left), or when the quota is empty (`0%` left). `"countdown"` and `"time"` also hide when usage is at or under an even pace (the quota will last until the reset); `"rate"` stays shown.
 - Drops before any widget when fitting a row to a narrow terminal (`compact`).
 
 ### Quota perspective (`quotaMode`)

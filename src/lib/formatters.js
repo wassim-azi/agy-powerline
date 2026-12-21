@@ -282,6 +282,23 @@ function formatPaceDelta(quota, ascii = false) {
 
 const MIN_FORECAST_ELAPSED_SEC = 600;
 
+// Average share of the quota used per day (7d windows) or per hour (5h ones) since
+// the window started. Bounded, so an odd payload can't widen the bar.
+function formatBurnRate(usedPct, elapsedSeconds, windowSeconds, lang) {
+  const daily = windowSeconds >= 86400;
+  const rate = (usedPct * (daily ? 86400 : 3600)) / elapsedSeconds;
+  const tenths = Math.round(rate * 10) / 10;
+  let value = String(Math.round(rate));
+  if (rate < 0.1) {
+    value = "<0.1";
+  } else if (tenths < 10) {
+    value = tenths.toFixed(1);
+  } else if (rate > 999) {
+    value = ">999";
+  }
+  return `${value}%/${t(daily ? "unit_d" : "unit_h", lang)}`;
+}
+
 // Estimates when the quota empties at the current window burn rate, or "" when
 // the quota will last until the reset, is too early in the window, or has no known window.
 function formatQuotaForecast(quota, { format, fallback = "countdown", clock = {}, lang } = {}) {
@@ -314,6 +331,9 @@ function formatQuotaForecast(quota, { format, fallback = "countdown", clock = {}
   }
 
   const usedPct = 100 - remaining;
+  if (format === "rate") {
+    return formatBurnRate(usedPct, elapsedSeconds, elapsedSeconds + resetSeconds, lang);
+  }
   if (usedPct <= elapsedPct) {
     return "";
   }

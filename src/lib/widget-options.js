@@ -467,9 +467,9 @@ function editFields(widget, config = {}, options = {}) {
       {
         key: "forecast",
         label: "Run-out forecast",
-        values: [undefined, "countdown", "time"],
+        values: [undefined, "countdown", "time", "rate"],
         show: (value) => (value === true ? "on (follows reset format)" : value || "off"),
-        help: "Estimates when quota runs out at current pace; hides when it lasts until reset.",
+        help: "Estimates when quota runs out at current pace (hides when it lasts until reset), or with rate shows the average burn so far (%/h on 5h, %/d on 7d).",
       }
     );
   }

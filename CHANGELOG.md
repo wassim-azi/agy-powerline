@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🚀 Added
 
+- `"forecast": "rate"` on `fiveHourPct`, `weeklyPct`, and `quota` shows the average quota burn so far (`%/h` on 5h windows, `%/d` on 7d ones), even when usage is under pace (#452)
 - `"fixedWidth": true` on the `agentState` widget (**Fixed width** in the editor) keeps its state text 10 columns wide, so the widgets after it no longer jump when the state changes (#449)
 - **Gemini Helium support:** recognizes `gemini-helium` / `Gemini Helium` (and its effort variants such as `xhigh`) as a Google Gemini model for quota bucket selection, and prices it at \$1.50/\$7.50/\$0.075 per 1M tokens (input/output/cached read) in local cost estimates and `usage`
 

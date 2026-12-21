@@ -13,7 +13,8 @@ const {
   formatQuotaForecast,
 } = require("../../src/lib/formatters");
 const { editFields } = require("../../src/lib/widget-options");
-const { droppedSettings } = require("../../src/lib/config-check");
+const { droppedSettings, widgetOptionIssues } = require("../../src/lib/config-check");
+const { SUPPORTED_LANGUAGES, t } = require("../../src/lib/i18n");
 const { buildConfigSchema } = require("../../scripts/site/config-schema");
 const { resolveColor } = require("../../src/lib/widget-style");
 const { readQuota, tightestQuota, resolveCycleWindow } = require("../../src/lib/session");
@@ -955,7 +956,8 @@ function testQuotaMode() {
       earlyFresh === "" &&
       unknownWin === "" &&
       Boolean(forecastField) &&
-      JSON.stringify(forecastSchema?.enum) === JSON.stringify([true, false, "countdown", "time"]),
+      JSON.stringify(forecastSchema?.enum) ===
+        JSON.stringify([true, false, "countdown", "time", "rate"]),
     JSON.stringify({
       countdownPills,
       countdownLines,
@@ -966,6 +968,150 @@ function testQuotaMode() {
       asciiWeekly,
       earlyFresh,
       unknownWin,
+    })
+  );
+
+  // Burn-rate forecast mode (#452): exact math, rounding/bounds, guards, layouts, i18n, narrow fit, and validation.
+  const rateOf = (remaining, elapsedSeconds, windowSeconds, lang) =>
+    formatQuotaForecast(
+      {
+        remaining,
+        resetSeconds: windowSeconds - elapsedSeconds,
+        windowSeconds,
+        elapsedPct: (elapsedSeconds / windowSeconds) * 100,
+      },
+      { format: "rate", lang }
+    );
+
+  const FIVE_H = 18000;
+  const SEVEN_D = 604800;
+  const rateMathCases = [
+    ["5h 75% in 2h", rateOf(25, 7200, FIVE_H), "38%/h"],
+    ["5h 5% in 2h", rateOf(95, 7200, FIVE_H), "2.5%/h"],
+    ["7d 79% in 7d-1d17h", rateOf(21, SEVEN_D - (86400 + 17 * 3600), SEVEN_D), "15%/d"],
+    ["5h <0.1", rateOf(99.9, 7200, FIVE_H), "<0.1%/h"],
+    ["5h 4.0", rateOf(92, 7200, FIVE_H), "4.0%/h"],
+    ["5h 9.9", rateOf(80.12, 7200, FIVE_H), "9.9%/h"],
+    ["5h 9.96 rounds to 10", rateOf(80.08, 7200, FIVE_H), "10%/h"],
+    ["7d >999", rateOf(87, 1000, SEVEN_D), ">999%/d"],
+    ["5h 600s boundary", rateOf(50, 600, FIVE_H), "300%/h"],
+    ["5h 599s hidden", rateOf(50, 599, FIVE_H), ""],
+    ["5h 100% left hidden", rateOf(100, 7200, FIVE_H), ""],
+    ["5h 0% left hidden", rateOf(0, 7200, FIVE_H), ""],
+    [
+      "unknown window hidden",
+      formatQuotaForecast(
+        { remaining: 20, resetSeconds: 20000, windowSeconds: 0, elapsedPct: null },
+        { format: "rate" }
+      ),
+      "",
+    ],
+    [
+      "no reset time left hidden",
+      formatQuotaForecast(
+        { remaining: 20, resetSeconds: 0, windowSeconds: FIVE_H, elapsedPct: 100 },
+        { format: "rate" }
+      ),
+      "",
+    ],
+  ];
+  const badRateMath = rateMathCases.filter(([, actual, expected]) => actual !== expected);
+  record(
+    "forecast rate formats %/h and %/d with rounding, bounds, and auto-hide guards",
+    badRateMath.length === 0,
+    JSON.stringify(badRateMath)
+  );
+
+  const rateWidgets = [
+    { id: "fiveHourPct", forecast: "rate" },
+    { id: "weeklyPct", forecast: "rate" },
+    { id: "quota", forecast: "rate" },
+  ];
+  const ratePills = plain({ layout: "pills", widgets: rateWidgets });
+  const rateLines = plain({ layout: "lines", widgets: rateWidgets });
+  const rateClassic = plain({ layout: "classic", widgets: rateWidgets });
+  const noWeekly = payload();
+  delete noWeekly.quota["gemini-weekly"];
+  const rateQuota5h = plain({ widgets: [{ id: "quota", forecast: "rate" }] }, noWeekly);
+  const rateAscii = plain({ ascii: true, widgets: [{ id: "fiveHourPct", forecast: "rate" }] });
+  const ratePaceDelta = plain({
+    widgets: [{ id: "fiveHourPct", paceDelta: true, forecast: "rate" }],
+  });
+  const countdownUnderPace = plain({ widgets: [{ id: "fiveHourPct", forecast: "countdown" }] });
+  const allRateLayoutsOk = [ratePills, rateLines, rateClassic].every(
+    (out) =>
+      out.includes("72.0% rem · 13%/h") &&
+      out.includes("21.0% rem · 15%/d") &&
+      out.includes("7d 21.0% rem · 15%/d · 1d 17h")
+  );
+  record(
+    "forecast rate renders across all layouts, stays shown under pace, and handles quota/ASCII/paceDelta",
+    allRateLayoutsOk &&
+      !countdownUnderPace.includes("~") &&
+      !countdownUnderPace.includes("%/h") &&
+      rateQuota5h.includes("5h 72.0% rem · 13%/h · 2hr 47m") &&
+      rateAscii.includes("72.0% rem, 13%/h") &&
+      ratePaceDelta.includes("72.0% rem ⇣16% · 13%/h"),
+    JSON.stringify({
+      ratePills,
+      rateLines,
+      rateClassic,
+      rateQuota5h,
+      rateAscii,
+      ratePaceDelta,
+      countdownUnderPace,
+    })
+  );
+
+  const badLangUnits = SUPPORTED_LANGUAGES.flatMap((lang) => {
+    const h = rateOf(25, 7200, FIVE_H, lang);
+    const d = rateOf(21, SEVEN_D - (86400 + 17 * 3600), SEVEN_D, lang);
+    const expectedH = `38%/${t("unit_h", lang)}`;
+    const expectedD = `15%/${t("unit_d", lang)}`;
+    const misses = [];
+    if (h !== expectedH) {
+      misses.push([lang, "h", h, expectedH]);
+    }
+    if (d !== expectedD) {
+      misses.push([lang, "d", d, expectedD]);
+    }
+    return misses;
+  });
+  record(
+    "forecast rate uses localized unit_h and unit_d across all supported languages",
+    badLangUnits.length === 0,
+    JSON.stringify(badLangUnits)
+  );
+
+  const narrowRate = plain({ widgets: rateWidgets }, payload({ terminal_width: 45 }));
+  record(
+    "forecast rate drops before any widget on a narrow terminal",
+    !narrowRate.includes("%/h") &&
+      !narrowRate.includes("%/d") &&
+      narrowRate.includes("72.0%") &&
+      narrowRate.includes("21.0%") &&
+      narrowRate.includes("7d 21.0%"),
+    narrowRate
+  );
+
+  const validForecastIssues = [true, false, "countdown", "time", "rate"].flatMap((forecast) =>
+    widgetOptionIssues({ widgets: [{ id: "weeklyPct", forecast }] })
+  );
+  const badForecastIssues = widgetOptionIssues({ widgets: [{ id: "weeklyPct", forecast: "rat" }] });
+  const badForecastOut = plain({ widgets: [{ id: "fiveHourPct", forecast: "rat" }] });
+  record(
+    "forecast rate is exposed in editor/schema and validated by widgetOptionIssues",
+    Boolean(forecastField?.values?.includes("rate")) &&
+      validForecastIssues.length === 0 &&
+      badForecastIssues.length === 1 &&
+      badForecastIssues[0].includes('unknown forecast "rat"') &&
+      !badForecastOut.includes("%/h") &&
+      !badForecastOut.includes("~"),
+    JSON.stringify({
+      values: forecastField?.values,
+      validForecastIssues,
+      badForecastIssues,
+      badForecastOut,
     })
   );
 }

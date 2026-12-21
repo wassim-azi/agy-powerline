@@ -52,9 +52,10 @@ Use the remaining fraction (`remaining_fraction * 100`) and `reset_in_seconds` (
   - Hidden when `reset_in_seconds` is missing, `0`, placeholder, or larger than the window length.
 - **Pace delta (`"paceDelta": true` on `fiveHourPct`, `weeklyPct`, `quota`)**:
   - Shows points ahead of (`⇡N%`, faster than sustainable) or behind (`⇣N%`, headroom) an even pace (`^` and `v` in ASCII mode). Hides when within half a point of even pace.
-- **Run-out forecast (`"forecast": "countdown" | "time" | true` on `fiveHourPct`, `weeklyPct`, `quota`)**:
-  - Estimates when remaining quota hits `0%` at the current window rate (`runsOutIn = remainingPct / (usedPct / elapsedSeconds)`).
-  - Automatically hides when the quota lasts until reset, during the first 10 minutes of a fresh window, or when window length is unknown.
+- **Run-out forecast (`"forecast": "countdown" | "time" | "rate" | true` on `fiveHourPct`, `weeklyPct`, `quota`)**:
+  - `"countdown"`, `"time"`, and `true` (follows `resetFormat`) estimate when remaining quota hits `0%` at the current window rate (`runsOutIn = remainingPct / (usedPct / elapsedSeconds)`).
+  - `"rate"` shows the measured average burn so far (no `~` prefix): `%/h` on 5-hour windows and `%/d` on 7-day windows using the bar language's day/hour units, `<0.1` below 0.1, one decimal below 10, whole numbers from 10 up, and `>999` above 999.
+  - All modes hide during the first 10 minutes of a fresh window, when window length or reset time is missing/expired, at `100%` left (nothing used), or at `0%` left (empty). `"countdown"` and `"time"` also hide when the quota lasts until reset; `"rate"` stays shown.
   - For hypothetical "what-if" checks without a terminal, mention https://agy-powerline.com/quota-calculator/.
 
 ## 4. Configure quota widgets safely
@@ -69,7 +70,7 @@ Available quota widgets and options (verify against the user's current config be
   - `tokensCycle`, `costCycle`: tokens and estimated USD spent in the active 7-day quota cycle (`"bucket": "auto" | "gemini-weekly" | "3p-weekly"`, requires Node.js 22.13+).
 - **Quick preset**: Show `npx agy-powerline preset --list` first, ask for confirmation before replacing the widget list, then apply `npx agy-powerline preset quotas` (keeps theme and layout). For general styling or non-quota widgets, point to `agy-powerline-customize`.
 - **Key config options** (`$AGY_POWERLINE_HOME/statusline.config.json`, default `~/.agy-powerline/statusline.config.json` or `%USERPROFILE%\.agy-powerline\statusline.config.json`):
-  - Per-widget (`fiveHourPct`, `weeklyPct`, `quota`): `"forecast": "countdown"` (or `"time"` / `true`), `"paceDelta": true`.
+  - Per-widget (`fiveHourPct`, `weeklyPct`, `quota`): `"forecast": "countdown"` (or `"time"` / `"rate"` / `true`), `"paceDelta": true`.
   - Per-widget (meters): `"pace": false`, `"meter": "blocks"` (or `pips`, `cells`, `dots`, `shade`, `squares`, `braille`, `rings`, `ramp`).
   - Per-widget (reset timers): `"format": "countdown" | "time" | "both"`.
   - Per-widget visibility & alerts: `"showBelow": <0-100>`, `"suffix": false`, `"warn"`, `"crit"`, `"blink"`, `"warnColor"`, `"critColor"`, `"showDisabled": true` (on `thirdPartyFiveHour`).

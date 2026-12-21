@@ -29,6 +29,7 @@ const { redact: redactText } = require("./log");
 
 // budgetMode values the budget widgets act on; "used" is the default.
 const BUDGET_MODES = ["used", "remaining"];
+const FORECAST_MODES = [true, false, "countdown", "time", "rate"];
 
 // Only short identifier-like strings and rgb(...) colors that contain no URLs,
 // paths, or secret-like prefixes are echoed in safe structured diagnostics.
@@ -226,6 +227,11 @@ function widgetOptionIssues(raw, options = {}) {
     const shown = (value) => shownValue(value, safe);
     if (widget.budgetMode !== undefined && !BUDGET_MODES.includes(widget.budgetMode)) {
       issues.push(`unknown budgetMode ${shown(widget.budgetMode)} ${where} (used or remaining)`);
+    }
+    if (widget.forecast !== undefined && !FORECAST_MODES.includes(widget.forecast)) {
+      issues.push(
+        `unknown forecast ${shown(widget.forecast)} ${where} (true, false, countdown, time or rate)`
+      );
     }
     if (widget.fixedWidth !== undefined && typeof widget.fixedWidth !== "boolean") {
       issues.push(`invalid fixedWidth ${shown(widget.fixedWidth)} ${where} (true or false)`);
