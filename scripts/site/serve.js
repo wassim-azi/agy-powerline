@@ -39,31 +39,27 @@ function contentType(filePath) {
   return MIME_TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream";
 }
 
-function resolveRedirectPath(realRoot, targetDir) {
-  if (targetDir === realRoot) {
-    return "/";
-  }
-  const rel = path.relative(realRoot, targetDir);
-  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
-    return null;
-  }
-  let current = realRoot;
-  const segments = [];
-  for (const part of rel.split(path.sep)) {
-    let entries;
-    try {
-      entries = fs.readdirSync(current);
-    } catch {
-      return null;
+// Every URL path the site answers, mapped to a file or to a redirect. A request
+// only looks its path up here, so it never becomes a file path or a Location.
+// Symlinks are left out. Read again on each request, so a rebuild shows.
+function siteRoutes(realRoot) {
+  const routes = new Map();
+  const walk = (dir, url) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        routes.set(`${url}${entry.name}`, { redirect: encodeURI(`${url}${entry.name}/`) });
+        walk(full, `${url}${entry.name}/`);
+      } else if (entry.isFile()) {
+        routes.set(`${url}${entry.name}`, { file: full });
+        if (entry.name === "index.html") {
+          routes.set(url, { file: full });
+        }
+      }
     }
-    const exact = entries.find((name) => name === part);
-    if (!exact) {
-      return null;
-    }
-    current = path.join(current, exact);
-    segments.push(encodeURIComponent(exact));
-  }
-  return `/${segments.join("/")}/`;
+  };
+  walk(realRoot, "/");
+  return routes;
 }
 
 function send(res, method, status, type, body, extraHeaders = {}) {
@@ -89,7 +85,6 @@ function sendNotFound(res, method, realRoot) {
 
 function createSiteServer(rootDir = DEFAULT_ROOT) {
   const realRoot = fs.realpathSync(rootDir);
-  const rootPrefix = realRoot.endsWith(path.sep) ? realRoot : `${realRoot}${path.sep}`;
 
   return http.createServer((req, res) => {
     const method = req.method || "GET";
@@ -113,110 +108,29 @@ function createSiteServer(rootDir = DEFAULT_ROOT) {
       send(res, method, 400, "text/plain; charset=utf-8", "Bad Request\n");
       return;
     }
-    if (decoded.includes("\\")) {
-      send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
-      return;
-    }
-
-    const candidate = path.resolve(realRoot, `.${decoded}`);
-    if (candidate !== realRoot && !candidate.startsWith(rootPrefix)) {
-      send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
-      return;
-    }
-
-    let realPath;
+    let route;
     try {
-      realPath = fs.realpathSync(candidate);
-    } catch (err) {
-      if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
-        sendNotFound(res, method, realRoot);
-      } else {
-        send(res, method, 500, "text/plain; charset=utf-8", "Internal Server Error\n");
-      }
-      return;
-    }
-
-    if (realPath === realRoot) {
-      if (!decoded.endsWith("/")) {
-        res.writeHead(301, { Location: "/", "Cache-Control": "no-store" });
-        res.end();
-        return;
-      }
-      realPath = path.join(realRoot, "index.html");
-      try {
-        realPath = fs.realpathSync(realPath);
-      } catch (err) {
-        if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
-          sendNotFound(res, method, realRoot);
-        } else {
-          send(res, method, 500, "text/plain; charset=utf-8", "Internal Server Error\n");
-        }
-        return;
-      }
-    }
-
-    if (!realPath.startsWith(rootPrefix)) {
-      send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
-      return;
-    }
-
-    let stat;
-    try {
-      stat = fs.statSync(realPath);
+      route = siteRoutes(realRoot).get(decoded);
     } catch {
       send(res, method, 500, "text/plain; charset=utf-8", "Internal Server Error\n");
       return;
     }
-
-    if (stat.isDirectory()) {
-      // Build redirect from directory entries under realRoot so //example.com
-      // or //example.com/%2e%2e can never redirect off-origin or emit "//".
-      if (!decoded.endsWith("/")) {
-        const location = resolveRedirectPath(realRoot, realPath);
-        if (!location) {
-          send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
-          return;
-        }
-        res.writeHead(301, { Location: location, "Cache-Control": "no-store" });
-        res.end();
-        return;
-      }
-      const indexCandidate = path.join(realPath, "index.html");
-      let indexReal;
-      try {
-        indexReal = fs.realpathSync(indexCandidate);
-      } catch (err) {
-        if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
-          sendNotFound(res, method, realRoot);
-        } else {
-          send(res, method, 500, "text/plain; charset=utf-8", "Internal Server Error\n");
-        }
-        return;
-      }
-      if (!indexReal.startsWith(rootPrefix)) {
-        send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
-        return;
-      }
-      realPath = indexReal;
-      try {
-        stat = fs.statSync(realPath);
-      } catch {
-        send(res, method, 500, "text/plain; charset=utf-8", "Internal Server Error\n");
-        return;
-      }
-    }
-
-    if (!stat.isFile() || !realPath.startsWith(rootPrefix)) {
+    if (!route) {
       sendNotFound(res, method, realRoot);
       return;
     }
+    if (route.redirect) {
+      res.writeHead(301, { Location: route.redirect, "Cache-Control": "no-store" });
+      res.end();
+      return;
+    }
 
-    fs.readFile(realPath, (err, data) => {
+    fs.readFile(route.file, (err, data) => {
       if (err) {
         send(res, method, 500, "text/plain; charset=utf-8", "Internal Server Error\n");
         return;
       }
-      send(res, method, 200, contentType(realPath), data);
+      send(res, method, 200, contentType(route.file), data);
     });
   });
 }
