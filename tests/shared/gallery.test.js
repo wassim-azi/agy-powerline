@@ -52,7 +52,7 @@ async function run() {
   const galleryThemes = THEME_ORDER.filter((id) => id !== "custom");
 
   const graph = (jsonLd(html)[0] || {})["@graph"] || [];
-  const app = graph.find((node) => node["@type"] === "SoftwareApplication");
+  const app = graph.find((node) => [].concat(node["@type"]).includes("SoftwareApplication"));
   const author = graph.find((node) => node["@type"] === "Person");
   const homeFaq = graph.find((node) => node["@type"] === "FAQPage");
   record(
@@ -80,7 +80,9 @@ async function run() {
       ["de", "de/", de],
     ].every(([lang, slug, markup]) => {
       const g = (jsonLd(markup)[0] || {})["@graph"] || [];
-      const localizedApp = g.find((node) => node["@type"] === "SoftwareApplication");
+      const localizedApp = g.find((node) =>
+        [].concat(node["@type"]).includes("SoftwareApplication")
+      );
       const localizedFaq = g.find((node) => node["@type"] === "FAQPage");
       return (
         g.some((node) => node["@type"] === "WebSite") &&

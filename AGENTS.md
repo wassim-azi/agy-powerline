@@ -18,7 +18,7 @@ Run from repo root:
 | Update snapshots (review diff) | `npm run test:update`                                                                    |
 | Lint / format / fix            | `npm run lint`, `npm run format:check` (`lint:fix`, `format`)                            |
 | Render demo / fixture          | `node src/index.js render --demo` / `... render < tests/fixtures/antigravity-1.3.0.json` |
-| Site / configurator / gallery  | `npm run site`, `npm run configurator`, `npm run gallery`                                |
+| Site / configurator / gallery  | `npm run site`, `npm run site:serve`, `npm run configurator`, `npm run gallery`          |
 | Share cards & site icons       | `npm run site:images` (needs Chrome; updates `assets/site/`)                             |
 | Screenshots / demo GIF         | `npm run screenshots` / `vhs scripts/demo/demo.tape`                                     |
 

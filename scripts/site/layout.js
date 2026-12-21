@@ -270,6 +270,7 @@ function analyticsTags() {
       function gtag() {
         dataLayer.push(arguments);
       }
+      window["ga-disable-${GA_MEASUREMENT_ID}"] = location.hostname !== "agy-powerline.com";
       gtag("consent", "default", {
         ad_storage: "denied",
         ad_user_data: "denied",

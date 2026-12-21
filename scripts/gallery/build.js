@@ -297,7 +297,7 @@ function homeStructuredData(
       sameAs: [AUTHOR_URL, X_URL, LINKEDIN_URL],
     },
     {
-      "@type": "SoftwareApplication",
+      "@type": ["SoftwareApplication", "SoftwareSourceCode"],
       "@id": `${SITE_URL}#app`,
       name: "agy-powerline",
       alternateName: ["agy statusline", "Antigravity CLI statusline", "agy powerline"],
