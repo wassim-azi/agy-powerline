@@ -43,7 +43,7 @@
 | 主题与布局           | 涵盖 `pills`、`lines` 和 `classic` 三种布局的 24 款 WCAG AA 主题（含深色、浅色及色盲友好配色），另有渐变和 9 种进度条样式                                     | [主题画廊](https://agy-powerline.com/themes/)                                                      |
 | 编辑器与设置         | `npx agy-powerline` 打开支持鼠标操作、撤销、示例场景与终端宽度预览、只读 Usage 标签页的分栏实时预览编辑器，并提供 19 项整条状态栏设置。浏览器配置器中同样可用 | [设置](https://agy-powerline.com/settings/) · [网页配置器](https://agy-powerline.com/configure/)   |
 | 安全与隐私           | 零运行时依赖、无网络请求、无遥测，自动备份 `settings.json`                                                                                                    | [安全说明](../../SECURITY.md)                                                                      |
-| 跨平台支持           | 支持 Windows、macOS、Linux 和 WSL，内置诊断工具（`doctor`）                                                                                                   | [安装说明](../install.md) · [故障排查](../troubleshooting.md)                                      |
+| 跨平台支持           | 支持 Windows、macOS、Linux 和 WSL，内置诊断工具（`doctor`）                                                                                                   | [安装说明](../install.md) · [故障排查](guides/troubleshooting.zh-CN.md)                            |
 
 ## 安装
 
@@ -270,7 +270,7 @@ npx agy-powerline doctor       # 检查一切是否为最新
 
 ## 故障排查
 
-请先运行 `npx agy-powerline doctor`：它会检查安装，并告诉你如何修复发现的问题。常见问题以及如何报告错误：[Troubleshooting](../troubleshooting.md)。
+请先运行 `npx agy-powerline doctor`：它会检查安装，并告诉你如何修复发现的问题。常见问题以及如何报告错误：[故障排查](guides/troubleshooting.zh-CN.md)。
 
 ## 隐私与安全
 

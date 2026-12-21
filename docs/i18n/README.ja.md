@@ -43,7 +43,7 @@
 | テーマ & レイアウト            | `pills`、`lines`、`classic` の各レイアウトで使える WCAG AA 準拠の 24 テーマ（ダーク、ライト、色覚多様性対応を含む）、グラデーション、9 種類のメータースタイル                                                                                     | [テーマギャラリー](https://agy-powerline.com/themes/)                                                          |
 | エディター & 設定              | `npx agy-powerline` でマウス操作・元に戻す・サンプルシナリオ・端末幅プレビュー・読み取り専用の Usage ダッシュボードタブを備えた分割ペインのライブプレビューエディターが開き、バー全体の 19 の設定を変更できます。ブラウザーでも同じ設定が使えます | [設定](https://agy-powerline.com/settings/) · [Web コンフィギュレーター](https://agy-powerline.com/configure/) |
 | セキュリティ & プライバシー    | ランタイム依存パッケージ 0、ネットワーク通信なし、テレメトリなし、`settings.json` の自動バックアップ                                                                                                                                              | [セキュリティ](../../SECURITY.md)                                                                              |
-| クロスプラットフォーム         | 組み込みの診断機能（`doctor`）付きで Windows、macOS、Linux、WSL で動作                                                                                                                                                                            | [インストール](../install.md) · [トラブルシューティング](../troubleshooting.md)                                |
+| クロスプラットフォーム         | 組み込みの診断機能（`doctor`）付きで Windows、macOS、Linux、WSL で動作                                                                                                                                                                            | [インストール](../install.md) · [トラブルシューティング](guides/troubleshooting.ja.md)                         |
 
 ## インストール
 
@@ -270,7 +270,7 @@ npx agy-powerline doctor       # すべてが最新か確認
 
 ## トラブルシューティング
 
-まず `npx agy-powerline doctor` を実行してください。インストールを確認し、見つかった問題の直し方を教えてくれます。よくある問題とバグの報告方法：[Troubleshooting](../troubleshooting.md)。
+まず `npx agy-powerline doctor` を実行してください。インストールを確認し、見つかった問題の直し方を教えてくれます。よくある問題とバグの報告方法：[トラブルシューティング](guides/troubleshooting.ja.md)。
 
 ## プライバシーとセキュリティ
 
