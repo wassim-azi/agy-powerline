@@ -136,7 +136,26 @@ function createSiteServer(rootDir = DEFAULT_ROOT) {
       return;
     }
 
-    if (realPath !== realRoot && !realPath.startsWith(rootPrefix)) {
+    if (realPath === realRoot) {
+      if (!decoded.endsWith("/")) {
+        res.writeHead(301, { Location: "/", "Cache-Control": "no-store" });
+        res.end();
+        return;
+      }
+      realPath = path.join(realRoot, "index.html");
+      try {
+        realPath = fs.realpathSync(realPath);
+      } catch (err) {
+        if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
+          sendNotFound(res, method, realRoot);
+        } else {
+          send(res, method, 500, "text/plain; charset=utf-8", "Internal Server Error\n");
+        }
+        return;
+      }
+    }
+
+    if (!realPath.startsWith(rootPrefix)) {
       send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
       return;
     }
