@@ -33,7 +33,7 @@ const { decodePng, resizePng, encodePng } = require("../../scripts/site/png");
 const { cardSlug, SITE_SCRIPT } = require("../../scripts/site/layout");
 const { quotaPace, formatDuration } = require("../../scripts/site/quota-pace");
 const { faqPageData } = require("../../scripts/site/doc-page");
-const { renderMarkdown } = require("../../scripts/site/markdown");
+const { renderMarkdown, stripTags } = require("../../scripts/site/markdown");
 const {
   rateVital,
   createClsTracker,
@@ -1523,8 +1523,8 @@ async function run() {
         app.programmingLanguage !== "JavaScript" ||
         app.runtimePlatform !== "Node.js" ||
         !Array.isArray(app.sameAs) ||
-        !app.sameAs.includes("https://www.npmjs.com/package/agy-powerline-mcp") ||
-        !app.sameAs.includes("https://glama.ai/mcp/servers/wassim-azi/agy-powerline")
+        !app.sameAs.some((u) => u === "https://www.npmjs.com/package/agy-powerline-mcp") ||
+        !app.sameAs.some((u) => u === "https://glama.ai/mcp/servers/wassim-azi/agy-powerline")
       ) {
         badApps.push(`${lang}: ${JSON.stringify(app && { id: app["@id"], sameAs: app.sameAs })}`);
       }
@@ -1548,7 +1548,7 @@ async function run() {
         continue;
       }
       const mdText = fs.readFileSync(mdPath, "utf8");
-      const heroPlain = HOME_TEXT[lang].heroTitle.replace(/<[^>]+>/g, "").trim();
+      const heroPlain = stripTags(HOME_TEXT[lang].heroTitle).trim();
       if (!mdText.trim()) badHomeMds.push(`${lang}: empty`);
       if (mdText === enMd) badHomeMds.push(`${lang}: identical to English`);
       if (!mdText.includes(heroPlain)) badHomeMds.push(`${lang}: missing hero title`);
@@ -1559,6 +1559,27 @@ async function run() {
       badHomeMds.length === 0,
       badHomeMds.join("; ")
     );
+
+    // Strip <script> elements without an HTML-filtering regex for accessibility scanning.
+    const stripScriptElements = (source) => {
+      const lower = source.toLowerCase();
+      let outHtml = "";
+      let pos = 0;
+      while (pos < source.length) {
+        const start = lower.indexOf("<script", pos);
+        if (start === -1) {
+          outHtml += source.slice(pos);
+          break;
+        }
+        outHtml += source.slice(pos, start);
+        const closeStart = lower.indexOf("</script", start);
+        if (closeStart === -1) break;
+        const closeEnd = lower.indexOf(">", closeStart);
+        if (closeEnd === -1) break;
+        pos = closeEnd + 1;
+      }
+      return outHtml;
+    };
 
     // PR B: Agentic Browsing / accessibility invariants across every built HTML page.
     const badTerms = [];
@@ -1582,7 +1603,7 @@ async function run() {
       "wbr",
     ]);
     for (const file of files) {
-      const html = pages[file].replace(/<script\b[\s\S]*?<\/script>/gi, "");
+      const html = stripScriptElements(pages[file]);
       for (const m of html.matchAll(/<div\b[^>]*\bclass="term"[^>]*\btabindex="0"[^>]*>/gi)) {
         const tag = m[0];
         if (!/\brole="region"/.test(tag) || !/\baria-label="[^"]+"/.test(tag)) {
@@ -1637,7 +1658,7 @@ async function run() {
       }
       for (const m of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)) {
         const [, attrs, inner] = m;
-        const text = inner.replace(/<[^>]+>/g, "").trim();
+        const text = stripTags(inner).trim();
         const hasLabel = /\baria-label="[^"]+"/.test(attrs);
         if (!text && !hasLabel) {
           unnamedButtons.push(`${file}: <button${attrs}>`);

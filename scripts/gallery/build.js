@@ -120,7 +120,12 @@ function renderBar(data, config, styles) {
   );
 }
 
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 const attr = (s) => esc(s).replace(/"/g, "&quot;");
 
 // --- Contrast numbers shown on each card -----------------------------------
