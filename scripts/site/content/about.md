@@ -4,15 +4,18 @@ agy-powerline is a free, open-source status line for Google Antigravity CLI (`ag
 
 ## What it works with
 
-| Area               | Supported                                                                                                            |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Antigravity CLI    | Built and tested against agy 1.5.32                                                                                  |
-| Systems            | Windows (cmd and PowerShell), macOS, Linux and WSL; Windows, macOS and Linux are tested in CI                        |
-| Node.js            | 20 or newer, tested on 20, 22 and 24; the widgets that total tokens or cost across conversations need 22.13 or newer |
-| Install            | `npx agy-powerline`, as an agy plugin, or from a release archive without npm ([Install](../../../docs/install.md))   |
-| Terminals          | Truecolor, 256 colors or no color; powerline symbols with a Nerd Font, ASCII mode without one                        |
-| Bar languages      | English, French, Spanish, Japanese, Simplified Chinese, Korean and German                                            |
-| Layouts and themes | Pills, Lines and Classic; 24 themes for dark and light terminals, two of them color-blind safe                       |
+| Area               | Supported                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Antigravity CLI    | Built and tested against agy 1.5.32                                                                                                                                        |
+| Systems            | Windows (cmd and PowerShell), macOS, Linux and WSL; Windows, macOS and Linux are tested in CI                                                                              |
+| Node.js            | 20 or newer, tested on 20, 22 and 24; the widgets that total tokens or cost across conversations need 22.13 or newer                                                       |
+| Install            | `npx agy-powerline`, as an agy plugin, or from a release archive without npm ([Install](../../../docs/install.md))                                                         |
+| Terminals          | Truecolor, 256 colors or no color; powerline symbols with a Nerd Font, ASCII mode without one                                                                              |
+| Bar languages      | English, French, Spanish, Japanese, Simplified Chinese, Korean and German                                                                                                  |
+| Layouts and themes | Pills, Lines and Classic; 24 themes for dark and light terminals, two of them color-blind safe                                                                             |
+| Node.js API        | Read-only async API and JSON Schemas (`require("agy-powerline")`, [API reference](../../../docs/api.md))                                                                   |
+| MCP server         | Opt-in read-only stdio server ([`agy-powerline-mcp`](https://www.npmjs.com/package/agy-powerline-mcp), [setup guide](../../../docs/guides/antigravity-cli-mcp-servers.md)) |
+| agy plugin         | Six Antigravity skills for setup, customizing, quotas, usage, diagnostics and troubleshooting ([plugin guide](../../../docs/guides/antigravity-cli-plugins-and-skills.md)) |
 
 agy-powerline only reads what agy sends and what's on your disk. It needs no account and no API key, and works the same on every Antigravity plan: it shows the quotas agy reports for yours.
 
@@ -43,5 +46,8 @@ Want to help? Read [CONTRIBUTING.md](https://github.com/wassim-azi/agy-powerline
 
 - Source code: [github.com/wassim-azi/agy-powerline](https://github.com/wassim-azi/agy-powerline)
 - Package: [npmjs.com/package/agy-powerline](https://www.npmjs.com/package/agy-powerline)
+- Node.js API: [Programmatic API reference](../../../docs/api.md)
+- MCP server: [npmjs.com/package/agy-powerline-mcp](https://www.npmjs.com/package/agy-powerline-mcp) ([setup guide](../../../docs/guides/antigravity-cli-mcp-servers.md))
+- agy plugin and skills: [Plugins and skills guide](../../../docs/guides/antigravity-cli-plugins-and-skills.md)
 - Release notes: [Changelog](../../../CHANGELOG.md)
 - [Privacy Policy](privacy.md) and [Terms of Service](terms.md)

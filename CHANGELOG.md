@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `doctor` now warns about an unknown `forecast` value on a widget; the valid ones are `true`, `false`, `"countdown"`, `"time"` and `"rate"` (#456)
 - **Gemini 4 cache-write pricing from 2027-01-12:** prices cache writes on `gemini-4-hydrogen` (\$1.875), `gemini-4-neon` (\$3.75), and `gemini-4-carbon` (\$5.00) at 1.25× input starting `2027-01-12` (days before keep the input rate; `gemini-helium` keeps no cache-write fee) (#444)
 
+### 🐛 Fixed
+
+- **Config autocompletion:** the JSON Schema now accepts a `customTheme` with `name`, `base` and `colors` as documented, offers `meter` on widgets instead of `meterStyle`, which the bar ignores there, and completes the `exec` options and `operation` on `git` (#455)
+
 ## [3.1.2] - 2026-12-17
 
 Tested against Antigravity CLI 1.5.32, and the context widget now knows Gemini 4 Hydrogen and Neon's 1M-token window when agy doesn't send it. 🧭

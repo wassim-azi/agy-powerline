@@ -16,7 +16,11 @@ const { spawnSync } = require("child_process");
 const { record, ROOT, NODE } = require("../helpers");
 const { KNOWN_KEYS } = require("../../src/lib/config-check");
 const { VALID_WIDGET_IDS, defaultConfig, mergeConfig } = require("../../src/lib/config");
+const { COLOR_KEYS } = require("../../src/lib/themes");
+const { editFields } = require("../../src/lib/widget-options");
 const { INDEXNOW_KEY, cardPages } = require("../../scripts/site/build");
+const { buildConfigSchema } = require("../../scripts/site/config-schema");
+const { HOME_TEXT } = require("../../scripts/site/home-text");
 const { LOCAL_GUIDES } = require("../../scripts/site/pages-config");
 const {
   parseSitemapEntries,
@@ -1353,6 +1357,140 @@ async function run() {
         eventNames.has('"copy_command"') &&
         eventNames.has('"configurator_copy"'),
       [...eventNames].join(", ")
+    );
+
+    // Config JSON Schema parity: widget options, customTheme shape, and documented example.
+    const configSchema = buildConfigSchema();
+    const widgetProps = configSchema.definitions?.widget?.properties || {};
+    const requiredWidgetProps = [
+      "meter",
+      "cmd",
+      "interval",
+      "timeout",
+      "payload",
+      "colors",
+      "operation",
+    ];
+    const missingWidgetProps = requiredWidgetProps.filter((k) => !Object.hasOwn(widgetProps, k));
+    const missingEditFieldKeys = [];
+    for (const id of VALID_WIDGET_IDS) {
+      for (const field of editFields({ id }, defaultConfig())) {
+        if (!Object.hasOwn(widgetProps, field.key)) {
+          missingEditFieldKeys.push(`${id}.${field.key}`);
+        }
+      }
+    }
+    const customThemeSchema = configSchema.properties?.customTheme;
+    const customThemeKeys = Object.keys(customThemeSchema?.properties || {}).sort();
+    const customThemeColorKeys = Object.keys(
+      customThemeSchema?.properties?.colors?.properties || {}
+    ).sort();
+    const expectedCustomThemeKeys = ["base", "colors", "description", "name"];
+    const baseEnum = customThemeSchema?.properties?.base?.enum || [];
+    const customThemeAllowsArrays = (
+      customThemeSchema?.properties?.colors?.properties?.fiveHour?.oneOf || []
+    ).some((branch) => branch.type === "array");
+    const configDoc = fs.readFileSync(path.join(ROOT, "docs", "configuration.md"), "utf8");
+    const customThemeBlock = configDoc.match(/## Custom theme[\s\S]*?```json\s*([\s\S]*?)\s*```/);
+    const customThemeExample = customThemeBlock
+      ? JSON.parse(customThemeBlock[1]).customTheme
+      : null;
+    const badExampleKeys = [];
+    if (!customThemeExample) {
+      badExampleKeys.push("missing example");
+    } else {
+      for (const k of Object.keys(customThemeExample)) {
+        if (!Object.hasOwn(customThemeSchema.properties, k)) {
+          badExampleKeys.push(`customTheme.${k}`);
+        }
+      }
+      for (const k of Object.keys(customThemeExample.colors || {})) {
+        if (!Object.hasOwn(customThemeSchema.properties.colors.properties, k)) {
+          badExampleKeys.push(`customTheme.colors.${k}`);
+        }
+      }
+    }
+    record(
+      "config schema exposes meter and exec/git options, matches editFields(), and validates customTheme",
+      missingWidgetProps.length === 0 &&
+        !Object.hasOwn(widgetProps, "meterStyle") &&
+        Object.hasOwn(configSchema.properties, "meterStyle") &&
+        missingEditFieldKeys.length === 0 &&
+        JSON.stringify(customThemeKeys) === JSON.stringify(expectedCustomThemeKeys) &&
+        JSON.stringify(customThemeColorKeys) === JSON.stringify([...COLOR_KEYS].sort()) &&
+        !baseEnum.includes("custom") &&
+        customThemeAllowsArrays &&
+        badExampleKeys.length === 0,
+      JSON.stringify({
+        missingWidgetProps,
+        missingEditFieldKeys,
+        customThemeKeys,
+        hasBaseCustom: baseEnum.includes("custom"),
+        customThemeAllowsArrays,
+        badExampleKeys,
+      })
+    );
+
+    // Gemini Helium parity across home-text.js (all 7 locales), index.html.md, and package.json.
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    const homeIndexMd = fs.readFileSync(path.join(out, "index.html.md"), "utf8");
+    const heliumMisses = [];
+    for (const [lang, entry] of Object.entries(HOME_TEXT)) {
+      if (!entry.description.includes("Helium")) {
+        heliumMisses.push(`${lang}.description`);
+      }
+      const modelFaq = entry.faq.filter(([, answer]) => /Hydrogen/.test(answer));
+      if (modelFaq.length === 0 || modelFaq.some(([, answer]) => !answer.includes("Helium"))) {
+        heliumMisses.push(`${lang}.faq`);
+      }
+    }
+    if (!homeIndexMd.includes("Helium")) {
+      heliumMisses.push("index.html.md");
+    }
+    if (!pkg.description.includes("Helium")) {
+      heliumMisses.push("package.json.description");
+    }
+    record(
+      "all 7 home locales, index.html.md, and package.json mention Gemini Helium",
+      heliumMisses.length === 0,
+      heliumMisses.join(", ")
+    );
+
+    // Keep fixture counts in docs/payload.md accurate as fixtures are added.
+    const fixtureDir = path.join(ROOT, "tests", "fixtures");
+    const fixtureFiles = fs
+      .readdirSync(fixtureDir)
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => JSON.parse(fs.readFileSync(path.join(fixtureDir, name), "utf8")));
+    const payloadDoc = fs.readFileSync(path.join(ROOT, "docs", "payload.md"), "utf8");
+    const countMismatches = [];
+    for (const field of [
+      "quota.<bucket>.disabled",
+      "conversation_title",
+      "session_id",
+      "conversation_id",
+      "transcript_path",
+      "email",
+    ]) {
+      const actual = fixtureFiles.filter((data) =>
+        field === "quota.<bucket>.disabled"
+          ? Object.values(data.quota || {}).some((q) => q && Object.hasOwn(q, "disabled"))
+          : Object.hasOwn(data, field)
+      ).length;
+      const escaped = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const match = payloadDoc.match(
+        new RegExp(`\\| \`${escaped}\`[^\\n]*?in (\\d+) of (\\d+) payloads`)
+      );
+      if (!match || Number(match[1]) !== actual || Number(match[2]) !== fixtureFiles.length) {
+        countMismatches.push(
+          `${field}: expected ${actual} of ${fixtureFiles.length}, got ${match ? `${match[1]} of ${match[2]}` : "missing"}`
+        );
+      }
+    }
+    record(
+      "docs/payload.md fixture counts match tests/fixtures/",
+      countMismatches.length === 0,
+      countMismatches.join("; ")
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
