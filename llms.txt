@@ -134,6 +134,7 @@
 - `meter` (`pips`, `cells`, `dots`, `blocks`, `shade`, `squares`, `braille`, `rings`, `ramp`) on `fiveHourBar`, `weeklyBar`, `thirdPartyFiveHour`, `thirdPartyWeekly`, `context` — Overrides `meterStyle` for that widget.
 - `suffix` (`false`) on `quota`, `fiveHourBar`, `fiveHourPct`, `weeklyBar`, `weeklyPct`, `thirdPartyFiveHour`, `thirdPartyWeekly` — Drops the `rem` / `used` word after the percentage (`72.0%`); `quotaMode` still picks the share shown.
 - `badge` (`false`) on `context`, `contextPct` — Hides the `>200k` badge; the widget still turns to the danger color past 200K tokens.
+- `fixedWidth` (`true`) on `agentState` — Keeps the state 10 columns wide (padded or clipped) so later widgets don't move; a tool confirmation shows as `confirm` alone.
 - `showDisabled` (`true`) on `thirdPartyFiveHour` — Keeps showing the 3P 5h bar when Antigravity marks `quota.3p-5h` disabled.
 - `link` on `cwd`, `project` (`"file"` | `true` | `"vscode"` | `"cursor"` | `"zed"`) and `git`, `gitSha` (`true`) — Clickable OSC 8 terminal links to folders, editors, or remote branch/commit URLs (read from `.git/config` with zero spawns; suppressed in `ascii` or `NO_COLOR` mode).
 - `fish` (`true`) on `cwd`, `git` — Abbreviates parent directories (`~/D/r/app`) and slash-separated branch prefixes (`f/a/oauth-login`).

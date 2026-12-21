@@ -272,6 +272,12 @@ function clipText(text, max, ascii = false) {
   return /\x1b\[[0-?]*[ -/]*m/.test(clipped) ? `${clipped}\x1b[0m` : clipped;
 }
 
+// Clips or pads text to exactly `width` terminal columns.
+function padToWidth(text, width, ascii = false) {
+  const clipped = clipText(text, width, ascii);
+  return clipped + " ".repeat(Math.max(0, width - visibleWidth(clipped)));
+}
+
 function isValidMaxWidth(value) {
   return Number.isInteger(value) && value >= 4 && value <= 200;
 }
@@ -357,6 +363,7 @@ module.exports = {
   cutToWidth,
   closeLink,
   clipText,
+  padToWidth,
   isValidMaxWidth,
   limitWidth,
   stripControl,

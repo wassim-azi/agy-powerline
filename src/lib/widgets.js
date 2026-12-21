@@ -25,6 +25,7 @@ const {
   formatMode,
   formatCost,
   limitWidth,
+  padToWidth,
   shortenPath,
   fishPath,
   fishBranch,
@@ -35,6 +36,9 @@ const {
   basenameOf,
 } = require("./formatters");
 const { t } = require("./i18n");
+
+// Columns of `agentState` with `fixedWidth`: fits "confirm" in every bar language.
+const AGENT_STATE_WIDTH = 10;
 
 function renderQuotaMeter(sessionKey, colorSlot, { hideWhenDisabled = false } = {}) {
   return (ctx) => {
@@ -495,16 +499,20 @@ const WIDGET_DEFINITIONS = [
     summary: "what the agent is doing",
     tag: { icon: "🟣", name: "Agent", key: "tag_agent" },
     dropPriority: 27,
+    options: ["fixedWidth"],
     render: (ctx) => {
       if (!ctx.session.agentState && !ctx.session.toolConfirmation) {
         return null;
       }
       const state = ctx.session.agentState ? ctx.session.agentState.replace(/_/g, " ") : "";
-      const text = ctx.session.toolConfirmation
-        ? state
+      const fixed = ctx.widget?.fixedWidth === true;
+      // A fixed width shows the prompt alone: clipping "state (confirm)" would cut it off.
+      const label = ctx.session.toolConfirmation
+        ? state && !fixed
           ? `${state} (${t("confirm", ctx.session.lang)})`
           : t("confirm", ctx.session.lang)
         : state;
+      const text = fixed ? padToWidth(label, AGENT_STATE_WIDTH, ctx.ascii) : label;
       const idle = ctx.session.agentState === "idle" && !ctx.session.toolConfirmation;
       const critical = ctx.session.toolConfirmation || ctx.session.agentState === "error";
       return ctx.agentState({ text, idle, critical });

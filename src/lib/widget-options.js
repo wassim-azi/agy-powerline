@@ -60,6 +60,15 @@ const OPTION_BUILDERS = {
       help: "Keep showing the 3P 5h bar when Antigravity marks quota.3p-5h disabled.",
     },
   ],
+  fixedWidth: () => [
+    {
+      key: "fixedWidth",
+      label: "Fixed width",
+      values: [undefined, true],
+      show: (value) => onOff(value),
+      help: "Always 10 columns, so widgets after it don't move when the state changes. A confirmation shows as confirm.",
+    },
+  ],
   subagentNames: () => [
     {
       key: "names",

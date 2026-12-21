@@ -227,6 +227,9 @@ function widgetOptionIssues(raw, options = {}) {
     if (widget.budgetMode !== undefined && !BUDGET_MODES.includes(widget.budgetMode)) {
       issues.push(`unknown budgetMode ${shown(widget.budgetMode)} ${where} (used or remaining)`);
     }
+    if (widget.fixedWidth !== undefined && typeof widget.fixedWidth !== "boolean") {
+      issues.push(`invalid fixedWidth ${shown(widget.fixedWidth)} ${where} (true or false)`);
+    }
     for (const key of ["showAbove", "showBelow"]) {
       if (widget[key] !== undefined && !isVisibilityThreshold(widget[key])) {
         issues.push(`invalid ${key} ${shown(widget[key])} ${where} (a number from 0 to 100)`);

@@ -332,6 +332,11 @@ function buildConfigSchema() {
           meterStyle: { enum: [...METER_STYLE_IDS] },
           format: { enum: ["countdown", "time", "both"], description: "Reset widgets." },
           short: { type: "boolean", description: "model: the short model name." },
+          fixedWidth: {
+            type: "boolean",
+            description:
+              "agentState: always 10 columns, so later widgets don't move when the state changes.",
+          },
           names: {
             type: "boolean",
             description:
