@@ -9,6 +9,7 @@
 // the sitemap must list exactly the pages search engines should index.
 
 const fs = require("fs");
+const http = require("http");
 const os = require("os");
 const path = require("path");
 const { runInNewContext } = require("vm");
@@ -19,6 +20,7 @@ const { VALID_WIDGET_IDS, defaultConfig, mergeConfig } = require("../../src/lib/
 const { COLOR_KEYS } = require("../../src/lib/themes");
 const { editFields } = require("../../src/lib/widget-options");
 const { INDEXNOW_KEY, cardPages } = require("../../scripts/site/build");
+const { createSiteServer } = require("../../scripts/site/serve");
 const { buildConfigSchema } = require("../../scripts/site/config-schema");
 const { HOME_TEXT } = require("../../scripts/site/home-text");
 const { LOCAL_GUIDES } = require("../../scripts/site/pages-config");
@@ -559,7 +561,7 @@ async function run() {
       ? homeGraph.find((node) => node["@type"] === "HowTo")
       : null;
     const homeApp = Array.isArray(homeGraph)
-      ? homeGraph.find((node) => node["@type"] === "SoftwareApplication")
+      ? homeGraph.find((node) => [].concat(node["@type"]).includes("SoftwareApplication"))
       : null;
     const themesMd = fs.readFileSync(path.join(out, "themes", "index.html.md"), "utf8");
     const configureMd = fs.readFileSync(path.join(out, "configure", "index.html.md"), "utf8");
@@ -1514,10 +1516,11 @@ async function run() {
       for (const m of ldMatches) {
         const parsed = JSON.parse(m[1]);
         const nodes = Array.isArray(parsed["@graph"]) ? parsed["@graph"] : [parsed];
-        app = nodes.find((n) => n["@type"] === "SoftwareApplication") || app;
+        app = nodes.find((n) => [].concat(n["@type"]).includes("SoftwareApplication")) || app;
       }
       if (
         !app ||
+        ![].concat(app["@type"]).includes("SoftwareSourceCode") ||
         app["@id"] !== "https://agy-powerline.com/#app" ||
         !app.codeRepository ||
         app.programmingLanguage !== "JavaScript" ||
@@ -1526,7 +1529,9 @@ async function run() {
         !app.sameAs.some((u) => u === "https://www.npmjs.com/package/agy-powerline-mcp") ||
         !app.sameAs.some((u) => u === "https://glama.ai/mcp/servers/wassim-azi/agy-powerline")
       ) {
-        badApps.push(`${lang}: ${JSON.stringify(app && { id: app["@id"], sameAs: app.sameAs })}`);
+        badApps.push(
+          `${lang}: ${JSON.stringify(app && { type: app["@type"], id: app["@id"], sameAs: app.sameAs })}`
+        );
       }
     }
     record(
@@ -1684,6 +1689,188 @@ async function run() {
       "every button has visible text or an aria-label",
       unnamedButtons.length === 0,
       unnamedButtons.slice(0, 5).join("; ")
+    );
+
+    // PR C: GA is disabled outside agy-powerline.com, before the first gtag() call.
+    const gaBody = [...pages["index.html"].matchAll(/<script>([\s\S]*?)<\/script>/gi)]
+      .map((m) => m[1])
+      .find((body) => body.includes('gtag("consent"'));
+    const runGaHost = (hostname) => {
+      const seen = [];
+      const win = {
+        location: {
+          hostname,
+          origin: `https://${hostname}`,
+          pathname: "/",
+          search: "",
+        },
+        dataLayer: {
+          push(args) {
+            const disableKey = Object.keys(win).find((k) => k.startsWith("ga-disable-"));
+            seen.push({
+              disableKey,
+              value: disableKey ? win[disableKey] : undefined,
+              cmd: args[0],
+            });
+          },
+        },
+      };
+      win.window = win;
+      runInNewContext(gaBody || "", win);
+      return { win, seen };
+    };
+    const prodGa = runGaHost("agy-powerline.com");
+    const localGa = runGaHost("127.0.0.1");
+    record(
+      "GA disable switch is false on agy-powerline.com, true on 127.0.0.1, and set before gtag()",
+      Boolean(gaBody) &&
+        prodGa.seen.length > 0 &&
+        prodGa.seen[0].disableKey &&
+        prodGa.seen[0].value === false &&
+        localGa.seen.length > 0 &&
+        localGa.seen[0].disableKey === prodGa.seen[0].disableKey &&
+        localGa.seen[0].value === true,
+      JSON.stringify({ prod: prodGa.seen[0], local: localGa.seen[0] })
+    );
+
+    // PR C: local preview server (scripts/site/serve.js) tests using http.request so .. stays raw.
+    const rawReq = (port, reqPath, method = "GET") =>
+      new Promise((resolve, reject) => {
+        const req = http.request({ host: "127.0.0.1", port, path: reqPath, method }, (res) => {
+          const chunks = [];
+          res.on("data", (chunk) => chunks.push(chunk));
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode,
+              headers: res.headers,
+              body: Buffer.concat(chunks).toString("utf8"),
+            })
+          );
+        });
+        req.on("error", reject);
+        req.end();
+      });
+
+    const server = createSiteServer(out);
+    const serverFailures = [];
+    const outsideSymlink = path.join(out, "__outside_secret.txt");
+    const rootLink = path.join(root, "site-link");
+    let linkServer = null;
+    try {
+      await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const { port } = server.address();
+      const notFoundHtml = fs.readFileSync(path.join(out, "404.html"), "utf8");
+
+      const homeRes = await rawReq(port, "/");
+      if (
+        homeRes.status !== 200 ||
+        homeRes.headers["content-type"] !== "text/html; charset=utf-8"
+      ) {
+        serverFailures.push(`GET /: ${homeRes.status} ${homeRes.headers["content-type"]}`);
+      }
+      if (homeRes.headers["cache-control"] !== "no-store") {
+        serverFailures.push(`GET / cache-control: ${homeRes.headers["cache-control"]}`);
+      }
+
+      const headRes = await rawReq(port, "/", "HEAD");
+      if (headRes.status !== 200 || headRes.body !== "") {
+        serverFailures.push(`HEAD /: ${headRes.status} bodyLen=${headRes.body.length}`);
+      }
+
+      const postRes = await rawReq(port, "/", "POST");
+      if (postRes.status !== 405 || !String(postRes.headers.allow || "").includes("GET")) {
+        serverFailures.push(`POST /: ${postRes.status} allow=${postRes.headers.allow}`);
+      }
+
+      const themesRedir = await rawReq(port, "/themes");
+      if (themesRedir.status !== 301 || themesRedir.headers.location !== "/themes/") {
+        serverFailures.push(
+          `GET /themes: ${themesRedir.status} loc=${themesRedir.headers.location}`
+        );
+      }
+
+      for (const tricky of ["//example.com", "//example.com/%2e%2e"]) {
+        const res = await rawReq(port, tricky);
+        const loc = String(res.headers.location || "");
+        if (loc.startsWith("//")) {
+          serverFailures.push(`GET ${tricky}: Location=${loc}`);
+        }
+      }
+
+      const jaMd = await rawReq(port, "/ja/index.html.md");
+      if (jaMd.status !== 200 || jaMd.headers["content-type"] !== "text/markdown; charset=utf-8") {
+        serverFailures.push(
+          `GET /ja/index.html.md: ${jaMd.status} ${jaMd.headers["content-type"]}`
+        );
+      }
+
+      const schemaRes = await rawReq(port, "/schema/v1.json");
+      if (
+        schemaRes.status !== 200 ||
+        schemaRes.headers["content-type"] !== "application/json; charset=utf-8"
+      ) {
+        serverFailures.push(
+          `GET /schema/v1.json: ${schemaRes.status} ${schemaRes.headers["content-type"]}`
+        );
+      }
+
+      const missingRes = await rawReq(port, "/nonexistent-page");
+      if (missingRes.status !== 404 || missingRes.body !== notFoundHtml) {
+        serverFailures.push(`GET /nonexistent-page: ${missingRes.status}`);
+      }
+
+      for (const badPath of ["/../package.json", "/%2e%2e%2fpackage.json", "/..%5cpackage.json"]) {
+        const res = await rawReq(port, badPath);
+        if (res.status !== 403 && res.status !== 404) {
+          serverFailures.push(`GET ${badPath}: ${res.status}`);
+        }
+      }
+
+      for (const malformed of ["/%zz", "/%00"]) {
+        const res = await rawReq(port, malformed);
+        if (res.status !== 400) {
+          serverFailures.push(`GET ${malformed}: ${res.status}`);
+        }
+      }
+      const afterBad = await rawReq(port, "/");
+      if (afterBad.status !== 200) {
+        serverFailures.push(`GET / after malformed: ${afterBad.status}`);
+      }
+
+      let canSymlink = false;
+      try {
+        fs.symlinkSync(path.join(ROOT, "package.json"), outsideSymlink);
+        canSymlink = true;
+      } catch {
+        // Symlinks may be disallowed on unprivileged Windows hosts.
+      }
+      if (canSymlink) {
+        const symRes = await rawReq(port, "/__outside_secret.txt");
+        if (symRes.status !== 403 && symRes.status !== 404) {
+          serverFailures.push(`external symlink: ${symRes.status}`);
+        }
+        fs.rmSync(outsideSymlink, { force: true });
+
+        fs.symlinkSync(out, rootLink);
+        linkServer = createSiteServer(rootLink);
+        await new Promise((resolve) => linkServer.listen(0, "127.0.0.1", resolve));
+        const linkRes = await rawReq(linkServer.address().port, "/");
+        if (linkRes.status !== 200) {
+          serverFailures.push(`symlinked rootDir: ${linkRes.status}`);
+        }
+      }
+    } finally {
+      if (linkServer) {
+        await new Promise((resolve) => linkServer.close(resolve));
+      }
+      await new Promise((resolve) => server.close(resolve));
+      fs.rmSync(outsideSymlink, { force: true });
+      fs.rmSync(rootLink, { force: true });
+    }
+    record(
+      "createSiteServer serves clean URLs, MIME types, 404s, blocks traversal/symlinks, and handles malformed paths",
+      serverFailures.length === 0,
+      serverFailures.join("; ")
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
