@@ -30,7 +30,7 @@ On a first install in a terminal (no `statusline.config.json` yet, no `--yes`), 
 
 1. **Symbols:** a sample of the bar and "Do these shapes look right? (Y/n)". Answer `n` if you see boxes or question marks: your terminal's font lacks the Powerline symbols, so `init` turns on [ASCII mode](configuration.md#terminals-ascii-mode-colors-narrow-windows) (`"ascii": true`) and shows the sample again in plain text. Enter keeps the symbols. The Settings tab (`i`) in `npx agy-powerline` changes **ASCII mode** later.
 2. **Preset:** `default`, `compact`, `minimal`, `agent`, `git`, `tokens`, `quotas` or `full`. Enter keeps `default`.
-3. **Layout:** `pills` or `lines`. Enter keeps `pills`.
+3. **Layout:** `pills`, `lines` or `classic`. Enter keeps `pills`.
 4. **Terminal background:** dark, light or color-blind, then the themes for it (Enter keeps `dark-aurora`, `light-paper` or `colorblind-dark`).
 
 Answer the last three with the number of a choice. `npx agy-powerline preset`, `layout`, `theme` and `npx agy-powerline` change your choice later. Without a terminal, or with `--yes`, nothing is asked and you get the default bar, with ASCII mode off unless you pass `--ascii`. Running `init` again never replaces your config.

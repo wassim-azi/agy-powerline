@@ -86,6 +86,8 @@ npx agy-powerline usage 7d     # 或 14d、30d、90d
 
 费用是估算值，总是带 `~` 显示。它按 agy 所提供模型的 Gemini API 和 Claude API 标价计算你的 Token（输入、输出、缓存读取和缓存写入各按各的价格）。这不是账单：agy 套餐是带配额的订阅，这个数字告诉你同样的工作按 API 价格要花多少，以及花在了哪个模型上。
 
+内置价格涵盖 Gemini Helium、Gemini 4 Hydrogen、Neon 和 Carbon，以及 Claude Opus 和 Sonnet 5.5。Gemini Helium 的定价仅列出了隐式缓存，因此没有缓存写入费用。自 2027 年 1 月 12 日起，Gemini 4 Hydrogen、Neon 和 Carbon 的缓存写入按输入价格的 1.25× 计费；在此之前的日期保持输入价格。
+
 没有内置价格的模型使用备用价格。要用你自己的价格，在配置里加一个 `pricing` 映射（方法见[配置](../../configuration.md#widgets)，英文）；无法使用的条目会由 `doctor` 报告。
 
 ## 导出为 JSON 或 CSV

@@ -86,6 +86,8 @@ npx agy-powerline usage 7d     # 또는 14d, 30d, 90d
 
 비용은 추정값이며 항상 `~`와 함께 표시됩니다. agy가 제공하는 모델에 대해 토큰을 Gemini API와 Claude API 정가(입력, 출력, 캐시 읽기, 캐시 쓰기를 각각의 단가)로 계산합니다. 청구서가 아닙니다. agy 플랜은 할당량이 있는 구독이므로, 이 금액은 같은 작업을 API 가격으로 했을 때의 비용과 그것이 어느 모델에 쓰였는지를 알려 줍니다.
 
+내장 단가는 Gemini Helium, Gemini 4 Hydrogen, Neon, Carbon과 Claude Opus 및 Sonnet 5.5를 포함합니다. Gemini Helium은 요금표에 암시적 캐싱만 기재되어 있어 캐시 쓰기 요금이 없습니다. 2027년 1월 12일부터 Gemini 4 Hydrogen, Neon, Carbon의 캐시 쓰기는 입력 단가의 1.25×로 계산되며, 그 이전 날짜는 입력 단가를 유지합니다.
+
 가격이 내장되지 않은 모델에는 대체 단가를 씁니다. 직접 정한 단가를 쓰려면 설정에 `pricing` 맵을 추가하세요(방법은 [설정](../../configuration.md#widgets), 영어). 쓸 수 없는 항목은 `doctor`가 알려 줍니다.
 
 ## JSON이나 CSV로 내보내기

@@ -86,6 +86,8 @@ The dashboard's Highlights card shows the same budgets, so you can check them wi
 
 The cost is an estimate, always shown with a `~`. It prices your tokens at the Gemini API and Claude API list prices for the models agy offers (input, output, cache reads and cache writes, each at its own rate). It isn't a bill: an agy plan is a subscription with quotas, so this tells you what the same work would cost at API prices, and which model it went to.
 
+Built-in prices cover Gemini Helium, Gemini 4 Hydrogen, Neon and Carbon, and Claude Opus and Sonnet 5.5. Gemini Helium has no cache-write fee, because its pricing lists implicit caching only. From January 12, 2027, cache writes on Gemini 4 Hydrogen, Neon and Carbon cost 1.25× the input price; days before that keep the input price.
+
 A model without a built-in price uses a fallback rate. To use your own rates, add a `pricing` map to your config ([Configuration](../configuration.md#widgets) shows how); `doctor` reports any entry it can't use.
 
 ## Export to JSON or CSV

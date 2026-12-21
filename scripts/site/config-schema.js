@@ -39,6 +39,18 @@ const color = {
   description:
     "A theme color slot (model, git, meta, caution...), a basic name (blue, green...), a hex color or rgb(r, g, b).",
 };
+const themeColor = {
+  oneOf: [
+    { type: "string", description: "A hex color or rgb(r, g, b)." },
+    {
+      type: "array",
+      minItems: 3,
+      maxItems: 3,
+      items: { type: "integer", minimum: 0, maximum: 255 },
+      description: "[r, g, b]",
+    },
+  ],
+};
 const glyphs = {
   type: "array",
   maxItems: 16,
@@ -178,9 +190,21 @@ function buildConfigSchema() {
       },
       customTheme: {
         type: "object",
-        description: 'Colors of the "custom" theme.',
+        description: 'The "custom" theme: a built-in base and the colors that differ from it.',
         additionalProperties: false,
-        properties: Object.fromEntries(COLOR_KEYS.map((key) => [key, color])),
+        properties: {
+          name: { type: "string" },
+          description: { type: "string" },
+          base: {
+            enum: [...THEME_ORDER, ...Object.keys(THEME_ALIASES)].filter((id) => id !== "custom"),
+            description: "Built-in theme the other colors come from (default dark-aurora).",
+          },
+          colors: {
+            type: "object",
+            additionalProperties: false,
+            properties: Object.fromEntries(COLOR_KEYS.map((key) => [key, themeColor])),
+          },
+        },
       },
       pricing: {
         type: "object",
@@ -329,7 +353,11 @@ function buildConfigSchema() {
             description:
               "quota, fiveHourPct, weeklyPct: estimate when quota runs out at your current pace (true follows resetFormat), or with rate show the average burn so far (%/h on 5h, %/d on 7d).",
           },
-          meterStyle: { enum: [...METER_STYLE_IDS] },
+          meter: {
+            enum: [...METER_STYLE_IDS],
+            description:
+              "context, fiveHourBar, weeklyBar, thirdPartyFiveHour, thirdPartyWeekly: meter style for this widget.",
+          },
           format: { enum: ["countdown", "time", "both"], description: "Reset widgets." },
           short: { type: "boolean", description: "model: the short model name." },
           fixedWidth: {
@@ -367,6 +395,33 @@ function buildConfigSchema() {
             enum: ["used", "remaining"],
             description:
               "cost, costToday, costWeek, costMonth, costCycle, tokensToday, tokensWeek, tokensMonth, tokensCycle (with budget): show spent/used (default) or remaining balance (+overage when exceeded).",
+          },
+          operation: {
+            type: "boolean",
+            description: "git: false hides the rebase or merge label (default true).",
+          },
+          cmd: {
+            type: "string",
+            description: "exec: the shell command to run (required for that widget).",
+          },
+          interval: {
+            type: "number",
+            minimum: 0,
+            description: "exec: seconds the output is reused (default 10).",
+          },
+          timeout: {
+            type: "number",
+            exclusiveMinimum: 0,
+            description:
+              "exec: timeout in milliseconds (default 500; values higher than 5000 are treated as 5000).",
+          },
+          payload: {
+            type: "boolean",
+            description: "exec: send the session JSON on stdin (default false).",
+          },
+          colors: {
+            type: "boolean",
+            description: "exec: keep the command's ANSI colors (default false).",
           },
           text: { type: "string", description: "customText: the text to show." },
           var: {

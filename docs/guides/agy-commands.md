@@ -1,6 +1,6 @@
 # agy commands and flags: an Antigravity CLI cheat sheet
 
-Google Antigravity CLI (`agy`) has a dozen subcommands and about thirty flags. The ones you need most: `agy changelog` shows the release notes, `agy update` updates agy, `agy usage` shows your quotas, `agy -p "…"` runs one prompt and prints the answer, and `agy -c` continues your last conversation. This page lists the most used ones, from agy 1.5.30's `agy --help`. Run `agy --help`, or `agy help <subcommand>`, to see your own version's.
+Google Antigravity CLI (`agy`) has a dozen subcommands and about thirty flags. The ones you need most: `agy changelog` shows the release notes, `agy update` updates agy, `agy usage` shows your quotas, `agy -p "…"` runs one prompt and prints the answer, and `agy -c` continues your last conversation. This page lists the most used ones, from agy 1.5.32's `agy --help`. Run `agy --help`, or `agy help <subcommand>`, to see your own version's.
 
 - [Release notes, version and updates](#release-notes-version-and-updates)
 - [Quotas, models and sign-in](#quotas-models-and-sign-in)
@@ -14,7 +14,7 @@ Google Antigravity CLI (`agy`) has a dozen subcommands and about thirty flags. T
 ## Release notes, version and updates
 
 ```bash
-agy --version     # the version you run, such as 1.5.30
+agy --version     # the version you run, such as 1.5.32
 agy changelog     # the changelog and release notes
 agy update        # update agy
 ```
