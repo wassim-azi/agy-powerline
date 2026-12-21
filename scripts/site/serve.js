@@ -39,9 +39,31 @@ function contentType(filePath) {
   return MIME_TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream";
 }
 
-function isInsideRoot(realRoot, target) {
-  const rel = path.relative(realRoot, target);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+function resolveRedirectPath(realRoot, targetDir) {
+  if (targetDir === realRoot) {
+    return "/";
+  }
+  const rel = path.relative(realRoot, targetDir);
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
+    return null;
+  }
+  let current = realRoot;
+  const segments = [];
+  for (const part of rel.split(path.sep)) {
+    let entries;
+    try {
+      entries = fs.readdirSync(current);
+    } catch {
+      return null;
+    }
+    const exact = entries.find((name) => name === part);
+    if (!exact) {
+      return null;
+    }
+    current = path.join(current, exact);
+    segments.push(encodeURIComponent(exact));
+  }
+  return `/${segments.join("/")}/`;
 }
 
 function send(res, method, status, type, body, extraHeaders = {}) {
@@ -67,6 +89,7 @@ function sendNotFound(res, method, realRoot) {
 
 function createSiteServer(rootDir = DEFAULT_ROOT) {
   const realRoot = fs.realpathSync(rootDir);
+  const rootPrefix = realRoot.endsWith(path.sep) ? realRoot : `${realRoot}${path.sep}`;
 
   return http.createServer((req, res) => {
     const method = req.method || "GET";
@@ -96,7 +119,7 @@ function createSiteServer(rootDir = DEFAULT_ROOT) {
     }
 
     const candidate = path.resolve(realRoot, `.${decoded}`);
-    if (!isInsideRoot(realRoot, candidate)) {
+    if (candidate !== realRoot && !candidate.startsWith(rootPrefix)) {
       send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
       return;
     }
@@ -113,7 +136,7 @@ function createSiteServer(rootDir = DEFAULT_ROOT) {
       return;
     }
 
-    if (!isInsideRoot(realRoot, realPath)) {
+    if (realPath !== realRoot && !realPath.startsWith(rootPrefix)) {
       send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
       return;
     }
@@ -127,11 +150,14 @@ function createSiteServer(rootDir = DEFAULT_ROOT) {
     }
 
     if (stat.isDirectory()) {
-      // Build redirect from the resolved root-relative path so //example.com
+      // Build redirect from directory entries under realRoot so //example.com
       // or //example.com/%2e%2e can never redirect off-origin or emit "//".
       if (!decoded.endsWith("/")) {
-        const rel = path.relative(realRoot, realPath);
-        const location = rel ? `/${rel.split(path.sep).join("/")}/` : "/";
+        const location = resolveRedirectPath(realRoot, realPath);
+        if (!location) {
+          send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
+          return;
+        }
         res.writeHead(301, { Location: location, "Cache-Control": "no-store" });
         res.end();
         return;
@@ -148,7 +174,7 @@ function createSiteServer(rootDir = DEFAULT_ROOT) {
         }
         return;
       }
-      if (!isInsideRoot(realRoot, indexReal)) {
+      if (!indexReal.startsWith(rootPrefix)) {
         send(res, method, 403, "text/plain; charset=utf-8", "Forbidden\n");
         return;
       }
@@ -161,7 +187,7 @@ function createSiteServer(rootDir = DEFAULT_ROOT) {
       }
     }
 
-    if (!stat.isFile()) {
+    if (!stat.isFile() || !realPath.startsWith(rootPrefix)) {
       sendNotFound(res, method, realRoot);
       return;
     }
