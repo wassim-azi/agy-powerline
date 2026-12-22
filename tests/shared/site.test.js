@@ -1911,8 +1911,7 @@ async function run() {
       badLocalNext.join(", ")
     );
 
-    const hasFaqType = (file) =>
-      jsonLd(pages[file] || "").some((doc) => doc["@type"] === "FAQPage");
+    const hasFaqType = (file) => (pageSchemas[file] || []).includes("FAQPage");
     const badFaqPages = [
       ...[
         "ja/troubleshooting/index.html",
