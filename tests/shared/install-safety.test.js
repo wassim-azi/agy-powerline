@@ -160,6 +160,66 @@ function testOriginalBackupIsKept() {
   }
 }
 
+// Without a settings.json before the first init, there is no untouched file to
+// keep: neither init nor uninstall may save our own settings as the original.
+function testNoOriginalBackupOfOurOwnSettings() {
+  for (const [name, dir] of [
+    ["the default folder", null],
+    ["a custom AGY_POWERLINE_HOME", "my bar"],
+  ]) {
+    const box = sandbox("own-settings");
+    const originalBackup = `${box.settingsPath}.agy-powerline.original.bak`;
+    const env = dir ? { ...box.env, AGY_POWERLINE_HOME: path.join(box.home, dir) } : box.env;
+
+    try {
+      runCli(["init", "--yes"], { env });
+      const second = runCli(["init", "--yes"], { env });
+      const afterInit = fs.existsSync(originalBackup);
+      const uninstall = runCli(["uninstall", "--yes"], { env });
+      record(
+        `our own settings.json is never kept as the original backup (${name})`,
+        second.code === 0 &&
+          uninstall.code === 0 &&
+          !afterInit &&
+          !/^ +original +/m.test(stripAnsi(second.stdout)) &&
+          readJson(`${box.settingsPath}.agy-powerline.bak`)?.statusLine?.type === "command" &&
+          !fs.existsSync(originalBackup),
+        `init ${second.code}, uninstall ${uninstall.code}, original after init: ${afterInit}`
+      );
+
+      const own = JSON.stringify({ theme: "dark" }, null, 2);
+      writeSettings(box, own);
+      runCli(["init", "--yes"], { env });
+      record(
+        `a settings.json the user wrote later is kept as the original backup (${name})`,
+        readText(originalBackup) === own
+      );
+    } finally {
+      box.cleanup();
+    }
+  }
+}
+
+// A script of the user's own is not ours, even when its path looks like it.
+function testOwnWrapperScriptIsBackedUp() {
+  const box = sandbox("own-wrapper");
+  const command = "bash ~/dotfiles/my-agy-powerline/statusline.sh";
+  const original = JSON.stringify({ statusLine: { type: "command", command } }, null, 2);
+
+  try {
+    writeSettings(box, original);
+    runCli(["init", "--yes"], { env: box.env });
+    const second = runCli(["init", "--yes"], { env: box.env });
+    record(
+      "a user's own statusline script stays in the original backup after two inits",
+      second.code === 0 && readText(`${box.settingsPath}.agy-powerline.original.bak`) === original,
+      `exit ${second.code}`
+    );
+  } finally {
+    box.cleanup();
+  }
+}
+
 // Some Windows setups refuse to create symlinks without Developer Mode.
 function symlinkOrSkip(target, link, name) {
   try {
@@ -663,6 +723,8 @@ async function run() {
   testInitRefusesUnparseableSettings();
   testInitPreservesSettingsAndBacksUp();
   testOriginalBackupIsKept();
+  testNoOriginalBackupOfOurOwnSettings();
+  testOwnWrapperScriptIsBackedUp();
   testSymlinkedFilesStayLinked();
   testUninstallDeleteIsScoped();
   testUninstallNoTtyGuards();

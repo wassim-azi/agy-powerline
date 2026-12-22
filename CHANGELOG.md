@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Config autocompletion:** the JSON Schema now accepts a `customTheme` with `name`, `base` and `colors` as documented, offers `meter` on widgets instead of `meterStyle`, which the bar ignores there, and completes the `exec` options and `operation` on `git` (#455)
 - **Custom themes in the Node.js API:** `getStatuslineConfig()` now returns a custom theme's `name`, `description` and `colors`, and leaves out a `base` or color value that isn't safe to show (#459)
+- **Gemini names without the "4":** agy 1.6.1 sends `Gemini Neon` instead of `Gemini 4 Neon`. `Gemini Neon`, `Gemini Hydrogen` and `Gemini Carbon` now get the right prices and share one row in `usage` with their earlier names, and `pricing` accepts both names (#466)
+- **Settings backup:** when agy had no `settings.json` before the first `init`, running `init` or `uninstall` later no longer saves agy-powerline's own settings as `settings.json.agy-powerline.original.bak` (#466)
 
 ## [3.1.2] - 2026-12-17
 

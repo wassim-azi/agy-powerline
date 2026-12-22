@@ -414,13 +414,17 @@ function settingsOriginalBackupPath(file = AGY_SETTINGS) {
 // Two copies before every change: the latest file, replaced each time, and
 // the file as it was before agy-powerline first changed it, written once and
 // never replaced, so running init again can't lose the user's own version.
+// A file that already runs our bar isn't the user's untouched one (there was no
+// settings.json before the first init), so it is never kept as the original.
 // Returns the original backup's path when this call created it.
 function backUpSettings(file) {
   if (!fs.existsSync(file)) {
     return null;
   }
   const original = settingsOriginalBackupPath(file);
-  const created = !fs.existsSync(original);
+  const command = readSettingsForUpdate(file).settings?.statusLine?.command;
+  const ours = ourRenderFlags(command, resolveInstallDir()) !== null;
+  const created = !ours && !fs.existsSync(original);
   if (created) {
     fs.copyFileSync(file, original);
   }
