@@ -109,6 +109,13 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/35888512?v=4",
       "profile": "https://github.com/panda361",
       "contributions": ["code"]
+    },
+    {
+      "login": "ezherulutas",
+      "name": "ezherulutas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/113838177?v=4",
+      "profile": "https://github.com/ezherulutas",
+      "contributions": ["code", "doc", "infra", "test"]
     }
   ]
 }

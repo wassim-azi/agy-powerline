@@ -5,25 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.2.0] - 2026-12-22
+
+See how fast you burn your quotas, get Gemini Helium's real prices, and be ready for Gemini 4's cache-write prices on January 12, 2027. 🔥
+
+### ⚡ TL;DR
+
+- 🔥 **Your burn rate, always visible:** `"forecast": "rate"` shows how fast each quota goes, such as `14%/h` or `29%/d`, even when it will last until reset.
+- 💎 **Gemini Helium:** the bar picks the right quota for it, and cost estimates use its own prices.
+- 💰 **Gemini 4 cache writes from January 12, 2027:** cost estimates switch to the new price on that day, with nothing for you to do.
+- 📌 **A steadier bar:** `"fixedWidth": true` stops the widgets after `agentState` from jumping when the state changes.
 
 ### 🚀 Added
 
-- `"forecast": "rate"` on `fiveHourPct`, `weeklyPct`, and `quota` shows the average quota burn so far (`%/h` on 5h windows, `%/d` on 7d ones), even when usage is under pace (#452)
-- `"fixedWidth": true` on the `agentState` widget (**Fixed width** in the editor) keeps its state text 10 columns wide, so the widgets after it no longer jump when the state changes (#449)
-- **Gemini Helium support:** recognizes `gemini-helium` / `Gemini Helium` (and its effort variants such as `xhigh`) as a Google Gemini model for quota bucket selection, and prices it at \$1.50/\$7.50/\$0.075 per 1M tokens (input/output/cached read) in local cost estimates and `usage`
+- 🔥 **Quota burn rate:** `"forecast": "rate"` on `fiveHourPct`, `weeklyPct`, and `quota` shows the average quota burn so far (`%/h` on 5h windows, `%/d` on 7d ones), even when usage is under pace (#452)
+- 📌 **Fixed-width agent state:** `"fixedWidth": true` on the `agentState` widget (**Fixed width** in the editor) keeps its state text 10 columns wide, so the widgets after it no longer jump when the state changes (#454, thanks @ezherulutas)
+- 💎 **Gemini Helium support:** recognizes `gemini-helium` / `Gemini Helium` (and its effort variants such as `xhigh`) as a Google Gemini model for quota bucket selection, and prices it at \$1.50/\$7.50/\$0.075 per 1M tokens (input/output/cached read) in local cost estimates and `usage` (#443)
+- 📖 **New guides and translations:** agy-powerline.com has guides to [the context window and auto-compaction](https://agy-powerline.com/guides/antigravity-context-window/) and [narrow terminals and split panes](https://agy-powerline.com/guides/narrow-terminals-and-split-panes/). The setup and troubleshooting pages are now also in Japanese, Korean and Simplified Chinese (#463)
 
 ### 🎨 Changed
 
-- `doctor` now warns about an unknown `forecast` value on a widget; the valid ones are `true`, `false`, `"countdown"`, `"time"` and `"rate"` (#456)
-- **Gemini 4 cache-write pricing from 2027-01-12:** prices cache writes on `gemini-4-hydrogen` (\$1.875), `gemini-4-neon` (\$3.75), and `gemini-4-carbon` (\$5.00) at 1.25× input starting `2027-01-12` (days before keep the input rate; `gemini-helium` keeps no cache-write fee) (#444)
+- 💰 **Gemini 4 cache-write pricing from 2027-01-12:** prices cache writes on `gemini-4-hydrogen` (\$1.875), `gemini-4-neon` (\$3.75), and `gemini-4-carbon` (\$5.00) at 1.25× input starting `2027-01-12` (days before keep the input rate; `gemini-helium` keeps no cache-write fee) (#444)
+- 🩺 **`doctor` checks `forecast`:** it now warns about an unknown `forecast` value on a widget; the valid ones are `true`, `false`, `"countdown"`, `"time"` and `"rate"` (#456)
 
 ### 🐛 Fixed
 
-- **Config autocompletion:** the JSON Schema now accepts a `customTheme` with `name`, `base` and `colors` as documented, offers `meter` on widgets instead of `meterStyle`, which the bar ignores there, and completes the `exec` options and `operation` on `git` (#455)
-- **Custom themes in the Node.js API:** `getStatuslineConfig()` now returns a custom theme's `name`, `description` and `colors`, and leaves out a `base` or color value that isn't safe to show (#459)
-- **Gemini names without the "4":** agy 1.6.1 sends `Gemini Neon` instead of `Gemini 4 Neon`. `Gemini Neon`, `Gemini Hydrogen` and `Gemini Carbon` now get the right prices and share one row in `usage` with their earlier names, and `pricing` accepts both names (#466)
-- **Settings backup:** when agy had no `settings.json` before the first `init`, running `init` or `uninstall` later no longer saves agy-powerline's own settings as `settings.json.agy-powerline.original.bak` (#466)
+- 🧩 **Config autocompletion:** the JSON Schema now accepts a `customTheme` with `name`, `base` and `colors` as documented, offers `meter` on widgets instead of `meterStyle`, which the bar ignores there, and completes the `exec` options and `operation` on `git` (#455)
+- 🎨 **Custom themes in the Node.js API:** `getStatuslineConfig()` now returns a custom theme's `name`, `description` and `colors`, and leaves out a `base` or color value that isn't safe to show (#459)
+- 🏷️ **Gemini names without the "4":** agy 1.6.1 sends `Gemini Neon` instead of `Gemini 4 Neon`. `Gemini Neon`, `Gemini Hydrogen` and `Gemini Carbon` now get the right prices and share one row in `usage` with their earlier names, and `pricing` accepts both names (#466)
+- 💾 **Settings backup:** when agy had no `settings.json` before the first `init`, running `init` or `uninstall` later no longer saves agy-powerline's own settings as `settings.json.agy-powerline.original.bak` (#466)
 
 ## [3.1.2] - 2026-12-17
 
