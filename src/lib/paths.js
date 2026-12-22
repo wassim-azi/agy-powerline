@@ -423,7 +423,7 @@ function backUpSettings(file) {
   }
   const original = settingsOriginalBackupPath(file);
   const command = readSettingsForUpdate(file).settings?.statusLine?.command;
-  const ours = looksLikeOurs(command) || ourRenderFlags(command, resolveInstallDir()) !== null;
+  const ours = ourRenderFlags(command, resolveInstallDir()) !== null;
   const created = !ours && !fs.existsSync(original);
   if (created) {
     fs.copyFileSync(file, original);
@@ -589,15 +589,6 @@ function ourRenderFlags(command, installDir, options = {}) {
   return appendedRenderFlags(command, previousStatuslineCommand(command, installDir, options));
 }
 
-// A command from any agy-powerline install, also one in another folder.
-function looksLikeOurs(command) {
-  return (
-    typeof command === "string" &&
-    /statusline\.(cmd|js|sh)/.test(command) &&
-    /agy-powerline/i.test(command)
-  );
-}
-
 // The render flags (`--theme light-paper`, see docs/configuration.md) a user
 // appended to the command init writes: "" when there are none, null when the
 // command is something else.
@@ -628,7 +619,6 @@ module.exports = {
   previousStatuslineCommand,
   appendedRenderFlags,
   ourRenderFlags,
-  looksLikeOurs,
   cmdBreakingChars,
   cmdBreakingMessage,
   windowsLauncherPath,

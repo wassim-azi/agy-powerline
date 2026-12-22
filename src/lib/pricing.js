@@ -136,9 +136,9 @@ const MODEL_ALIASES = {
 // "-tiered-high" or "-5-medium") to their rates.
 const BUILTIN_MATCHERS = [
   [/(?:^|[-_ ])helium(?:$|[-_ ])/, "gemini-helium"],
-  [/(?:4|gemini)[-_ ]hydrogen(?:$|[-_ ])/, "gemini-4-hydrogen"],
-  [/(?:4|gemini)[-_ ]neon(?:$|[-_ ])/, "gemini-4-neon"],
-  [/(?:4|gemini)[-_ ]carbon(?:$|[-_ ])/, "gemini-4-carbon"],
+  [/4[-_ ]hydrogen|gemini[-_ ]hydrogen(?![a-z])/, "gemini-4-hydrogen"],
+  [/4[-_ ]neon|gemini[-_ ]neon(?![a-z])/, "gemini-4-neon"],
+  [/4[-_ ]carbon|gemini[-_ ]carbon(?![a-z])/, "gemini-4-carbon"],
   [/opus[-_ ]?5[.-]5/, "claude-opus-5.5"],
   [/sonnet[-_ ]?5[.-]5/, "claude-sonnet-5.5"],
 ];

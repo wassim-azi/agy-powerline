@@ -12,7 +12,6 @@ const {
   resolveInstallDir,
   statuslineCommand,
   ourRenderFlags,
-  looksLikeOurs,
   readSettingsForUpdate,
   settingsBackupPath,
   writeJsonSafely,
@@ -25,6 +24,14 @@ const GREEN = "\x1b[32m";
 const YELLOW = "\x1b[33m";
 const RED = "\x1b[31m";
 const RESET = "\x1b[0m";
+
+function looksLikeOurs(command) {
+  return (
+    typeof command === "string" &&
+    /statusline\.(cmd|js|sh)/.test(command) &&
+    /agy-powerline/i.test(command)
+  );
+}
 
 function looksLikeInstallDir(dir) {
   return (

@@ -901,6 +901,10 @@ async function run() {
         matchModelPricing("gemini-4-neon", { "Gemini Neon": { input: 9, output: 9 } }).input ===
           9 &&
         matchModelPricing("gemini-neonate").input === DEFAULT_PRICING.default_fallback.input &&
+        matchModelPricing("gemini-4-neon@001").input === 3.0 &&
+        matchModelPricing("gemini-neon@001").input === 3.0 &&
+        matchModelPricing("models/gemini-4-hydrogen:free").input === 1.5 &&
+        matchModelPricing("models/gemini-carbon").input === 4.0 &&
         matchModelPricing("gemini-4-carbon").cached === 0.2 &&
         matchModelPricing("gemini-4-carbon").input === 4.0 &&
         matchModelPricing("Claude Sonnet 5.5").input === 2.0 &&

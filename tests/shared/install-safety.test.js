@@ -200,6 +200,26 @@ function testNoOriginalBackupOfOurOwnSettings() {
   }
 }
 
+// A script of the user's own is not ours, even when its path looks like it.
+function testOwnWrapperScriptIsBackedUp() {
+  const box = sandbox("own-wrapper");
+  const command = "bash ~/dotfiles/my-agy-powerline/statusline.sh";
+  const original = JSON.stringify({ statusLine: { type: "command", command } }, null, 2);
+
+  try {
+    writeSettings(box, original);
+    runCli(["init", "--yes"], { env: box.env });
+    const second = runCli(["init", "--yes"], { env: box.env });
+    record(
+      "a user's own statusline script stays in the original backup after two inits",
+      second.code === 0 && readText(`${box.settingsPath}.agy-powerline.original.bak`) === original,
+      `exit ${second.code}`
+    );
+  } finally {
+    box.cleanup();
+  }
+}
+
 // Some Windows setups refuse to create symlinks without Developer Mode.
 function symlinkOrSkip(target, link, name) {
   try {
@@ -704,6 +724,7 @@ async function run() {
   testInitPreservesSettingsAndBacksUp();
   testOriginalBackupIsKept();
   testNoOriginalBackupOfOurOwnSettings();
+  testOwnWrapperScriptIsBackedUp();
   testSymlinkedFilesStayLinked();
   testUninstallDeleteIsScoped();
   testUninstallNoTtyGuards();

@@ -27,7 +27,7 @@ const { makeUsageDb } = require("./syscalls.test");
 const api = require("../../src/api");
 const schemas = require("../../src/api-schemas");
 
-const RUNTIME_BUNDLE_SHA256 = "73edaec570a258c01d7aafdca2739549b72f857b319b5cb11a813f619386cc55";
+const RUNTIME_BUNDLE_SHA256 = "698c029967a7a9fb8b0b319331cea33f40c7ab0927def1648cfe2d7e34e1c3cc";
 
 function makeSandbox(name) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `agy-api-${name}-`));
