@@ -107,7 +107,7 @@ Nerd Font가 없는 터미널에서는 설치할 때 `npx agy-powerline init --y
 
 `npx agy-powerline`을 실행하면 바의 실시간 미리보기가 있는 에디터가 열립니다. `←` `→`로 Widgets, Presets, Themes, Layout, Powerline, Settings, Usage 탭을 전환하고, `↑` `↓`로 이동, Enter로 선택, `q`로 저장하고 종료합니다. 각 화면의 키는 하단에 표시되며, 전체 목록은 [Configuration](../configuration.md#configurator-keys)에 있습니다.
 
-브라우저를 선호하나요? [브라우저에서 바 만들기](https://agy-powerline.com/configure/)에서 실시간 미리보기로 구성한 뒤 다운로드하거나 가져올 수 있습니다.
+브라우저를 선호하나요? [브라우저에서 바 만들기](https://agy-powerline.com/configure/)에서 실시간 미리보기로 구성한 뒤 다운로드하거나 가져올 수 있습니다. `npx agy-powerline export --link`로 바를 공유할 수 있습니다.
 
 변경 사항은 실행 중인 `agy`의 다음 갱신 시점에 적용됩니다.
 

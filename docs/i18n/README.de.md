@@ -15,7 +15,7 @@
 **Eine schnelle, konfigurierbare agy-Statuszeile für die Google Antigravity CLI (`agy`).**
 
 <p align="center">
-  <img src="../../assets/screenshots/hero-dark.png" alt="Die dreizeilige Classic-Leiste von agy-powerline im Theme dark-neon unter agys Eingabezeile: Modell, Kontext und Cache-Trefferquote, Git-Branch; Gemini-5h- und -7d-Kontingente mit Tempomarkern, Kosten, Sitzungsdauer, RAM und Version; aufgebrauchte Anthropic-5h- und -7d-Kontingente, ihre Balken voll und rot auslaufend" width="900">
+  <img src="../../assets/screenshots/hero-dark.png" alt="Die dreizeilige Classic-Leiste von agy-powerline im Theme dark-neon unter agys Eingabezeile: Modell, Kontext und Cache-Trefferquote, Git-Branch; Gemini-5h- und -7T-Kontingente mit Tempomarkierungen, Kosten, Sitzungsdauer, RAM und Version; aufgebrauchte Anthropic-5h- und -7T-Kontingente, ihre Balken voll und rot auslaufend" width="900">
 </p>
 
 <details>
@@ -80,14 +80,14 @@ Starte `agy` danach einmal neu. Details: [Installation als Plugin](../install.md
 
 Installiere das Plugin einmalig mit `agy plugin install https://github.com/wassim-azi/agy-powerline` und rufe dann jeden Skill in einer `agy`-Sitzung über seinen Slash-Befehl (z. B. `/agy-powerline-setup`) oder in normaler Sprache auf:
 
-| Skill                                                                            | Zweck                                                                                                                        | Wann verwenden                                                              | Beispielanfragen                                                                                                |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [`agy-powerline-setup`](../../skills/agy-powerline-setup/SKILL.md)               | Statusleiste installieren oder aktualisieren und `settings.json` verknüpfen                                                  | Ersteinrichtung, Upgrades oder Aktivieren des ASCII-Modus                   | `/agy-powerline-setup`, „Richte agy-powerline als meine Statusleiste ein.“                                      |
-| [`agy-powerline-customize`](../../skills/agy-powerline-customize/SKILL.md)       | Themes, Presets, Layouts, Pill-Enden und Farbverläufe wechseln oder Konfigurationen ex-/importieren                          | Visuelles Anpassen, Wechseln von Widgets oder Teilen von Konfigurationen    | `/agy-powerline-customize`, „Wechsle zu einem hellen Theme.“, „Verwende das compact-Preset.“                    |
-| [`agy-powerline-troubleshoot`](../../skills/agy-powerline-troubleshoot/SKILL.md) | Fehlende Leisten, ungültige Konfigurationen, Node-/npm-Probleme, Nerd-Font-Glyphen und OS-/WSL-Besonderheiten beheben        | Wenn die Leiste nicht mehr erscheint, Kästchen zeigt oder Fehler meldet     | `/agy-powerline-troubleshoot`, „Meine Statusleiste funktioniert nicht mehr.“, „Repariere meine Konfiguration.“  |
-| [`agy-powerline-usage`](../../skills/agy-powerline-usage/SKILL.md)               | Token-Verbrauch (heute, 7T, 30T, 90T), Cache-Trefferraten, Modellanteile und geschätzte API-Kosten auswerten                 | Token-Verlauf und geschätzte API-Kostenberichte (Node.js 22.13+)            | `/agy-powerline-usage`, „Wie viele Tokens habe ich heute verbraucht?“, „Welches Modell kostet mich am meisten?“ |
-| [`agy-powerline-quota`](../../skills/agy-powerline-quota/SKILL.md)               | 5-Stunden- und Wochenkontingente für Gemini und Drittanbieter, Resets, Tempo-Marker, Prognosen und Kontingent-Widgets prüfen | Verbleibendes Live-Kontingent, Erschöpfungsprognosen und Kontingent-Widgets | `/agy-powerline-quota`, „Wie viel Kontingent habe ich noch?“, „Reicht mein Kontingent bis zum Reset?“           |
-| [`agy-powerline-diagnostics`](../../skills/agy-powerline-diagnostics/SKILL.md)   | Strukturierte, schreibgeschützte Systemprüfung für Node, Dateien, Konfiguration, `settings.json` und Launcher-Start          | Vollständige Installationsprüfung oder Diagnoseberichte                     | `/agy-powerline-diagnostics`, „Führe einen Gesundheitscheck aus.“, „Erstelle einen Diagnosebericht.“            |
+| Skill                                                                            | Zweck                                                                                                                             | Wann verwenden                                                              | Beispielanfragen                                                                                                |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [`agy-powerline-setup`](../../skills/agy-powerline-setup/SKILL.md)               | Statuszeile installieren oder aktualisieren und `settings.json` verknüpfen                                                        | Ersteinrichtung, Upgrades oder Aktivieren des ASCII-Modus                   | `/agy-powerline-setup`, „Richte agy-powerline als meine Statuszeile ein.“                                       |
+| [`agy-powerline-customize`](../../skills/agy-powerline-customize/SKILL.md)       | Themes, Presets, Layouts, Pill-Enden und Farbverläufe wechseln oder Konfigurationen ex-/importieren                               | Visuelles Anpassen, Wechseln von Widgets oder Teilen von Konfigurationen    | `/agy-powerline-customize`, „Wechsle zu einem hellen Theme.“, „Verwende das compact-Preset.“                    |
+| [`agy-powerline-troubleshoot`](../../skills/agy-powerline-troubleshoot/SKILL.md) | Fehlende Leisten, ungültige Konfigurationen, Node-/npm-Probleme, Nerd-Font-Glyphen und OS-/WSL-Besonderheiten beheben             | Wenn die Leiste nicht mehr erscheint, Kästchen zeigt oder Fehler meldet     | `/agy-powerline-troubleshoot`, „Meine Statuszeile funktioniert nicht mehr.“, „Repariere meine Konfiguration.“   |
+| [`agy-powerline-usage`](../../skills/agy-powerline-usage/SKILL.md)               | Token-Verbrauch (heute, 7T, 30T, 90T), Cache-Trefferraten, Modellanteile und geschätzte API-Kosten auswerten                      | Token-Verlauf und geschätzte API-Kostenberichte (Node.js 22.13+)            | `/agy-powerline-usage`, „Wie viele Tokens habe ich heute verbraucht?“, „Welches Modell kostet mich am meisten?“ |
+| [`agy-powerline-quota`](../../skills/agy-powerline-quota/SKILL.md)               | 5-Stunden- und Wochenkontingente für Gemini und Drittanbieter, Resets, Tempomarkierungen, Prognosen und Kontingent-Widgets prüfen | Verbleibendes Live-Kontingent, Erschöpfungsprognosen und Kontingent-Widgets | `/agy-powerline-quota`, „Wie viel Kontingent habe ich noch?“, „Reicht mein Kontingent bis zum Reset?“           |
+| [`agy-powerline-diagnostics`](../../skills/agy-powerline-diagnostics/SKILL.md)   | Strukturierte, schreibgeschützte Systemprüfung für Node, Dateien, Konfiguration, `settings.json` und Launcher-Start               | Vollständige Installationsprüfung oder Diagnoseberichte                     | `/agy-powerline-diagnostics`, „Führe einen Gesundheitscheck aus.“, „Erstelle einen Diagnosebericht.“            |
 
 Oder füge diese Anweisung in eine `agy`-Sitzung ein:
 
@@ -100,14 +100,14 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 Für ein Terminal ohne Nerd Font lässt sich der ASCII-Modus gleich bei der Installation mit `npx agy-powerline init --yes --ascii` aktivieren oder später (`Settings` über `i` in `npx agy-powerline`).
 
 <p align="center">
-  <img src="../../assets/demo.gif" alt="Interaktiver Editor von agy-powerline: Sitzungskosten per Eingabe von cost hinzufügen, Vorlagen und Themes per / filtern, Pills, Lines und Classic in der Live-Vorschau vergleichen, Anzeigestile unter Settings prüfen und das Nutzungs-Dashboard im Usage-Tab von 7 bis 90 Tage durchschalten" width="850">
+  <img src="../../assets/demo.gif" alt="Interaktiver Editor von agy-powerline: Sitzungskosten per Eingabe von cost hinzufügen, Vorlagen und Themes per / filtern, Pills, Lines und Classic in der Live-Vorschau vergleichen, Anzeigestile unter Settings prüfen und das Nutzungs-Dashboard im Usage-Tab von 7 bis 90 Tagen durchschalten" width="850">
 </p>
 
 ## Anpassung
 
 `npx agy-powerline` öffnet einen Editor mit Live-Vorschau deiner Statuszeile. Wechsle mit `←` `→` zwischen Widgets, Presets, Themes, Layout, Powerline, Settings und Usage, navigiere mit `↑` `↓`, wähle mit Enter aus und speichere und beende mit `q`. Die Tasten für jeden Bildschirm stehen unten; die vollständige Liste findest du unter [Konfiguration](../configuration.md#configurator-keys).
 
-Lieber im Browser? [Stelle deine Leiste im Browser zusammen](https://agy-powerline.com/configure/) – mit Live-Vorschau zum Herunterladen oder Importieren.
+Lieber im Browser? [Stelle deine Leiste im Browser zusammen](https://agy-powerline.com/configure/) – mit Live-Vorschau, zum Herunterladen oder Importieren. Teile deine Leiste mit `npx agy-powerline export --link`.
 
 Änderungen werden in einer laufenden `agy`-Sitzung bei der nächsten Aktualisierung übernommen.
 

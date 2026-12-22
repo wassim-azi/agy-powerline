@@ -107,7 +107,7 @@ Install the agy-powerline statusline. First run `npx agy-powerline render --demo
 
 `npx agy-powerline` 会打开一个带有状态栏实时预览的编辑器。用 `←` `→` 在 Widgets、Presets、Themes、Layout、Powerline、Settings 和 Usage 之间切换，`↑` `↓` 移动，Enter 选择，`q` 保存并退出。每个界面的按键都显示在底部；完整列表见 [Configuration](../configuration.md#configurator-keys)。
 
-更喜欢浏览器？可以[在浏览器中定制状态栏](https://agy-powerline.com/configure/)并实时预览，然后下载或导入配置。
+更喜欢浏览器？可以[在浏览器中定制状态栏](https://agy-powerline.com/configure/)并实时预览，然后下载或导入配置。用 `npx agy-powerline export --link` 可以分享你的状态栏。
 
 正在运行的 `agy` 会在下次刷新时应用更改。
 

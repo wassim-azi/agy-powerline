@@ -107,7 +107,7 @@ Pour un terminal sans police Nerd Font, activez le mode ASCII dès l’installat
 
 `npx agy-powerline` ouvre un éditeur qui affiche un aperçu en temps réel de votre barre d’état. Utilisez `←` et `→` pour passer d’un onglet à l’autre (Widgets, Presets, Themes, Layout, Powerline, Settings, Usage) ; `↑` et `↓` pour vous déplacer ; Entrée pour sélectionner ; et `q` pour enregistrer et quitter. Les touches disponibles sont affichées en bas de chaque écran. La liste complète figure dans la [documentation de configuration](../configuration.md#configurator-keys).
 
-Vous préférez le navigateur ? [Composez votre barre dans le navigateur](https://agy-powerline.com/configure/) avec un aperçu en direct, puis téléchargez-la ou importez-la.
+Vous préférez le navigateur ? [Composez votre barre dans le navigateur](https://agy-powerline.com/configure/) avec un aperçu en direct, puis téléchargez-la ou importez-la. Partagez votre barre avec `npx agy-powerline export --link`.
 
 Les modifications s’appliquent à une session `agy` en cours lors de l’actualisation suivante.
 

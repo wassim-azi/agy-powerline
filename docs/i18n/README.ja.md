@@ -107,7 +107,7 @@ Nerd Font のないターミナルでは、インストール時に `npx agy-pow
 
 `npx agy-powerline` を実行すると、バーのライブプレビュー付きのエディターが開きます。`←` `→` で Widgets、Presets、Themes、Layout、Powerline、Settings、Usage を切り替え、`↑` `↓` で移動、Enter で選択、`q` で保存して終了します。各画面のキーは画面下部に表示されます。キーの一覧は [Configuration](../configuration.md#configurator-keys) にあります。
 
-ブラウザーの方がよければ、[ブラウザーでバーを作成](https://agy-powerline.com/configure/)してライブプレビューで確認し、ダウンロードまたはインポートできます。
+ブラウザーの方がよければ、[ブラウザーでバーを作成](https://agy-powerline.com/configure/)してライブプレビューで確認し、ダウンロードまたはインポートできます。`npx agy-powerline export --link` でバーを共有できます。
 
 変更は、実行中の `agy` の次回の更新時に反映されます。
 
