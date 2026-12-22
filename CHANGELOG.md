@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Fixed
 
 - **Config autocompletion:** the JSON Schema now accepts a `customTheme` with `name`, `base` and `colors` as documented, offers `meter` on widgets instead of `meterStyle`, which the bar ignores there, and completes the `exec` options and `operation` on `git` (#455)
+- **Custom themes in the Node.js API:** `getStatuslineConfig()` now returns a custom theme's `name`, `description` and `colors`, and leaves out a `base` or color value that isn't safe to show (#459)
 
 ## [3.1.2] - 2026-12-17
 
