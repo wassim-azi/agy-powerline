@@ -60,10 +60,18 @@
   "guides-nerd-font-symbols": "9a452ad75dd0f2fd",
   "guides-moving-from-gemini-cli": "05d7aa133e04efd2",
   "guides-workshop": "712285658244696e",
+  "guides-antigravity-context-window": "5fc573b3a05a4fca",
+  "guides-narrow-terminals-and-split-panes": "d7d3373fd0affa9d",
   "ja-guides-antigravity-quota": "f354a94283e54ff6",
   "ja-guides-antigravity-usage-and-cost": "c41564e5792be0fc",
+  "ja-guides-add-statusline-to-antigravity-cli": "f046b374630bec17",
+  "ja-troubleshooting": "f9c33ab750eec3c3",
   "zh-cn-guides-antigravity-quota": "a255481ab541a750",
   "zh-cn-guides-antigravity-usage-and-cost": "8be8246309313641",
+  "zh-cn-guides-add-statusline-to-antigravity-cli": "790318a5bd418435",
+  "zh-cn-troubleshooting": "71e96164542ded0f",
   "ko-guides-antigravity-quota": "bfb0566177d7eacf",
-  "ko-guides-antigravity-usage-and-cost": "93103feac19d7bf5"
+  "ko-guides-antigravity-usage-and-cost": "93103feac19d7bf5",
+  "ko-guides-add-statusline-to-antigravity-cli": "c7bfddb18d467701",
+  "ko-troubleshooting": "450811e3f6bda4d2"
 }
