@@ -24,20 +24,20 @@ Widths account for wide emojis and East Asian characters as two columns. On wide
 
 ## Real output at 80, 60 and 40 columns
 
-These renders come directly from agy-powerline's default Pills layout with the built-in sample session (`--color none` shown here for plain text). At 80 columns the Git branch fits; at 60 columns the branch drops and the weekly reset disappears; at 40 columns only the shortened model name and the 5-hour quota remain.
+These renders come from agy-powerline's default Pills layout with the built-in sample session, shown here without colors and pill caps. At 80 columns the icons and labels go, but every widget stays. At 60 columns the model name is shorter, and the Git branch and both reset timers are hidden. At 40 columns only the model name and the 5-hour quota remain.
 
 80 columns:
 
 ```text
- 🤖 Gemini 4 Hydrogen (High)    💾 •••••••••••• 149.3K/1.0M (14.2%)   🌿 ● main
- •••••●•••••• 72.0% rem │ 2hr 47m               •••••••••●•• 21.0% rem │ 1d 17h
+ Gemini 4 Hydrogen (High)     •••••••••••• 149.3K/1.0M (14.2%)     ● main
+ •••••●•••••• 72.0% rem │ 2hr 47m           •••••••••●•• 21.0% rem │ 1d 17h
 ```
 
 60 columns:
 
 ```text
- 4 Hydrogen·High           •••••••••••• 149.3K/1.0M (14.2%)
- •••••●•••••• 72.0% rem │ 2hr 47m    •••••••••●•• 21.0% rem
+ 4 Hydrogen·High       •••••••••••• 149.3K/1.0M (14.2%)
+ •••••●•••••• 72.0% rem          •••••••••●•• 21.0% rem
 ```
 
 40 columns:
@@ -61,7 +61,7 @@ The same 60-column session with `"overflow": "wrap"` keeps the icons, labels, Gi
 
 ```text
  🤖 Gemini 4 Hydrogen (High)
- 💾 •••••••••••• 149.3K/1.0M (14.2%)              🌿 ● main
+ 💾 •••••••••••• 149.3K/1.0M (14.2%)          🌿 ● main
  ⏳ •••••●•••••• 72.0% rem │ 🔄 Reset: 2hr 47m
  📅 •••••••••●•• 21.0% rem │ 🔄 Reset: 1d 17h
 ```
@@ -90,11 +90,11 @@ You can also cycle **Row overflow** (`fit`, `wrap`) in the Settings tab (`i`) of
 
 [Open in configurator](https://agy-powerline.com/configure/#eyJhZ3lQb3dlcmxpbmUiOnsidmVyc2lvbiI6IjMuMS4yIn0sImNvbXBhY3RMYWJlbHMiOnRydWUsInRpZ2h0UGlsbHMiOnRydWUsIndpZGdldHMiOlt7ImlkIjoibW9kZWwiLCJzaG9ydCI6dHJ1ZX0seyJpZCI6ImN3ZCIsImZpc2giOnRydWUsImRlcHRoIjoyfSx7ImlkIjoiZ2l0IiwiZmlzaCI6dHJ1ZSwibWF4V2lkdGgiOjIwfSx7ImlkIjoibGluZUJyZWFrIn0seyJpZCI6InF1b3RhIn0seyJpZCI6ImNvbnRleHQifV19)
 
-On the default Pills bar at 60 columns, turning on both options brings both `● main` and the weekly reset timer (`1d 17h`) back onto the two rows:
+On the default Pills bar at 60 columns, turning on both options makes room for the 5-hour reset timer (`2hr 47m`) again:
 
 ```text
-4 Hydrogen·High    •••••••••••• 149.3K/1.0M (14.2%)   ● main
-•••••●•••••• 72.0% rem│2hr 47m •••••••••●•• 21.0% rem│1d 17h
+4 Hydrogen·High         •••••••••••• 149.3K/1.0M (14.2%)
+•••••●•••••• 72.0% rem│2hr 47m    •••••••••●•• 21.0% rem
 ```
 
 If you want to trim even further, `"suffix": false` removes `rem` / `used` on quota widgets, and `"badge": false` hides the `>200k` badge on context widgets ([Terminals](../configuration.md#terminals-ascii-mode-colors-narrow-windows)). Test your own layout in the [browser configurator](https://agy-powerline.com/configure/) or check a quota layout in the [quota pace calculator](https://agy-powerline.com/quota-calculator/).

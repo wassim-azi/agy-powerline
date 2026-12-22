@@ -37,7 +37,7 @@ $env:AGY_CLI_AUTO_COMPACT_OVERRIDE = "800K"
 agy
 ```
 
-To apply the override for a single session on macOS or Linux, prefix the command directly: `AGY_CLI_AUTO_COMPACT_OVERRIDE=80% agy`. Values above the model's context window are capped at that window.
+To apply the override for a single session on macOS or Linux, prefix the command directly: `AGY_CLI_AUTO_COMPACT_OVERRIDE=80% agy`.
 
 ## Compact on demand with `/compact`
 
@@ -79,7 +79,7 @@ The value must be a whole number of tokens between `1024` and `100000000`, and l
 
 ## Watch prompt caching with `cacheHit`
 
-The `cacheHit` widget shows the share of the latest prompt that was read from the prompt cache, such as `⚡ 85%`. Adding it next to `context` helps you spot when a large session stops reusing cached context—for example after switching models or waiting past a cache window—and starts re-reading full prompts.
+The `cacheHit` widget shows the share of the latest prompt that was read from the prompt cache, such as `⚡ Cache hit: 58%`. Adding it next to `context` helps you spot when a large session stops reusing cached context—for example after switching models or waiting past a cache window—and starts re-reading full prompts.
 
 ```json
 {
@@ -87,7 +87,7 @@ The `cacheHit` widget shows the share of the latest prompt that was read from th
 }
 ```
 
-Pair it with `cacheRead` and `cacheCreate` in the `tokens` preset (`npx agy-powerline preset tokens`) when you want exact token counts alongside the hit percentage.
+Add `cacheRead` and `cacheCreate` when you want the exact token counts next to the percentage. The `tokens` preset (`npx agy-powerline preset tokens`) shows `cacheHit` with your session tokens.
 
 ## Questions
 

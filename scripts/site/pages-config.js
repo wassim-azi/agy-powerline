@@ -340,7 +340,7 @@ const LOCAL_GUIDES = [
     name: "故障排查",
     title: "agy 状态栏故障排查 - agy-powerline",
     description:
-      "排查并修复 agy-powerline 的常见问题：先运行 doctor 诊断，解决 agy 命令找不到、图标乱码、升级 Node 后状态栏消失、Windows 路径限制、配置 JSON 错误、连续失败 30 次被禁用、只读 SQLite 用量统计要求以及如何安全报告 bug。",
+      "排查并修复 agy-powerline 的常见问题：先运行 doctor 诊断，解决 agy 命令找不到、图标乱码、升级 Node 后状态栏消失、Windows 路径限制、配置 JSON 错误、连续失败 30 次被禁用、只读 SQLite 用量统计要求以及如何安全地报告 bug。",
   },
   {
     lang: "ko",
@@ -408,7 +408,7 @@ const LOCAL_TEXT = {
       "guides/antigravity-quota/": "剩余、重置时间与节奏标记的读法。",
       "guides/antigravity-usage-and-cost/": "按天、按模型查看 Token 与估算费用。",
       "guides/add-statusline-to-antigravity-cli/": "settings.json 配置与最小示例脚本。",
-      "troubleshooting/": "doctor 诊断、常见问题与安全报告 bug。",
+      "troubleshooting/": "doctor 诊断、常见问题与 bug 报告方法。",
     },
     codeBlock: "代码示例",
   },
