@@ -1,7 +1,8 @@
 name: Welcome
 
 # Greets a person's first issue with pointers to the troubleshooting docs and
-# the good first issues. A first pull request is greeted by pull-requests.yml.
+# the good first issues. A first pull request is greeted by pull-requests.yml, so
+# pr_message is never posted here, but the action fails without it.
 on:
   issues:
     types: [opened]
@@ -19,9 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: write # comments on a first issue
+      pull-requests: read # the action also lists pull requests
     steps:
       - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
         with:
+          pr_message: Thanks for your first pull request to agy-powerline!
           issue_message: |
             Thanks for opening your first issue in agy-powerline!
 
