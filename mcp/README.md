@@ -20,7 +20,7 @@ A read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) std
   "mcpServers": {
     "agy-powerline": {
       "command": "npx",
-      "args": ["-y", "agy-powerline-mcp@0.1.3"]
+      "args": ["-y", "agy-powerline-mcp@0.1.4"]
     }
   }
 }
@@ -29,7 +29,7 @@ A read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) std
 **Option 2: `agy mcp add`.** This writes the same stdio entry to `~/.gemini/config/mcp_config.json`:
 
 ```sh
-agy mcp add agy-powerline -- npx -y agy-powerline-mcp@0.1.3
+agy mcp add agy-powerline -- npx -y agy-powerline-mcp@0.1.4
 ```
 
 `agy mcp add` flags (such as `--env KEY=value`) go before the server name, and the `--` stops `agy` from reading `-y` as one of its own flags. Remove the server with `agy mcp remove agy-powerline`.
@@ -49,6 +49,8 @@ Every tool is read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempo
 | `get_themes_catalog`    | `kind`: `"dark"` \| `"light"` \| `"colorblind"`           | `getThemesCatalog({ kind })`            |
 | `get_usage_report`      | `window`: `"7d"` \| `"14d"` \| `"30d"` \| `"90d"` (`30d`) | `getUsageReport({ window })`            |
 | `get_diagnostics`       | none                                                      | `runDiagnostics()`                      |
+
+When a client connects, the server also sends short `instructions`: which tool to call first, and what the server can't do. Whether the agent sees them depends on the client.
 
 ### `get_statusline_config`
 

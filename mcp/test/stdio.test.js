@@ -17,7 +17,12 @@ const { API_SCHEMAS } = require("agy-powerline/schemas");
 const { InMemoryTransport, fromJsonSchema } = require("@modelcontextprotocol/server");
 const { Client } = require("@modelcontextprotocol/client");
 const { StdioClientTransport } = require("@modelcontextprotocol/client/stdio");
-const { createServer, READ_ONLY_ANNOTATIONS } = require("../src/server");
+const {
+  createServer,
+  READ_ONLY_ANNOTATIONS,
+  SERVER_INSTRUCTIONS,
+  TOOL_SPECS,
+} = require("../src/server");
 
 const MCP_DIR = path.resolve(__dirname, "..");
 
@@ -400,6 +405,35 @@ describe("agy-powerline-mcp end-to-end over stdio", () => {
             tool.outputSchema,
             schemaByTool[tool.name],
             `${tool.name} outputSchema must match Phase 1 API_SCHEMAS`
+          );
+        }
+      });
+    } finally {
+      fs.rmSync(box.root, { recursive: true, force: true });
+    }
+  });
+
+  it("sends short server instructions that name only real tools", async () => {
+    const box = createSandbox();
+    try {
+      await withStdioClient(packed.binPath, box.env(), async (client) => {
+        const instructions = client.getInstructions();
+        assert.equal(instructions, SERVER_INSTRUCTIONS);
+        assert.ok(
+          instructions.length <= 800,
+          `Instructions use context in every session, keep them short (${instructions.length})`
+        );
+
+        const named = new Set(instructions.match(/\b[a-z]+(?:_[a-z]+)+\b/g));
+        assert.ok(named.size > 0, "Instructions must name the tools they explain");
+        for (const name of named) {
+          assert.ok(EXPECTED_TOOLS.includes(name), `Instructions name an unknown tool: ${name}`);
+        }
+        for (const { name, description } of TOOL_SPECS) {
+          assert.equal(
+            instructions.includes(description),
+            false,
+            `Instructions must not repeat the description of ${name}`
           );
         }
       });

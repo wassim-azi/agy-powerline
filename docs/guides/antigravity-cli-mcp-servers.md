@@ -85,7 +85,7 @@ On Windows, agy 1.5.32 started a plain `npx` command without a `cmd /c` wrapper.
 Add it with `agy mcp add`:
 
 ```bash
-agy mcp add agy-powerline -- npx -y agy-powerline-mcp@0.1.3
+agy mcp add agy-powerline -- npx -y agy-powerline-mcp@0.1.4
 ```
 
 or in `~/.gemini/config/mcp_config.json`:
@@ -95,7 +95,7 @@ or in `~/.gemini/config/mcp_config.json`:
   "mcpServers": {
     "agy-powerline": {
       "command": "npx",
-      "args": ["-y", "agy-powerline-mcp@0.1.3"]
+      "args": ["-y", "agy-powerline-mcp@0.1.4"]
     }
   }
 }
