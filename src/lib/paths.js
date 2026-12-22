@@ -414,13 +414,17 @@ function settingsOriginalBackupPath(file = AGY_SETTINGS) {
 // Two copies before every change: the latest file, replaced each time, and
 // the file as it was before agy-powerline first changed it, written once and
 // never replaced, so running init again can't lose the user's own version.
+// A file that already runs our bar isn't the user's untouched one (there was no
+// settings.json before the first init), so it is never kept as the original.
 // Returns the original backup's path when this call created it.
 function backUpSettings(file) {
   if (!fs.existsSync(file)) {
     return null;
   }
   const original = settingsOriginalBackupPath(file);
-  const created = !fs.existsSync(original);
+  const command = readSettingsForUpdate(file).settings?.statusLine?.command;
+  const ours = looksLikeOurs(command) || ourRenderFlags(command, resolveInstallDir()) !== null;
+  const created = !ours && !fs.existsSync(original);
   if (created) {
     fs.copyFileSync(file, original);
   }
@@ -585,6 +589,15 @@ function ourRenderFlags(command, installDir, options = {}) {
   return appendedRenderFlags(command, previousStatuslineCommand(command, installDir, options));
 }
 
+// A command from any agy-powerline install, also one in another folder.
+function looksLikeOurs(command) {
+  return (
+    typeof command === "string" &&
+    /statusline\.(cmd|js|sh)/.test(command) &&
+    /agy-powerline/i.test(command)
+  );
+}
+
 // The render flags (`--theme light-paper`, see docs/configuration.md) a user
 // appended to the command init writes: "" when there are none, null when the
 // command is something else.
@@ -615,6 +628,7 @@ module.exports = {
   previousStatuslineCommand,
   appendedRenderFlags,
   ourRenderFlags,
+  looksLikeOurs,
   cmdBreakingChars,
   cmdBreakingMessage,
   windowsLauncherPath,

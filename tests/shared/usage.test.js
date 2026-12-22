@@ -891,6 +891,16 @@ async function run() {
         matchModelPricing("parahelium").input === DEFAULT_PRICING.default_fallback.input &&
         matchModelPricing("gemini-4-hydrogen-tiered-high").output === 7.5 &&
         matchModelPricing("Gemini 4 Neon (High)").input === 3.0 &&
+        matchModelPricing("Gemini Neon (High)").input === 3.0 &&
+        matchModelPricing("gemini-neon-high").output === 15.0 &&
+        matchModelPricing("Gemini Hydrogen").output === 7.5 &&
+        matchModelPricing("Gemini Carbon (High)").input === 4.0 &&
+        matchModelPricing("Gemini Neon", null, "2027-01-12").cacheWrite === 3.75 &&
+        matchModelPricing("Gemini Neon", { "gemini-4-neon": { input: 9, output: 9 } }).input ===
+          9 &&
+        matchModelPricing("gemini-4-neon", { "Gemini Neon": { input: 9, output: 9 } }).input ===
+          9 &&
+        matchModelPricing("gemini-neonate").input === DEFAULT_PRICING.default_fallback.input &&
         matchModelPricing("gemini-4-carbon").cached === 0.2 &&
         matchModelPricing("gemini-4-carbon").input === 4.0 &&
         matchModelPricing("Claude Sonnet 5.5").input === 2.0 &&
@@ -1200,6 +1210,10 @@ async function run() {
       "gemini-4-hydrogen": canonicalModelName("gemini-4-hydrogen"),
       "gemini-4-hydrogen-tiered-high": canonicalModelName("gemini-4-hydrogen-tiered-high"),
       "Gemini 4 Neon (Low)": canonicalModelName("Gemini 4 Neon (Low)"),
+      "Gemini Neon (High)": canonicalModelName("Gemini Neon (High)"),
+      "gemini-hydrogen-xhigh": canonicalModelName("gemini-hydrogen-xhigh"),
+      "Gemini Carbon": canonicalModelName("Gemini Carbon"),
+      "Gemini Argon (Low)": canonicalModelName("Gemini Argon (Low)"),
       "claude-sonnet-5-5-low": canonicalModelName("claude-sonnet-5-5-low"),
       "claude-opus-5-5-xhigh": canonicalModelName("claude-opus-5-5-xhigh"),
       "gemini-4-argon-trial": canonicalModelName("gemini-4-argon-trial"),
@@ -1217,6 +1231,10 @@ async function run() {
         canonical["gemini-4-hydrogen"] === "gemini-4-hydrogen" &&
         canonical["gemini-4-hydrogen-tiered-high"] === "gemini-4-hydrogen" &&
         canonical["Gemini 4 Neon (Low)"] === "gemini-4-neon" &&
+        canonical["Gemini Neon (High)"] === "gemini-4-neon" &&
+        canonical["gemini-hydrogen-xhigh"] === "gemini-4-hydrogen" &&
+        canonical["Gemini Carbon"] === "gemini-4-carbon" &&
+        canonical["Gemini Argon (Low)"] === "gemini-4-argon" &&
         canonical["claude-sonnet-5-5-low"] === "claude-sonnet-5.5" &&
         canonical["claude-opus-5-5-xhigh"] === "claude-opus-5.5" &&
         canonical["gemini-4-argon-trial"] === "gemini-4-argon" &&

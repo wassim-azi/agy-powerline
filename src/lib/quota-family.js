@@ -37,6 +37,15 @@ const MODEL_FAMILIES = {
   "gemini-4-neon": "gemini",
   "gemini 4 carbon": "gemini",
   "gemini-4-carbon": "gemini",
+  // Newer names of the same models, without the "4" (agy 1.6.1).
+  "gemini hydrogen": "gemini",
+  "gemini-hydrogen": "gemini",
+  "gemini neon": "gemini",
+  "gemini-neon": "gemini",
+  "gemini carbon": "gemini",
+  "gemini-carbon": "gemini",
+  "gemini argon": "gemini",
+  "gemini-argon": "gemini",
   // Retired from agy, but older payloads still name it; it drew on the Gemini
   // buckets like the other Gemini models.
   "gemini 4 argon": "gemini",

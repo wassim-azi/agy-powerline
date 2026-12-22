@@ -111,6 +111,11 @@ const MODEL_ALIASES = {
   "gemini 4 hydrogen": "gemini-4-hydrogen",
   "gemini 4 neon": "gemini-4-neon",
   "gemini 4 carbon": "gemini-4-carbon",
+  // Newer names of the same models, without the "4" (agy 1.6.1).
+  "gemini-hydrogen": "gemini-4-hydrogen",
+  "gemini-neon": "gemini-4-neon",
+  "gemini-carbon": "gemini-4-carbon",
+  "gemini-argon": "gemini-4-argon",
   "claude opus 5.5": "claude-opus-5.5",
   "claude sonnet 5.5": "claude-sonnet-5.5",
   "claude-opus-5-5": "claude-opus-5.5",
@@ -131,9 +136,9 @@ const MODEL_ALIASES = {
 // "-tiered-high" or "-5-medium") to their rates.
 const BUILTIN_MATCHERS = [
   [/(?:^|[-_ ])helium(?:$|[-_ ])/, "gemini-helium"],
-  [/4[-_ ]hydrogen/, "gemini-4-hydrogen"],
-  [/4[-_ ]neon/, "gemini-4-neon"],
-  [/4[-_ ]carbon/, "gemini-4-carbon"],
+  [/(?:4|gemini)[-_ ]hydrogen(?:$|[-_ ])/, "gemini-4-hydrogen"],
+  [/(?:4|gemini)[-_ ]neon(?:$|[-_ ])/, "gemini-4-neon"],
+  [/(?:4|gemini)[-_ ]carbon(?:$|[-_ ])/, "gemini-4-carbon"],
   [/opus[-_ ]?5[.-]5/, "claude-opus-5.5"],
   [/sonnet[-_ ]?5[.-]5/, "claude-sonnet-5.5"],
 ];
@@ -251,7 +256,10 @@ function normalizePricingOverrides(raw) {
     if (count >= MAX_PRICING_OVERRIDES) {
       break;
     }
-    const key = sanitizeModelKey(rawKey).toLowerCase();
+    // Either name of a model works as a key ("gemini-neon", "gemini-4-neon").
+    const name = sanitizeModelKey(rawKey).toLowerCase();
+    const alias = [name, name.replace(/ /g, "-")].find((k) => Object.hasOwn(MODEL_ALIASES, k));
+    const key = alias ? MODEL_ALIASES[alias] : name;
     if (!key || !spec || typeof spec !== "object" || Array.isArray(spec)) {
       continue;
     }
