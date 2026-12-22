@@ -471,7 +471,7 @@ const HOME_TEXT = {
       ],
     ],
     paceGuide: "Cómo funciona el marcador de ritmo (en inglés) →",
-    usageGuide: "Ver tu uso de tokens y su costo (en inglés) →",
+    usageGuide: "Ver tu uso de tokens y su coste (en inglés) →",
     stepsEyebrow: "Empezar",
     stepsTitle: "Lista en un minuto",
     steps: [
@@ -1408,7 +1408,7 @@ const HOME_TEXT = {
       ],
       [
         "Welche Kontingente werden angezeigt?",
-        'Die 5-Stunden- und 7-Tage-Kontingente von Google Gemini (Helium, Hydrogen, Neon, Carbon), und die 5-Stunden- und 7-Tage-Kontingente von Anthropic (Claude und Sonnet), jeweils mit Reset-Zeit. Der <a href="/guides/antigravity-quota/">Kontingent-Guide</a> (auf Englisch) erklärt die Anzeigen.',
+        'Die 5-Stunden- und 7-Tage-Kontingente von Google Gemini (Helium, Hydrogen, Neon, Carbon) und die 5-Stunden- und 7-Tage-Kontingente von Anthropic (Claude und Sonnet), jeweils mit Reset-Zeit. Der <a href="/guides/antigravity-quota/">Kontingent-Guide</a> (auf Englisch) erklärt die Anzeigen.',
       ],
     ],
     allQuestions: "Alle Fragen (auf Englisch) →",

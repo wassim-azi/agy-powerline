@@ -23,7 +23,7 @@ const { INDEXNOW_KEY, cardPages } = require("../../scripts/site/build");
 const { createSiteServer } = require("../../scripts/site/serve");
 const { buildConfigSchema } = require("../../scripts/site/config-schema");
 const { HOME_TEXT } = require("../../scripts/site/home-text");
-const { LOCAL_GUIDES } = require("../../scripts/site/pages-config");
+const { LOCAL_GUIDES, localGuideNext } = require("../../scripts/site/pages-config");
 const {
   parseSitemapEntries,
   diffSitemapUrls,
@@ -1871,6 +1871,63 @@ async function run() {
       "createSiteServer serves clean URLs, MIME types, 404s, blocks traversal/symlinks, and handles malformed paths",
       serverFailures.length === 0,
       serverFailures.join("; ")
+    );
+
+    // PR D: alternates on /troubleshooting/ and its translations, localGuideNext() invariants,
+    // and FAQPage structured data presence/absence on translated guides.
+    const expectedAlternates = ["en", "ja", "zh-CN", "ko", "x-default"];
+    const troubleshootingFiles = [
+      "troubleshooting/index.html",
+      "ja/troubleshooting/index.html",
+      "zh-cn/troubleshooting/index.html",
+      "ko/troubleshooting/index.html",
+    ];
+    const missingTroubleshootingAlts = troubleshootingFiles.filter((file) => {
+      const html = pages[file] || "";
+      const langs = [
+        ...html.matchAll(/<link\b[^>]*rel="alternate"[^>]*hreflang="([^"]+)"[^>]*>/gi),
+      ].map((m) => m[1]);
+      return !expectedAlternates.every((code) => langs.includes(code));
+    });
+    record(
+      "/troubleshooting/ and its three translations each list en, ja, zh-CN, ko and x-default as alternates",
+      missingTroubleshootingAlts.length === 0,
+      missingTroubleshootingAlts.join(", ")
+    );
+
+    const badLocalNext = LOCAL_GUIDES.filter((guide) => {
+      const next = localGuideNext(guide);
+      const hrefs = next.map(([href]) => href);
+      return (
+        next.length !== 3 ||
+        new Set(hrefs).size !== 3 ||
+        hrefs.includes(`/${guide.path}`) ||
+        next.some(([, title, text]) => !title || !text)
+      );
+    }).map((guide) => guide.path);
+    record(
+      "localGuideNext() gives three distinct links with title and text, never pointing to the page itself",
+      badLocalNext.length === 0,
+      badLocalNext.join(", ")
+    );
+
+    const hasFaqType = (file) => (pageSchemas[file] || []).includes("FAQPage");
+    const badFaqPages = [
+      ...[
+        "ja/troubleshooting/index.html",
+        "zh-cn/troubleshooting/index.html",
+        "ko/troubleshooting/index.html",
+      ].filter(hasFaqType),
+      ...[
+        "ja/guides/add-statusline-to-antigravity-cli/index.html",
+        "zh-cn/guides/add-statusline-to-antigravity-cli/index.html",
+        "ko/guides/add-statusline-to-antigravity-cli/index.html",
+      ].filter((file) => !hasFaqType(file)),
+    ];
+    record(
+      "translated troubleshooting pages omit FAQPage data and translated add-statusline pages include it",
+      badFaqPages.length === 0,
+      badFaqPages.join(", ")
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

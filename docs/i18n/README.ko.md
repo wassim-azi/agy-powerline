@@ -43,7 +43,7 @@
 | 테마 & 레이아웃      | `pills`, `lines`, `classic` 전반에서 WCAG AA 대비를 통과한 24개 테마(다크, 라이트, 색약 친화 포함), 그라데이션과 9가지 미터 스타일                                                                                              | [테마 갤러리](https://agy-powerline.com/themes/)                                                        |
 | 에디터 & 설정        | `npx agy-powerline`은 마우스 지원, 실행 취소, 샘플 시나리오, 터미널 너비 미리보기, 읽기 전용 Usage 대시보드 탭, 바 전체 19가지 설정을 갖춘 분할 패널 실시간 미리보기 에디터를 엽니다. 브라우저에서도 같은 설정을 쓸 수 있습니다 | [설정](https://agy-powerline.com/settings/) · [웹 설정기](https://agy-powerline.com/configure/)         |
 | 보안 & 개인정보      | 런타임 의존성 0, 네트워크 호출 없음, 텔레메트리 없음, `settings.json` 자동 백업                                                                                                                                                 | [보안](../../SECURITY.md)                                                                               |
-| 크로스 플랫폼        | 내장 진단 도구(`doctor`)와 함께 Windows, macOS, Linux, WSL 지원                                                                                                                                                                 | [설치](../install.md) · [문제 해결](../troubleshooting.md)                                              |
+| 크로스 플랫폼        | 내장 진단 도구(`doctor`)와 함께 Windows, macOS, Linux, WSL 지원                                                                                                                                                                 | [설치](../install.md) · [문제 해결](guides/troubleshooting.ko.md)                                       |
 
 ## 설치
 
@@ -107,7 +107,7 @@ Nerd Font가 없는 터미널에서는 설치할 때 `npx agy-powerline init --y
 
 `npx agy-powerline`을 실행하면 바의 실시간 미리보기가 있는 에디터가 열립니다. `←` `→`로 Widgets, Presets, Themes, Layout, Powerline, Settings, Usage 탭을 전환하고, `↑` `↓`로 이동, Enter로 선택, `q`로 저장하고 종료합니다. 각 화면의 키는 하단에 표시되며, 전체 목록은 [Configuration](../configuration.md#configurator-keys)에 있습니다.
 
-브라우저를 선호하나요? [브라우저에서 바 만들기](https://agy-powerline.com/configure/)에서 실시간 미리보기로 구성한 뒤 다운로드하거나 가져올 수 있습니다.
+브라우저를 선호하나요? [브라우저에서 바 만들기](https://agy-powerline.com/configure/)에서 실시간 미리보기로 구성한 뒤 다운로드하거나 가져올 수 있습니다. `npx agy-powerline export --link`로 바를 공유할 수 있습니다.
 
 변경 사항은 실행 중인 `agy`의 다음 갱신 시점에 적용됩니다.
 
@@ -270,7 +270,7 @@ npx agy-powerline doctor       # 모든 것이 최신인지 확인
 
 ## 문제 해결
 
-먼저 `npx agy-powerline doctor`를 실행하세요. 설치를 점검하고 해결 방법을 알려줍니다. 일반적인 문제와 버그 신고 방법: [Troubleshooting](../troubleshooting.md).
+먼저 `npx agy-powerline doctor`를 실행하세요. 설치를 점검하고 해결 방법을 알려줍니다. 일반적인 문제와 버그 신고 방법: [문제 해결](guides/troubleshooting.ko.md).
 
 ## 개인정보 및 보안
 

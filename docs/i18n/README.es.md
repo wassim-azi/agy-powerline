@@ -54,7 +54,7 @@ npx agy-powerline             # instala la barra de estado y abre el editor
 agy                           # inicia Antigravity
 ```
 
-En un terminal, `npx agy-powerline` instala los scripts (o actualiza los antiguos conservando tu configuración), enlaza `settings.json` (tras crear una copia de seguridad y preguntar antes de reemplazar un `statusLine` existente) y abre el editor con vista previa en vivo. Reinicia `agy` una vez después. Para instalaciones automatizadas, usa `npx agy-powerline init --yes`. Detalles: [cómo funciona la instalación](../install.md).
+En un terminal, `npx agy-powerline` instala los scripts (o actualiza los antiguos conservando tu configuración), configura `settings.json` (tras crear una copia de seguridad y preguntar antes de reemplazar un `statusLine` existente) y abre el editor con vista previa en vivo. Reinicia `agy` una vez después. Para instalaciones automatizadas, usa `npx agy-powerline init --yes`. Detalles: [cómo funciona la instalación](../install.md).
 
 <details>
 <summary>Captura de pantalla: la barra en una sesión real de agy (Windows Terminal)</summary>
@@ -107,7 +107,7 @@ Para un terminal sin fuentes Nerd Font, activa el modo ASCII al instalar, con `n
 
 `npx agy-powerline` abre un editor con una vista previa en tiempo real de tu barra. Usa `←` `→` para alternar entre Widgets, Presets, Themes, Layout, Powerline, Settings y Usage, `↑` `↓` para desplazarte, Enter para seleccionar y `q` para guardar y salir. Las teclas de cada pantalla se muestran en la parte inferior; la lista completa se encuentra en [Configuración](../configuration.md#configurator-keys).
 
-¿Prefieres el navegador? [Construye tu barra en el navegador](https://agy-powerline.com/configure/) con vistas previas en tiempo real, y luego descárgala o impórtala.
+¿Prefieres el navegador? [Construye tu barra en el navegador](https://agy-powerline.com/configure/) con vistas previas en tiempo real, y luego descárgala o impórtala. Comparte tu barra con `npx agy-powerline export --link`.
 
 Los cambios se aplican a una sesión en ejecución de `agy` en su siguiente refresco.
 

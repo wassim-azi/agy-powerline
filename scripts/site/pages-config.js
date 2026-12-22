@@ -234,6 +234,22 @@ const GUIDES = [
     description:
       "A free, ready-to-run 30-minute workshop for meetups and student groups: how agy's status bar works, installing one, reading quotas and making it your own.",
   },
+  {
+    source: "docs/guides/antigravity-context-window.md",
+    path: "guides/antigravity-context-window/",
+    name: "Antigravity CLI context window and auto-compaction",
+    title: "Antigravity CLI context window & auto-compaction",
+    description:
+      "Why agy compacts before the full window, how to set AGY_CLI_AUTO_COMPACT_OVERRIDE, use /compact, and track compactionLimit and cacheHit in agy-powerline.",
+  },
+  {
+    source: "docs/guides/narrow-terminals-and-split-panes.md",
+    path: "guides/narrow-terminals-and-split-panes/",
+    name: "Narrow terminals and split panes",
+    title: "Narrow terminals and split panes - agy-powerline",
+    description:
+      "How agy-powerline fits terminal_width with overflow fit or wrap, compactLabels, tightPills, fish, depth, maxWidth, OSC 8 links and real 80/60/40 renders.",
+  },
 ];
 
 // The guides translated for the languages most of their readers search in.
@@ -263,6 +279,27 @@ const LOCAL_GUIDES = [
     faq: "よくある質問",
   },
   {
+    lang: "ja",
+    of: "guides/add-statusline-to-antigravity-cli/",
+    source: "docs/i18n/guides/add-statusline-to-antigravity-cli.ja.md",
+    path: "ja/guides/add-statusline-to-antigravity-cli/",
+    name: "Antigravity CLI にステータスラインを追加する方法",
+    title: "Antigravity CLI にステータスラインを追加する方法 - agy",
+    description:
+      "agy の settings.json に statusLine を設定する方法。1 つのコマンドでのセットアップ、Windows・macOS・Linux 向けのコマンド、agy が送る JSON ペイロード、最小限のカスタムスクリプト、動作確認とよくある質問を詳しく解説します。",
+    faq: "よくある質問",
+  },
+  {
+    lang: "ja",
+    of: "troubleshooting/",
+    source: "docs/i18n/guides/troubleshooting.ja.md",
+    path: "ja/troubleshooting/",
+    name: "トラブルシューティング",
+    title: "agy ステータスラインのトラブルシューティング - agy-powerline",
+    description:
+      "agy-powerline の問題を解決するガイド。doctor での診断、agy の PATH エラー、文字化け、Node 更新後にバーが消えたとき、Windows のパス、設定 JSON のエラー、30 回連続失敗、プライバシーに配慮したバグ報告とペイロード記録の方法を解説します。",
+  },
+  {
     lang: "zh-CN",
     of: "guides/antigravity-quota/",
     source: "docs/i18n/guides/antigravity-quota.zh-CN.md",
@@ -283,6 +320,27 @@ const LOCAL_GUIDES = [
     description:
       "运行 npx agy-powerline usage，按天、按周、按模型查看 Antigravity CLI 的 Token 用量和估算费用，旁边就是实时的 5 小时和每周配额上限。只读、离线运行的本地终端仪表盘，不上传任何数据，也没有遥测。",
     faq: "常见问题",
+  },
+  {
+    lang: "zh-CN",
+    of: "guides/add-statusline-to-antigravity-cli/",
+    source: "docs/i18n/guides/add-statusline-to-antigravity-cli.zh-CN.md",
+    path: "zh-cn/guides/add-statusline-to-antigravity-cli/",
+    name: "如何给 Antigravity CLI 添加状态栏",
+    title: "如何给 Antigravity CLI 添加状态栏 - agy-powerline",
+    description:
+      "在 agy 的 settings.json 中配置 statusLine：一条命令完成安装、Windows/macOS/Linux 各自的命令格式、agy 通过标准输入传入的 JSON 示例、一个最小自定义脚本，以及如何用 doctor 检查状态栏是否正常工作并解答常见问题。",
+    faq: "常见问题",
+  },
+  {
+    lang: "zh-CN",
+    of: "troubleshooting/",
+    source: "docs/i18n/guides/troubleshooting.zh-CN.md",
+    path: "zh-cn/troubleshooting/",
+    name: "故障排查",
+    title: "agy 状态栏故障排查 - agy-powerline",
+    description:
+      "排查并修复 agy-powerline 的常见问题：先运行 doctor 诊断，解决 agy 命令找不到、图标乱码、升级 Node 后状态栏消失、Windows 路径限制、配置 JSON 错误、连续失败 30 次被禁用、只读 SQLite 用量统计要求以及如何安全地报告 bug。",
   },
   {
     lang: "ko",
@@ -306,30 +364,63 @@ const LOCAL_GUIDES = [
       "npx agy-powerline usage로 Antigravity CLI의 토큰 사용량과 예상 비용을 날짜별·주별·모델별로, 실시간 5시간·주간 할당량 한도와 나란히 확인하세요. 내 컴퓨터에서 오프라인으로 동작하는 읽기 전용 대시보드입니다.",
     faq: "자주-묻는-질문",
   },
+  {
+    lang: "ko",
+    of: "guides/add-statusline-to-antigravity-cli/",
+    source: "docs/i18n/guides/add-statusline-to-antigravity-cli.ko.md",
+    path: "ko/guides/add-statusline-to-antigravity-cli/",
+    name: "Antigravity CLI에 상태 라인을 추가하는 방법",
+    title: "Antigravity CLI에 상태 라인을 추가하는 방법 - agy-powerline",
+    description:
+      "agy의 settings.json에 statusLine을 설정하는 방법: 명령 하나로 설치, Windows·macOS·Linux별 명령 형식, agy가 보내는 JSON 예시, 최소 Node.js 스크립트, doctor 확인법과 자주 묻는 질문.",
+    faq: "자주-묻는-질문",
+  },
+  {
+    lang: "ko",
+    of: "troubleshooting/",
+    source: "docs/i18n/guides/troubleshooting.ko.md",
+    path: "ko/troubleshooting/",
+    name: "문제 해결",
+    title: "agy 상태 라인 문제 해결 - agy-powerline",
+    description:
+      "agy-powerline 문제 해결 가이드: doctor 진단, agy PATH 오류, 깨진 글리프, Node 업그레이드 후 사라짐, Windows 경로, JSON 오류, 30회 연속 실패, 사용량 대시보드 조건과 버그 신고 방법.",
+  },
 ];
 
-// Next steps on a translated guide: its sibling, the home page in its
-// language, and the quota calculator (English).
+// Next steps on a translated guide: other translated guides, the home page in
+// its language, or the quota calculator (English).
 const LOCAL_TEXT = {
   ja: {
     home: ["agy-powerline", "インストール方法と機能の一覧。"],
     calc: ["クォータのペース計算機", "リセットまでもつかを確認（英語）。"],
-    quota: "残りとリセット、ペースマーカーの読み方。",
-    usage: "トークンと推定コストを日別・モデル別に。",
+    next: {
+      "guides/antigravity-quota/": "残りとリセット、ペースマーカーの読み方。",
+      "guides/antigravity-usage-and-cost/": "トークンと推定コストを日別・モデル別に。",
+      "guides/add-statusline-to-antigravity-cli/": "settings.json の設定方法と最小スクリプト。",
+      "troubleshooting/": "doctor 診断、よくある問題、バグ報告の方法。",
+    },
     codeBlock: "コード例",
   },
   "zh-CN": {
     home: ["agy-powerline", "安装方法与全部功能。"],
     calc: ["配额节奏计算器", "看配额能否撑到重置（英文）。"],
-    quota: "剩余、重置时间与节奏标记的读法。",
-    usage: "按天、按模型查看 Token 与估算费用。",
+    next: {
+      "guides/antigravity-quota/": "剩余、重置时间与节奏标记的读法。",
+      "guides/antigravity-usage-and-cost/": "按天、按模型查看 Token 与估算费用。",
+      "guides/add-statusline-to-antigravity-cli/": "settings.json 配置与最小示例脚本。",
+      "troubleshooting/": "doctor 诊断、常见问题与 bug 报告方法。",
+    },
     codeBlock: "代码示例",
   },
   ko: {
     home: ["agy-powerline", "설치 방법과 전체 기능."],
     calc: ["할당량 페이스 계산기", "리셋까지 버틸지 확인(영어)."],
-    quota: "남은 양, 리셋, 페이스 마커 읽는 법.",
-    usage: "날짜별·모델별 토큰과 예상 비용.",
+    next: {
+      "guides/antigravity-quota/": "남은 양, 리셋, 페이스 마커 읽는 법.",
+      "guides/antigravity-usage-and-cost/": "날짜별·모델별 토큰과 예상 비용.",
+      "guides/add-statusline-to-antigravity-cli/": "settings.json 설정과 최소 예시 스크립트.",
+      "troubleshooting/": "doctor 진단, 자주 겪는 문제, 버그 신고 방법.",
+    },
     codeBlock: "코드 예시",
   },
 };
@@ -339,16 +430,36 @@ for (const guide of LOCAL_GUIDES) {
   guide.card = { title: guide.name, label: "Guide", lang: guide.lang };
 }
 
+// Where each translated guide leads, by the English page it translates: other
+// translated guides, "home" (the home page in its language) or "calc" (the
+// quota calculator, in English).
+const LOCAL_NEXT = {
+  "guides/antigravity-quota/": ["guides/antigravity-usage-and-cost/", "home", "calc"],
+  "guides/antigravity-usage-and-cost/": ["guides/antigravity-quota/", "home", "calc"],
+  "guides/add-statusline-to-antigravity-cli/": [
+    "troubleshooting/",
+    "guides/antigravity-quota/",
+    "home",
+  ],
+  "troubleshooting/": [
+    "guides/add-statusline-to-antigravity-cli/",
+    "guides/antigravity-quota/",
+    "home",
+  ],
+};
+
 function localGuideNext(guide) {
   const text = LOCAL_TEXT[guide.lang];
-  const home = SITE_LANGUAGES.find((l) => l.lang === guide.lang).href;
-  const sibling = LOCAL_GUIDES.find((g) => g.lang === guide.lang && g !== guide);
-  const siblingText = sibling.of === "guides/antigravity-quota/" ? text.quota : text.usage;
-  return [
-    [`/${sibling.path}`, sibling.name, siblingText],
-    [home, ...text.home],
-    ["/quota-calculator/", ...text.calc],
-  ];
+  return LOCAL_NEXT[guide.of].map((target) => {
+    if (target === "home") {
+      return [SITE_LANGUAGES.find((l) => l.lang === guide.lang).href, ...text.home];
+    }
+    if (target === "calc") {
+      return ["/quota-calculator/", ...text.calc];
+    }
+    const other = LOCAL_GUIDES.find((g) => g.lang === guide.lang && g.of === target);
+    return [`/${other.path}`, other.name, text.next[target]];
+  });
 }
 
 // The English guide and its translations, as hreflang alternates.
@@ -399,6 +510,14 @@ const LINKS = {
     "agy's own bar, your script or agy-powerline.",
   ],
   "guides/statusline-configs/": ["Ready-made configs", "Eight bars to copy and import."],
+  "guides/antigravity-context-window/": [
+    "Context window",
+    "Auto-compaction, override and compactionLimit.",
+  ],
+  "guides/narrow-terminals-and-split-panes/": [
+    "Narrow terminals",
+    "fit, wrap, compact pills and shortening.",
+  ],
   "guides/nerd-font-symbols/": ["Powerline symbols", "Fix boxes and question marks."],
   "guides/moving-from-gemini-cli/": ["From Gemini CLI", "Set up agy's status bar in a minute."],
   "guides/workshop/": ["Workshop", "A 30-minute session for groups."],
@@ -411,7 +530,9 @@ const SIDEBAR = [
     [
       "guides/antigravity-quota/",
       "guides/antigravity-usage-and-cost/",
+      "guides/antigravity-context-window/",
       "guides/statusline-configs/",
+      "guides/narrow-terminals-and-split-panes/",
       "guides/agy-commands/",
       "guides/antigravity-cli-plugins-and-skills/",
       "guides/antigravity-cli-mcp-servers/",
@@ -428,9 +549,19 @@ const SIDEBAR = [
 
 const NEXT_STEPS = {
   "install/": ["docs/configuration/", "guides/antigravity-quota/", "troubleshooting/"],
-  "docs/configuration/": ["widgets/", "guides/statusline-configs/", "configure/"],
+  "docs/configuration/": [
+    "widgets/",
+    "guides/narrow-terminals-and-split-panes/",
+    "guides/statusline-configs/",
+    "configure/",
+  ],
   "troubleshooting/": ["guides/nerd-font-symbols/", "faq/", "install/"],
-  "docs/payload/": ["guides/add-statusline-to-antigravity-cli/", "widgets/", "docs/configuration/"],
+  "docs/payload/": [
+    "guides/antigravity-context-window/",
+    "guides/add-statusline-to-antigravity-cli/",
+    "widgets/",
+    "docs/configuration/",
+  ],
   "faq/": ["install/", "security/", "troubleshooting/"],
   "security/": ["privacy/", "faq/", "install/"],
   "changelog/": ["install/", "docs/configuration/", "themes/"],
@@ -441,12 +572,22 @@ const NEXT_STEPS = {
   "guides/antigravity-quota/": [
     "quota-calculator/",
     "guides/antigravity-usage-and-cost/",
-    "docs/configuration/",
+    "guides/antigravity-context-window/",
   ],
   "guides/antigravity-usage-and-cost/": [
     "guides/statusline-configs/",
     "widgets/",
     "guides/antigravity-quota/",
+  ],
+  "guides/antigravity-context-window/": [
+    "docs/payload/",
+    "guides/antigravity-quota/",
+    "configure/",
+  ],
+  "guides/narrow-terminals-and-split-panes/": [
+    "guides/statusline-configs/",
+    "docs/configuration/",
+    "configure/",
   ],
   "guides/add-statusline-to-antigravity-cli/": [
     "guides/antigravity-vs-native-statusline/",
@@ -474,7 +615,11 @@ const NEXT_STEPS = {
     "guides/agy-commands/",
   ],
   "docs/api/": ["guides/antigravity-cli-mcp-servers/", "troubleshooting/", "security/"],
-  "guides/statusline-configs/": ["configure/", "widgets/", "docs/configuration/"],
+  "guides/statusline-configs/": [
+    "guides/narrow-terminals-and-split-panes/",
+    "configure/",
+    "widgets/",
+  ],
   "guides/nerd-font-symbols/": ["troubleshooting/", "themes/", "docs/configuration/"],
   "guides/moving-from-gemini-cli/": ["install/", "guides/statusline-configs/", "themes/"],
   "guides/workshop/": ["install/", "guides/antigravity-quota/", "configure/"],

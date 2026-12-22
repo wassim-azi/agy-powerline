@@ -211,6 +211,8 @@ Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, u
 - [Ready-made status bar configs](https://agy-powerline.com/guides/statusline-configs/): eight copy-and-import configs for common workflows
 - [Built-in status bar or a custom status line?](https://agy-powerline.com/guides/antigravity-vs-native-statusline/): compare agy's native bar, custom scripts and agy-powerline
 - [How to add a status line to Antigravity CLI](https://agy-powerline.com/guides/add-statusline-to-antigravity-cli/): `settings.json` wiring, Windows/macOS/Linux commands and minimal script
+- [Antigravity CLI context window and auto-compaction](https://agy-powerline.com/guides/antigravity-context-window/): why agy compacts early, `AGY_CLI_AUTO_COMPACT_OVERRIDE`, `/compact`, `compactionLimit` and `cacheHit`
+- [Narrow terminals and split panes](https://agy-powerline.com/guides/narrow-terminals-and-split-panes/): `overflow` (`fit`/`wrap`), `compactLabels`, `tightPills`, `depth`, `fish`, `maxWidth`, `link`, `DROP_ORDER` and real 80/60/40 renders
 - [Fix broken powerline symbols](https://agy-powerline.com/guides/nerd-font-symbols/): Nerd Fonts setup and ASCII mode
 - [Moving from Gemini CLI](https://agy-powerline.com/guides/moving-from-gemini-cli/): customize agy's status bar when switching from Gemini CLI
 - [Workshop: customize agy in 30 minutes](https://agy-powerline.com/guides/workshop/): ready-to-run 30-minute session for groups and meetups

@@ -651,7 +651,7 @@ function buildHomeMarkdown(lang, counts) {
 // Every page of the site, with what its share card shows.
 function sitePages() {
   const markdownPages = [
-    ...MARKDOWN_PAGES.map((p) => markdownPage(p)),
+    ...MARKDOWN_PAGES.map((p) => markdownPage(p, { alternates: guideAlternates(p.path) })),
     ...GUIDES.map(guidePage),
     ...LOCAL_GUIDES.map(localGuidePage),
   ];
