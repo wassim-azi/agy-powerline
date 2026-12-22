@@ -13,7 +13,7 @@ const { buildRuntimeBundle } = require("../../src/cli/bundle");
 const { RUNTIME_FILES } = require("../../src/lib/paths");
 const { WIDGET_DEFINITIONS, VALID_WIDGET_IDS } = require("../../src/lib/widgets");
 const { WIDGET_CATEGORIES, WIDGET_CATEGORY_ORDER } = require("../../src/lib/catalog");
-const { THEMES, THEME_ORDER, GRADIENT_ORDER } = require("../../src/lib/themes");
+const { THEMES, THEME_ORDER, GRADIENT_ORDER, buildCustomTheme } = require("../../src/lib/themes");
 const { PRESET_ORDER, LAYOUT_ORDER } = require("../../src/lib/config");
 const { STYLE_ORDER } = require("../../src/lib/powerline");
 const {
@@ -432,6 +432,71 @@ async function testAsyncSignaturesAndCatalogs() {
 
     await pUsage;
     await pQuota;
+  } finally {
+    box.cleanup();
+  }
+}
+
+async function testCustomThemeConfig() {
+  const box = makeSandbox("custom-theme");
+  const read = async (customTheme) => {
+    fs.writeFileSync(
+      path.join(box.installDir, "statusline.config.json"),
+      JSON.stringify({ theme: "custom", customTheme }),
+      "utf8"
+    );
+    const result = await api.getStatuslineConfig({ installDir: box.installDir });
+    assertMatchesSchema(
+      "getStatuslineConfig (customTheme)",
+      schemas.STATUSLINE_CONFIG_SCHEMA,
+      result
+    );
+    return result.config.customTheme;
+  };
+  try {
+    const doc = fs.readFileSync(path.join(ROOT, "docs", "configuration.md"), "utf8");
+    const block = doc.match(/## Custom theme[\s\S]*?```json\s*([\s\S]*?)\s*```/);
+    const documented = {
+      ...JSON.parse(block[1]).customTheme,
+      description: "Neon on black",
+    };
+    const shown = await read(documented);
+    record(
+      "getStatuslineConfig returns the documented customTheme unchanged",
+      JSON.stringify(Object.entries(shown).sort()) ===
+        JSON.stringify(Object.entries(documented).sort()) &&
+        JSON.stringify(buildCustomTheme(shown)) === JSON.stringify(buildCustomTheme(documented)),
+      JSON.stringify(shown)
+    );
+
+    const flat = await read({ base: "dark-neon", model: "#ff0000" });
+    record(
+      "getStatuslineConfig leaves out flat customTheme colors, which the bar ignores",
+      JSON.stringify(flat) === JSON.stringify({ base: "dark-neon" }),
+      JSON.stringify(flat)
+    );
+
+    const secret = "curl -H 'Bearer CANARY_CUSTOM_THEME'";
+    const safe = await read({
+      name: { cmd: secret },
+      description: [secret],
+      base: secret,
+      model: secret,
+      extra: secret,
+      colors: {
+        model: secret,
+        context: { cmd: secret },
+        git: [1, 2, secret],
+        meta: [1, 2, 3, secret],
+        unknownSlot: secret,
+        weekly: "#ffffff",
+      },
+    });
+    record(
+      "getStatuslineConfig keeps only parseable customTheme colors and a safe base",
+      JSON.stringify(safe) === JSON.stringify({ colors: { weekly: "#ffffff" } }),
+      JSON.stringify(safe)
+    );
   } finally {
     box.cleanup();
   }
@@ -1178,6 +1243,7 @@ function testDefaultApiCallsLeaveHomeUnchanged() {
 async function run() {
   testPackageEntryAndRuntimeIsolation();
   await testAsyncSignaturesAndCatalogs();
+  await testCustomThemeConfig();
   await testConfigAndDiagnosticRedaction();
   await testUsageQuotaAndSideEffects();
   await testRunDiagnosticsSecurityBoundaries();

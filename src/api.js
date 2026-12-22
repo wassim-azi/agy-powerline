@@ -57,6 +57,7 @@ const { WIDGET_DEFINITIONS, VALID_WIDGET_IDS } = require("./lib/widgets");
 const { WIDGET_CATEGORY_ORDER, widgetCategory } = require("./lib/catalog");
 const { editFields } = require("./lib/widget-options");
 const { USAGE_PERIODS, usageAvailable } = require("./lib/usage");
+const { parseColor } = require("./lib/colors");
 const { readQuota } = require("./lib/session");
 const { formatPaceDelta, formatQuotaForecast } = require("./lib/formatters");
 const { matchLanguage, DEFAULT_LANGUAGE } = require("./lib/i18n");
@@ -104,6 +105,12 @@ function isRgbTuple(value) {
     value.length === 3 &&
     value.every((n) => typeof n === "number" && Number.isFinite(n))
   );
+}
+
+// Only a value the bar can parse as a color is safe to show: any other string
+// could hold a secret.
+function isThemeColor(value) {
+  return typeof value === "string" ? parseColor(value, null) !== null : isRgbTuple(value);
 }
 
 // Clones config and masks user shell commands in `exec` widgets (`cmd`, plus
@@ -166,13 +173,23 @@ function redactConfig(config) {
       typeof cloned.customTheme === "object" &&
       !Array.isArray(cloned.customTheme)
     ) {
+      const { name, description, base, colors } = cloned.customTheme;
       const cleanCustom = {};
-      if (typeof cloned.customTheme.base === "string") {
-        cleanCustom.base = cloned.customTheme.base;
+      if (typeof name === "string") {
+        cleanCustom.name = name;
       }
-      for (const [key, val] of Object.entries(cloned.customTheme)) {
-        if (COLOR_KEY_SET.has(key) && (typeof val === "string" || isRgbTuple(val))) {
-          cleanCustom[key] = val;
+      if (typeof description === "string") {
+        cleanCustom.description = description;
+      }
+      if (isSafeString(base, SAFE_IDENTIFIER)) {
+        cleanCustom.base = base;
+      }
+      if (colors && typeof colors === "object" && !Array.isArray(colors)) {
+        cleanCustom.colors = {};
+        for (const [key, val] of Object.entries(colors)) {
+          if (COLOR_KEY_SET.has(key) && isThemeColor(val)) {
+            cleanCustom.colors[key] = val;
+          }
         }
       }
       cloned.customTheme = cleanCustom;
