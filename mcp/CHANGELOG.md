@@ -5,6 +5,20 @@ All notable changes to `agy-powerline-mcp` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-22
+
+### Changed
+
+- Now uses `agy-powerline` 3.2.0 (was 3.1.0), which brings the changes below.
+- `list_widgets` lists the new `"rate"` value of `forecast` and the new `fixedWidth` option of `agentState`.
+- `get_usage_report` knows the Gemini 4 cache-write prices that start on 2027-01-12.
+- Setup examples in `mcp/README.md` and the Antigravity CLI MCP guide now pin `agy-powerline-mcp@0.1.3`.
+
+### Fixed
+
+- `get_usage_report` prices Gemini Helium at its own rates instead of the fallback rate, and knows the newer Gemini names without the "4", such as `Gemini Neon`.
+- `get_statusline_config` returns a custom theme's `name`, `description` and `colors`, and leaves out a `base` or color value that isn't safe to show.
+
 ## [0.1.2] - 2026-12-17
 
 ### Added
