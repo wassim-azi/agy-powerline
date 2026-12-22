@@ -20,7 +20,7 @@ A read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) std
   "mcpServers": {
     "agy-powerline": {
       "command": "npx",
-      "args": ["-y", "agy-powerline-mcp@0.1.2"]
+      "args": ["-y", "agy-powerline-mcp@0.1.3"]
     }
   }
 }
@@ -29,7 +29,7 @@ A read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) std
 **Option 2: `agy mcp add`.** This writes the same stdio entry to `~/.gemini/config/mcp_config.json`:
 
 ```sh
-agy mcp add agy-powerline -- npx -y agy-powerline-mcp@0.1.2
+agy mcp add agy-powerline -- npx -y agy-powerline-mcp@0.1.3
 ```
 
 `agy mcp add` flags (such as `--env KEY=value`) go before the server name, and the `--` stops `agy` from reading `-y` as one of its own flags. Remove the server with `agy mcp remove agy-powerline`.
@@ -261,8 +261,8 @@ Runs a non-spawning, read-only installation health check covering CLI and instal
 {
   "schemaVersion": 1,
   "status": "ok",
-  "cliVersion": "3.1.0",
-  "installedVersion": "3.1.0",
+  "cliVersion": "3.2.0",
+  "installedVersion": "3.2.0",
   "platform": "linux",
   "isWsl": false,
   "windowsNodeOnWsl": false,

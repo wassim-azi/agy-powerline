@@ -17,7 +17,7 @@ const REPO_ROOT = process.env.AGY_POWERLINE_REPO_ROOT
   : path.resolve(MCP_DIR, "..");
 const COMMITTED_MCP_DIR = path.join(REPO_ROOT, "mcp");
 
-const EXPECTED_ROOT_API_VERSION = "3.1.0";
+const EXPECTED_ROOT_API_VERSION = "3.2.0";
 const EXACT_SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const EXPECTED_MCP_PACK_FILES = [
   "CHANGELOG.md",
