@@ -270,6 +270,33 @@ async function run() {
     oversized.length === 0,
     oversized.join(", ")
   );
+  const doctorOptions = [
+    "budgetMode",
+    "forecast",
+    "fixedWidth",
+    "showAbove",
+    "showBelow",
+    "color",
+    "textColor",
+    "warnColor",
+    "critColor",
+    "compactionLimit",
+    "bucket",
+  ];
+  const unexplained = [];
+  for (const dir of ["agy-powerline-diagnostics", "agy-powerline-troubleshoot"]) {
+    const text = fs.readFileSync(path.join(SKILLS, dir, "SKILL.md"), "utf8");
+    const line =
+      text.split("\n").find((l) => l.includes("doctor") && l.includes("budgetMode")) || "";
+    unexplained.push(
+      ...doctorOptions.filter((key) => !line.includes(`\`${key}\``)).map((key) => `${dir}: ${key}`)
+    );
+  }
+  record(
+    "the diagnostics and troubleshoot skills name every widget option doctor warns about",
+    unexplained.length === 0,
+    unexplained.join(", ")
+  );
   record("no skill contains an email address", withEmails.length === 0, withEmails.join(", "));
   record(
     "every repository, site, and relative link in SKILL.md exists",

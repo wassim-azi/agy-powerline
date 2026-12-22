@@ -40,7 +40,7 @@ Summarize every check clearly with **PASS**, **WARN**, or **FAIL**:
    - Verify install dir exists, `statusline.js` and OS launcher (`statusline.sh` / `statusline.cmd`) exist, `install.json` version matches the CLI version, and (on Windows) the install path has no `cmd /c`-breaking characters (`&`, `(`, `^`, `,`, `;`, `=`).
 3. **Configuration validation**:
    - `statusline.config.json` parses as valid JSON (invalid JSON is a fatal `doctor` failure).
-   - Check `doctor` warnings for dropped/unknown settings or widget IDs, invalid `budgetMode`, out-of-range `showAbove`/`showBelow`, invalid `overage` or `pricing` overrides, invalid `compactionLimit` (`1024`–`100000000`), low-contrast `warnColor`/`critColor` pairs, or unsupported `language`.
+   - Check `doctor` warnings for dropped/unknown settings or widget IDs, invalid `budgetMode`, `forecast`, `fixedWidth` or `bucket`, out-of-range `showAbove`/`showBelow`, invalid `color`, `textColor`, `warnColor` or `critColor`, invalid `overage` or `pricing` overrides, invalid `compactionLimit` (`1024`–`100000000`), low-contrast `warnColor`/`critColor` pairs, or unsupported `language`.
 4. **Antigravity settings integration**:
    - `settings.json` has `statusLine.command` matching the installed launcher (or with render overrides `--preset`, `--layout`, `--theme`, `--caps`, `--gradient`, `--language`; note `init` preserves the first five), and `statusLine.enabled` is not `false`.
 5. **Runtime & launcher execution**:
