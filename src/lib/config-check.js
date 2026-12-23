@@ -236,6 +236,20 @@ function widgetOptionIssues(raw, options = {}) {
     if (widget.fixedWidth !== undefined && typeof widget.fixedWidth !== "boolean") {
       issues.push(`invalid fixedWidth ${shown(widget.fixedWidth)} ${where} (true or false)`);
     }
+    if (widget.coldWarn !== undefined && typeof widget.coldWarn !== "boolean") {
+      issues.push(`invalid coldWarn ${shown(widget.coldWarn)} ${where} (true or false)`);
+    }
+    if (widget.coldBelow !== undefined && !isVisibilityThreshold(widget.coldBelow)) {
+      issues.push(`invalid coldBelow ${shown(widget.coldBelow)} ${where} (a number from 0 to 100)`);
+    }
+    if (
+      widget.coldMinTokens !== undefined &&
+      !(Number.isInteger(widget.coldMinTokens) && widget.coldMinTokens >= 0)
+    ) {
+      issues.push(
+        `invalid coldMinTokens ${shown(widget.coldMinTokens)} ${where} (a whole number of tokens, 0 or more)`
+      );
+    }
     for (const key of ["showAbove", "showBelow"]) {
       if (widget[key] !== undefined && !isVisibilityThreshold(widget[key])) {
         issues.push(`invalid ${key} ${shown(widget[key])} ${where} (a number from 0 to 100)`);

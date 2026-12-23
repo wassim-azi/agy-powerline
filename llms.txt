@@ -111,7 +111,7 @@
 - `version` — Antigravity CLI version.
 - `cacheRead` — Prompt-cache tokens read.
 - `cacheCreate` — Prompt-cache tokens created.
-- `cacheHit` — Prompt-cache usage.
+- `cacheHit` — Prompt-cache usage. Optional `coldWarn` highlights a cold miss on a large prompt (>= 80K tokens, < 25% hit by default; `coldBelow`/`coldMinTokens` override).
 - `totalTokens` — Input and output tokens for the session.
 - `cost` — Estimated session spend in US dollars (`cost.total_usd`).
 - `clock` — Current local time.

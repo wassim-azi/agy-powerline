@@ -695,7 +695,16 @@ const WIDGET_DEFINITIONS = [
     tag: { icon: "⚡", name: "Cache hit", key: "tag_cache_hit" },
     dropPriority: 14,
     usage: true,
-    render: (ctx) => ctx.cacheHit(ctx.session.cacheHitPct ?? 0),
+    options: ["coldWarn"],
+    render: (ctx) => {
+      const { coldWarn, coldBelow, coldMinTokens } = ctx.widget ?? {};
+      const pct = ctx.session.cacheHitPct ?? 0;
+      const cold =
+        coldWarn === true &&
+        ctx.session.cachePromptTokens >= (Number.isFinite(coldMinTokens) ? coldMinTokens : 80000) &&
+        pct < (Number.isFinite(coldBelow) ? coldBelow : 25);
+      return ctx.cacheHit({ pct, cold });
+    },
   },
   {
     id: "totalTokens",

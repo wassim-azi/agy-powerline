@@ -96,7 +96,7 @@ Most values come from the JSON Antigravity pipes on stdin; `host`, `os` and `ram
   - A valid, future ISO `reset_time` is required. If the selected weekly bucket has no usable reset time, the cycle widget hides rather than falling back to a rolling total.
   - Request timestamps are kept as UTC timestamps, so resets at arbitrary minutes (for example 14:30 UTC) are counted exactly. Changing `clock.timeZone` does not change the quota-cycle boundary.
   - Both cycle widgets support `split`, `budget`, `overage`, `budgetMode`, `showAbove`, and `warn` / `crit` / `blink`; `costCycle` uses the same local model pricing as `costWeek`.
-- Prompt cache hit rate (`cacheHit` e.g. `⚡ 85%`: share of the latest prompt read from cache)
+- Prompt cache hit rate (`cacheHit` e.g. `⚡ 85%`: share of the latest prompt read from cache). With `"coldWarn": true`, a large prompt (>= 80,000 tokens by default) with a low cache hit rate (< 25% by default) shows a caution alert and a short `cold` indicator (e.g. `⚡ 8% cold`), so a cold-cache resume stands out. Optional overrides: `"coldBelow"` (percent, default 25) and `"coldMinTokens"` (default 80000). Off by default; when unset, output is unchanged.
 - Custom shell command (`exec`, see [below](#shell-command-widget-exec))
 - Environment variable (`env`, e.g. `{"id": "env", "var": "AWS_PROFILE", "label": "AWS"}` shows `🔧 AWS: dev`; zero subprocesses, hidden when unset or secret-named)
 - Custom text badge (`customText`, e.g. `{"id": "customText", "text": "Production"}` shows `🏷️ Production`; hidden without `text`)

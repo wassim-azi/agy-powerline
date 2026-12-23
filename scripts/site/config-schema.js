@@ -332,6 +332,20 @@ function buildConfigSchema() {
             description:
               "thirdPartyFiveHour: keep showing the 3P 5h bar when Antigravity marks quota.3p-5h disabled.",
           },
+          coldWarn: {
+            type: "boolean",
+            description:
+              "cacheHit: warn when a large prompt (>= 80K tokens by default) has a low cache hit rate (< 25% by default).",
+          },
+          coldBelow: percent(
+            "cacheHit: cache hit percentage below which the cold-cache warning triggers (default 25)."
+          ),
+          coldMinTokens: {
+            type: "integer",
+            minimum: 0,
+            description:
+              "cacheHit: minimum prompt tokens for the cold-cache warning to trigger (default 80000).",
+          },
           showAbove: percent(
             "Context and budget widgets (cost, costToday, costWeek, costMonth, costCycle, tokensToday, tokensWeek, tokensMonth, tokensCycle with budget): hide while less than this % is used."
           ),

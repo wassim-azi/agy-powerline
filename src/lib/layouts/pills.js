@@ -63,6 +63,7 @@ const {
   readEnvValue,
 } = require("../widget-style");
 const { renderWidget } = require("../widgets");
+const { t } = require("../i18n");
 
 const WHITE = [255, 255, 255];
 
@@ -326,7 +327,13 @@ function buildSegment(id, session, colors, emojis, ascii = false, widget = {}, c
       }
       return pill(color, lbl(value));
     },
-    cacheHit: (pct) => {
+    cacheHit: ({ pct, cold }) => {
+      if (cold) {
+        const mark = ascii ? "!" : t("cold", session.lang);
+        const text = widget.compact ? `${pct}%` : `${pct}% ${mark}`;
+        const state = pillAlert("warn", colors.meta, colors.caution, colors, config, widget);
+        return withAlert(pill(state.color, lbl(text)), state);
+      }
       let color = colors.meta;
       if (pct >= 80) {
         color = colors.fiveHour;

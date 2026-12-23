@@ -546,6 +546,7 @@ function extractSession(data, config, options = {}) {
   const cacheReadTokens = count(usage?.cache_read_input_tokens);
   const cacheTotal = cacheReadTokens + count(usage?.input_tokens);
   const cacheHitPct = cacheTotal > 0 ? Math.round((cacheReadTokens * 100) / cacheTotal) : 0;
+  const cachePromptTokens = cacheTotal + count(usage?.cache_creation_input_tokens);
 
   const modelName = firstText(data.model?.display_name, data.model?.id);
   const running = Array.isArray(data.subagents)
@@ -589,6 +590,7 @@ function extractSession(data, config, options = {}) {
     inputTokens,
     outputTokens,
     cacheHitPct,
+    cachePromptTokens,
     // Without a context_window the context widgets hide instead of showing 0/0.
     hasContext: Boolean(data.context_window && typeof data.context_window === "object"),
     // Cache widgets hide without usage from the latest request.
