@@ -699,10 +699,16 @@ const WIDGET_DEFINITIONS = [
     render: (ctx) => {
       const { coldWarn, coldBelow, coldMinTokens } = ctx.widget ?? {};
       const pct = ctx.session.cacheHitPct ?? 0;
-      const cold =
-        coldWarn === true &&
-        ctx.session.cachePromptTokens >= (Number.isFinite(coldMinTokens) ? coldMinTokens : 80000) &&
-        pct < (Number.isFinite(coldBelow) ? coldBelow : 25);
+      const minTokens =
+        Number.isInteger(coldMinTokens) && coldMinTokens >= 0 ? coldMinTokens : 80000;
+      const below =
+        typeof coldBelow === "number" &&
+        Number.isFinite(coldBelow) &&
+        coldBelow >= 0 &&
+        coldBelow <= 100
+          ? coldBelow
+          : 25;
+      const cold = coldWarn === true && ctx.session.cachePromptTokens >= minTokens && pct < below;
       return ctx.cacheHit({ pct, cold });
     },
   },

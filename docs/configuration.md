@@ -124,7 +124,7 @@ Any widget accepts these options:
 
 - **`color`**: a theme color slot (`model`, `git`, `meta`, `caution`...), a basic name (`blue`, `green`, `orange`, `cyan`, `red`, `yellow`, `magenta`, `white`), or hex / `rgb(r, g, b)`. It's the pill color in Pills and the text color in Lines. Caution and danger colors still take over when a quota or the context runs low, so alerts never blend in.
 - **`textColor`**: the text color (on the pill in Pills; the plain text parts in Lines).
-- **`warnColor`**, **`critColor`**, **`warnTextColor`**, **`critTextColor`** (quota, context and reset widgets): their own caution and danger colors. See [Alerts and thresholds](#alerts-and-thresholds).
+- **`warnColor`**, **`critColor`**, **`warnTextColor`**, **`critTextColor`** (quota, context and reset widgets; `warnColor` and `warnTextColor` also on `cacheHit`): their own caution and danger colors. See [Alerts and thresholds](#alerts-and-thresholds).
 - **`bold`**: `false` drops bold in Pills (on by default); `true` makes a Lines widget bold.
 - **`raw`**: `true` shows only the value, without icon or label: `72.0% rem` instead of `⏳ 5h: 72.0% rem`.
 - **`label`**: your own name before the value, up to 20 columns (a longer one is cut with `…`): `{ "id": "fiveHourPct", "label": "Quota" }` shows `⏳ Quota: 72.0% rem`. `""` removes the name. Widgets that show only their icon (`model`, the meters, `context`...) show a label you set. `raw`, minimalist mode and fitting a row to a narrow terminal still hide it. `exec` and `customText` keep their own options (see below). In the editor: **Label text**.
@@ -300,7 +300,7 @@ Quota and context widgets change color as they get low or full: the theme's ok c
 }
 ```
 
-- **Alert colors per widget**: quota, context and reset widgets take `warnColor` and `critColor`, their own caution and danger colors (the pill in `"background"` style; the text in `"foreground"` style and in Lines and Classic). In Pills with `"background"` style, `warnTextColor` and `critTextColor` set the text on that caution or danger pill. Each takes the same values as [`color`](#widget-options). The theme's `caution` and `warn` colors still apply everywhere else. `doctor` reports a value it can't read, an alert color on a widget that doesn't alert, and a caution or danger pair you set with a contrast below 3:1. In the editor: **Caution color** and **Danger color**.
+- **Alert colors per widget**: quota, context and reset widgets take `warnColor` and `critColor`, their own caution and danger colors (the pill in `"background"` style; the text in `"foreground"` style and in Lines and Classic). `cacheHit` also takes `warnColor` for its cold-cache alert (it has no danger level). In Pills with `"background"` style, `warnTextColor` and `critTextColor` set the text on that caution or danger pill (`warnTextColor` also on `cacheHit`). Each takes the same values as [`color`](#widget-options). The theme's `caution` and `warn` colors still apply everywhere else. `doctor` reports a value it can't read, an alert color on a widget that doesn't alert, and a caution or danger pair you set with a contrast below 3:1. In the editor: **Caution color** and **Danger color**.
 
 ```json
 {

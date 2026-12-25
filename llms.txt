@@ -154,7 +154,7 @@
 - `operation` (`false`) on `git` — Hides rebase/merge/cherry-pick/revert/bisect operation labels.
 - `var` on `env` — Environment variable name (hidden when unset or secret-named).
 - `cmd`, `interval`, `timeout`, `payload`, `colors` on `exec`; `text` on `customText`.
-- Universal options on any widget: `color`, `textColor`, `bold`, `raw`, `label`, `icon`, plus `warnColor`, `critColor`, `warnTextColor`, `critTextColor` (own caution/danger colors) on quota, context and reset widgets, plus `warn`, `crit`, `blink` on quota, context, and cross-conversation usage widgets (`tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`, `costToday`, `costWeek`, `costCycle`, `costMonth`). Top-level `pricing` overrides local USD/1M-token rates per model from the install config only.
+- Universal options on any widget: `color`, `textColor`, `bold`, `raw`, `label`, `icon`, plus `warnColor`, `critColor`, `warnTextColor`, `critTextColor` (own caution/danger colors) on quota, context and reset widgets (`warnColor` and `warnTextColor` also on `cacheHit`), plus `warn`, `crit`, `blink` on quota, context, and cross-conversation usage widgets (`tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`, `costToday`, `costWeek`, `costCycle`, `costMonth`). Top-level `pricing` overrides local USD/1M-token rates per model from the install config only.
 
 ## Config
 Default: `~/.agy-powerline/statusline.config.json`; with `AGY_POWERLINE_HOME`, use `$AGY_POWERLINE_HOME/statusline.config.json`. See [Configuration](https://agy-powerline.com/docs/configuration/).

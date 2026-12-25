@@ -280,7 +280,7 @@ function buildConfigSchema() {
           textColor: color,
           warnColor: {
             ...color,
-            description: `Quota, context and reset widgets: this widget's caution color. ${color.description}`,
+            description: `Quota, context, reset and cacheHit widgets: this widget's caution color. ${color.description}`,
           },
           critColor: {
             ...color,
