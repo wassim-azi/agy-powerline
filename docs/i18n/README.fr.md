@@ -223,6 +223,7 @@ ou `"language": "fr"` dans `statusline.config.json` (`Settings` via `i` dans l�
 | `tasks`, `queue`                                                 | Sous-agents actifs, tâches en arrière-plan et messages en file d’attente                                                                 |
 | `mode`                                                           | Mode d’approbation (par exemple `accept-edits`) et mode Vim                                                                              |
 | `title`                                                          | Titre de la conversation                                                                                                                 |
+| `sessionId`                                                      | ID de la session en cours (8 premiers caractères par défaut ; ID complet avec `"full": true`)                                            |
 | `sessionTime`                                                    | Temps écoulé depuis le début de la conversation active                                                                                   |
 | `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Tokens de la session, coût estimé (USD) et utilisation du cache des prompts                                                              |
 | `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`        | Tokens utilisés aujourd’hui, sur les 7 derniers jours glissants, dans le cycle de quota actif et sur les 30 derniers jours (Node 22.13+) |

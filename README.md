@@ -211,6 +211,7 @@ Preview them all in the [theme gallery](https://agy-powerline.com/themes/) or wi
 | `tasks`, `queue`                                                 | Running subagents, background tasks, queued user messages                                                                                  |
 | `mode`                                                           | Approval mode (e.g. accept-edits) and Vim mode                                                                                             |
 | `title`                                                          | The conversation's title                                                                                                                   |
+| `sessionId`                                                      | The current session ID (8-column prefix by default; full ID with `"full": true`)                                                           |
 | `sessionTime`                                                    | Time since the active conversation started                                                                                                 |
 | `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | Session tokens, estimated cost (USD), and prompt cache usage                                                                               |
 | `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`        | Tokens used today, over the last 7 rolling days, in the active quota cycle, and over the last 30 days, all conversations (Node 22.13+)     |

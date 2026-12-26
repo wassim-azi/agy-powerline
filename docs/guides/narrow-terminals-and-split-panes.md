@@ -16,7 +16,7 @@ With the default `"overflow": "fit"`, agy-powerline keeps each configured row wi
 
 1. Shorten quota meters (from 25 dots down to 12 in Lines and Classic).
 2. Drop icons and labels, keeping only the values.
-3. Shorten the model name (for example `4 Hydrogen·High`) and the other Lines meters.
+3. Shorten the model name (for example `4 Hydrogen·High`), a full `sessionId` (back to 8 columns), and the other Lines meters.
 4. Hide widgets one by one, following `DROP_ORDER`.
 5. As a last resort, cut the remaining text with `…`.
 
@@ -105,7 +105,7 @@ Long folder paths and feature branch names are the quickest way to crowd a split
 
 - **`depth`** (`cwd` only, `1`–`10`): keeps the root and last N folders, collapsing the middle with `…` (`~/…/app/src`).
 - **`fish`** (`cwd` and `git`): abbreviates parent directories (`~/D/r/app`) and slash-separated branch prefixes (`f/a/oauth-login`).
-- **`maxWidth`** (`4`–`200`): clips the displayed value of `cwd`, `project`, `git`, `model`, `title`, `agent`, `customText`, `exec`, `env` or `gitWorktree` with `…`.
+- **`maxWidth`** (`4`–`200`): clips the displayed value of `cwd`, `project`, `git`, `model`, `title`, `sessionId`, `agent`, `customText`, `exec`, `env` or `gitWorktree` with `…`.
 
 Adding `"link": true` (or `"vscode"`, `"cursor"`, `"zed"` on `cwd`/`project`) turns `cwd`, `project`, `git` and `gitSha` into clickable OSC 8 terminal hyperlinks. Shortening the visible text with `depth`, `fish` or `maxWidth` keeps the full target URL intact. Links are automatically turned off in ASCII mode and when colors are disabled (`NO_COLOR` or `--color none`).
 

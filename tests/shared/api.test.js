@@ -27,7 +27,7 @@ const { makeUsageDb } = require("./syscalls.test");
 const api = require("../../src/api");
 const schemas = require("../../src/api-schemas");
 
-const RUNTIME_BUNDLE_SHA256 = "a35b6ef4cc7594a265459ee666655ab6b0a2c9a5c3ec22da2d134f6ace5affdd";
+const RUNTIME_BUNDLE_SHA256 = "9b374c54587876e6233e29d45abe1ea615a4f985ed9548db86d3345ef39f1f13";
 
 function makeSandbox(name) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `agy-api-${name}-`));
@@ -345,13 +345,29 @@ async function testAsyncSignaturesAndCatalogs() {
       quotaOnly
     );
     const modelOnly = await api.getAvailableWidgets({ id: "model" });
+    const sessionIdOnly = await api.getAvailableWidgets({ id: "sessionId" });
     const modelNoOpts = await api.getAvailableWidgets({ id: "model", includeOptions: false });
     const allWithOpts = await api.getAvailableWidgets({ includeOptions: true });
     assertMatchesSchema("getAvailableWidgets (by id)", schemas.AVAILABLE_WIDGETS_SCHEMA, modelOnly);
     assertMatchesSchema(
+      "getAvailableWidgets (sessionId)",
+      schemas.AVAILABLE_WIDGETS_SCHEMA,
+      sessionIdOnly
+    );
+    assertMatchesSchema(
       "getAvailableWidgets (full)",
       schemas.AVAILABLE_WIDGETS_SCHEMA,
       allWithOpts
+    );
+    const sidFullOpt = sessionIdOnly.widgets[0]?.options?.find((opt) => opt.key === "full");
+    record(
+      "getAvailableWidgets({ id: 'sessionId' }) exposes full and maxWidth options under agent category",
+      sessionIdOnly.count === 1 &&
+        sessionIdOnly.widgets[0]?.category === "agent" &&
+        Boolean(sidFullOpt) &&
+        JSON.stringify(sidFullOpt.values) === JSON.stringify([null, true]) &&
+        sessionIdOnly.widgets[0]?.options?.some((opt) => opt.key === "maxWidth"),
+      JSON.stringify(sessionIdOnly.widgets[0])
     );
 
     const shortOpt = modelOnly.widgets[0]?.options?.find((opt) => opt.key === "short");
@@ -560,6 +576,8 @@ async function testConfigAndDiagnosticRedaction() {
           compactionLimit: { secret: "CANARY_36_COMPACTION_OBJ" },
           bucket: "https://evil.com/CANARY_37_BUCKET_URL",
         },
+        { id: "sessionId", full: "sk-CANARY_40_FULL_STR" },
+        { id: "sessionId", full: { cmd: "CANARY_41_FULL_OBJ" } },
       ],
     };
 
@@ -574,13 +592,34 @@ async function testConfigAndDiagnosticRedaction() {
       droppedSettings({ alerts: ["CANARY_38_ALERTS_ARR"] }, { safe: true })
     );
     record(
-      "every config-check warning generator in safe mode suppresses all 38 secret canaries",
+      "every config-check warning generator in safe mode suppresses all 40 secret canaries",
       !safeWarningsCombined.includes("CANARY_") &&
         !alertsArrDropped.includes("CANARY_") &&
         safeWarningsCombined.includes("unknown widget at index 0") &&
         safeWarningsCombined.includes("unknown widget at index 4") &&
         safeWarningsCombined.includes("unknown widget at index 5"),
       safeWarningsCombined.slice(0, 400)
+    );
+
+    const fullSafeIssues = widgetOptionIssues(
+      {
+        widgets: [
+          { id: "sessionId", full: "sk-CANARY_FULL" },
+          { id: "sessionId", full: { bad: true } },
+          { id: "sessionId", full: "yes" },
+          { id: "https://evil.com/CANARY", full: "sk-CANARY_BAD_ID" },
+        ],
+      },
+      { safe: true }
+    );
+    record(
+      "widgetOptionIssues safe mode redacts unsafe full values while keeping safe identifiers",
+      !JSON.stringify(fullSafeIssues).includes("CANARY_") &&
+        fullSafeIssues.some((s) => s.includes('(invalid string) on "sessionId"')) &&
+        fullSafeIssues.some((s) => s.includes('(object) on "sessionId"')) &&
+        fullSafeIssues.some((s) => s.includes('"yes" on "sessionId"')) &&
+        fullSafeIssues.some((s) => s.includes("at index 3")),
+      JSON.stringify(fullSafeIssues)
     );
 
     const init = runCli(["init", "--yes"], { env: box.env });

@@ -223,6 +223,7 @@ npx agy-powerline init --language zh-CN
 | `tasks`、`queue`                                                 | 正在运行的子智能体、后台任务和排队等待的用户消息                                             |
 | `mode`                                                           | 审批模式（如 accept-edits）和 Vim 模式                                                       |
 | `title`                                                          | 对话标题                                                                                     |
+| `sessionId`                                                      | 当前会话 ID（默认显示前 8 位，设置 `"full": true` 可显示完整 ID）                            |
 | `sessionTime`                                                    | 当前活跃对话开始以来的时长                                                                   |
 | `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`    | 会话 Token 数、估算费用（USD）和提示缓存使用情况                                             |
 | `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`        | 今天、过去 7 天滚动窗口、当前配额周期和过去 30 天的 Token 用量（所有对话，Node 22.13+）      |

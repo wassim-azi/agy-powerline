@@ -95,6 +95,7 @@ function testWrongPayloadTypes() {
           { id: "cwd", depth: { x: 1 }, maxWidth: [8] },
           { id: "git", maxWidth: "5" },
           { id: "title", maxWidth: 1e9 },
+          { id: "sessionId", full: { x: 1 }, maxWidth: [8] },
           { id: "model", label: { x: 1 }, icon: ["🔋"] },
           { id: "fiveHourPct", label: 5, icon: null },
         ],

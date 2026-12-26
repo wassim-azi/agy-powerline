@@ -11,7 +11,9 @@ const {
   isPlaceholderReset,
   resetInSeconds,
   firstText,
+  oneLine,
   stripControl,
+  normalizeSessionId,
 } = require("./formatters");
 const { isWsl, resolveInstallDir, writeFileAtomic, PRIVATE_FILE_MODE } = require("./paths");
 const { logWarning } = require("./log");
@@ -552,7 +554,6 @@ function extractSession(data, config, options = {}) {
   const running = Array.isArray(data.subagents)
     ? data.subagents.filter((agent) => agent?.status === "running")
     : [];
-  const oneLine = (value) => stripControl(firstText(value).replace(/\s+/g, " ")).trim();
   const osName = uses("os") ? currentOsName() : "";
   const { username, hostname } = uses("host") ? currentUserAndHost() : {};
   let sessionStartMs = null;
@@ -633,6 +634,10 @@ function extractSession(data, config, options = {}) {
     vimMode: firstText(data.vim?.mode),
     // Left out until the conversation has a title; kept to one line.
     title: firstText(data.conversation_title).replace(/\s+/g, " ").trim(),
+    // Read only when the opt-in sessionId widget is configured; never dumped, logged, or cached.
+    sessionId: uses("sessionId")
+      ? normalizeSessionId(data.session_id) || normalizeSessionId(data.conversation_id)
+      : "",
     sessionStartMs,
     version: firstText(data.version),
     sandbox: data.sandbox?.enabled === true,
