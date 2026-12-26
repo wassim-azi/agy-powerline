@@ -12,7 +12,7 @@ const os = require("os");
 const path = require("path");
 const vm = require("node:vm");
 const { spawnSync } = require("child_process");
-const { record, ROOT, NODE } = require("../helpers");
+const { record, stripAnsi, ROOT, NODE } = require("../helpers");
 const { THEME_ORDER } = require("../../src/lib/themes");
 const { WIDGET_CATALOG } = require("../../src/lib/catalog");
 const { METER_STYLE_IDS } = require("../../src/lib/widget-style");
@@ -380,6 +380,28 @@ async function run() {
       "browser bundle loads in Node with only shims and renders every widget id with sampleData()",
       Boolean(Agy) && allRendered,
       failedWidget
+    );
+
+    const sidDefault = stripAnsi(
+      Agy.renderStatusline(data, { ...Agy.defaultConfig(), widgets: [{ id: "sessionId" }] })
+    );
+    const sidFull = stripAnsi(
+      Agy.renderStatusline(data, {
+        ...Agy.defaultConfig(),
+        widgets: [{ id: "sessionId", full: true }],
+      })
+    );
+    const decodedSid = page.decodeConfig(
+      page.encodeConfig({ ...defaultConfig(), widgets: [{ id: "sessionId", full: true }] })
+    ).widgets[0];
+    record(
+      "browser bundle renders sessionId short and full from sampleData() and round-trips full option",
+      sidDefault.includes("a1b2c3d4") &&
+        !sidDefault.includes("e5f6") &&
+        sidFull.includes("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d") &&
+        decodedSid?.id === "sessionId" &&
+        decodedSid?.full === true,
+      JSON.stringify({ sidDefault, sidFull, decodedSid })
     );
 
     const osPreview = (navigator) => {

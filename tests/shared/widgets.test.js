@@ -12,6 +12,7 @@ const { renderStatusline, defaultConfig, sampleData, BLINK } = require("../../sr
 const { extractSession } = require("../../src/lib/session");
 const {
   shortModelName,
+  shortSessionId,
   shouldBlink,
   resolveQuotaThresholds,
   limitWidth,
@@ -23,6 +24,7 @@ const {
   visibleWidth,
   charWidth,
   splitGraphemes,
+  cutToWidth,
   clipText,
   pathLinkUrl,
   formatTokens,
@@ -75,6 +77,9 @@ function render(data, widgets, options = {}) {
         widgets,
         ...(options.language ? { language: options.language } : {}),
         ...(options.clock ? { clock: options.clock } : {}),
+        ...(options.emojis !== undefined ? { emojis: options.emojis } : {}),
+        ...(options.compactLabels !== undefined ? { compactLabels: options.compactLabels } : {}),
+        ...(options.minimalist !== undefined ? { minimalist: options.minimalist } : {}),
       },
       { color: options.color || "none", ...(options.env ? { env: options.env } : {}) }
     )
@@ -131,6 +136,7 @@ async function run() {
   testEnvWidget();
   testOsc8Links();
   testCacheHitColdWarn();
+  testSessionIdWidget();
   testWidgetRegistryInvariants();
 }
 
@@ -772,6 +778,7 @@ function testWidgetWidthAndDepth() {
     "project",
     "git",
     "title",
+    "sessionId",
     "model",
     "agent",
     "customText",
@@ -2632,6 +2639,302 @@ function testCacheHitColdWarn() {
     "cacheHit coldWarn: doctor flags invalid values only",
     issues.length === 3,
     JSON.stringify(issues)
+  );
+}
+
+function testSessionIdWidget() {
+  const uuid = "ae6fd031-c8b7-4bab-82de-c896dd8bf709";
+  const show = (payload, widget = {}, config = {}) =>
+    render(payload, [{ id: "sessionId", ...widget }], config);
+
+  for (const layout of LAYOUT_ORDER) {
+    const shortOut = show({ session_id: uuid }, {}, { layout }).trim();
+    const fullOut = show({ session_id: uuid }, { full: true }, { layout }).trim();
+    const compactFull = show(
+      { session_id: uuid },
+      { full: true, compact: true },
+      { layout }
+    ).trim();
+    const rawShort = show({ session_id: uuid }, { raw: true }, { layout }).trim();
+    const rawFull = show({ session_id: uuid }, { full: true, raw: true }, { layout }).trim();
+    const clippedShort = show({ session_id: uuid }, { maxWidth: 6 }, { layout }).trim();
+    const wideWithoutFull = show({ session_id: uuid }, { maxWidth: 12 }, { layout }).trim();
+    const clippedFull = show({ session_id: uuid }, { full: true, maxWidth: 12 }, { layout }).trim();
+    const compactClippedFull = show(
+      { session_id: uuid },
+      { full: true, maxWidth: 12, compact: true },
+      { layout }
+    ).trim();
+    const compactWideCap = show(
+      { session_id: "漢字漢字漢字" },
+      { full: true, maxWidth: 8, compact: true },
+      { layout }
+    ).trim();
+    const compactAsciiMax9 = show(
+      { session_id: "1234 漢890123" },
+      { full: true, maxWidth: 9, compact: true },
+      { layout, ascii: true }
+    ).trim();
+    const wideCluster = "\u1100".repeat(5);
+    const compactOversizedCluster = show(
+      { session_id: wideCluster },
+      { full: true, compact: true },
+      { layout }
+    ).trim();
+    const clippedAscii = show(
+      { session_id: uuid },
+      { full: true, maxWidth: 12 },
+      { layout, ascii: true }
+    ).trim();
+    record(
+      `sessionId: renders short, full, compact, raw, maxWidth, and ASCII (${layout})`,
+      shortOut === "🧵 Session ID: ae6fd031" &&
+        fullOut === `🧵 Session ID: ${uuid}` &&
+        compactFull === "🧵 Session ID: ae6fd031" &&
+        rawShort === "ae6fd031" &&
+        rawFull === uuid &&
+        clippedShort === "🧵 Session ID: ae6fd…" &&
+        wideWithoutFull === "🧵 Session ID: ae6fd031" &&
+        clippedFull === "🧵 Session ID: ae6fd031-c8…" &&
+        compactClippedFull === "🧵 Session ID: ae6fd031" &&
+        compactWideCap === "🧵 Session ID: 漢字漢…" &&
+        compactAsciiMax9 ===
+          (layout === "pills" ? "[ Session ID: 1234... ]" : "Session ID: 1234...") &&
+        compactOversizedCluster === `🧵 Session ID: ${wideCluster}` &&
+        clippedAscii ===
+          (layout === "pills" ? "[ Session ID: ae6fd031-... ]" : "Session ID: ae6fd031-...") &&
+        /^[\x20-\x7e]*$/.test(clippedAscii),
+      JSON.stringify({
+        shortOut,
+        fullOut,
+        compactFull,
+        rawShort,
+        rawFull,
+        clippedShort,
+        wideWithoutFull,
+        clippedFull,
+        compactClippedFull,
+        compactWideCap,
+        compactAsciiMax9,
+        compactOversizedCluster,
+        clippedAscii,
+      })
+    );
+  }
+
+  const defaultOut = show({ session_id: uuid }).trim();
+  const invalidWidths = [0, -1, "5", null];
+  const nonBoolFull = [false, undefined, "yes", 1].map((full) => [
+    full,
+    show({ session_id: uuid }, { full }).trim(),
+  ]);
+  const badWidthOuts = invalidWidths.map((maxWidth) => [
+    maxWidth,
+    show({ session_id: uuid }, { maxWidth }).trim(),
+  ]);
+  record(
+    "sessionId: full: false, non-boolean full, and invalid maxWidth match the 8-char default",
+    nonBoolFull.every(([, out]) => out === defaultOut) &&
+      badWidthOuts.every(([, out]) => out === defaultOut),
+    JSON.stringify({ defaultOut, nonBoolFull, badWidthOuts })
+  );
+
+  const compact = show({ session_id: uuid }, {}, { compactLabels: true }).trim();
+  const noEmoji = show({ session_id: uuid }, {}, { emojis: false }).trim();
+  const minimalist = show({ session_id: uuid }, {}, { minimalist: true }).trim();
+  const custom = show({ session_id: uuid }, { label: "SID", icon: "🪪" }).trim();
+  const bareLabel = show({ session_id: uuid }, { label: "", icon: "" }).trim();
+  const rawNoColor = renderStatusline(
+    { session_id: uuid, terminal_width: 0 },
+    { ...defaultConfig(), widgets: [{ id: "sessionId" }] },
+    { color: "none" }
+  );
+  record(
+    "sessionId: honors compactLabels, emojis: false, minimalist, custom label/icon, and color: none",
+    compact === "🧵 Session ID ae6fd031" &&
+      noEmoji === "Session ID: ae6fd031" &&
+      minimalist === "ae6fd031" &&
+      custom === "🪪 SID: ae6fd031" &&
+      bareLabel === "ae6fd031" &&
+      rawNoColor.includes("ae6fd031") &&
+      !/\x1b\[[34]8;/.test(rawNoColor),
+    JSON.stringify({ compact, noEmoji, minimalist, custom, bareLabel, rawNoColor })
+  );
+
+  const fallbacks = [
+    { conversation_id: uuid },
+    { session_id: "   ", conversation_id: uuid },
+    { session_id: "\u200b\u200b\u200b", conversation_id: uuid },
+    { session_id: " \u200b ", conversation_id: uuid },
+    { session_id: null, conversation_id: uuid },
+    { session_id: { bad: true }, conversation_id: uuid },
+    { session_id: true, conversation_id: uuid },
+    { session_id: NaN, conversation_id: uuid },
+    { session_id: "\x1b[31m\x07", conversation_id: uuid },
+  ];
+  const emptyPayloads = [
+    {},
+    { session_id: "", conversation_id: "" },
+    { session_id: "   ", conversation_id: "\x1b[31m" },
+    { session_id: "\u200b\u200b\u200b", conversation_id: "\ufe0f" },
+    { session_id: null, conversation_id: { bad: true } },
+  ];
+  const primaryOut = show({ session_id: "11111111-aaaa", conversation_id: uuid }).trim();
+  const numOut = show({ session_id: 1234567890 }).trim();
+  const zeroOut = show({ session_id: 0 }).trim();
+  const shieldedFull = show({ session_id: `\u200b  ${uuid}  \u200b` }, { full: true }).trim();
+  const sampleOut = show(sampleData()).trim();
+  const failedFallbacks = fallbacks.filter((p) => show(p).trim() !== "🧵 Session ID: ae6fd031");
+  const failedEmpties = emptyPayloads.filter((p) => show(p).trim() !== "");
+  record(
+    "sessionId: prefers session_id over conversation_id, handles numeric IDs, falls back on invisible/blank values, and hides when empty",
+    primaryOut === "🧵 Session ID: 11111111" &&
+      numOut === "🧵 Session ID: 12345678" &&
+      zeroOut === "🧵 Session ID: 0" &&
+      shieldedFull === `🧵 Session ID: ${uuid}` &&
+      failedFallbacks.length === 0 &&
+      failedEmpties.length === 0 &&
+      sampleOut === "🧵 Session ID: a1b2c3d4",
+    JSON.stringify({
+      primaryOut,
+      numOut,
+      zeroOut,
+      shieldedFull,
+      sampleOut,
+      failedFallbacks,
+      failedEmpties,
+    })
+  );
+
+  const withoutWidget = extractSession(
+    { session_id: uuid, conversation_id: uuid },
+    defaultConfig()
+  );
+  const withWidget = extractSession(
+    { session_id: uuid },
+    { ...defaultConfig(), widgets: [{ id: "sessionId" }] }
+  );
+  record(
+    "extractSession only reads session_id/conversation_id when sessionId is configured",
+    withoutWidget.sessionId === "" && withWidget.sessionId === uuid,
+    JSON.stringify({ without: withoutWidget.sessionId, with: withWidget.sessionId })
+  );
+
+  const coder = "👩\u200d💻";
+  const shortChecks = [
+    [uuid, "ae6fd031"],
+    ["12345678", "12345678"],
+    ["abc", "abc"],
+    ["1234567 extra", "1234567"],
+    ["1234567 \u200b rest", "1234567"],
+    ["12345678\u200b\u200frest", "12345678"],
+    ["abc \u200b", "abc"],
+    ["漢字漢字漢字漢字", "漢字漢字"],
+    ["abcdefg漢", "abcdefg"],
+    [`abcdef${coder}z`, `abcdef${coder}`],
+    [`abcdefg${coder}`, "abcdefg"],
+    ["e\u0301".repeat(10), "e\u0301".repeat(8)],
+    [`${"\u200b".repeat(10)}  ae6fd031-rest`, "ae6fd031"],
+    ["  ae6fd031-x  ", "ae6fd031"],
+    ["\x1b[31m123456789\x1b[0m", "12345678"],
+    ["\x1b]52;c;AAAA\x07ae6fd031-rest", "ae6fd031"],
+    ["1234\n56789", "1234 567"],
+    ["1234 \x1b[31m 56789", "1234 567"],
+    [1234567890, "12345678"],
+    ["\u200b\u200b\u200b", ""],
+    ["", ""],
+    [null, ""],
+    [undefined, ""],
+    [{}, ""],
+  ];
+  const shortFails = shortChecks.filter(([input, expected]) => shortSessionId(input) !== expected);
+  record(
+    "shortSessionId bounds width to 8 columns, trims invisible/edge spaces, and preserves grapheme clusters",
+    shortFails.length === 0 &&
+      cutToWidth("\u200babcdef", 0).out === "" &&
+      cutToWidth("12345678\u200b\u200frest", 8).out === "12345678" &&
+      clipText("12345678\u200b\u200frest", 9) === "12345678…",
+    JSON.stringify({
+      shortFails: shortFails.map(([input, expected]) => [input, expected, shortSessionId(input)]),
+      cut8: cutToWidth("12345678\u200b\u200frest", 8).out,
+      clip9: clipText("12345678\u200b\u200frest", 9),
+    })
+  );
+
+  const rawHostile = renderStatusline(
+    {
+      session_id: "ae6fd031\x1b[31m\x1b]52;c;ZXZpbA==\x07\n-extra",
+      terminal_width: 0,
+    },
+    { ...defaultConfig(), widgets: [{ id: "sessionId", full: true }] },
+    { color: "none" }
+  );
+  const rawDoubleSpace = renderStatusline(
+    { session_id: "abc \x1b[31m def", terminal_width: 0 },
+    { ...defaultConfig(), widgets: [{ id: "sessionId", full: true }] },
+    { color: "none" }
+  );
+  record(
+    "sessionId: strips CSI/OSC escape sequences and collapses newlines and adjacent spaces",
+    rawHostile.includes("ae6fd031 -extra") &&
+      !rawHostile.includes("\x1b[31m") &&
+      !rawHostile.includes("]52;") &&
+      !rawHostile.includes("\x07") &&
+      !rawHostile.includes("\n") &&
+      rawDoubleSpace.includes("🧵 Session ID: abc def") &&
+      !rawDoubleSpace.includes("\x1b[31m"),
+    JSON.stringify({ rawHostile, rawDoubleSpace })
+  );
+
+  const missingLangs = SUPPORTED_LANGUAGES.filter(
+    (lang) =>
+      show({ session_id: uuid }, {}, { language: lang }).trim() !==
+      `🧵 ${t("tag_session_id", lang)}: ae6fd031`
+  );
+  record(
+    "sessionId: renders localized tag across all bar languages",
+    missingLangs.length === 0,
+    missingLangs.join(", ")
+  );
+
+  const fullField = widgetEditFields({ id: "sessionId" }).find((f) => f.key === "full");
+  const extraFullWidgets = [...VALID_WIDGET_IDS].filter(
+    (id) => id !== "sessionId" && widgetEditFields({ id }).some((f) => f.key === "full")
+  );
+  const schemaFullType = buildConfigSchema().definitions.widget.properties.full?.type;
+  record(
+    "sessionId: full option is offered only on sessionId with boolean schema",
+    Boolean(fullField) &&
+      fullField.label === "Full ID" &&
+      JSON.stringify(fullField.values) === JSON.stringify([undefined, true]) &&
+      fullField.show(undefined) === "off" &&
+      fullField.show(true) === "on" &&
+      extraFullWidgets.length === 0 &&
+      schemaFullType === "boolean",
+    JSON.stringify({ fullField, extraFullWidgets, schemaFullType })
+  );
+
+  const issues = widgetOptionIssues({
+    widgets: [
+      { id: "sessionId", full: "yes" },
+      { id: "sessionId", full: true },
+      { id: "sessionId", full: false },
+    ],
+  });
+  record(
+    "sessionId: doctor flags non-boolean full values only",
+    issues.length === 1 && issues[0].includes("invalid full"),
+    JSON.stringify(issues)
+  );
+
+  const presetsWithSid = Object.keys(PRESETS).filter((name) =>
+    PRESETS[name].widgets.some((w) => w.id === "sessionId")
+  );
+  const inDefault = defaultConfig().widgets.some((w) => w.id === "sessionId");
+  record(
+    "sessionId: stays opt-in and absent from default config and built-in presets",
+    !inDefault && presetsWithSid.length === 0,
+    JSON.stringify({ inDefault, presetsWithSid })
   );
 }
 

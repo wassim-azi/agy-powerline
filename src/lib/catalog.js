@@ -30,6 +30,7 @@ const WIDGET_CATEGORIES = {
   queue: "agent",
   mode: "agent",
   title: "agent",
+  sessionId: "agent",
   quota: "quota",
   fiveHourBar: "quota",
   fiveHourPct: "quota",

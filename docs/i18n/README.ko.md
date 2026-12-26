@@ -223,6 +223,7 @@ npx agy-powerline init --language ko
 | `tasks`, `queue`                                                 | 실행 중인 서브에이전트, 백그라운드 작업, 대기 중인 메시지                                          |
 | `mode`                                                           | 승인 모드(예: accept-edits)와 Vim 모드                                                             |
 | `title`                                                          | 대화 제목                                                                                          |
+| `sessionId`                                                      | 현재 세션 ID(기본 앞 8자리, `"full": true`로 전체 ID 표시)                                         |
 | `sessionTime`                                                    | 활성 대화가 시작된 이후 경과 시간                                                                  |
 | `totalTokens`, `cost`, `cacheHit`, `cacheRead`, `cacheCreate`    | 세션 토큰, 예상 비용(USD), 프롬프트 캐시 사용량                                                    |
 | `tokensToday`, `tokensWeek`, `tokensCycle`, `tokensMonth`        | 오늘, 최근 7일 이동 기간, 활성 할당량 주기 및 최근 30일간 사용한 토큰(Node 22.13+)                 |

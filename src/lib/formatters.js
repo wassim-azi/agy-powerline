@@ -17,7 +17,9 @@ const {
   isValidMaxWidth,
   limitWidth,
   stripControl,
+  trimInvisible,
   firstText,
+  oneLine,
   sanitizeDeep,
 } = require("./text-width");
 const {
@@ -64,6 +66,21 @@ function formatSessionTime(startMs, nowMs = Date.now(), lang) {
     return "";
   }
   return formatReset((now - start) / 1000, lang);
+}
+
+// Matches the 8-character first group of a UUID (e.g. "a1b2c3d4").
+const SHORT_SESSION_ID_WIDTH = 8;
+
+function normalizeSessionId(id) {
+  return trimInvisible(oneLine(id));
+}
+
+function shortSessionId(id) {
+  const value = normalizeSessionId(id);
+  if (!value) {
+    return "";
+  }
+  return trimInvisible(cutToWidth(value, SHORT_SESSION_ID_WIDTH).out);
 }
 
 const MONTHS_SHORT = [
@@ -747,10 +764,14 @@ function formatCost(cost, widget = {}, ascii = false, lang) {
 
 module.exports = {
   stripControl,
+  trimInvisible,
   firstText,
+  oneLine,
   sanitizeDeep,
   formatReset,
   formatSessionTime,
+  normalizeSessionId,
+  shortSessionId,
   MONTHS_SHORT,
   parseResetDate,
   formatClockTime,

@@ -274,6 +274,7 @@ async function run() {
     "budgetMode",
     "forecast",
     "fixedWidth",
+    "full",
     "showAbove",
     "showBelow",
     "color",

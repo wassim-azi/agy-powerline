@@ -223,6 +223,7 @@ npx agy-powerline init --language ja
 | `tasks`、`queue`                                                 | 実行中のサブエージェント、バックグラウンドタスク、待機中のユーザーメッセージ                                                         |
 | `mode`                                                           | 承認モード（例：accept-edits）と Vim モード                                                                                          |
 | `title`                                                          | 会話のタイトル                                                                                                                       |
+| `sessionId`                                                      | 現在のセッション ID（既定では先頭 8 文字、`"full": true` で完全な ID を表示）                                                        |
 | `sessionTime`                                                    | アクティブな会話が始まってからの経過時間                                                                                             |
 | `totalTokens`、`cost`、`cacheHit`、`cacheRead`、`cacheCreate`    | セッションのトークン数、推定コスト（USD）、プロンプトキャッシュの使用状況                                                            |
 | `tokensToday`、`tokensWeek`、`tokensCycle`、`tokensMonth`        | 今日、過去 7 日間、現在のクォータサイクル、過去 30 日間のトークン使用量（すべての会話、Node 22.13 以降）                             |

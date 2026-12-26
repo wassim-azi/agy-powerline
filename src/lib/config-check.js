@@ -242,11 +242,10 @@ function widgetOptionIssues(raw, options = {}) {
         `unknown forecast ${shown(widget.forecast)} ${where} (true, false, countdown, time or rate)`
       );
     }
-    if (widget.fixedWidth !== undefined && typeof widget.fixedWidth !== "boolean") {
-      issues.push(`invalid fixedWidth ${shown(widget.fixedWidth)} ${where} (true or false)`);
-    }
-    if (widget.coldWarn !== undefined && typeof widget.coldWarn !== "boolean") {
-      issues.push(`invalid coldWarn ${shown(widget.coldWarn)} ${where} (true or false)`);
+    for (const key of ["fixedWidth", "full", "coldWarn"]) {
+      if (widget[key] !== undefined && typeof widget[key] !== "boolean") {
+        issues.push(`invalid ${key} ${shown(widget[key])} ${where} (true or false)`);
+      }
     }
     if (widget.coldBelow !== undefined && !isVisibilityThreshold(widget.coldBelow)) {
       issues.push(`invalid coldBelow ${shown(widget.coldBelow)} ${where} (a number from 0 to 100)`);

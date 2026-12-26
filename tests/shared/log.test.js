@@ -7,7 +7,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const { record, runCli, stageInstall, NODE, PAYLOAD, ROOT } = require("../helpers");
+const { record, runCli, stageInstall, stripAnsi, NODE, PAYLOAD, ROOT } = require("../helpers");
 const {
   LOG_NAME,
   MAX_ENTRIES,
@@ -28,7 +28,15 @@ const { renderStatusline, defaultConfig, mergeConfig } = require("../../src/lib/
 const { VALID_WIDGET_IDS } = require("../../src/lib/config");
 
 // Personal values a payload can carry; none may reach the log or the report.
-const SECRETS = ["someone@example.com", "abc123secret", "client-acme", "conv-98765"];
+const SECRETS = [
+  "someone@example.com",
+  "abc123secret",
+  "abc123se",
+  "client-acme",
+  "conv-98765",
+  "conv-987",
+  "transcript-98765",
+];
 
 function secretPayload() {
   return JSON.stringify({
@@ -36,6 +44,7 @@ function secretPayload() {
     email: "someone@example.com",
     session_id: "abc123secret",
     conversation_id: "conv-98765",
+    transcript_path: "/home/someone/.gemini/antigravity-cli/conversations/transcript-98765.pb",
     cwd: "/home/someone/projects/client-acme",
     version: "1.4.2",
   });
@@ -185,8 +194,8 @@ function testLogFile() {
   }
 }
 
-function runStatusline(box, input) {
-  return spawnSync(NODE, [path.join(box.installDir, "statusline.js")], {
+function runStatusline(box, input, args = []) {
+  return spawnSync(NODE, [path.join(box.installDir, "statusline.js"), ...args], {
     input,
     encoding: "utf8",
     env: box.env,
@@ -243,7 +252,13 @@ function testReportCommand() {
   try {
     stageInstall(box.installDir);
     runStatusline(box, "{not json");
-    runStatusline(box, secretPayload());
+    fs.writeFileSync(
+      path.join(box.installDir, "statusline.config.json"),
+      JSON.stringify({ ...defaultConfig(), widgets: [{ id: "sessionId", full: true }] }, null, 2),
+      "utf8"
+    );
+    const sidRun = runStatusline(box, secretPayload(), ["--theme", "nonexistent"]);
+    const logText = fs.existsSync(box.logFile) ? fs.readFileSync(box.logFile, "utf8") : "";
 
     const res = runCli(["report"], { env: box.env });
     const out = res.stdout;
@@ -261,21 +276,27 @@ function testReportCommand() {
     const found = personal.filter(
       (value) => value && out.toLowerCase().includes(value.toLowerCase())
     );
+    const logLeaks = SECRETS.filter((secret) => logText.includes(secret));
 
     record(
       "report has system, agy-powerline and log sections",
-      res.code === 0 &&
+      sidRun.status === 0 &&
+        sidRun.stdout.includes("abc123secret") &&
+        res.code === 0 &&
         /### System/.test(out) &&
         /\| CPU \|/.test(out) &&
         /\| Disk \(install drive\) \|/.test(out) &&
         /### agy-powerline/.test(out) &&
-        /PAYLOAD_INVALID_JSON/.test(out),
+        /\| Widgets \|.*sessionId/.test(out) &&
+        /PAYLOAD_INVALID_JSON/.test(out) &&
+        /BAD_RUNTIME_FLAG/.test(out) &&
+        logText.includes("BAD_RUNTIME_FLAG"),
       `exit ${res.code}`
     );
     record(
       "report contains no home folder, username, hostname or payload data",
-      found.length === 0,
-      found.join(", ")
+      found.length === 0 && logLeaks.length === 0,
+      [...found, ...logLeaks].join(", ")
     );
 
     const target = path.join(box.root, "report.md");
@@ -336,11 +357,12 @@ function testPayloadDump() {
   );
 
   record(
-    "the debug dump drops email, session/conversation IDs, paths, task text and server names",
+    "the debug dump drops email, session/conversation IDs, transcript_path, paths, task text and server names",
     leaks.length === 0 &&
       !("email" in safe) &&
       !("session_id" in safe) &&
       !("conversation_id" in safe) &&
+      !("transcript_path" in safe) &&
       !("mcp_servers" in safe),
     leaks.join(", ")
   );
@@ -368,8 +390,9 @@ function testPayloadDump() {
       safe.version === "1.4.2"
   );
 
-  // Every widget that doesn't show a path or the branch must render the same
-  // from the dump as from the real payload. ram reads live memory, so it's out.
+  // Every widget that doesn't show a path, the branch, or a dump-stripped
+  // session ID must render the same from the dump as from the real payload.
+  // ram reads live memory, so it's out.
   const skip = new Set([
     "cwd",
     "project",
@@ -379,6 +402,7 @@ function testPayloadDump() {
     "gitSha",
     "gitStash",
     "gitWorktree",
+    "sessionId",
     "ram",
     "exec",
     "customText",
@@ -393,21 +417,33 @@ function testPayloadDump() {
     renderStatusline(raw, config, overrides) === renderStatusline(safe, config, overrides)
   );
 
+  const sidCfg = { ...defaultConfig(), widgets: [{ id: "sessionId", full: true }] };
+  const sidRawOut = renderStatusline(raw, sidCfg, overrides);
+  const sidSafeOut = stripAnsi(renderStatusline(safe, sidCfg, overrides)).trim();
   record(
-    "there are no email or session ID widgets, and configs listing them skip them",
+    "sessionId renders on the raw payload and hides on the scrubbed dump",
+    sidRawOut.includes("abc123secret") && sidSafeOut === "",
+    JSON.stringify({ sidRawOut, sidSafeOut })
+  );
+
+  record(
+    "there is no email widget, and configs listing email skip it",
     !VALID_WIDGET_IDS.has("email") &&
-      !VALID_WIDGET_IDS.has("sessionId") &&
-      mergeConfig({ widgets: [{ id: "email" }, { id: "sessionId" }, { id: "model" }] }).widgets
-        .length === 1
+      mergeConfig({ widgets: [{ id: "email" }, { id: "model" }] }).widgets.length === 1
   );
 
   const box = sandbox("log-dump");
   try {
     stageInstall(box.installDir);
+    fs.writeFileSync(
+      path.join(box.installDir, "statusline.config.json"),
+      JSON.stringify({ ...defaultConfig(), widgets: [{ id: "sessionId", full: true }] }, null, 2),
+      "utf8"
+    );
     const env = { ...box.env, AGY_POWERLINE_DEBUG: "1" };
     const dumpFile = path.join(box.installDir, "last-payload.json");
 
-    spawnSync(NODE, [path.join(box.installDir, "statusline.js")], {
+    const dumpRun = spawnSync(NODE, [path.join(box.installDir, "statusline.js")], {
       input: JSON.stringify(raw),
       encoding: "utf8",
       env,
@@ -415,8 +451,11 @@ function testPayloadDump() {
     const dumped = fs.existsSync(dumpFile) ? fs.readFileSync(dumpFile, "utf8") : "";
     record(
       "AGY_POWERLINE_DEBUG writes the cleaned dump, not the raw payload",
-      dumped.includes('"gemini-5h"') && SECRETS.every((secret) => !dumped.includes(secret)),
-      SECRETS.filter((secret) => dumped.includes(secret)).join(", ")
+      dumpRun.status === 0 &&
+        dumpRun.stdout.includes("abc123secret") &&
+        dumped.includes('"gemini-5h"') &&
+        SECRETS.every((secret) => !dumped.includes(secret)),
+      SECRETS.filter((secret) => dumped.includes(secret)).join(", ") || dumpRun.stdout
     );
 
     spawnSync(NODE, [path.join(box.installDir, "statusline.js")], {

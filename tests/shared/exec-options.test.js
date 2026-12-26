@@ -44,18 +44,39 @@ function checkPayload() {
     email: "someone@example.invalid",
     session_id: "session-1",
     conversation_id: "conversation-1",
-    account: { email: "nested@example.invalid", plan: "pro" },
+    transcript_path: "/home/user/.gemini/antigravity-cli/conversations/session-1.pb",
+    account: {
+      email: "nested@example.invalid",
+      session_id: "nested-session",
+      conversation_id: "nested-conv",
+      transcript_path: "/home/user/.gemini/antigravity-cli/conversations/nested-conv.pb",
+      plan: "pro",
+    },
     model: { display_name: `Gemini${ESC}[2J` },
   };
   const json = JSON.parse(execPayloadJson(data));
+  const modesFixture = JSON.parse(
+    fs.readFileSync(path.join(__dirname, "..", "fixtures", "antigravity-1.3.3-modes.json"), "utf8")
+  );
+  const modesRaw = execPayloadJson(modesFixture);
+  const modesJson = JSON.parse(modesRaw);
   record(
-    "the payload for exec drops the email and session and conversation IDs at any depth",
+    "the payload for exec drops email, session/conversation IDs, and transcript_path at any depth",
     !("email" in json) &&
       !("session_id" in json) &&
       !("conversation_id" in json) &&
+      !("transcript_path" in json) &&
       !("email" in json.account) &&
+      !("session_id" in json.account) &&
+      !("conversation_id" in json.account) &&
+      !("transcript_path" in json.account) &&
       json.account.plan === "pro" &&
-      json.terminal_width === 100,
+      json.terminal_width === 100 &&
+      !("email" in modesJson) &&
+      !("session_id" in modesJson) &&
+      !("conversation_id" in modesJson) &&
+      !("transcript_path" in modesJson) &&
+      !modesRaw.includes("00000000-0000-0000-0000-000000000000"),
     JSON.stringify(json).slice(0, 200)
   );
   record(
@@ -68,20 +89,30 @@ function checkPayload() {
   for (const layout of LAYOUT_ORDER) {
     const out = render(
       [
+        { id: "sessionId" },
         {
           id: "exec",
-          cmd: readPayload("[p.model.display_name, p.terminal_width, 'email' in p].join('|')"),
+          cmd: readPayload(
+            "[p.model.display_name, p.terminal_width, 'email' in p, 'session_id' in p, 'conversation_id' in p, 'transcript_path' in p].join('|')"
+          ),
           payload: true,
           interval: 0,
           timeout: 5000,
         },
       ],
       layout,
-      { ...JSON.parse(PAYLOAD), email: "someone@example.invalid" }
+      {
+        ...JSON.parse(PAYLOAD),
+        email: "someone@example.invalid",
+        session_id: "secret-sid",
+        conversation_id: "secret-cid",
+        transcript_path: "/home/user/.gemini/antigravity-cli/conversations/secret-cid.pb",
+      }
     );
     record(
-      `${layout}: an exec command with "payload": true reads the session JSON on stdin`,
-      out.includes("Gemini 4 Hydrogen (High)|100|false"),
+      `${layout}: an exec command with "payload": true reads the session JSON on stdin without email, session IDs, or transcript_path even when sessionId is configured`,
+      out.includes("Gemini 4 Hydrogen (High)|100|false|false|false|false") &&
+        out.includes("secret-s"),
       out
     );
   }
