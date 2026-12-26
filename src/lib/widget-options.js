@@ -69,6 +69,15 @@ const OPTION_BUILDERS = {
       help: "Keep the state text 10 columns wide, so widgets after it don't move when the state changes. A confirmation shows as confirm.",
     },
   ],
+  coldWarn: () => [
+    {
+      key: "coldWarn",
+      label: "Cold-cache alert",
+      values: [undefined, true],
+      show: (value) => onOff(value),
+      help: "Warn when a large prompt (>= 80K tokens) has a low cache hit rate (< 25%).",
+    },
+  ],
   subagentNames: () => [
     {
       key: "names",

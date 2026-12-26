@@ -309,6 +309,55 @@ function testInvalidColors() {
     JSON.stringify({ contrast, foreground, lines })
   );
 
+  const cacheHitValid = widgetOptionIssues({
+    widgets: [{ id: "cacheHit", coldWarn: true, warnColor: "#f5a623", warnTextColor: "#16161c" }],
+  });
+  const cacheHitCrit = widgetOptionIssues({
+    widgets: [{ id: "cacheHit", coldWarn: true, critColor: "#ffff00", critTextColor: "#ffffff" }],
+  });
+  const cacheHitContrast = widgetOptionIssues({
+    widgets: [{ id: "cacheHit", coldWarn: true, warnColor: "#ffff00", warnTextColor: "#ffffff" }],
+  });
+  const cacheHitForeground = widgetOptionIssues({
+    alerts: { style: "foreground" },
+    widgets: [{ id: "cacheHit", coldWarn: true, color: "#ffffff", warnColor: "#ffff66" }],
+  });
+  const cacheHitLines = widgetOptionIssues({
+    layout: "lines",
+    widgets: [{ id: "cacheHit", coldWarn: true, warnColor: "#ffff00", warnTextColor: "#ffffff" }],
+  });
+  const gitWarn = widgetOptionIssues({
+    widgets: [{ id: "git", warnColor: "red" }],
+  });
+  record(
+    "doctor accepts caution colors on cacheHit, rejects danger colors, and checks caution contrast",
+    cacheHitValid.length === 0 &&
+      cacheHitCrit.length === 2 &&
+      cacheHitCrit.every((issue) => issue.includes("danger alert")) &&
+      cacheHitCrit.some((issue) => issue.startsWith('critColor on "cacheHit"')) &&
+      cacheHitCrit.some((issue) => issue.startsWith('critTextColor on "cacheHit"')) &&
+      cacheHitContrast.length === 1 &&
+      cacheHitContrast[0].startsWith(
+        'hard-to-read caution colors on "cacheHit": #ffffff on #ffff00'
+      ) &&
+      cacheHitForeground.length === 1 &&
+      cacheHitForeground[0].startsWith(
+        'hard-to-read caution colors on "cacheHit": #ffff66 on #ffffff'
+      ) &&
+      cacheHitLines.length === 0 &&
+      gitWarn.length === 1 &&
+      gitWarn[0].startsWith('warnColor on "git"') &&
+      gitWarn[0].includes("cacheHit"),
+    JSON.stringify({
+      cacheHitValid,
+      cacheHitCrit,
+      cacheHitContrast,
+      cacheHitForeground,
+      cacheHitLines,
+      gitWarn,
+    })
+  );
+
   record(
     "doctor reports an unknown alert style",
     droppedSettings({ alerts: { style: "loud" } }).some((issue) =>

@@ -55,6 +55,7 @@ const {
   readEnvValue,
 } = require("../widget-style");
 const { renderWidget } = require("../widgets");
+const { t } = require("../i18n");
 
 const LINES = NAMED_COLORS;
 
@@ -366,7 +367,13 @@ function buildLinesSegment(id, session, palette, emojis, ascii = false, widget =
             : palette.text;
       return fg(palette.text) + tag() + fg(col) + value + RESET;
     },
-    cacheHit: (pct) => {
+    cacheHit: ({ pct, cold }) => {
+      if (cold) {
+        const mark = ascii ? "!" : t("cold", session.lang);
+        const text = widget.compact ? `${pct}%` : `${pct}% ${mark}`;
+        const color = palette.quotaHigh || palette.yellow || LINES.yellow;
+        return fg(palette.text) + tag() + fg(color) + text + RESET;
+      }
       const color =
         pct >= 80
           ? palette.quotaLow || palette.green || LINES.green

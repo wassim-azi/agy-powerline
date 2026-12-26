@@ -50,8 +50,14 @@ const MIN_ALERT_CONTRAST = 3;
 
 const hex = (color) => `#${color.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 
+const CAUTION_COLOR_KEYS = new Set(["warnColor", "warnTextColor"]);
+
 function alertsWidget(id) {
   return QUOTA_WIDGETS.has(id) || CONTEXT_WIDGETS.has(id) || RESET_WIDGETS.has(id);
+}
+
+function supportsAlertLevel(id, level) {
+  return alertsWidget(id) || (level === "warn" && id === "cacheHit");
 }
 
 // Caution and danger color pairs a widget set itself that are hard to read in
@@ -71,7 +77,7 @@ function alertContrastIssues(raw) {
   const foreground = raw.alerts?.style === "foreground";
   const issues = [];
   for (const widget of raw.widgets) {
-    if (!widget || typeof widget !== "object" || !alertsWidget(widget.id)) {
+    if (!widget || typeof widget !== "object") {
       continue;
     }
     const own = (key) => resolveColor(widget[key], colors);
@@ -79,6 +85,9 @@ function alertContrastIssues(raw) {
       ["warn", "caution", "caution"],
       ["crit", "danger", "warn"],
     ]) {
+      if (!supportsAlertLevel(widget.id, level)) {
+        continue;
+      }
       const alert = own(`${level}Color`);
       const alertText = own(`${level}TextColor`);
       let text;
@@ -236,6 +245,20 @@ function widgetOptionIssues(raw, options = {}) {
     if (widget.fixedWidth !== undefined && typeof widget.fixedWidth !== "boolean") {
       issues.push(`invalid fixedWidth ${shown(widget.fixedWidth)} ${where} (true or false)`);
     }
+    if (widget.coldWarn !== undefined && typeof widget.coldWarn !== "boolean") {
+      issues.push(`invalid coldWarn ${shown(widget.coldWarn)} ${where} (true or false)`);
+    }
+    if (widget.coldBelow !== undefined && !isVisibilityThreshold(widget.coldBelow)) {
+      issues.push(`invalid coldBelow ${shown(widget.coldBelow)} ${where} (a number from 0 to 100)`);
+    }
+    if (
+      widget.coldMinTokens !== undefined &&
+      !(Number.isInteger(widget.coldMinTokens) && widget.coldMinTokens >= 0)
+    ) {
+      issues.push(
+        `invalid coldMinTokens ${shown(widget.coldMinTokens)} ${where} (a whole number of tokens, 0 or more)`
+      );
+    }
     for (const key of ["showAbove", "showBelow"]) {
       if (widget[key] !== undefined && !isVisibilityThreshold(widget[key])) {
         issues.push(`invalid ${key} ${shown(widget[key])} ${where} (a number from 0 to 100)`);
@@ -249,8 +272,13 @@ function widgetOptionIssues(raw, options = {}) {
       }
     }
     for (const key of ALERT_COLOR_KEYS) {
-      if (widget[key] !== undefined && !alertsWidget(widget.id)) {
-        issues.push(`${key} ${where} (only quota, context and reset widgets alert)`);
+      const level = CAUTION_COLOR_KEYS.has(key) ? "warn" : "crit";
+      if (widget[key] !== undefined && !supportsAlertLevel(widget.id, level)) {
+        const reason =
+          level === "warn"
+            ? "only quota, context, reset and cacheHit widgets alert"
+            : "only quota, context and reset widgets have a danger alert";
+        issues.push(`${key} ${where} (${reason})`);
       }
     }
     if (

@@ -130,6 +130,7 @@ async function run() {
   testAntigravityLatestPayloadFields();
   testEnvWidget();
   testOsc8Links();
+  testCacheHitColdWarn();
   testWidgetRegistryInvariants();
 }
 
@@ -2530,6 +2531,108 @@ function testOsc8Links() {
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+}
+
+function testCacheHitColdWarn() {
+  const usage = (input, read, created = 0) => ({
+    context_window: {
+      current_usage: {
+        input_tokens: input,
+        cache_read_input_tokens: read,
+        cache_creation_input_tokens: created,
+      },
+    },
+  });
+  const show = (payload, options = {}, config = {}) =>
+    render(payload, [{ id: "cacheHit", coldWarn: true, ...options }], config);
+  const cold = usage(90000, 5000);
+
+  const cases = [
+    ["small prompt", usage(13050, 0), {}, false],
+    ["large cold prompt", cold, {}, true],
+    ["large warm prompt", usage(5225, 113928), {}, false],
+    ["79,999 tokens", usage(79999, 0), {}, false],
+    ["80,000 tokens", usage(80000, 0), {}, true],
+    ["cache writes count toward the prompt size", usage(1000, 0, 79000), {}, true],
+    ["24% hit", usage(76000, 24000), {}, true],
+    ["25% hit", usage(75000, 25000), {}, false],
+    ["coldMinTokens override", usage(50000, 0), { coldMinTokens: 50000 }, true],
+    ["coldBelow override", usage(76000, 24000), { coldBelow: 10 }, false],
+    ["coldBelow above 100 ignored", usage(5225, 113928), { coldBelow: 101 }, false],
+    ["negative coldBelow ignored", usage(95000, 5000), { coldBelow: -5 }, true],
+    ["negative coldMinTokens ignored", usage(13050, 0), { coldMinTokens: -1 }, false],
+    ["fractional coldMinTokens ignored", usage(13050, 0), { coldMinTokens: 100.5 }, false],
+    ["coldBelow 0 valid", usage(80000, 0), { coldBelow: 0 }, false],
+    ["coldBelow 100 triggers below 100%", usage(5225, 113928), { coldBelow: 100 }, true],
+    ["coldBelow 100 silent at 100%", usage(0, 100000), { coldBelow: 100 }, false],
+    ["coldMinTokens 0 valid", usage(13050, 0), { coldMinTokens: 0 }, true],
+    ["coldWarn false", cold, { coldWarn: false }, false],
+    ["coldWarn unset", cold, { coldWarn: undefined }, false],
+    ["compact drops the word", cold, { compact: true }, false],
+  ];
+  for (const [name, payload, options, expected] of cases) {
+    for (const layout of ["pills", "lines", "classic"]) {
+      const out = show(payload, options, { layout });
+      record(
+        `cacheHit coldWarn: ${name} (${layout})`,
+        /\d%/.test(out) && out.includes(" cold") === expected,
+        out
+      );
+    }
+  }
+
+  const noUsage = show({ context_window: { current_usage: null } });
+  record("cacheHit coldWarn: hidden without usage", !noUsage.includes("%"), noUsage);
+
+  for (const config of [
+    { layout: "pills" },
+    { layout: "pills", alerts: { style: "foreground" } },
+    { layout: "lines" },
+    { layout: "classic" },
+  ]) {
+    const raw = (options) =>
+      renderStatusline(
+        { ...cold, terminal_width: 0 },
+        { ...defaultConfig(), ...config, widgets: [{ id: "cacheHit", compact: true, ...options }] },
+        { color: "truecolor" }
+      );
+    const plain = raw({});
+    const alert = raw({ coldWarn: true });
+    record(
+      `cacheHit coldWarn: compact keeps the alert color (${JSON.stringify(config)})`,
+      alert !== plain && strip(alert) === strip(plain),
+      JSON.stringify([plain, alert])
+    );
+  }
+
+  const ascii = show(cold, {}, { ascii: true });
+  record(
+    "cacheHit coldWarn: ASCII uses !",
+    ascii.includes("5% !") && /^[\x20-\x7e]*$/.test(ascii),
+    ascii
+  );
+  for (const lang of SUPPORTED_LANGUAGES) {
+    const out = show(cold, {}, { language: lang });
+    record(`cacheHit coldWarn: ${lang}`, out.includes(`5% ${t("cold", lang)}`), out);
+  }
+
+  const keys = (id) => widgetEditFields({ id }).map((field) => field.key);
+  record(
+    "cacheHit coldWarn: offered only on cacheHit in the editor",
+    keys("cacheHit").includes("coldWarn") && !keys("model").includes("coldWarn"),
+    keys("cacheHit").join()
+  );
+  const issues = widgetOptionIssues({
+    widgets: [
+      { id: "cacheHit", coldWarn: "yes", coldBelow: 101, coldMinTokens: -1 },
+      { id: "cacheHit", coldWarn: true, coldBelow: 10, coldMinTokens: 0 },
+    ],
+  });
+  record(
+    "cacheHit coldWarn: doctor flags invalid values only",
+    issues.length === 3,
+    JSON.stringify(issues)
+  );
 }
 
 module.exports = { run };
