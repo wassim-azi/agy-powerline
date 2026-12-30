@@ -21,6 +21,11 @@ updates:
       dev-dependencies:
         dependency-type: "development"
         update-types: ["minor", "patch"]
+    # fast-check 5 needs Node 22.12, but CI still tests Node 20. Remove this
+    # when Node 20 support ends.
+    ignore:
+      - dependency-name: "fast-check"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
