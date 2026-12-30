@@ -2762,32 +2762,32 @@ function testSessionIdWidget() {
   );
 
   const fallbacks = [
-    { conversation_id: uuid },
-    { session_id: "   ", conversation_id: uuid },
-    { session_id: "\u200b\u200b\u200b", conversation_id: uuid },
-    { session_id: " \u200b ", conversation_id: uuid },
-    { session_id: null, conversation_id: uuid },
-    { session_id: { bad: true }, conversation_id: uuid },
-    { session_id: true, conversation_id: uuid },
-    { session_id: NaN, conversation_id: uuid },
-    { session_id: "\x1b[31m\x07", conversation_id: uuid },
+    { session_id: uuid },
+    { conversation_id: "   ", session_id: uuid },
+    { conversation_id: "\u200b\u200b\u200b", session_id: uuid },
+    { conversation_id: " \u200b ", session_id: uuid },
+    { conversation_id: null, session_id: uuid },
+    { conversation_id: { bad: true }, session_id: uuid },
+    { conversation_id: true, session_id: uuid },
+    { conversation_id: NaN, session_id: uuid },
+    { conversation_id: "\x1b[31m\x07", session_id: uuid },
   ];
   const emptyPayloads = [
     {},
-    { session_id: "", conversation_id: "" },
-    { session_id: "   ", conversation_id: "\x1b[31m" },
-    { session_id: "\u200b\u200b\u200b", conversation_id: "\ufe0f" },
-    { session_id: null, conversation_id: { bad: true } },
+    { conversation_id: "", session_id: "" },
+    { conversation_id: "   ", session_id: "\x1b[31m" },
+    { conversation_id: "\u200b\u200b\u200b", session_id: "\ufe0f" },
+    { conversation_id: null, session_id: { bad: true } },
   ];
-  const primaryOut = show({ session_id: "11111111-aaaa", conversation_id: uuid }).trim();
-  const numOut = show({ session_id: 1234567890 }).trim();
-  const zeroOut = show({ session_id: 0 }).trim();
-  const shieldedFull = show({ session_id: `\u200b  ${uuid}  \u200b` }, { full: true }).trim();
+  const primaryOut = show({ conversation_id: "11111111-aaaa", session_id: uuid }).trim();
+  const numOut = show({ conversation_id: 1234567890 }).trim();
+  const zeroOut = show({ conversation_id: 0 }).trim();
+  const shieldedFull = show({ conversation_id: `\u200b  ${uuid}  \u200b` }, { full: true }).trim();
   const sampleOut = show(sampleData()).trim();
   const failedFallbacks = fallbacks.filter((p) => show(p).trim() !== "🧵 Session ID: ae6fd031");
   const failedEmpties = emptyPayloads.filter((p) => show(p).trim() !== "");
   record(
-    "sessionId: prefers session_id over conversation_id, handles numeric IDs, falls back on invisible/blank values, and hides when empty",
+    "sessionId: prefers conversation_id over session_id, handles numeric IDs, falls back on invisible/blank values, and hides when empty",
     primaryOut === "🧵 Session ID: 11111111" &&
       numOut === "🧵 Session ID: 12345678" &&
       zeroOut === "🧵 Session ID: 0" &&

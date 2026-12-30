@@ -92,7 +92,7 @@ On macOS and Linux, `statusline.config.json`, its `.bak`, `.exec-cache.json`, `.
 
 ## Your email and session IDs
 
-Antigravity includes your account email and session and conversation IDs in the JSON it sends. agy-powerline never reads your email: no widget shows it, and it is never written anywhere. `session_id` (falling back to `conversation_id`) is read in memory only when you opt into the `sessionId` widget to display it on your status bar; neither the debug dump nor the problem log writes them, they are never saved to any cache, and they (along with `transcript_path`, which embeds the conversation ID) are removed from the session JSON before an `exec` widget with `"payload": true` gets it. The `sessionTime` widget uses conversation filenames only to stat files and never compares, prints, logs or caches them.
+Antigravity includes your account email and session and conversation IDs in the JSON it sends. agy-powerline never reads your email: no widget shows it, and it is never written anywhere. `conversation_id` (falling back to `session_id`) is read in memory only when you opt into the `sessionId` widget to display it on your status bar; neither the debug dump nor the problem log writes them, they are never saved to any cache, and they (along with `transcript_path`, which embeds the conversation ID) are removed from the session JSON before an `exec` widget with `"payload": true` gets it. The `sessionTime` widget uses conversation filenames only to stat files and never compares, prints, logs or caches them.
 
 ## The problem log
 

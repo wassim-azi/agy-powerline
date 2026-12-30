@@ -636,7 +636,7 @@ function extractSession(data, config, options = {}) {
     title: firstText(data.conversation_title).replace(/\s+/g, " ").trim(),
     // Read only when the opt-in sessionId widget is configured; never dumped, logged, or cached.
     sessionId: uses("sessionId")
-      ? normalizeSessionId(data.session_id) || normalizeSessionId(data.conversation_id)
+      ? normalizeSessionId(data.conversation_id) || normalizeSessionId(data.session_id)
       : "",
     sessionStartMs,
     version: firstText(data.version),

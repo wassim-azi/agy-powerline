@@ -281,7 +281,7 @@ function testReportCommand() {
     record(
       "report has system, agy-powerline and log sections",
       sidRun.status === 0 &&
-        sidRun.stdout.includes("abc123secret") &&
+        sidRun.stdout.includes("conv-98765") &&
         res.code === 0 &&
         /### System/.test(out) &&
         /\| CPU \|/.test(out) &&
@@ -422,7 +422,7 @@ function testPayloadDump() {
   const sidSafeOut = stripAnsi(renderStatusline(safe, sidCfg, overrides)).trim();
   record(
     "sessionId renders on the raw payload and hides on the scrubbed dump",
-    sidRawOut.includes("abc123secret") && sidSafeOut === "",
+    sidRawOut.includes("conv-98765") && sidSafeOut === "",
     JSON.stringify({ sidRawOut, sidSafeOut })
   );
 
@@ -452,7 +452,7 @@ function testPayloadDump() {
     record(
       "AGY_POWERLINE_DEBUG writes the cleaned dump, not the raw payload",
       dumpRun.status === 0 &&
-        dumpRun.stdout.includes("abc123secret") &&
+        dumpRun.stdout.includes("conv-98765") &&
         dumped.includes('"gemini-5h"') &&
         SECRETS.every((secret) => !dumped.includes(secret)),
       SECRETS.filter((secret) => dumped.includes(secret)).join(", ") || dumpRun.stdout

@@ -112,7 +112,7 @@ function checkPayload() {
     record(
       `${layout}: an exec command with "payload": true reads the session JSON on stdin without email, session IDs, or transcript_path even when sessionId is configured`,
       out.includes("Gemini 4 Hydrogen (High)|100|false|false|false|false") &&
-        out.includes("secret-s"),
+        out.includes("secret-c"),
       out
     );
   }
