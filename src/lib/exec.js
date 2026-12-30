@@ -188,9 +188,10 @@ function restoreAfterReset(text, restore) {
   });
 }
 
-// Never handed to a command: agy-powerline doesn't read the account email or
-// the session and conversation IDs, so it doesn't pass them on either.
-const PRIVATE_KEYS = new Set(["email", "session_id", "conversation_id"]);
+// Never handed to a command: account email and transcript_path (which embeds
+// the conversation ID) are never read, and session/conversation IDs are kept
+// in memory only for the opt-in sessionId widget.
+const PRIVATE_KEYS = new Set(["email", "session_id", "conversation_id", "transcript_path"]);
 
 function withoutPrivateKeys(value, depth = 0) {
   if (value === null || typeof value !== "object") {

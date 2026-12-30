@@ -160,6 +160,88 @@ function testFitOrder() {
       !tiny.includes("main")
   );
 
+  const sidData = { ...sampleData(), conversation_title: "Fix the config loader" };
+  const sidRow = [{ id: "model" }, { id: "title" }, { id: "sessionId" }, { id: "sessionTime" }];
+  const sidAt = (width, row = sidRow) =>
+    strip(
+      renderStatusline({ ...sidData, terminal_width: width }, { ...defaultConfig(), widgets: row })
+    );
+  const sidWide = sidAt(120);
+  const sidStripped = sidAt(75);
+  const sidMid = sidAt(55);
+  const sidNarrow = sidAt(30);
+  const sidCompactFull = sidAt(55, [
+    { id: "model" },
+    { id: "git" },
+    { id: "sessionId", full: true },
+  ]);
+  const soleFull = sidAt(20, [{ id: "sessionId", full: true }]);
+  const soleTrunc = sidAt(8, [{ id: "sessionId", full: true }]);
+  const asciiNoWiden = strip(
+    renderStatusline(
+      {
+        model: { display_name: "Gemini 4 Hydrogen (High)" },
+        session_id: "1234 漢890123",
+        terminal_width: 25,
+      },
+      {
+        ...defaultConfig(),
+        layout: "lines",
+        ascii: true,
+        widgets: [{ id: "model" }, { id: "sessionId", full: true, maxWidth: 9 }],
+      }
+    )
+  );
+  const soleCluster = strip(
+    renderStatusline(
+      { session_id: "\u1100".repeat(5), terminal_width: 8 },
+      { ...defaultConfig(), widgets: [{ id: "sessionId", full: true }] }
+    )
+  );
+  record(
+    "sessionId strips its label, compacts full UUID before dropping, never widens or erases on compact, drops after title and before sessionTime, and truncates when tiny",
+    sidWide.includes("Fix the config") &&
+      sidWide.includes("🧵 Session ID: a1b2c3d4") &&
+      sidWide.includes("25m") &&
+      sidStripped.includes("Fix the config") &&
+      sidStripped.includes("a1b2c3d4") &&
+      sidStripped.includes("25m") &&
+      !sidStripped.includes("Session ID:") &&
+      !sidMid.includes("Fix the config") &&
+      sidMid.includes("a1b2c3d4") &&
+      sidMid.includes("25m") &&
+      !sidNarrow.includes("a1b2c3d4") &&
+      sidNarrow.includes("25m") &&
+      widest(sidNarrow) <= 30 &&
+      sidCompactFull.includes("Hydrogen") &&
+      sidCompactFull.includes("main") &&
+      sidCompactFull.includes("a1b2c3d4") &&
+      !sidCompactFull.includes("e5f6") &&
+      widest(sidCompactFull) <= 55 &&
+      soleFull.includes("a1b2c3d4") &&
+      !soleFull.includes("e5f6") &&
+      !soleFull.includes("…") &&
+      widest(soleFull) <= 20 &&
+      widest(soleTrunc) <= 8 &&
+      soleTrunc.trimEnd().endsWith("…") &&
+      asciiNoWiden.includes("4 Hydrogen High") &&
+      asciiNoWiden.includes("1234...") &&
+      widest(asciiNoWiden) <= 25 &&
+      soleCluster.trim().length > 0 &&
+      widest(soleCluster) <= 8,
+    JSON.stringify({
+      sidWide,
+      sidStripped,
+      sidMid,
+      sidNarrow,
+      sidCompactFull,
+      soleFull,
+      soleTrunc,
+      asciiNoWiden,
+      soleCluster,
+    })
+  );
+
   const unknownWidth = strip(renderStatusline({ ...sampleData(), terminal_width: 0 }, config));
   record(
     "an unknown terminal width renders everything unchanged",
@@ -556,6 +638,38 @@ function testRowOverflowWrap() {
         wrapped.includes("Reset: 2hr 47m") &&
         wrapped.includes("KeepMeVisible"),
       `lines=${wrappedLines.length}, widest=${widest(wrapped)}`
+    );
+
+    const wrapSid = strip(
+      renderStatusline(
+        { ...data, terminal_width: 60 },
+        {
+          ...defaultConfig(),
+          layout,
+          overflow: "wrap",
+          widgets: [{ id: "model" }, { id: "git" }, { id: "sessionId", full: true }],
+        }
+      )
+    );
+    const wrapSidNarrow = strip(
+      renderStatusline(
+        { ...data, terminal_width: 24 },
+        {
+          ...defaultConfig(),
+          layout,
+          overflow: "wrap",
+          widgets: [{ id: "sessionId", full: true }],
+        }
+      )
+    );
+    record(
+      `${layout}: overflow "wrap" keeps full sessionId on a continuation line and truncates cleanly when narrower`,
+      wrapSid.split("\n").length >= 2 &&
+        widest(wrapSid) <= 60 &&
+        wrapSid.includes("🧵 Session ID: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d") &&
+        widest(wrapSidNarrow) <= 24 &&
+        wrapSidNarrow.trimEnd().endsWith("…"),
+      JSON.stringify({ wrapSid, wrapSidNarrow })
     );
 
     // Every preset fits within narrow widths (45 and 70 columns) under overflow: "wrap".

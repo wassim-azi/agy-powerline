@@ -20,7 +20,7 @@ The site is hosted on GitHub Pages. Like any web host, GitHub receives the usual
 
 ## The status line and the CLI
 
-agy-powerline makes no network requests and has no telemetry or analytics: Google Analytics is only on this website. It reads the session data agy sends it, its own config and your project's `.git` folder, and keeps a local problem log that you can read, clear or turn off. It never prints, logs or saves your email or session and conversation IDs. The [Security](../../../SECURITY.md) page lists every file it reads and writes and every process it starts.
+agy-powerline makes no network requests and has no telemetry or analytics: Google Analytics is only on this website. It reads the session data agy sends it, its own config and your project's `.git` folder, and keeps a local problem log that you can read, clear or turn off. It never prints, logs or saves your email, and never logs, caches, dumps or forwards your session and conversation IDs to `exec` commands (they are read in memory only if you opt into the `sessionId` widget). The [Security](../../../SECURITY.md) page lists every file it reads and writes and every process it starts.
 
 `npx agy-powerline report` writes a bug report on your computer. It leaves your computer only if you paste or attach it somewhere yourself.
 

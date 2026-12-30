@@ -314,6 +314,23 @@ function testRenderOverrides() {
       `exit ${rendered.code}: ${rendered.stderr}`
     );
 
+    const sidDemoDir = path.join(root, "session-id-demo");
+    fs.mkdirSync(sidDemoDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(sidDemoDir, "statusline.config.json"),
+      JSON.stringify({ widgets: [{ id: "sessionId" }] }, null, 2)
+    );
+    const sidDemo = runCli(["render", "--demo", "--color", "none"], {
+      env: { ...env, AGY_POWERLINE_HOME: sidDemoDir },
+    });
+    record(
+      "render --demo renders sessionId from sampleData() when configured",
+      sidDemo.code === 0 &&
+        sidDemo.stdout.includes("Session ID: a1b2c3d4") &&
+        !sidDemo.stdout.includes("e5f6"),
+      sidDemo.stdout || sidDemo.stderr
+    );
+
     const help = runCli(["render", "--help"], { env });
     record(
       "render --help documents each per-render override",

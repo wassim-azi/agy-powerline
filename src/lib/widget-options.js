@@ -51,6 +51,15 @@ const OPTION_BUILDERS = {
       help: "4 Hydrogen·High instead of Gemini 4 Hydrogen (High).",
     },
   ],
+  fullSessionId: () => [
+    {
+      key: "full",
+      label: "Full ID",
+      values: [undefined, true],
+      show: (value) => onOff(value),
+      help: "Show the full session ID instead of the first 8 columns (8 characters for a UUID).",
+    },
+  ],
   showDisabled: () => [
     {
       key: "showDisabled",

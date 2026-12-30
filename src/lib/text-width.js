@@ -231,7 +231,7 @@ function cutToWidth(text, budget) {
   const take = (run) => {
     for (const cluster of splitGraphemes(run)) {
       const w = graphemeWidth(cluster);
-      if (width + w > budget) {
+      if (width + w > budget || (w === 0 && width >= budget)) {
         return false;
       }
       out += cluster;
@@ -314,6 +314,32 @@ function stripControl(text) {
   );
 }
 
+const PRINTABLE_ASCII_TRIMMED = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/;
+
+// Trims leading/trailing whitespace and zero-width clusters (e.g. ZWSP, VS16,
+// ZWJ) so invisible-only text becomes "" and cannot shield edge spaces.
+function trimInvisible(text) {
+  const value = String(text ?? "");
+  if (!value) {
+    return "";
+  }
+  if (PRINTABLE_ASCII_TRIMMED.test(value)) {
+    return value;
+  }
+  const clusters = splitGraphemes(value);
+  const isInvisible = (cluster) =>
+    graphemeWidth(cluster) === 0 || graphemeWidth(cluster.trim()) === 0;
+  let start = 0;
+  let end = clusters.length;
+  while (start < end && isInvisible(clusters[start])) {
+    start++;
+  }
+  while (end > start && isInvisible(clusters[end - 1])) {
+    end--;
+  }
+  return start === 0 && end === clusters.length ? value : clusters.slice(start, end).join("");
+}
+
 // Payload fields are untrusted in type as well as content. Returns the first
 // value that is text (a string or finite number), so an object never prints
 // as "[object Object]" or reaches a string method.
@@ -327,6 +353,12 @@ function firstText(...values) {
     }
   }
   return "";
+}
+
+// Collapses whitespace to single spaces before stripping control sequences,
+// then collapses any double spaces exposed by removed escapes.
+function oneLine(value) {
+  return stripControl(firstText(value).replace(/\s+/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 // Applies stripControl to every string in a plain object/array tree.
@@ -367,6 +399,8 @@ module.exports = {
   isValidMaxWidth,
   limitWidth,
   stripControl,
+  trimInvisible,
   firstText,
+  oneLine,
   sanitizeDeep,
 };

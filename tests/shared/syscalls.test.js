@@ -328,6 +328,28 @@ async function run() {
         statsLabel(inSyncPayload)
       );
 
+      // 1c. Opt-in sessionId widget reads only the in-memory payload (zero fs/process I/O).
+      const sidRun = measureSyscalls(() =>
+        renderStatusline(
+          { ...baseSample, terminal_width: 0 },
+          { ...defaultCfg, widgets: [{ id: "sessionId", full: true }] },
+          { color: "none", env: {}, usage: "read" }
+        )
+      );
+      const sidPlain = stripAnsi(sidRun.value);
+      record(
+        "sessionId widget renders from payload memory with zero spawns or filesystem I/O",
+        sidRun.spawns === 0 &&
+          sidRun.workers === 0 &&
+          sidRun.readdirs === 0 &&
+          sidRun.reads === 0 &&
+          sidRun.opens === 0 &&
+          sidRun.stats === 0 &&
+          sidRun.bytesRead === 0 &&
+          sidPlain.includes("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"),
+        `${statsLabel(sidRun)} | ${sidPlain}`
+      );
+
       // 2. Default preset + gitSha, gitStash, gitWorktree in a real git repo (HEAD === upstream).
       const localGitCfg = {
         ...defaultCfg,

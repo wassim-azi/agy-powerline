@@ -78,6 +78,8 @@ function sampleData() {
       estimated: false,
     },
     cycle_mode: "accept-edits",
+    session_id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+    conversation_id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
     conversation_title: "Fix the config loader",
     plan_tier: "Pro",
     terminal_width: process.stdout.columns || 120,

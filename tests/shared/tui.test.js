@@ -22,6 +22,7 @@ const { createState } = require("../../src/cli/tui/state");
 const { openAdd, onAdd } = require("../../src/cli/tui/widgets-screen");
 const { visibleWidth } = require("../../src/lib/formatters");
 const { WIDGET_CATALOG } = require("../../src/lib/catalog");
+const { editFields: widgetEditFields } = require("../../src/lib/widget-options");
 
 const settingIdx = (id) => SETTINGS_ROWS.findIndex((row) => row.id === id);
 
@@ -256,6 +257,40 @@ function testWidgetEditor() {
       /Keeps the root and last folders/.test(cwd) &&
       /Max width.? +no limit/.test(maxWidth) &&
       /Limits the displayed value/.test(maxWidth)
+  );
+  const fullIdx = widgetEditFields({ id: "sessionId" }).findIndex((f) => f.key === "full");
+  const sessionIdOff = strip(
+    renderFrame({
+      config: { ...defaultConfig(), widgets: [{ id: "sessionId" }] },
+      screen: "edit",
+      editIndex: 0,
+      cursor: fullIdx,
+      columns: 160,
+    })
+  );
+  const sessionIdOn = strip(
+    renderFrame({
+      config: { ...defaultConfig(), widgets: [{ id: "sessionId", full: true }] },
+      screen: "edit",
+      editIndex: 0,
+      cursor: fullIdx,
+      columns: 160,
+    })
+  );
+  record(
+    "configure edit screen renders sessionId Full ID toggle, help, and short vs full preview",
+    fullIdx >= 0 &&
+      /Edit · 🧵 Session ID/.test(sessionIdOff) &&
+      /Label text.? +default \(Session ID\)/.test(sessionIdOff) &&
+      /Icon.? +default \(🧵\)/.test(sessionIdOff) &&
+      /Full ID.? +○ off/.test(sessionIdOff) &&
+      /first 8 columns/.test(sessionIdOff) &&
+      /Max width.? +no limit/.test(sessionIdOff) &&
+      sessionIdOff.includes("a1b2c3d4") &&
+      !sessionIdOff.includes("a1b2c3d4-e5f6") &&
+      /Full ID.? +● on/.test(sessionIdOn) &&
+      sessionIdOn.includes("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"),
+    JSON.stringify({ fullIdx, sessionIdOff, sessionIdOn }).slice(0, 600)
   );
   record(
     "typing into a text option shows the text and keeps q for typing",

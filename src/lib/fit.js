@@ -52,8 +52,9 @@ function tidySeparators(row) {
 // Classic) so slightly longer translations keep their icons and reset labels,
 // then values only (labels go, every widget stays), then subagent names
 // without roles (with "names"), then the count in place of subagent names and
-// roles, then a short model name and short remaining meters, then the least
-// useful widgets go one by one until the row fits or one widget is left.
+// roles, then a short model name, shorter session ID, and short remaining
+// meters, then the least useful widgets go one by one until the row fits or
+// one widget is left.
 function fitRow(row, width, measure) {
   if (measure(row) <= width) {
     return row;
@@ -85,8 +86,8 @@ function fitRow(row, width, measure) {
     current = current.map((widget) => (isTasks(widget) ? { ...widget, compact: true } : widget));
   }
 
-  // A shorter model name ("4 Hydrogen·High"), shorter meters (12 dots in
-  // Lines) and no pace delta before any widget has to go.
+  // A shorter model name ("4 Hydrogen·High"), shorter session ID, shorter
+  // meters (12 dots in Lines) and no pace delta before any widget has to go.
   if (measure(current) > width) {
     current = current.map((widget) =>
       widget.id === "model" ? { ...widget, short: true } : { ...widget, compact: true }

@@ -17,6 +17,7 @@ const {
   formatTokenSplit,
   formatUsage,
   formatSessionTime,
+  shortSessionId,
   formatGitSync,
   formatGitOperation,
   gitChangeParts,
@@ -25,6 +26,7 @@ const {
   formatMode,
   formatCost,
   limitWidth,
+  visibleWidth,
   padToWidth,
   shortenPath,
   fishPath,
@@ -596,6 +598,39 @@ const WIDGET_DEFINITIONS = [
       ctx.session.title
         ? ctx.text(limitWidth(ctx.session.title, ctx.widget, ctx.ascii, ctx.titleMax))
         : null,
+  },
+  {
+    id: "sessionId",
+    label: "Session ID",
+    unique: true,
+    description:
+      "current session ID, shortened to 8 columns by default or shown in full; hidden when unavailable",
+    summary: "current session ID",
+    tag: { icon: "🧵", name: "Session ID", key: "tag_session_id" },
+    dropPriority: 6.5,
+    maxWidth: true,
+    options: ["fullSessionId"],
+    render: (ctx) => {
+      if (!ctx.session.sessionId) {
+        return null;
+      }
+      if (ctx.widget?.full === true) {
+        const fullValue = limitWidth(ctx.session.sessionId, ctx.widget, ctx.ascii);
+        if (ctx.widget?.compact === true) {
+          const compactValue = limitWidth(
+            shortSessionId(ctx.session.sessionId),
+            ctx.widget,
+            ctx.ascii
+          );
+          if (compactValue && visibleWidth(compactValue) < visibleWidth(fullValue)) {
+            return ctx.text(compactValue);
+          }
+        }
+        return fullValue ? ctx.text(fullValue) : null;
+      }
+      const value = shortSessionId(ctx.session.sessionId);
+      return value ? ctx.text(limitWidth(value, ctx.widget, ctx.ascii)) : null;
+    },
   },
   {
     id: "sessionTime",

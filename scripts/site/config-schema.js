@@ -374,6 +374,11 @@ function buildConfigSchema() {
           },
           format: { enum: ["countdown", "time", "both"], description: "Reset widgets." },
           short: { type: "boolean", description: "model: the short model name." },
+          full: {
+            type: "boolean",
+            description:
+              "sessionId: show the full session ID instead of the default 8-column prefix.",
+          },
           fixedWidth: {
             type: "boolean",
             description:

@@ -84,17 +84,28 @@ function testDumpTarget() {
 function testPrivatePayloadDump() {
   withSandbox("privacy", ({ installDir }) => {
     const file = path.join(installDir, "payload.json");
-    const privateValues = ["email-private-value", "session-private", "conversation-private"];
+    const privateValues = [
+      "email-private-value",
+      "session-private",
+      "conversation-private",
+      "transcript-private",
+    ];
+    const transcriptPath = `/home/person/.gemini/antigravity-cli/conversations/${privateValues[3]}.pb`;
     const raw = JSON.stringify({
       email: privateValues[0],
       session_id: privateValues[1],
       conversation_id: privateValues[2],
-      extra: { email: privateValues[0], session_id: privateValues[1] },
+      transcript_path: transcriptPath,
+      extra: {
+        email: privateValues[0],
+        session_id: privateValues[1],
+        transcript_path: transcriptPath,
+      },
       model: { id: "model-id", display_name: "Model", conversation_id: privateValues[2] },
       workspace: {
         current_dir: "/home/person/project",
         project_dir: "/home/person/project",
-        unexpected: { session_id: privateValues[1] },
+        unexpected: { session_id: privateValues[1], transcript_path: transcriptPath },
       },
       context_window: {
         current_usage: { input_tokens: 10, email: privateValues[0] },
@@ -108,9 +119,9 @@ function testPrivatePayloadDump() {
 
     const dumped = fs.readFileSync(file, "utf8");
     record(
-      "payload dumps exclude email and session or conversation ids, including nested fields",
+      "payload dumps exclude email, session or conversation ids, and transcript_path, including nested fields",
       privateValues.every((value) => !dumped.includes(value)) &&
-        !/"(?:email|session_id|conversation_id)"\s*:/.test(dumped),
+        !/"(?:email|session_id|conversation_id|transcript_path)"\s*:/.test(dumped),
       dumped
     );
   });
