@@ -9,8 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🚀 Added
 
-- 🧵 **Session ID widget:** opt-in `sessionId` widget displays the current session ID (8-column prefix by default, or the full ID with `"full": true`), read in memory only when configured and still stripped from debug dumps, problem logs, caches, and `exec` payloads
+- 🧵 **Session ID widget:** opt-in `sessionId` widget displays the current session ID (8-column prefix by default, or the full ID with `"full": true`), read in memory only when configured and never written to debug dumps, problem logs, or caches, or sent to `exec` commands (#473)
 - ⚡ **Cold-cache warning:** `coldWarn` on the `cacheHit` widget highlights a low cache hit rate on a large prompt (>= 80K tokens, < 25% by default), with optional `coldBelow` / `coldMinTokens` overrides (#450)
+
+### 🎨 Changed
+
+- 🔒 **No transcript path for `exec` commands:** `exec` widgets with `"payload": true` no longer get `transcript_path` on stdin, because it contains the conversation ID. A script that reads this field will stop finding it (#473)
 
 ## [3.2.0] - 2026-12-22
 
